@@ -8,7 +8,7 @@ import {studio} from "../src/studio.js";
 const fauna=[...african,...deer];
 const $=s=>document.querySelector(s);
 const params=new URLSearchParams(location.search);
-const options={species:fauna.map(s=>s.name),seed:seedId(),sex:["Male","Female"],age:"5",father:"",mother:"",motion:["Still","watch","rest","graze","drink","walk","flee","alert","spar","collapse"],slope:"0",debug:["Off","Joints","Wireframe","Impact"],month:"9",year:"1",nutrition:"1",health:"1",size:"1",form:["Inherited","Typical","Non-typical","Cactus"],boss:["No","Yes"],
+const options={species:fauna.map(s=>s.name),seed:seedId(),sex:["Male","Female"],age:"5",father:"",mother:"",motion:["Still","watch","rest","graze","drink","walk","trot","flee","alert","spar","rub","collapse"],slope:"0",debug:["Off","Joints","Wireframe","Impact"],month:"9",year:"1",nutrition:"1",health:"1",size:"1",form:["Inherited","Typical","Non-typical","Cactus"],boss:["No","Yes"],
   coat:["Inherited","Natural","Albino","Leucistic","Piebald","Melanistic","Pale"],light:["Day","Dusk"]};
 for(const [key,values] of Object.entries(options)){
   const label=document.createElement("label");
@@ -65,7 +65,7 @@ function generate(){
   function tick(now){
     const dt=Math.min(.06,(now-last)/1000);last=now;
     if(a.mode==="collapse")collapse(a,dt,height);
-    else if(a.mode!=="Still")pose(a,dt,a.mode==="walk"?.8:a.mode==="flee"?4:0,height);
+    else if(a.mode!=="Still")pose(a,dt,a.mode==="walk"?.8:a.mode==="trot"?2:a.mode==="flee"?4:0,height);
     view.draw();
     if(!a.settled&&a.mode!=="Still")frame=requestAnimationFrame(tick);
   }

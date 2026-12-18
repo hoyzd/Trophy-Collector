@@ -108,6 +108,7 @@ export function world(scene, c, mission) {
       );
     }
     scene.add(mesh);
+    return mesh;
   }
   batch(new T.IcosahedronGeometry(1, 1), 66, () => [
     (rand() - 0.5) * 175,
@@ -125,7 +126,7 @@ export function world(scene, c, mission) {
   ]);
   trees.push([-10, 5, -15], [13, 6, -17]);
   for(const [x,h,z] of trees)if(z>-31)obstacles.push({x,z,r:h*.057,tree:true});
-  batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
+  const trunks=batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
     let [x, h, z] = trees[i];
     return [x, h / 2, z, h * 0.056, h, h * 0.056, 0x543c28];
   });
@@ -166,7 +167,7 @@ export function world(scene, c, mission) {
     rand() * -37,
     0.08 + rand() * 0.32,
   ]);
-  batch(new T.ConeGeometry(1, 1, 3), tufts.length * 4, (i) => {
+  const grass=batch(new T.ConeGeometry(1, 1, 3), tufts.length * 4, (i) => {
     let [x, z, h] = tufts[i >> 2];
     if (z < -16 && z > -31 && Math.abs(x) < (wet ? 22 : 9)) h = 0.001;
     if (z > -16 && Math.abs(x) < 10) h *= 0.48;
@@ -181,7 +182,7 @@ export function world(scene, c, mission) {
       rand() - 0.5,
     ];
   });
-  batch(new T.IcosahedronGeometry(1), 150, () => {const rock=[
+  const rocks=batch(new T.IcosahedronGeometry(1), 150, () => {const rock=[
     (rand() - 0.5) * 52,
     0,
     -18 - rand() * 18,
@@ -228,12 +229,55 @@ export function world(scene, c, mission) {
     new T.PointsMaterial({ size: 0.023, color: 0xffe6aa }),
   );
   scene.add(motes);
-  const animate=(t) => {
+  // Sparse nearby updates on the existing instanced grass. Keep original
+  // transforms so bent blades recover after an animal moves past.
+  const blades=grass.instanceMatrix,rest=blades.array.slice();
+  const bins=new Map();
+  for(let i=0;i<tufts.length;i++){
+    const [x,z]=tufts[i],key=Math.floor(x)*100+Math.floor(z);
+    if(!bins.has(key))bins.set(key,[]);
+    bins.get(key).push(i);
+  }
+  const bent=new Set();
+  let nextGrass=0;
+  const animate=(t,herd=[]) => {
+    if(t>=nextGrass){
+      nextGrass=t+.18;
+      const changed=bent.size;
+      for(const i of bent){
+        blades.array[i]=rest[i];
+        blades.addUpdateRange(i,1);
+      }
+      bent.clear();
+      for(const a of herd){
+        const {x,z}=a.root.position;
+        for(let u=Math.floor(x)-1;u<=Math.floor(x)+1;u++)for(let v=Math.floor(z)-1;v<=Math.floor(z)+1;v++){
+          for(const index of bins.get(u*100+v)||[]){
+            const [bx,bz]=tufts[index],d=Math.hypot(bx-x,bz-z);
+            if(d>.9)continue;
+            for(let k=0;k<4;k++){
+              const i=(index*4+k)*16+4;
+              blades.array[i]=rest[i]+Math.sign(bx-x)*(.9-d)*tufts[index][2];
+              blades.addUpdateRange(i,1);
+              bent.add(i);
+            }
+          }
+        }
+      }
+      if(changed||bent.size)blades.needsUpdate=true;
+    }
     water.position.x = Math.sin(t * 0.7) * 0.39;
     motes.position.x = Math.sin(t * 0.24) * 2;
     pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
   };
   return Object.assign(animate,{height,obstacles,
+    blocked(ray,distance){
+      const old=ray.far;
+      ray.far=distance;
+      const hit=ray.intersectObjects([trunks,rocks],false).length>0;
+      ray.far=old;
+      return hit;
+    },
     water:(x,z)=>(x/pool.scale.x)**2+((z-pool.position.z)/7)**2<=1});
 }
 export function shadow(scene) {

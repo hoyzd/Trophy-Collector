@@ -244,7 +244,7 @@ export function play(el, h, s, done, save) {
         who = a;
       }
     }
-    if (!who) {
+    if (!who || animate.blocked(ray,nearest.distance)) {
       notify("Miss");
       return;
     }
@@ -321,6 +321,7 @@ export function play(el, h, s, done, save) {
         nearest = hit.distance;
       }
     }
+    if(target&&animate.blocked(ray,nearest))target=null;
     if(target?.record){
       const {tick}=calendar(wildlife);
       if(target.record.observed!==tick){
@@ -420,17 +421,36 @@ export function play(el, h, s, done, save) {
     if(animate.water(p.x,p.z))a.mode="drink";
     else if(a.mode==="drink")a.mode="graze";
     if(h.i%3===2&&a.mode==="rest")a.mode="walk";
-    if(["cat","mane","croc"].includes(a.spec.type)&&a.mode==="graze")a.mode="watch";
-    if(rut&&near?.genes.stage==="Hard"&&a.genes.sex==="Male"){
-      a.mode="spar";a.timer=2;
-      a.dir=Math.sign(near.root.position.x-p.x)||1;
+    const predator=b=>["cat","mane","croc"].includes(b.spec.type);
+    if(predator(a)&&a.mode==="graze")a.mode="watch";
+    if(h.free){
+      const rival=herd.find(b=>b!==a&&b.mode!=="down"&&predator(b)&&b.root.position.distanceTo(p)<6);
+      if(!predator(a)&&rival&&a.spec.size<1.4){
+        a.dir=p.x>rival.root.position.x?1:-1;
+        a.mode="trot";a.timer=2.8;
+      }else if(parent&&a.genes.maturity<.5&&Math.abs(home-p.x)>2)a.mode="walk";
+      else if(rut&&a.genes.length&&a.genes.maturity>.73){
+        const tree=animate.obstacles.find(o=>o.tree&&Math.hypot(p.x-o.x,p.z-o.z)<2.4*a.root.scale.x);
+        if(near?.genes.stage==="Hard"&&near.genes.length&&near.genes.maturity>.73&&
+          !["charge","flee","alert"].includes(near.mode)){
+          for(const [actor,other] of [[a,near],[near,a]]){
+            actor.mode="spar";
+            actor.timer=3.6;
+            actor.partner=other;
+          }
+        }else if(tree){
+          a.mode="rub";a.timer=3.8;a.tree=tree;
+        }
+      }else if(near&&near.record?.herd===record.herd&&near.mode==="walk"&&a.temper>.6){
+        a.dir=near.dir;a.mode="walk";
+      }
     }
-    if(parent&&a.genes.maturity<.5&&Math.abs(home-p.x)>2)a.mode="walk";
-    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size);
+    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type);
   }
   function move(a, dt) {
     const p=a.root.position;
     a.hurt=Math.max(0,a.hurt-dt);
+    if(a.mode!=="spar")a.partner=null;
     if(a.mode==="down"){
       if(a.settled)return;
       collapse(a,dt,animate.height);
@@ -442,8 +462,8 @@ export function play(el, h, s, done, save) {
       }
       const fast=["charge","flee"].includes(a.mode);
       if((a.timer-=dt)<0&&!fast)chooseActivity(a);
-      const walking=fast||a.mode==="walk";
-      let speed=walking?a.spec.speed*(fast?.75:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
+      const walking=fast||a.mode==="walk"||a.mode==="trot";
+      let speed=walking?a.spec.speed*(fast?.75:a.mode==="trot"?.32:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
       const dist=Math.hypot(p.x,p.z);
       if(a.mode==="charge"){
         speed*=turn(a.root,Math.atan2(p.z,-p.x),dt);
@@ -462,13 +482,34 @@ export function play(el, h, s, done, save) {
         };
         for(const o of animate.obstacles)steer(o.x,o.z,o.r);
         for(const b of herd)if(a!==b)steer(b.root.position.x,b.root.position.z,b.root.scale.x*.56);
-        if(!fast)lateral+=T.MathUtils.clamp((-15-p.z)*.12,-.48,.48);
+        if(!fast){
+          const thirsty=a.record&&a.temper>.54&&a.genes.nutrition<.91;
+          lateral+=T.MathUtils.clamp(((thirsty?-20:-14)-p.z)*.18,-.72,.72);
+        }
         lateral=T.MathUtils.clamp(lateral,-1.65,1.65);
         speed*=turn(a.root,Math.atan2(-lateral,a.dir),dt);
         p.x+=Math.cos(a.root.rotation.y)*speed*dt;
         p.z-=Math.sin(a.root.rotation.y)*speed*dt;
         if(Math.abs(p.x)>22&&a.target)return "Target escaped";
-      }else if(a.mode==="spar")turn(a.root,a.dir>0?0:Math.PI,dt);
+      }else if(a.mode==="spar"||a.mode==="rub"){
+        const rival=a.mode==="spar"?a.partner:null;
+        if(rival&&rival.mode!=="spar"){
+          a.mode="watch";a.timer=.7;
+        }else{
+          const goal=rival?rival.root.position:a.tree;
+          const gap=Math.hypot(p.x-goal.x,p.z-goal.z);
+          const reach=1.12*(a.root.scale.x+(rival?.root.scale.x||0))+(rival?0:goal.r);
+          const alignment=turn(a.root,Math.atan2(p.z-goal.z,goal.x-p.x),dt);
+          speed=alignment*T.MathUtils.clamp((gap-reach)*2,-.42,.72);
+          p.x+=Math.cos(a.root.rotation.y)*speed*dt;
+          p.z-=Math.sin(a.root.rotation.y)*speed*dt;
+          speed=Math.abs(speed);
+          if(rival&&a.timer<.8&&a.genes.kg<rival.genes.kg){
+            a.mode="walk";a.dir=p.x>goal.x?1:-1;a.timer=3;
+          }
+        }
+      }
+
       a.velocity=speed;
       a.limp=Math.max(0,a.limp-dt*.018);
       p.y=animate.height(p.x,p.z);
@@ -496,7 +537,7 @@ export function play(el, h, s, done, save) {
       if(slowFrames>=18){renderer.setPixelRatio(1);resize()}
     }
     t += dt;
-    animate(t);
+    animate(t,herd);
     if (finish) {
       finish -= dt;
       if (finish <= 0) return end("");
@@ -532,7 +573,7 @@ export function play(el, h, s, done, save) {
           return end(reason);
       } else if (reason) return end(reason);
     }
-    trail.update(t);
+    trail.update(t,dt,herd);
     let f = dt * s.sensitivity * (glass ? .13 : zoom ? 0.25 : 1.15);
     yaw = T.MathUtils.clamp(
       yaw -

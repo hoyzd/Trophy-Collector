@@ -131,3 +131,14 @@ not validation of real-world rates. Ten Node suites passed before the
 latest field notes and migration adjustments. Browser inspection,
 including an actual shed collected through 8×, passed. Visually confirmed
 the internal overlay. Rerun all tests after final integration.
+
+## Social and field detail · after f91acd3
+
+Free Hunt now has short reactive trots near predators, herd following,
+paired rut displays and tree rubbing near suitable trunks. Added local
+grass deflection, terrain particle and cold breath pooling, varied calls
+and trunk/rock occlusion checks. This supersedes the earlier no-rubbing
+and no-vegetation notes. These are lightweight interactions, not full
+predator or weather simulations. Node tests passed after the changes.
+Before these additions the 40-interval mission 1 sample was 217.1 ms
+average, 250 ms p95, 4.61 FPS, 10.93 MB JS and 1699 ms start.

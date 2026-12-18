@@ -9,7 +9,7 @@ export function enable() {
   }
   ctx.resume();
 }
-export function sound(kind,volume=1,size=1) {
+export function sound(kind,volume=1,size=1,type) {
   if (!ctx || localStorage.mute === "1") return;
   function note(freq, end, vol, dur, delay = 0, hiss = false) {
     let src = hiss ? ctx.createBufferSource() : ctx.createOscillator(),
@@ -40,7 +40,9 @@ export function sound(kind,volume=1,size=1) {
     note(120/size,54,volume*.041,.11);
   }
   if(kind==="call"){
-    const base=(175+Math.random()*57)/size;
+    const pitch=({mane:90,cat:270,deer:147,elephant:820,bird:540,croc:72,pig:128,bull:115})[type]||205;
+    const base=pitch*(.9+Math.random()*.25)/size;
+    if(["cat","mane","pig","bull"].includes(type))note(0,0,.032*volume,.34,0,true);
     note(base,base*.71,.062*volume,.62);
     note(base*2,base*1.49,.028*volume,.46,.07);
   }

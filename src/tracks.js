@@ -3,6 +3,7 @@ import {sound} from "./audio.js";
 
 // One instanced draw call. Reuse slots, fading to the terrain before expiry.
 export function tracks(scene,terrain){
+  const effects=atmosphere(scene);
   const limit=144,slots=[],dummy=new T.Object3D();
   const batch=new T.InstancedMesh(new T.CircleGeometry(1,9),new T.MeshBasicMaterial(),limit);
   let cursor=0,nextSound=0;
@@ -25,13 +26,15 @@ export function tracks(scene,terrain){
         nextSound=t+.16;
       }
       const r=Math.min(.15,a.root.scale.x*.066);
+      if(wet || a.velocity>2)effects.puff(p,t,wet?"water":"dust");
       if(wet)add(t,x,z,yaw,r,r,0xbcd9bf,.46,true);
       else if(a.spec.horn||a.spec.type==="pig"){
         for(const side of [-1,1])add(t,x+side*r*.38*Math.sin(yaw),z+side*r*.38*Math.cos(yaw),yaw,r,r*.31,0x554332,29);
       }else add(t,x,z,yaw,r*1.1,r*.85,0x504335,21);
       if(a.bleed>0)add(t,x+.12*Math.sin(t*52),z+.06*Math.cos(t*61),yaw,.02+.002*a.bleed,.025,0x611e18,38);
     },
-    update(t){
+    update(t,dt,herd){
+      effects.update(t,dt,herd);
       slots.forEach((s,i)=>{
         const age=(t-s.t)/s.duration;
         const size=age>=1?0:s.ripple?.5+2*age:Math.min(1,(1-age)*3);
@@ -44,4 +47,49 @@ export function tracks(scene,terrain){
       batch.instanceMatrix.needsUpdate=true;
     }
   };
+}
+
+// Small fixed particle pool shared by winter breath, dry footfalls and splashes.
+export function atmosphere(scene){
+  const count=64,positions=new T.BufferAttribute(new Float32Array(count*3).fill(-1000),3);
+  const colors=new T.BufferAttribute(new Float32Array(count*3),3);
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute("position",positions);geometry.setAttribute("color",colors);
+  const cloud=new T.Points(geometry,new T.PointsMaterial({vertexColors:true,transparent:true,opacity:.29,size:.066,depthWrite:false}));
+  cloud.frustumCulled=false;
+  scene.add(cloud);
+  let cursor=0;
+  const particles=[];
+  function puff(p,t,kind){
+    for(let j=0;j<5;j++){
+      const i=cursor++%count;
+      positions.setXYZ(i,p.x+Math.random()*.09,p.y+.025,p.z+Math.random()*.07);
+      colors.setXYZ(i,...(kind==="dust"?[.85,.56,.26]:[.85,.93,.97]));
+      const splash=kind==="water";
+      particles[i]={until:t+(splash?.29:.56),dx:Math.random()*.42-.13,dy:splash?.91:Math.random()*.28,dz:Math.random()*.38-.19,splash};
+    }
+    colors.needsUpdate=true;
+  }
+  const nose=new T.Vector3();
+  return {puff,update(t,dt,herd){
+    for(const a of herd){
+      if(a.spec.type!=="deer"||a.genes.month>1&&a.genes.month<11||a.mode==="down")continue;
+      if((a.breath??0)>t)continue;
+      a.breath=t+1.8+a.temper*1.2;
+      nose.set(a.jaw,-.08,0);
+      a.head.localToWorld(nose);
+      puff(nose,t,"breath");
+    }
+    particles.forEach((p,i)=>{
+      if(!p)return;
+      if(p.until<t){
+        positions.setXYZ(i,0,-1000,0);
+        particles[i]=null;
+      }else{
+        if(p.splash)p.dy-=dt*5;
+        positions.setXYZ(i,positions.getX(i)+p.dx*dt,positions.getY(i)+p.dy*dt,positions.getZ(i)+p.dz*dt);
+      }
+    });
+    positions.needsUpdate=true;
+  }};
 }

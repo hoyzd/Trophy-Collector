@@ -22,9 +22,9 @@ export function pose(a,dt,speed=0,height=flat,contact){
   body.rotation.z=(a.hurt||0)*.19-.065*a.feed;
   const bow=spec.type==="tall"?-2.13:spec.type==="bird"?-2.32:spec.type==="croc"?-.14:
     ["elephant","hippo","rhino","pig"].includes(spec.type)?-.74:-1.86;
-  neck.rotation.z=lerp(neck.rotation.z,a.feed*bow+(mode==="alert"?.21:mode==="spar"?-.87:.056*Math.sin(t)),blend);
+  neck.rotation.z=lerp(neck.rotation.z,a.feed*bow+(mode==="alert"?.21:mode==="spar"?-.93+.14*Math.sin(t*5):mode==="rub"?-.62+.21*Math.sin(t*6):.056*Math.sin(t)),blend);
   head.rotation.z=lerp(head.rotation.z,-neck.rotation.z*.51+(activity?.08*Math.sin(4*t):0),blend);
-  head.rotation.y=lerp(head.rotation.y,(mode==="watch"?.52:.095)*Math.sin(t*.87),blend);
+  head.rotation.y=lerp(head.rotation.y,mode==="rub"?.4*Math.sin(t*5):(mode==="watch"?.52:.095)*Math.sin(t*.87),blend);
   a.ears.forEach((ear,i)=>ear.rotation.y=.34*Math.sin(3*t+i)*Math.pow(Math.max(0,Math.sin(t+i)),5));
   a.tail.rotation.y=.17*Math.sin(t*2.1)+.45*Math.pow(Math.max(0,Math.sin(t*.7)),9);
   root.updateMatrixWorld(true);

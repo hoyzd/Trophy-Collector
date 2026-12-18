@@ -126,7 +126,7 @@ export function anatomy(scene,s,boss,g,skin,oval){
     skull.push([jaw*x,lip*b*k,0,b*q*(croc?.29:bird?.235:cat?.55:.56),b*wide*q]);
   loft(head,skin,skull,"Head",18);
   if(!ele){
-    const snout=bird?"#b98c57":t==="hippo"||croc?skin:dark;
+    const snout=bird?"#b98c57":t==="hippo"?"#795650":croc?"#514f39":dark;
     oval(head,snout,jaw*.962,lip*b+b*.088,0,jaw*.073,b*(croc?.17:.308),b*wide*.89,"Head");
     detail.push(oval(head,dark,jaw*.773,(lip-.26)*b,0,jaw*.218,.007,b*wide*.94,"Head"));
   }else loft(head,skin,section([[.32,0,.109],[.43,-.12,.127],[.46,-.32,.105],[.47,-.56,.078],[.55,-.81,.068],[.72,-.89,.056],[.81,-.81,.045]]),"Head",16);
@@ -207,10 +207,13 @@ export function anatomy(scene,s,boss,g,skin,oval){
     if(long&&!cat||t==="mane")loft(tail,dark,[[-(cat?.78:.21),-l+.04,0,.026],[-(cat?.83:.22),-l,0,.05],[-(cat?.89:.24),-l-.13,0,.003]],"Body",8);
   }
   root.scale.setScalar(s.size*g.size*(boss?1.19:1));
+  if(bird){
+    for(const side of [-1,1])loft(body,"#47382d",[[-.59,y+.12,side*.13,.015],[-.25,y+.08,side*.22,.18,.07],[0,y+.13,side*.25,.176,.09],[.26,y+.07,side*.16,.04]],"Body",10);
+  }
   const meshes=[];
   root.traverse(o=>{if(o.userData.loft)meshes.push({o,high:o.geometry})});
   let fullDetail=true;
-  const model={root,body,torso,neck,head,legs,ears,tail,crownRoot,y,h,w,detail,
+  const model={root,body,torso,neck,head,legs,ears,tail,crownRoot,y,h,w,jaw,detail,
     detailLevel(full){
       if(fullDetail===full)return;
       fullDetail=full;
