@@ -9,7 +9,7 @@ import tempfile
 
 import bpy
 import bmesh
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 source = Path(sys.argv[-1]).read_bytes()
 # The islands and axes below are specific to this revision.
@@ -60,8 +60,7 @@ def bell(x, width):
 for obj in meshes:
     obj.data.transform(obj.matrix_world)
     obj.parent = None
-    obj.matrix_world.identity()
-    obj.matrix_world = obj.matrix_world.Identity(4)
+    obj.matrix_world = Matrix.Identity(4)
     mesh = obj.data
     bm = bmesh.new()
     bm.from_mesh(mesh)
@@ -100,7 +99,10 @@ for obj in meshes:
         poly.use_smooth = True
     bpy.context.view_layer.objects.active = obj
     mod = obj.modifiers.new('Contour', 'SUBSURF')
-    mod.levels = 2 if obj.name.startswith('Deer') else 1
+    mod.levels = 1
+    # The converted materials all share UV0.
+    while len(mesh.uv_layers) > 1:
+        mesh.uv_layers.remove(mesh.uv_layers[-1])
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
 bpy.ops.object.select_all(action='DESELECT')

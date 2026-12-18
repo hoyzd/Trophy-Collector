@@ -29,7 +29,7 @@ function analysis(view,hits){
   group.visible=false;
   return group;
 }
-export function examine(entry,save){
+export function examine(entry,save,build){
   const {r,g,spec,boss}=entry;
   const dialog=document.createElement("dialog");
   dialog.className="examine";
@@ -54,7 +54,7 @@ export function examine(entry,save){
     (r.side<0?"Left":"Right")+" · Season "+(r.season+1)+" · "+r.score+" shed pts · "+r.x+", "+r.z+" m":
     describe(g)+" · "+r.distance+" m · +"+r.reward+" CR")+
     " · "+location+(r.date?" · "+new Date(r.date).toLocaleDateString():"");
-  const view=studio($(".stage"),spec,g,boss,r.side);
+  const view=studio($(".stage"),spec,g,boss,r.side,build);
   const model=view.model;
   const overlay=r.impacts?.length?analysis(view,r.impacts):null;
   const details=$(".details");
@@ -108,4 +108,5 @@ export function examine(entry,save){
     overlay?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
     view.dispose();dialog.remove();
   };
+  return view;
 }

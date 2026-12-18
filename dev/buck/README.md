@@ -38,3 +38,69 @@ meshes, require rights to redistribute source geometry and textures
 to browsers and retain author, license and derivative notices. No vetted
 rig library covering all 30 species yet. A commissioned topology and
 species-specific motion set remains an option.
+
+## Remaining species research
+
+The public Sketchfab search API returned the following leads with the
+downloadable, animated and CC Attribution filters, first 24 results per
+species name. These are metadata checks, not license clearance or
+approval for inclusion. No files from these listings are bundled.
+Face and clip counts are platform metadata. Verify individual texture
+rights, attribution chains, author provenance and downloaded license
+before use. Inspectable GLB with embedded PBR maps and skin weights is
+preferred. Blender rig sources can be exported to it. OBJ loses skinning.
+
+| Species | Listing and uploader | Faces | Clips | Open concern |
+| --- | --- | ---: | ---: | --- |
+| Buffalo | [African Buffalo](https://sketchfab.com/3d-models/none-10430df80e6446f2a77cb0ba93ed5cd1) by kenchoo | 51,792 | 1 | Derivative. Check the Stephengury original and attribution chain. |
+| Cheetah | [Cheetah](https://sketchfab.com/3d-models/none-8d3ba32a2ff34acc9b5c590bc06cb561) by planeta-elefante | 2,688 | 18 | Low face count. Verify provenance, markings and shoulder silhouette. |
+| Crocodile | [Crocodile](https://sketchfab.com/3d-models/none-172fe452ff70488191ba92779e5f4c31) by planeta-elefante | 4,940 | 4 | Verify provenance and tail chain. |
+| Elephant | [African Elephant](https://sketchfab.com/3d-models/none-b960467b14f34cfc84feeb3361a21f54) by jimmyho905 | 4,806 | 20 | Verify trunk rig, tusk separation and texture rights. |
+| Elk | [Realistic Animated Elk 3D Model](https://sketchfab.com/3d-models/none-787834f9caa2474d9f1814b807c072d7) by WildMesh 3D | 7,886 | 53 | Creator reports rigging problems on this free version. Rework required. |
+| Gazelle | [Gazelle](https://sketchfab.com/3d-models/none-cb987b6bd52f4811b452ca444205ce92) by planeta-elefante | 2,874 | 23 | Check proportions, provenance and horn sockets. |
+| Giraffe | [Giraffe](https://sketchfab.com/3d-models/none-522c042aad9f4348a74c2985ec3f99f9) by BlueMesh | 3,932 | 1 | Advertised low-poly Blender model. Check neck weights and spot map. |
+| Hippopotamus | [Hippopotamus](https://sketchfab.com/3d-models/none-c5c2aefc123241dfa5a77f8a3a345796) by planeta-elefante | 6,566 | 9 | Check jaw rig, teeth and river poses. |
+| Leopard | [Camouflaged-leopard](https://sketchfab.com/3d-models/none-89b59872815b4a3295d6dc5b65d979e8) by eyork4633 | 4,892 | 15 | Check original authorship, coat and rig. |
+| Lion | [Lion](https://sketchfab.com/3d-models/none-66be3258e2d64f32af2b73b2ecd47637) by kenchoo | 42,710 | 1 | Derivative. Check the daniel.jibi original and attribution chain. |
+| Moose | [Lose the Moose](https://sketchfab.com/3d-models/none-900cafbf2ee3444d823026bd417010f0) by Miguelangelo Rosario | 4,286 | 2 | Stylized animation premise. Verify anatomy before further work. |
+| Ostrich | [Ostrich](https://sketchfab.com/3d-models/none-878b929ac77e4af7a5cb068c1a06ee50) by kenchoo | 63,794 | 1 | Derivative. Check the Stephengury original and attribution chain. |
+| Rhino | [Rhino Rebuilt](https://sketchfab.com/3d-models/none-5626816de2734e748f68cb0c00151d3b) by kenchoo | 32,418 | 3 | Derivative. Check the AIUM2 original and facial weights. |
+| Wildebeest | [Wildebeest Run](https://sketchfab.com/3d-models/none-5598c9d1b1d94d6b9054ef7241cb49a5) by Ash | 3,374 | 1 | Single run. Verify authorship and other required poses. |
+| Zebra | [Zebra - Rigged](https://sketchfab.com/3d-models/none-5d6ff2749afc438b9989f91ecb242574) by Noa Seller | 12,306 | 17 | Author describes Blender hand sculpt. Check native stripes and proportions. |
+
+No results under those filters for bongo antelope, bushpig, duiker,
+eland, kudu, lechwe, mule deer, okapi, oryx, sitatunga and waterbuck.
+Impala, springbok and warthog returned no chosen animated lead in
+this pass, including unrelated vehicle matches. Consider static sculpt
+plus custom rig, commissioning or obtaining licensed source meshes for
+those species. A search miss does not establish that no asset exists.
+
+## Reproduce the study
+
+Serve the repository root per the project README. Open /dev/buck/
+or follow the link from /dev/. Each document owns a private instance and
+never imports the game bootstrap. Click the view buttons, look or walk,
+drag to orbit, pinch or scroll to zoom. The harvest dialog is the actual
+inspection UI with an in-memory fixture and no reward. The field preset
+uses the reserve scenery and 43° normal lens at 16 m. It does not simulate
+a shot or replace the active hunt. The static side view is a relaxed
+stance. Walking is a first rig exercise without ground locks.
+
+The URL accepts view (side, front, rear, quarter, face, rack, field,
+harvest), seed, month (0–11), age in years, form and coat. Use clean
+to hide study controls, old to reproduce the previous procedural model.
+Examples
+
+- /dev/buck/?view=face
+- /dev/buck/?view=quarter&coat=Piebald&form=Non-typical
+- /dev/buck/?view=front&month=2
+- /dev/buck/?view=rack&seed=0123456789abcdef0123456789abcdef
+
+Use python3 test/whitetail.py DIRECTORY with the local server and
+Playwright Chromium. The eight main views share seed
+ccccccccccccccccccccccccccccccaf at six years old in October. Extra
+captures include a forced coat and form, shed season and previous
+renderer. Realistic anatomy remains subject to visual review. The
+hooves, eyelids, coat edges, joint deformation and tail require more
+study, especially under motion. The mesh is a buck study only. No doe
+or fawn topology has been approved. No mobile sign-off.

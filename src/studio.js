@@ -1,10 +1,11 @@
+import {fusedCrown} from "./bone.js";
 import {crown} from "./anatomy.js";
 import * as T from "../vendor/three.module.min.js";
 import { animal } from "./models.js";
 import { light } from "./world.js";
 
 // Independent of the hunt renderer and player state. Render on demand.
-export function studio(host,spec,g,boss=false,side) {
+export function studio(host,spec,g,boss=false,side,build=animal) {
   const renderer=new T.WebGLRenderer({antialias:true});
   const canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(31,1,.01,180);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -16,10 +17,30 @@ export function studio(host,spec,g,boss=false,side) {
   rim.position.set(4,3,-6);
   scene.add(rim);
   let model;
+  const refine=build===animal && spec.name==="Whitetail" && g.rack===3 && g.development>0 && g.development<160;
+  function releaseRack(root){
+    const materials=new Set();
+    root.traverse(o=>{
+      o.geometry?.dispose();
+      if(o.material)materials.add(o.material);
+    });
+    if(refine)for(const mat of materials)mat.dispose();
+  }
   if(side){
-    const root=crown(scene,spec,g,false,side);
-    model={root,crownRoot:root,dispose(){root.traverse(o=>o.geometry?.dispose())}};
-  }else model=animal(scene,spec,boss,g);
+    const root=refine?fusedCrown(scene,spec,g,side):crown(scene,spec,g,false,side);
+    model={root,crownRoot:root,dispose(){releaseRack(root)}};
+  }else model=build(scene,spec,boss,g);
+  if(!side && refine){
+    // Keep all original child indices for saved contacts. Point proxies
+    // and the fused meshes live in the same local space as the field rack.
+    const group=model.crownRoot;
+    group.clear();
+    const rack=fusedCrown(group,spec,g);
+    group.add(...rack.children);
+    rack.removeFromParent();
+    const dispose=model.dispose;
+    model.dispose=()=>{releaseRack(group);dispose()};
+  }
   const box=new T.Box3().setFromObject(model.root,true);
   const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
   let yaw=side?1.18:.56, pitch=.11, zoom=1, focus=center.clone(), disposed=false;
@@ -66,6 +87,11 @@ export function studio(host,spec,g,boss=false,side) {
   observer.observe(host);
   draw();
   return {scene,model,draw,canvas,
+    // Explicit camera presets let visual tests exercise the same orbit viewer.
+    frame(azimuth,elevation,target,magnification=1,distance){
+      yaw=azimuth;pitch=elevation;focus.copy(target??center);zoom=distance?(Math.max(size.y,size.x/camera.aspect,size.z)*2.05+size.x*.18)/distance:magnification;draw();
+    },
+    camera,renderer,
     focusPart(o){if(!o)return;new T.Box3().setFromObject(o,true).getCenter(focus);zoom=side?2:4;draw()},
     reset(){zoom=1;focus.copy(center);draw()},
     centerOn(o,factor=2){o.getWorldPosition(focus);zoom=factor;draw()},

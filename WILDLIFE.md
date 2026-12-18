@@ -166,3 +166,26 @@ extensions and authored and exported a weighted 19-joint skeleton with
 a separate antler attachment. Blender reported 2 skinned meshes. This
 is a development-only evaluation. Pending deformation tests, new antler
 surface, visual review and side-by-side evidence. No rollout decision.
+
+## Rack revision 3 and whitetail proof · after 79acb6a
+
+Added new whitetail-only path generation with a low sweeping basket,
+hooked beam tips, re-spaced curved tines and longer brows. New phenotypes
+carry rack=3. Missing revision preserves the pinned v2 paths and scores.
+src/bone.js generates an implicit surface per side with tapered volumes,
+smooth branch unions, axial grooves, pearling and progressive wear.
+The Lodge uses a smaller grid. Field LOD and shed placement use the
+same centre lines and radii in lightweight sweeps. Other species retain
+their existing generator. The inspector supports an injected body and
+camera presets. The lab loads the GLB locally with animated bones, UV
+maps, genetic morphs, pigment patterns, fur detail and eye reflections.
+
+Rebuilt from 6.9 to 3.1 MiB. Initial test/whitetail.py pass at 1250×880
+exercised six studio angles, the 16 m scene, harvest UI, previous renderer,
+piebald and cast season. Skeleton and socket checks passed. Reviewed
+the imagery, fixed earlier rear framing, rigid-looking legs, eye glints,
+muzzle and visible branch overlaps. Current images still show simplified
+hooves, face, fur edges and tail, and a generic buck silhouette. No
+visual sign-off. Verify the shared lower-memory rack code in the actual
+Lodge, repeat capture, mobile and regression tests. Keep GLB outside
+the normal build pending review.

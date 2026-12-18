@@ -43,7 +43,7 @@ test("freeze v2 trophy geometry and measurement fixtures; far LOD retains every 
   try{
     for(const spec of species){
       for(const [i,life] of [{},{sex:"Female",months:16},{month:6,form:"Cactus"},{month:11,form:"Non-typical"}].entries()){
-        const g=genetics(spec,String(i+1).repeat(32),0,i===3,life);
+        const g=genetics(spec,String(i+1).repeat(32),0,i===3,{...life,rack:2});
         assert.ok(validGenes(g),spec.name);
         const a=animal(new Scene(),spec,i===3,g);
         const paths=formation(spec,g);

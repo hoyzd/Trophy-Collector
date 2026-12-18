@@ -1,6 +1,6 @@
 import {profiles} from "./profiles.js";
 import * as T from "../vendor/three.module.min.js";
-import {formation} from "./trophy.js";
+import {formation,boneRadius} from "./trophy.js";
 import {decode,randomStream} from "./dna.js";
 
 const V=T.Vector3,materials=new Map();
@@ -42,11 +42,16 @@ export function loft(parent,mat,rows,zone="Body",n=12,finish=""){
     lateral=tangent.clone().cross(up).normalize();
     for(let j=0;j<=n;j++){
       const a=2*Math.PI*j/n,t=i/last, c=-Math.cos(a),s=-Math.sin(a);
-      const ridge=finish==="bone"?1+.05*Math.sin(7*a+t)+.035*Math.cos(i*2.9):1;
+      const bark=finish==="beam"||finish==="branch";
+      const groove=bark&&(1-t)*Math.sin(7*a+.31*Math.cos(3*a+t*5)+t*2);
+      const ridge=bark?1+.036*groove:finish==="bone"?1+.05*Math.sin(7*a+t)+.035*Math.cos(i*2.9):1;
       const p=points[i].clone().addScaledVector(up,row[3]*c*ridge).addScaledVector(lateral,(row[4]??row[3])*s*ridge);
       vertices.push(...p.toArray());uv.push(t,j/n);
       const tone=finish==="bone"?.55+.42*t+.09*Math.sin(i*2.9):finish==="mane"?1+.34*Math.cos(11*a):.96-.21*c+.24*Math.max(0,-c)**4;
-      colors.push(tone,tone,tone);
+      if(bark){
+        const weather=(finish==="beam"?.24:.54)+.47*t+.29*t**4+.062*groove;
+        colors.push(weather,weather*(.8+.2*t),weather*(.67+.33*t));
+      }else colors.push(tone,tone,tone);
       if(i && j){
         const k=i*(n+1)+j,h=k-n-1;
         indices.push(h-1,h,k,h-1,k,k-1);
@@ -80,13 +85,14 @@ export function crown(head,s,g,boss=false,side){
       antler?"#d2b78d":s.type==="tall"?"#755237":"#534739";
     const rows=p.path.map((v,i)=>{
       const t=i/(p.path.length-1);
-      const radius=p.radius*((1-t)**(beam?.57:.76)*(1-(p.tip??.025))+(p.tip??.025));
+      const radius=g.rack===3?boneRadius(p,t):p.radius*((1-t)**(beam?.57:.76)*(1-(p.tip??.025))+(p.tip??.025));
       const palm=p.palm?Math.sin(Math.PI*t)**2*p.radius*3.1:0;
-      const burr=beam&&i===1?1.34:!beam&&i===0?1.19:1;
+      const burr=g.rack===3?1:beam&&i===1?1.34:!beam&&i===0?1.19:1;
       return [...v,radius*burr+palm,radius*burr];
     });
     if(p.broken || p.tip>.3)rows.push([...p.path.at(-1).map((x,k)=>x+(x-p.path.at(-2)[k])*.08),.01]);
-    const mesh=loft(root,color,rows,"Head",beam||!antler?16:9,"bone");
+    const mesh=loft(root,color,rows,"Head",beam||!antler?16:9,
+      g.rack===3?(beam?"beam":"branch"):"bone");
     mesh.userData.part=p.kind;
   }
   return root;

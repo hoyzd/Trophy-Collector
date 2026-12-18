@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-wildlife3";
+const cacheName = "trophy-v2-wildlife4";
 const files = [
   "./",
   "index.html",
@@ -16,6 +16,7 @@ const files = [
   "src/profiles.js",
   "src/anatomy.js",
   "src/trophy.js",
+  "src/bone.js",
   "src/studio.js",
   "src/reserve.js",
   "src/genetics.js",

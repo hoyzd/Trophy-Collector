@@ -70,6 +70,62 @@ function permanent(spec,g,d,side){
   return {side:s,kind:horn?"Horn":g.feature,radius:length*ratio*g.girth,tip,
     path:path.map(p=>p.map((v,i)=>base[i]+v*scale))};
 }
+// Revision 3 uses a low, wrapping beam with a forward, inward hook.
+// cm in skull space. Keep the revision on the phenotype, including sheds.
+function whitetail(g,d,side){
+  const r=randomStream(g.seed+"/beam3/"+side);
+  const y=randomStream(g.seed+"/"+g.year+"/wear/"+side);
+  const L=g.development*(side>0?g.symmetry:1);
+  const width=L*(.202+.265*d.width),rise=L*(.215+.19*d.height);
+  const F=L*(.42+.19*d.curl),skull=profiles.Whitetail[5]*g.unit*84;
+  const radius=(.029+.006*d.mass)*g.girth*L;
+  const hook=.47+.28*d.curl+.05*r();
+  const beam=curve([[0,0,0],[-.054,.32,.22],[-.079,.63,.52],[-.045,.83,.81],
+    [.105,.995,.984],[.336,1.032,1.01],[.63,.99,.948],[.873,.972,hook+.115],
+    [1,1.07+.105*r(),hook-.11]].map(([x,h,z])=>
+      [x*F-3*g.unit,h*rise+skull,side*(z*width+5*g.unit)]),7);
+  const parts=[{side,kind:"Beam",path:beam,radius,palm:d.palm}];
+  const cactus=g.form==="Cactus",odd=g.form==="Non-typical";
+  const count=Math.round((2.14+3.13*d.points)*g.branching);
+  function add(kind,path,size,broken=false){
+    if(broken)path.splice(8+Math.floor(y()*7));
+    parts.push({side,kind,path,broken,radius:radius*size,tip:broken?.56:.043});
+  }
+  for(let i=0;i<count;i++){
+    const brow=i===0;
+    const t=brow?.167:.421+.401*(i-1)/Math.max(1,count-2);
+    const start=beam[Math.round((t+(r()-.5)*.046)*(beam.length-1))];
+    const length=L*(brow?.199:.305)*(.73+.65*d.tine)*(.89+.24*r())*(.94+.12*y())*
+      (brow?1:1-.38*((i-1)/Math.max(1,count-2))**2);
+    const lean=brow?.72:.17-.33*t+.19*(r()-.5);
+    const bend=brow?-.26:-.12-.15*r();
+    const tine=curve([[0,0,0],[lean*.15-.066,.302,.029],[lean*.52-.036,.698,bend*.271],
+      [lean,brow?.84:1,bend]].map(([x,h,z])=>
+        [start[0]+length*x,start[1]+length*h,start[2]+side*length*z]),7);
+    const broken=g.stage==="Hard" && (g.month>=10 || g.month<3) && y()<.035;
+    add(brow?"Brow":"Tine",tine,brow?.68:.806-.047*i,broken);
+    if(!broken && (cactus || odd && i===1 && d.fork>.31)){
+      const p=tine[8],end=tine.at(-1);
+      const fused=!cactus && d.fork>.69;
+      add(fused?"Fused":"Split",curve([p,[p[0]-.19*length,p[1]+.24*length,p[2]+side*.08*length],
+        fused?tine[20]:[end[0]-.31*length,end[1]-.11*length,end[2]+side*.123*length]]),.49);
+    }
+    if(cactus)add("Extra",curve([tine[4],[start[0]+.25*length,start[1]+.31*length,start[2]+side*.25*length],
+      [start[0]+.39*length,start[1]+.49*length,start[2]+side*.24*length]]),.54);
+  }
+  if(odd && count>1 && (side<0||d.abnormal>.8)){
+    const [x,h,z]=beam[34];
+    add("Drop",curve([[x,h,z],[x-.063*L,h-.118*L,z+side*.053*L],[x-.051*L,h-.293*L,z+side*.032*L]]),.739);
+  }
+  return parts;
+}
+
+export function boneRadius(p,t){
+  const beam=p.kind==="Beam", tip=p.tip??.047;
+  const taper=beam?1-.186*t-.814*t**4.9:(1-t)**.63;
+  const burr=beam? .327*Math.exp(-(((t-.037)/.027)**2)):.35*Math.exp(-((t/.16)**2));
+  return p.radius*(tip+(1-tip)*taper+burr);
+}
 function antler(spec,g,d,side){
   const elk=spec.name==="Elk",moose=spec.name==="Moose",mule=spec.name==="Mule";
   const r=randomStream(g.seed+"/rack/"+side),year=randomStream(g.seed+"/"+g.year+"/"+side);
@@ -121,6 +177,7 @@ export function formation(spec,g,onlySide){
   if(!g.development)return [];
   return (onlySide?[onlySide]:[-1,1]).flatMap(side=>{
     const d=decode(g.dna);
+    if(spec.name==="Whitetail" && g.rack===3)return whitetail(g,d,side);
     return spec.type==="deer"?antler(spec,g,d,side):permanent(spec,g,d,side);
   });
 }
