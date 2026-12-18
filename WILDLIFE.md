@@ -49,3 +49,20 @@ species definitions and a save-independent dev/ lab using src/studio.js.
 Open /dev/ locally. The Pages copy list excludes dev/. npm test passed
 including segregation checks. Next integrate expression, geometry and
 the shared viewer. Lab UI and mutation frequencies still need exercising.
+
+## Anatomy and expression · after 23e598b
+
+src/profiles.js, anatomy.js, trophy.js, models.js and genetics.js add
+30 profiles, lofted bodies, joint chains, coat detail, 4 antler growth
+patterns, spirals, bosses, tusks, ossicones, seeded season and condition,
+and a game score using sampled path lengths, spread, summed base girth
+and side imbalance. Unarmed animals use weight and mane where applicable.
+Old unversioned phenotypes retain the old builder. Freeze v2 algorithms
+or branch by version on future geometry changes. No external assets.
+
+Seven Node files passed. Reviewed side and oblique SwiftShader sheets,
+fixed distorted withers and buried roots, repeated capture. Stylized
+transitions remain visible, especially mane tufts, legs and ears. Forks
+intersect tapered bases rather than having welded topology. Rare palm,
+cactus and damage need further visual tuning. Next connect the live
+population, strengthen save validation and add shed discovery.

@@ -1,4 +1,5 @@
-import {randomStream} from "./dna.js";
+import {develop} from "./trophy.js";
+import {randomStream,genome,decode,pigment,validDNA} from "./dna.js";
 export {randomStream};
 // Species reference mass (kg), mature age range and trophy length (cm).
 export const traits = {
@@ -26,43 +27,47 @@ export function tierAt(roll, prep=0) {
   if (roll < (edge += b.rare)) return 2;
   return roll < edge+b.uncommon ? 1 : 0;
 }
-export function genetics(spec, seed=seedId(), prep=0, boss=false) {
-  const r = randomStream(seed), [mass,years,length] = traits[spec.name];
-  const tier = boss ? 4 : tierAt(r(),prep);
-  const quality = (tier+r())/5;
-  const size = .91 + quality*.30 + r()*.07;
-  const pigment = randomStream(seed+"/pigment")();
-  const pattern = ["lyre","horse","twist","spike","bull","pig","spear"].includes(spec.type);
-  const coat = pigment < .0005 ? "Albino" : pigment < .002 ? "Leucistic" :
-    pigment < .004 && (spec.type==="cat" || pattern) ? "Melanistic" :
-    pigment < .008 && pattern ? "Piebald" : pigment < .02 ? "Pale" : "Natural";
-  const genes = {seed, tier, coat, size, age:Math.round(years*(.24+.52*quality+.21*r())),
-    kg:Math.round(mass*size**3*(.92+.16*r())), score:Math.round(60+quality*140),
-    shade:Math.floor(r()*5)};
-  if (length) {
-    genes.feature = ["elephant","pig","hippo"].includes(spec.type) ? "Tusk" :
-      spec.type==="tall" ? "Ossicone" : "Horn";
-    genes.length = Math.round(length*(.67+quality*.72+.17*r()));
-    genes.scale = genes.length/length;
-    genes.curve = .65+r()*.7;
-    genes.symmetry = .85+r()*.15;
+// Age in months. January is month 0. Prime age varies within a species.
+export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
+  const [mass,years,length]=traits[spec.name];
+  const dna=life.dna??genome(seed),d=decode(dna);
+  const r=randomStream(seed+"/body");
+  const prime=years*(.32+.16*d.prime);
+  const age=life.months===undefined?Math.round(prime*(.84+r()*.72)*12)/12:life.months/12;
+  const maturity=Math.min(1,age/prime),vigor=1-.32*Math.max(0,(age/years-.72)/.28);
+  const sex=life.sex||"Male", female=sex==="Female";
+  const health=life.health??1, nutrition=life.nutrition??.98;
+  const condition=.57+.23*health+.20*nutrition;
+  // The sum of two independent alleles has a triangular distribution.
+  const roll=d.potential>.5?2*(1-d.potential)**2:1-2*d.potential**2;
+  const potential=boss?4:tierAt(roll,prep);
+  const quality=(potential+.48*d.build+.52*d.beam)/5;
+  const tier=boss?4:Math.min(potential,Math.floor(5*maturity*vigor*condition));
+  const size=(life.size||1)*(.856+.164*d.build+quality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
+  const g={unit:spec.size*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
+    maturity,vigor,health,nutrition,month:life.month??9,year:life.year??0,
+    kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
+    frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
+  g.score=Math.round(85*Math.cbrt(g.kg/mass)**2);
+  if(spec.type==="mane"&&!female){
+    g.mane=(.7+quality*.63+.15*r())*maturity;
+    g.maneColor=boss?"#231714":["#321d15","#5b341a","#945529","#b07938"][Math.floor(r()*4)];
+    g.score=Math.round(g.score*(.61+.49*g.mane));
   }
-  if (spec.type==="mane") {
-    genes.mane = .78+quality*.55+r()*.1;
-    genes.maneColor = ["#321d15","#5b341a","#945529","#b07938"][Math.floor(r()*4)];
-  }
-  return genes;
+  if(life.form)g.forced=life.form;
+  develop(spec,g,d,length,quality,condition);
+  return g;
 }
 export function value(base,g) {
   return base * g.size * (.75+g.score/350) * balance.premiums[g.tier] *
     (g.coat==="Natural" ? 1 : balance.coatPremium);
 }
 export function describe(g) {
-  return [rarities[g.tier],g.coat,g.score+" pts",g.age+" yr",g.kg+" kg",
+  return [g.sex,g.stage,g.form && g.feature==="Antler" && g.form,rarities[g.tier],g.coat,g.score+" pts",g.age+" yr",g.kg+" kg",
     g.length && g.feature+" "+g.length+" cm",g.mane && "Mane "+Math.round(g.mane*100)+"%"].filter(Boolean).join(" · ");
 }
 export function inspect(spec,g,base,advanced) {
-  const lines = [spec.name,g.size<1?"Small":g.size<1.12?"Mature":"Large",
+  const lines = [spec.name,g.sex,g.stage,g.size<1?"Small":g.size<1.12?"Mature":"Large",
     g.score<90?"Standard":g.score<140?"Fine":"Exceptional"];
   if (advanced) lines.push(rarities[g.tier],"≈ "+Math.round(g.age/2)*2+" yr",
     "~"+Math.round(g.kg/5)*5+" kg",g.length && "~"+Math.round(g.length/5)*5+" cm",
@@ -70,10 +75,10 @@ export function inspect(spec,g,base,advanced) {
   return lines.filter(Boolean).join(" · ");
 }
 export function validGenes(g) {
-  return g && typeof g.seed==="string" && /^[a-f0-9]{32}$/.test(g.seed) &&
+  return g && (g.version===undefined || (g.version===2 && validDNA(g.dna))) && typeof g.seed==="string" && /^[a-f0-9]{32}$/.test(g.seed) &&
     Number.isInteger(g.tier) && g.tier>=0 && g.tier<rarities.length &&
     ["Natural","Pale","Albino","Leucistic","Melanistic","Piebald"].includes(g.coat) &&
     [g.score,g.age,g.kg,g.size,g.shade].every(Number.isFinite) &&
-    (g.length===undefined || (Number.isFinite(g.length) && ["Horn","Tusk","Ossicone"].includes(g.feature))) &&
+    (g.length===undefined || (Number.isFinite(g.length) && ["Horn","Tusk","Ossicone","Antler"].includes(g.feature))) &&
     (g.mane===undefined || Number.isFinite(g.mane));
 }

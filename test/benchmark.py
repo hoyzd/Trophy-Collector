@@ -19,8 +19,8 @@ with sync_playwright() as p:
  page.goto('http://127.0.0.1:3000/')
  page.evaluate("""async()=>{
  const T=await import('./vendor/three.module.min.js'),{fauna}=await import('./src/game.js'),{animal}=await import('./src/models.js'),{light}=await import('./src/world.js'),{genetics}=await import('./src/genetics.js')
- let r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(840,630);document.body.replaceChildren(r.domElement);
- window.shot=(ids,angle=0)=>{r.setScissorTest(true);ids.forEach((id,i)=>{
+ fauna.push(...(await import("./src/reserve.js")).deer);let r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(840,630);document.body.replaceChildren(r.domElement);
+ window.shot=(ids,angle=0)=>{r.setScissorTest(true);r.setScissor(0,0,840,630);r.clear();ids.forEach((id,i)=>{
  let s=new T.Scene();light(s);s.background=new T.Color(0x374442);let c=new T.PerspectiveCamera(30,4/3,.01,100)
  const spec=fauna[id],g=genetics(spec,'b'.repeat(32));let a=animal(s,spec,false,g);a.root.rotation.y=angle;
  let box=new T.Box3().setFromObject(a.root),v=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()); c.position.copy(center);c.position.z+=Math.max(v.x*.75,v.y)*2.14+v.z*.23;c.lookAt(center);
@@ -28,7 +28,7 @@ with sync_playwright() as p:
  });return r.domElement.toDataURL().split(',')[1]}
  }""")
  import base64
- for i,ids in enumerate([[0,5,9,4,10,15,8,14,20],[1,2,3,6,7,11,12,13,16],[17,18,19,21,22,23,24,25]]):
+ for i,ids in enumerate([[0,5,9,4,10,15,8,14,20],[1,2,3,6,7,11,12,13,16],[17,18,19,21,22,23,24,25],[26,27,28,29]]):
   for j,angle in enumerate([0,-1.1,2.35]):
    data=page.evaluate('args=>shot(...args)',[ids,angle])
    open(f'/tmp/{sys.argv[1]}{i}{j}.png','wb').write(base64.b64decode(data))

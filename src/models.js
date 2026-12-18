@@ -1,3 +1,4 @@
+import {anatomy} from "./anatomy.js";
 import { randomStream } from "./genetics.js";
 import * as T from "../vendor/three.module.min.js";
 const sphere = new T.SphereGeometry(1, 16, 12),
@@ -54,7 +55,7 @@ export function rod(p, c, a, b, r, end = r, zone) {
   return o;
 }
 function coat(name, color, genes) {
-  const key = genes ? name + genes.coat + genes.shade : name;
+  const key = genes ? name + genes.coat + genes.shade + (genes.version||1) + (genes.version===2 && genes.month<3?"winter":"") : name;
   if (library.has(key)) return library.get(key);
   const variant = genes?.coat;
   color = {Albino:"#fff5ed", Leucistic:"#ece8cf", Melanistic:"#1e1c1c", Pale:"#d8bc94"}[variant] || color;
@@ -117,8 +118,15 @@ function coat(name, color, genes) {
     map.wrapS = map.wrapT = T.RepeatWrapping;
     map.repeat.set(0.42, 2.2);
   }
-  let mat = new T.MeshStandardMaterial({ map });
-  if (genes) mat.color.setScalar(.72 + genes.shade*.07);
+  if(genes?.version===2){
+    for(let i=0;i<11500;i++){
+      const x=r()*512,y=r()*256;
+      ctx.strokeStyle=i%2?"#fce5bb28":"#2e140b30";
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3-6*r(),y+(y-128)*.023);ctx.stroke();
+    }
+  }
+  let mat = new T.MeshStandardMaterial({ map,vertexColors:genes?.version===2,roughness:.91 });
+  if (genes) mat.color.setScalar((.72 + genes.shade*.07)*(genes.version===2 && genes.month<3?1.16:1));
   library.set(key, mat);
   return mat;
 }
@@ -146,6 +154,10 @@ export function animal(scene, s, boss, genes) {
         : s.color,
       genes,
     );
+  if(genes.version===2){
+    scene.remove(root);
+    return anatomy(scene,s,boss,genes,skin,oval);
+  }
   let y = croc ? 0.26 : cat ? 0.72 : 0.88,
     h = croc ? 0.16 : heavy ? 0.43 : cat ? 0.23 : 0.3,
     w = croc ? 1 : bird ? 0.44 : 0.73;
