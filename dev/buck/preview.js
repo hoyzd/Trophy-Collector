@@ -5,7 +5,7 @@ import { deer } from "../../src/reserve.js";
 import { genetics, seedId } from "../../src/genetics.js";
 import { randomStream } from "../../src/dna.js";
 import { world, shadow } from "../../src/world.js";
-import { prepare } from "./model.js";
+import { prepare } from "../../src/buck/model.js";
 
 const params = new URLSearchParams(location.search);
 const spec = deer[0],

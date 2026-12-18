@@ -794,3 +794,39 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
 }
 .notes .caption {display:flex;gap:8px;align-items:center;margin:10px 0}
 .notes .caption input {width:18px;height:18px;accent-color:var(--gold)}
+
+/* Ohio field guide */
+.atlas {display:grid;grid-template-columns:1.8fr 1fr;background:#182420;border:1px solid #566452;
+ border-radius:12px;overflow:hidden;color:#d8ddcd;font:14px/1.35 Arial,sans-serif}
+.propertyMap {position:relative;min-height:248px;background:#465b39 url(src/farm.svg) center/100% 100%}
+.atlas .parcel {padding:16px;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.parcel h3 {font-size:clamp(24px,4vh,38px);line-height:1;color:#fff4dc}
+.atlas small {font-size:10px;letter-spacing:.14em}
+.atlas .fixture,.farmActions {display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;align-items:center}
+.atlas button,#field .atlas button {height:auto;width:auto;background:#2e3e34;border-radius:6px;border:1px solid #5d705d;padding:9px;font:bold 13px Arial;color:#f4efdd;min-height:36px;touch-action:manipulation}
+.atlas .propertyMap button,#field .propertyMap button {position:absolute;transform:translate(-50%,-50%);background:#18231fed;box-shadow:0 3px 10px #13211880;white-space:nowrap;gap:6px;border:1px solid #e8d4a9;border-radius:25px;padding:6px 11px 6px 6px}
+.propertyMap span {background:#f4c36c;color:#1e291c;border-radius:50%;width:24px;line-height:24px}
+.atlas button[aria-pressed=true],#field .atlas button[aria-pressed=true],.atlas .farmActions .depart,#field .atlas .depart {background:#f8cd7c;color:#211b0f;border-color:#ffe3ae}
+.propertyMap [aria-pressed=true] span {background:#292f23;color:#ffdf96}
+.atlas .farmActions .depart,#field .atlas .depart {font:20px Barlow;text-transform:uppercase;padding:8px 18px}
+.camlog {max-height:60px;overflow:auto;color:#d4dabe;font-size:12px;touch-action:pan-y}
+.farmActions span {font-size:12px}
+#field #farmMap {inset:0;background:#08140fd9;z-index:12;overflow:auto;padding:4vh 4vw;touch-action:pan-y}
+#farmMap .atlas {max-width:1120px;margin:auto;grid-template-columns:1.65fr 1fr;min-height: min(92vh,530px)}
+#field #farmButton {width:auto;height:40px;right:calc(var(--right) + var(--size) + 10px);top:6%;font-size:15px;border-radius:8px;padding:0 14px;background:#122219de;color:var(--gold)}
+#field .transfer {inset:0;display:grid;place-items:center;background:#0c1512;z-index:15;color:#f4c36c;font:32px Barlow;text-transform:uppercase;animation:travel .85s ease-out}
+@keyframes travel {from{opacity:.7} 55%{opacity:1} to{opacity:0}}
+@media(max-width:960px){
+ .atlas .parcel {padding:10px;gap:3px}
+ .atlas button,#field .atlas button {padding:6px;font-size:12px;min-height:33px}
+ .atlas .fixture {gap:4px}
+ .atlas .parcel {font-size:12px}
+ #field.ohio .hud {gap:6px;left:2%;padding-right:6px}
+ #field.ohio .hud strong {font-size:15px}
+ #field.ohio .hud h3 {font-size:17px}
+}
+@media(max-width:660px){
+ .atlas {grid-template-columns:1fr}
+ #field.ohio .hud #distance {display:none}
+ #farmMap .atlas{grid-template-columns:1.2fr 1fr}
+}

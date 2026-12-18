@@ -177,7 +177,7 @@ for obj in meshes:
                 groups[key].add([v.index], w, 'REPLACE')
     obj.select_set(True)
 rig.select_set(True)
-out = Path(__file__).with_name('buck.glb')
+out = Path(__file__).resolve().parents[2] / 'src/buck/buck.glb'
 bpy.ops.export_scene.gltf(filepath=str(out), use_selection=True, export_animations=False,
                           export_format='GLB', export_yup=True, export_cameras=False)
 data = out.read_bytes()

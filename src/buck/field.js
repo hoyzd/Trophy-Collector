@@ -1,0 +1,113 @@
+import * as T from "../../vendor/three.module.min.js";
+import { traceTorso } from "../impact.js";
+import { position } from "../farm.js";
+
+// A hit has already intersected the deformed triangles. Use the dominant
+// bone to attach its mark so a moving neck carries the contact with it.
+export function skinHit(a, hit, ray) {
+  const { skinWeight: w, skinIndex: j } = hit.object.geometry.attributes;
+  const index = hit.face.a;
+  let k = 0;
+  for (let l = 1; l < 4; l++)
+    if (w.getComponent(index, l) > w.getComponent(index, k)) k = l;
+  const part = hit.object.skeleton.bones[j.getComponent(index, k)];
+  const local = (v) => a.root.worldToLocal(v.clone());
+  const anchor = (v) => part.worldToLocal(a.root.localToWorld(v));
+  const { position: center, scale } = a.torso;
+  const p = local(hit.point),
+    point = part.worldToLocal(hit.point.clone());
+  let path = { zone: "Body" };
+  if (/Skull|Ear/.test(part.name))
+    path.zone = a.genes.length ? "Horns" : "Head";
+  else if (part.name === "Neck" && p.y > 0.88) path.zone = "Neck";
+  else if (p.y > 0.515 && p.y < 1.025 && p.x < 0.51 && p.x > -0.52) {
+    const dir = local(hit.point.clone().add(ray)).sub(p).divide(scale);
+    path = traceTorso(p.sub(center).divide(scale), dir);
+    if (path.inside)
+      path.inside = anchor(
+        new T.Vector3(...path.inside).multiply(scale).add(center),
+      ).toArray();
+  }
+  return { part, path, point };
+}
+
+const smooth = T.MathUtils.smoothstep;
+export function farmPose(a, w, dt, trail, t) {
+  const { trip } = a.record;
+  const q = position(trip, w.seconds);
+  a.root.visible = a.shadow.visible = trip.site === w.farm.site && q.here;
+  if (!a.root.visible) return;
+  const p = a.root.position;
+  p.set(q.x, 0, q.z);
+  a.root.rotation.order = "YXZ";
+  a.root.rotation.y = trip.dir < 0 ? Math.PI : 0;
+  const speed = q.speed;
+  a.velocity = speed;
+  a.mode = speed > 1 ? "flee" : speed ? "walk" : "watch";
+  const walking = a.walking ?? (speed ? 1 : 0);
+  a.walking = T.MathUtils.damp(walking, speed ? 1 : 0, 9, dt);
+  a.stride =
+    (a.stride ?? a.phase) +
+    dt * (speed ? Math.min(4, speed / (0.49 * 0.92 * a.genes.unit)) : 1);
+  a.pose(a.stride, a.walking);
+  const plot = w.farm.plots[trip.site];
+  const eat = plot.corn || plot.feeder || trip.site === 0;
+  const feed =
+    (1 - a.walking) *
+    smooth(Math.sin(t * 0.95 + a.phase), -0.26, 0.44) *
+    (eat ? 1 : 0.3);
+  a.neck.rotation.z -= feed * 1.86;
+  a.head.rotation.z -= feed * 0.22;
+  if (a.hurt > 0) a.neck.rotation.z += a.hurt * 0.53;
+  a.root.updateMatrixWorld(true);
+  const step = Math.floor(a.stride * 0.92 * 4);
+  if (speed && step !== a.lastStep) {
+    const foot = ["FrontLeft", "RearRight", "FrontRight", "RearLeft"][step % 4];
+    const name = foot.replace(/Left|Right/, "Foot$&");
+    trail.step(a, a.bone(name).getWorldPosition(new T.Vector3()), t);
+  }
+  a.lastStep = step;
+  shadow(a);
+}
+function shadow(a) {
+  a.shadow.position.copy(a.root.position);
+  a.shadow.position.y = 0.009;
+  a.shadow.scale.set(a.genes.unit * 0.81, a.genes.unit * 0.24, 1);
+}
+// Fold the chains, roll about the ribcage, and stop at the lowest
+// skinned vertex or rack point. Ohio's shooting lanes are level.
+export function fall(a, dt) {
+  if (a.settled) return;
+  a.fall = (a.fall || 0) + dt;
+  const bend = smooth(a.fall, 0, 0.62),
+    roll = smooth(a.fall, 0.19, 1.19);
+  a.pose(a.stride ?? 0, 0);
+  for (const side of ["Left", "Right"]) {
+    a.bone("FrontLower" + side).rotation.z -= bend * 1.6;
+    a.bone("FrontElbow" + side).rotation.z += bend * 0.67;
+    a.bone("RearLower" + side).rotation.z += bend * 1.12;
+    a.bone("RearStifle" + side).rotation.z -= bend * 0.59;
+  }
+  a.neck.rotation.z -= bend * 0.71;
+  a.root.rotation.x =
+    (a.impacts.at(-1).direction[2] > 0 ? 1 : -1) * roll * 1.53;
+  a.root.position.y = 0;
+  a.root.position.x +=
+    a.record.trip.dir * Math.min(1.35, a.velocity || 0) * dt * (1 - roll);
+  a.root.updateMatrixWorld(true);
+  const v = new T.Vector3();
+  let bottom = Infinity;
+  for (const mesh of [
+    ...a.meshes,
+    ...a.crownRoot.children.filter((o) => o.isMesh),
+  ]) {
+    const attr = mesh.geometry.attributes.position;
+    for (let i = 0; i < attr.count; i += roll === 1 ? 1 : 9) {
+      mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
+      bottom = Math.min(bottom, v.y);
+    }
+  }
+  a.root.position.y = -bottom;
+  a.settled = roll === 1;
+  shadow(a);
+}

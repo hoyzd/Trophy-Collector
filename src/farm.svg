@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 374" preserveAspectRatio="none">
+ <defs>
+ <pattern id="rows" width="11" height="37" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+ <rect width="11" height="37" fill="#b8a265"/><path d="M2 0v37M6 0v37" stroke="#e1c781" stroke-width="2"/><path d="M0 0v37" stroke="#836634"/>
+ </pattern>
+ <g id="oak"><circle r="13" cy="3" fill="#213e32"/><path d="M-11 1Q-17-7-7-10Q-2-17 5-11Q16-12 12-2Q17 7 6 8Q-6 15-11 1" fill="#648151" stroke="#3d593d"/><path d="M-9-3Q-7-13 4-9" stroke="#99a568" stroke-width="3" fill="none"/></g>
+ <pattern id="grove" width="98" height="70" patternUnits="userSpaceOnUse">
+ <rect width="98" height="70" fill="#365443"/>
+ <use href="#oak" x="12" y="13"/><use href="#oak" x="56" y="6"/><use href="#oak" x="80" y="20"/><use href="#oak" x="39" y="25"/><use href="#oak" x="16" y="48"/><use href="#oak" x="66" y="42"/><use href="#oak" x="43" y="55"/><use href="#oak" x="86" y="57"/>
+ </pattern>
+ <filter id="paper"><feTurbulence baseFrequency=".48" numOctaves="3" stitchTiles="stitch"/></filter>
+ </defs>
+ <rect width="700" height="374" fill="url(#grove)"/>
+ <path d="M-11 23L296 -9 318 25 275 134 202 183 12 207Z" fill="url(#rows)" stroke="#d3b976" stroke-width="6"/>
+ <path d="M126 232Q196 184 244 204T307 296Q267 359 148 335T126 232" fill="#95a161" stroke="#6e854e" stroke-width="13"/>
+ <path d="M360-3Q312 98 402 201T514 383" fill="none" stroke="#97a060" stroke-width="66"/>
+ <path d="M511 -5C421 68 678 59 556 156S520 224 581 269S551 351 646 396" fill="none" stroke="#b6b27e" stroke-width="36"/>
+ <path d="M511 -5C421 68 678 59 556 156S520 224 581 269S551 351 646 396" fill="none" stroke="#538b98" stroke-width="26"/>
+ <path d="M511 -5C421 68 678 59 556 156S520 224 581 269S551 351 646 396" fill="none" stroke="#8fc6bb" stroke-width="14"/>
+ <path d="M0 233Q126 203 184 265T348 258Q438 221 572 264M334 9Q311 101 398 200T500 374M170 94Q323 80 377 155T546 145" fill="none" stroke="#604d32" stroke-width="10"/>
+ <path d="M0 233Q126 203 184 265T348 258Q438 221 572 264M334 9Q311 101 398 200T500 374M170 94Q323 80 377 155T546 145" fill="none" stroke="#e6cd93" stroke-width="6" stroke-dasharray="10 4"/>
+ <g transform="translate(70 190) rotate(-10)"><rect x="-6" y="-8" width="54" height="35" fill="#6b502f"/><path d="M0 0H42V20H0" fill="#9d4631" stroke="#ffdb9f" stroke-width="3"/><path d="M0 0H42V10H0" fill="#da7451"/><circle cx="53" cy="5" r="9" fill="#e3d7ae" stroke="#876e55"/></g>
+ <rect width="700" height="374" filter="url(#paper)" opacity=".16"/>
+ <path d="M16 35L303 13 686 34 677 339 401 363 20 342Z" fill="none" stroke="#efe7b3" stroke-width="2" stroke-dasharray="16 6"/>
+ <g transform="translate(637 55)" fill="#fff4ca"><circle r="32" fill="#192f28" opacity=".9"/><text y="-13" font-size="14" text-anchor="middle">N</text><path d="M0-10L-11 18 0 12 11 18Z"/><path d="M0-10V12L11 18Z" fill="#c19247"/></g>
+</svg>

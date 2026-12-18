@@ -382,3 +382,29 @@ side, face or rack image and the URL with the same seed to reproduce
 an issue. In the meantime, preserve the separate GLB adapter and
 versioned trophy paths. No game profile migration was needed in the
 resumed rendering pass.
+
+## Ohio hunt integration · after 5e90561
+
+Moved the licensed model adapter into src/buck so the real Free Hunt and
+Lodge can share it with the existing development study. Cloned the bones,
+geometry and materials per deer from one parsed GLB, sharing textures.
+The map and four lazily built local scenes use src/property.js, farm.svg,
+ohioWorld.js and style.css. Site equipment is provided by the property
+at no charge. Blinds and stands change viewpoint, food affects travel and
+cameras retain nine sightings. The Free Hunt rifle and optional owned
+rangefinder remain selectable. Other regions keep their existing kits.
+The hunt ray intersects animated triangles, attaches contacts to the
+dominant bone and uses the existing directional torso volumes. Tracks
+use separate site pools. The flat lanes use the approved hoof rig.
+Added on-demand close inspection for Ohio harvests and updated the
+offline manifest and license notice.
+
+First 844×390 touch-emulation pass in Chromium switched all sites and
+returned in 1.42–1.65 seconds per transition, measured from tapping Go
+here until the curtain was removed. Reload and equipment persisted.
+The affected full Node run passed 12 files. The browser harvest test
+verified removal, payment, optical identification, Lodge, impacts,
+measurements and offline reload. The known specimen scored 130 instead
+of 133. Reproduced a negative first-frame interval crossing the initial
+month boundary and recomputing nutrition. Clamped the clock and added
+score and spread assertions. Retest this path before marking it done.

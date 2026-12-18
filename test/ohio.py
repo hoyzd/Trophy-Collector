@@ -1,0 +1,81 @@
+"""Real Free Hunt route in a disposable Chromium profile. Serve the repository root."""
+import os
+from pathlib import Path
+from time import perf_counter
+from playwright.sync_api import sync_playwright
+
+out=Path(os.getenv("OHIO_SHOTS","/tmp/ohio-review"))
+out.mkdir(exist_ok=True,parents=True)
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader"])
+    page=browser.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True)
+    errors=[]
+    page.on("pageerror",lambda e:(errors.append(str(e)),print(e)))
+    page.on("console",lambda m:errors.append(m.text) if m.type=="error" else None)
+    page.on("dialog",lambda d:(errors.append(d.message),print(d.message),d.dismiss()))
+    page.set_default_timeout(60000)
+    page.goto(os.getenv("GAME_URL","http://127.0.0.1:3000/"))
+    page.evaluate("navigator.serviceWorker.ready")
+    # Use the approved six-year-old at the start of a broadside stop.
+    seed=page.evaluate("""async()=>{
+      const {fresh,restore,regions}=await import('./src/game.js');
+      const {habitat}=await import('./src/population.js');
+      const {genome}=await import('./src/dna.js');
+      const s=fresh(),w=habitat(s.freeHunt,7,regions[7],"7".repeat(32));
+      const buck=w.regions[7].Whitetail[0];
+      buck.seed="ccccccccccccccccccccccccccccccaf";
+      buck.dna=genome(buck.seed);buck.born=-63;buck.nutrition=.98;
+      Object.assign(buck.trip,{wait:24,dir:1,lane:.18,stop:0,start:w.seconds-12/buck.trip.speed});
+      localStorage["trophy.v2"]=JSON.stringify(restore(JSON.stringify(s)));
+      return buck.seed;
+    }""")
+    def tap(q):
+        page.tap(q)
+    def save():
+        return page.evaluate("JSON.parse(localStorage['trophy.v2'])")["freeHunt"]
+    def shot(name):
+        page.screenshot(path=out/(name+".png"))
+        assert not errors,errors
+    page.reload()
+    tap("[data-action=page9]")
+    tap("[data-action=farm]")
+    tap("[data-gear=camera]")
+    assert save()["wildlife"]["farm"]["plots"][0]["log"]
+    tap(".depart")
+    page.wait_for_function('document.querySelector("#ammo").textContent')
+    tap("#binoculars")
+    page.wait_for_function('document.querySelector("#inspection").textContent.includes("cccccccc")')
+    shot("optics")
+    tap("#binoculars")
+    tap("#scope")
+    page.wait_for_timeout(600)
+    shot("scope")
+    tap("#fire")
+    page.wait_for_function("JSON.parse(localStorage['trophy.v2']).freeHunt.harvests.length===1")
+    a=save()
+    record=a["harvests"][0]
+    print("Shot",record["zones"],record["reward"],record["genes"]["score"])
+    assert record["genes"]["seed"]==seed and record["c"]==7 and record["site"]==0
+    assert record["genes"]["score"]==133 and record["genes"]["metrics"]["spread"]==60.3
+    assert record["impacts"][0]["path"] and a["credits"]==record["reward"]>0
+    assert all(r["seed"]!=seed for r in a["wildlife"]["regions"]["7"]["Whitetail"])
+    page.wait_for_timeout(1400)
+    shot("down")
+    tap("#pause")
+    tap("#quit")
+    tap("[data-action=inspectf0]")
+    page.wait_for_selector("dialog canvas")
+    shot("inspect")
+    tap("[data-cmd=impact]")
+    shot("impact")
+    tap("[data-cmd=measure]")
+    assert page.locator(".segments button").count()==len(record["genes"]["metrics"]["segments"])
+    tap("[data-cmd=exit]")
+    page.context.set_offline(True)
+    page.reload()
+    tap("[data-action=page9]")
+    tap("[data-action=farm]")
+    assert save()["harvests"]==[record]
+    assert not errors,errors
+    print("Ohio harvest, model, impact, measurement and offline reload passed")
+    browser.close()

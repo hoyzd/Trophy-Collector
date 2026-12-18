@@ -4,16 +4,47 @@ import { strideRig } from "./stride.js";
 import { pelage } from "./coat.js";
 import * as T from "../../vendor/three.module.min.js";
 import { GLTFLoader } from "./loaders/GLTFLoader.js";
-import { fusedCrown } from "../../src/bone.js";
-import { profiles } from "../../src/profiles.js";
+import { fusedCrown } from "../bone.js";
+import { profiles } from "../profiles.js";
 
+// Keep one immutable decoded template. Cloning an Object3D alone would
+// leave the clone bound to the original bones and share mutable vertices.
+let source;
+function instance(template) {
+  const root = template.clone(),
+    clones = new Map();
+  function link(a, b) {
+    clones.set(a, b);
+    a.children.forEach((child, i) => link(child, b.children[i]));
+  }
+  link(template, root);
+  for (const [original, copy] of clones) {
+    if (!copy.isSkinnedMesh) continue;
+    copy.geometry = original.geometry.clone();
+    copy.material = original.material.clone();
+    const rig = original.skeleton;
+    copy.bind(
+      new T.Skeleton(
+        rig.bones.map((b) => clones.get(b)),
+        rig.boneInverses,
+      ),
+      original.bindMatrix,
+    );
+    copy.boundingSphere = new T.Sphere(new T.Vector3(0, 0.75, 0), 1.45);
+    copy.userData.zone = "Skin";
+  }
+  return root;
+}
 export async function prepare(high = true) {
-  const glb = await new GLTFLoader().loadAsync(
-    new URL("buck.glb", import.meta.url).href,
-  );
-  // Each viewer owns one skeleton and its GPU resources.
+  source ??= new GLTFLoader()
+    .loadAsync(new URL("buck.glb", import.meta.url).href)
+    .catch((err) => {
+      source = undefined;
+      throw err;
+    });
+  const glb = await source;
   return function create(scene, spec, boss, g) {
-    const root = glb.scene,
+    const root = instance(glb.scene),
       bone = (name) => root.getObjectByName(name);
     const head = bone("Skull"),
       neck = bone("Neck"),
@@ -72,6 +103,8 @@ export async function prepare(high = true) {
           const jaw = bulge(0.785, 1.175, 0.065, 0.019);
           const withers = bulge(0.236, 1.007, 0.156, 0.107);
           const neck = bulge(0.495, 1.018, 0.172, 0.146);
+          const slender =
+            (g.sex === "Female" ? 0.11 : 0) + 0.15 * (1 - g.maturity);
           const ear =
             T.MathUtils.smoothstep(Math.abs(z), 0.089, 0.143) *
             T.MathUtils.smoothstep(y, 1.27, 1.34);
@@ -106,7 +139,8 @@ export async function prepare(high = true) {
                 0.228 * muzzle +
                 0.068 * brow +
                 0.04 * cheek +
-                0.092 * neck +
+                (0.092 - slender) * neck -
+                0.44 * slender * core +
                 0.054 * ear),
           );
         }
@@ -127,7 +161,6 @@ export async function prepare(high = true) {
           );
         };
         if (g.coat === "Albino") {
-          mat.map.dispose();
           mat.map = null;
           mat.color.set(0xa96050);
         }
@@ -142,8 +175,16 @@ export async function prepare(high = true) {
     weather(crownRoot, g.stage, high);
     crownRoot.position.set(0.03, -profiles.Whitetail[5] * 0.84, 0);
     crownRoot.traverse((o) => {
-      if (o.isMesh) o.castShadow = o.receiveShadow = true;
+      if (o.isMesh) {
+        o.castShadow = o.receiveShadow = true;
+        o.userData = { zone: "Head", part: "Rack" };
+      }
     });
+    // Normalized torso frame for the shared directional impact volumes.
+    const torso = {
+      position: new T.Vector3(-0.025, 0.757, 0),
+      scale: new T.Vector3(0.5 * g.frame, 0.238 * g.chest, 0.187 * g.chest),
+    };
     const place = strideRig(bone);
     function pose(t, walk = 0) {
       place(t, walk);
@@ -152,6 +193,9 @@ export async function prepare(high = true) {
     pose(0);
     return {
       root,
+      torso,
+      bone,
+      jaw: 0.294,
       head,
       neck,
       crownRoot,
@@ -161,19 +205,12 @@ export async function prepare(high = true) {
         const resources = new Set();
         root.traverse((o) => {
           if (o.isMesh || o.isPoints) {
-            for (const r of [
-              o.skeleton,
-              o.geometry,
-              o.material,
-              o.material.map,
-              o.material.normalMap,
-            ])
+            for (const r of [o.skeleton, o.geometry, o.material])
               if (r) resources.add(r);
           }
         });
         for (const r of resources) {
           r.dispose();
-          r.image?.close?.();
         }
       },
     };
