@@ -39,3 +39,13 @@ mission 1 seeds, 40 frame intervals, gave 1629 ms tap to first frame,
 227.5 ms average / 266.7 ms p95, 4.40 FPS and 10.15 MB reported JS heap.
 Software rendering and coarse Chromium memory estimates only. Images
 are written to /tmp with the argument as prefix, not to the game cache.
+
+## Foundation · after b8f1d3c
+
+Both original Playwright suites passed on the unmodified game, including
+v1 copy, boss, offline, purchases, two wallets and field harvest. Added
+src/dna.js (23 diploid loci, seeded segregation and mutation), reserve
+species definitions and a save-independent dev/ lab using src/studio.js.
+Open /dev/ locally. The Pages copy list excludes dev/. npm test passed
+including segregation checks. Next integrate expression, geometry and
+the shared viewer. Lab UI and mutation frequencies still need exercising.

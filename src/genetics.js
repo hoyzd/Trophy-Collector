@@ -1,5 +1,8 @@
+import {randomStream} from "./dna.js";
+export {randomStream};
 // Species reference mass (kg), mature age range and trophy length (cm).
-const traits = {
+export const traits = {
+  Whitetail:[90,12,54], Mule:[120,13,62], Elk:[330,18,125], Moose:[560,20,80],
   Impala:[60,10,58], Gazelle:[26,11,32], Zebra:[320,23], Wildebeest:[235,17,60],
   Lion:[190,14], Kudu:[240,13,117], Eland:[650,17,65], Warthog:[95,12,28],
   Giraffe:[1150,23,18], Buffalo:[700,19,78], Leopard:[65,15], Waterbuck:[235,14,69],
@@ -11,16 +14,6 @@ const traits = {
 export const rarities = ["Common","Uncommon","Rare","Epic","Legendary"];
 export const balance = { legendary: .0005, cap: .10, epic: .0095, rare: .07, uncommon: .22,
   premiums: [1,1.12,1.45,2,3], coatPremium: 1.45 };
-export function randomStream(seed) {
-  let n = 2166136261;
-  for (const c of seed) n = Math.imul(n ^ c.charCodeAt(0),16777619);
-  return () => {
-    n = (n + 0x6d2b79f5) | 0;
-    let x = Math.imul(n ^ n >>> 15, 1 | n);
-    x ^= x + Math.imul(x ^ x >>> 7, 61 | x);
-    return ((x ^ x >>> 14) >>> 0) / 4294967296;
-  };
-}
 export function seedId() {
   return Array.from(crypto.getRandomValues(new Uint32Array(4)), v=>v.toString(16).padStart(8,"0")).join("");
 }

@@ -1,0 +1,81 @@
+import * as T from "../vendor/three.module.min.js";
+import { animal } from "./models.js";
+import { light } from "./world.js";
+
+// Independent of the hunt renderer and player state. Render on demand.
+export function studio(host,spec,g,boss=false) {
+  const renderer=new T.WebGLRenderer({antialias:true});
+  const canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(31,1,.01,180);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  canvas.style.cssText="display:block;width:100%;height:100%;touch-action:none";
+  host.replaceChildren(canvas);
+  light(scene);
+  scene.background=new T.Color(0x293635);
+  const rim=new T.DirectionalLight(0xc7dffc,2);
+  rim.position.set(4,3,-6);
+  scene.add(rim);
+  const model=animal(scene,spec,boss,g);
+  const box=new T.Box3().setFromObject(model.root,true);
+  const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
+  let yaw=-.32, pitch=.11, zoom=1, focus=center.clone(), disposed=false;
+  const clamp=T.MathUtils.clamp;
+  function draw(){
+    const w=host.clientWidth,h=host.clientHeight;
+    if(!w||!h||disposed)return;
+    if(camera.aspect!==w/h || Math.abs(canvas.clientWidth*renderer.getPixelRatio()-canvas.width)>1)
+      renderer.setSize(w,h,false);
+    camera.aspect=w/h;
+    const distance=(Math.max(size.y,size.x/camera.aspect,size.z)*2.05+size.x*.18)/zoom;
+    camera.position.setFromSphericalCoords(distance,Math.PI/2-pitch,yaw).add(focus);
+    camera.lookAt(focus);
+    camera.updateProjectionMatrix();
+    renderer.render(scene,camera);
+  }
+  const pointers=new Map();
+  function span(){
+    const [a,b]=pointers.values();
+    return b?Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY):0;
+  }
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
+  canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+  canvas.onpointermove=e=>{
+    const old=pointers.get(e.pointerId);
+    if(!old)return;
+    const gap=span();
+    pointers.set(e.pointerId,e);
+    if(gap)zoom=clamp(zoom*span()/gap,.6,14);
+    else{
+      yaw-=(e.clientX-old.clientX)*.012;
+      pitch=clamp(pitch+(e.clientY-old.clientY)*.012,-1.52,1.52);
+    }
+    draw();
+  };
+  canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.6,14);draw()};
+  canvas.ondblclick=e=>{
+    const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);
+    const hit=ray.intersectObject(model.root)[0];
+    if(hit){focus.copy(hit.point);zoom=4;draw()}
+  };
+  const observer=new ResizeObserver(draw);
+  observer.observe(host);
+  draw();
+  return {scene,model,draw,canvas,
+    reset(){zoom=1;focus.copy(center);draw()},
+    centerOn(o,factor=2){o.getWorldPosition(focus);zoom=factor;draw()},
+    photo(){
+      draw();
+      const link=document.createElement("a");
+      link.download=spec.name+"-"+g.seed.slice(0,8)+".png";
+      link.href=canvas.toDataURL();
+      link.click();
+    },
+    dispose(){
+      disposed=true;
+      observer.disconnect();
+      model.dispose?.();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
+    }};
+}
