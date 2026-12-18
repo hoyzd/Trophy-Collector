@@ -239,3 +239,21 @@ New optional observations on resident records validate on import.
 Added Free Hunt per-species best notification across both collections.
 Node tests passed including bounded observations, old reports and
 malformed logs. The active hunting renderer remains procedural.
+
+## Resumed whitetail optimization · after 02ed0fb
+
+The interrupted orbit run had finished. Retained that baseline and
+changed only the study. The fixed key shadow is reused during orbit
+and invalidated by pose changes. At small sizes and in the field the
+renderer uses the existing lower-budget fused mesh and a 768-pixel
+shadow map. Append &full to force detail. The score and centerlines
+are unchanged. No new game dependencies or save schema.
+
+Ran only the affected skinned orbit variant at 704×396 on SwiftShader.
+24 frame intervals yielded 161.1 ms mean, 183.4 ms p95, 6.21 FPS,
+2,484 ms ready, 38.0 MB reported heap, six calls and 53,744 triangles.
+The initial high-detail study used 552.1 ms mean, 1,283 ms p95,
+8,062 ms ready, 104.7 MB reported heap and 119,696 triangles. The
+original run shared the machine with other work. Results are indicative,
+and the GLB still needs mobile hardware profiling. Next isolate controls
+from app styles and address the leg chains and contact in the rig.

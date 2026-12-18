@@ -4,7 +4,7 @@ import { GLTFLoader } from "./loaders/GLTFLoader.js";
 import { fusedCrown } from "../../src/bone.js";
 import { profiles } from "../../src/profiles.js";
 
-export async function prepare() {
+export async function prepare(high = true) {
   const glb = await new GLTFLoader().loadAsync(
     new URL("buck.glb", import.meta.url).href,
   );
@@ -79,7 +79,7 @@ export async function prepare() {
         }
       }
     });
-    const crownRoot = fusedCrown(socket, spec, g, undefined, true);
+    const crownRoot = fusedCrown(socket, spec, g, undefined, high);
     crownRoot.position.set(0.03, -profiles.Whitetail[5] * 0.84, 0);
     crownRoot.traverse((o) => {
       if (o.isMesh) o.castShadow = o.receiveShadow = true;

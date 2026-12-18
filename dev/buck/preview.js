@@ -23,9 +23,14 @@ const g = genetics(spec, seed, 0, false, {
 if (params.has("coat")) g.coat = params.get("coat");
 const nav = document.querySelector("nav"),
   main = document.querySelector("main");
-const build = params.has("old") ? undefined : await prepare();
 const mode = params.get("view") || "quarter",
   harvest = mode === "harvest";
+// Use the same measured curves at both resolutions. A distant animal
+// and a small studio do not benefit from a multi-million-cell volume.
+const high =
+  params.has("full") ||
+  (mode !== "field" && innerHeight >= 600 && innerWidth >= 850);
+const build = params.has("old") ? undefined : await prepare(high);
 const view = harvest
   ? examine(
       {
@@ -87,9 +92,21 @@ function setup() {
   rim.intensity = 2.47;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
-  key.shadow.radius = 3.6;
+  key.shadow.radius = high ? 3.6 : 1.35;
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  const resolution = high ? 2048 : 768;
+  key.shadow.mapSize.set(resolution, resolution);
+  // The key light is fixed in world space. Orbit and zoom reuse the
+  // depth texture. Only skeleton motion can invalidate it here.
+  key.shadow.autoUpdate = false;
+  key.shadow.needsUpdate = true;
+  if (model.pose) {
+    const animate = model.pose;
+    model.pose = (...args) => {
+      animate(...args);
+      key.shadow.needsUpdate = true;
+    };
+  }
   Object.assign(key.shadow.camera, {
     left: -1.8,
     right: 1.8,

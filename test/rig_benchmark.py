@@ -1,11 +1,12 @@
 """Orbit both inspection assets in disposable software WebGL contexts."""
 from playwright.sync_api import sync_playwright
 import os
+import sys
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path="/usr/bin/chromium",
                                 args=["--enable-unsafe-swiftshader"])
-    for variant in ["old", "skinned"]:
+    for variant in sys.argv[1:] or ["old", "skinned"]:
         page = browser.new_page(viewport={"width": 704, "height": 396})
         page.goto(os.getenv("GAME_URL", "http://127.0.0.1:3000/") +
                   "dev/buck/?clean&" + variant)
