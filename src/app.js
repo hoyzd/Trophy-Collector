@@ -1,3 +1,5 @@
+import { access, canPlay, continents } from "./progression.js";
+import { supplies, purchase, canPurchase } from "./inventory.js";
 import {
   fauna,
   hunts,
@@ -18,19 +20,26 @@ import { play, preview, stop } from "./hunt.js";
 import { enable, sound } from "./audio.js";
 import { icon } from "./icons.js";
 const main = document.querySelector("main"),
-  key = "trophy.v1",
+  key = "trophy.v2",
   tabs = ["Campaign", "Contracts", "Armory", "Trophies", "Journal"];
-let s = fresh(),
+let protectedSave = false,
+  s = fresh(),
   tab = 0,
   current,
   g,
   toast = "";
 try {
-  if (localStorage[key]) s = restore(localStorage[key]);
+  const raw = localStorage.getItem(key) ?? localStorage.getItem("trophy.v1");
+  if (raw !== null) {
+    s = restore(raw);
+    if (localStorage.getItem(key) === null) save();
+  }
 } catch {
-  alert("Unable to load save. Import a backup in Settings.");
+  protectedSave = true;
+  alert("Save unreadable. Saving is paused until you import a backup in Settings.");
 }
 function save() {
+  if (protectedSave) return;
   try {
     localStorage[key] = JSON.stringify(s);
   } catch {
@@ -41,16 +50,43 @@ const pad = (n) => String(n).padStart(2, "0"),
   money = (n) => n.toLocaleString("en-US");
 const btn = (label, action, cls = "", disabled = false) =>
   `<button data-action="${action}" class="${cls}" ${disabled ? "disabled" : ""}>${label}</button>`;
-function render(page = 0) {
+const titles = [...tabs, "Settings", "Hunting Supply Shop", "Equipment Inventory"];
+titles[3] = "Trophy Lodge";
+titles[4] = "Career and Achievements";
+
+function hub() {
+  const links = [[0,"Campaign"], [2,"Armory"], [6,"shop"], [7,"pack"],
+    [3,"Trophies"], [4,"rank"], [5,"settings"]];
+  return `<div class="camp"><small>Africa &nbsp; / &nbsp; ${s.next} of 66 hunts</small>
+    <h1>Hunting camp</h1><div class="routes">
+    ${links.map(([id, symbol]) => btn(icon(symbol) + titles[id], "page" + id,
+      id === 0 ? "gold" : "")).join("")}
+    </div></div>`;
+}
+
+function equipment(shop = false) {
+  const owned = rifles.map((name, i) => s.gear[i] ?
+    `<div class="card"><small>${s.gun === i ? "Equipped" : "Owned"}</small><h3>${name}</h3>
+    Power ${stats(s,i).power} · Capacity ${stats(s,i).mag}</div>` : "").join("");
+  return btn(shop ? "Equipment Inventory" : "Hunting Supply Shop", shop ? "page7" : "page6") +
+    '<div class="grid">' + supplies.map((item, i) =>
+      `<div class="card"><small>Owned · ${s.stock[item.id]}</small><h3>${item.name}</h3>
+      <p>${item.detail}</p>${shop ? btn(s.xp < item.xp ? item.xp + " XP required" :
+        item.permanent && s.stock[item.id] ? "Owned" : "Buy · " + item.price + " CR",
+        "supply" + i, "gold", !canPurchase(s,item)) : ""}</div>`).join("") +
+      (shop ? "" : owned) + "</div>";
+}
+
+function render(page = 8) {
   stop();
   tab = page;
-  document.body.className = page === 0 ? "home" : "";
+  document.body.className = page === 0 || page === 8 ? "home" : "";
   current = hunts[Math.min(s.next, 65)];
   let rank = Math.floor(Math.sqrt(s.xp / 125)) + 1;
   main.innerHTML = `<header><strong>${icon("logo")} TROPHY <b>COLLECTOR</b></strong>
  <div class="wallet">${icon("rank")} <span>Rank ${pad(rank)}</span><i></i>${icon("coin")} ${money(s.credits)} ${btn(icon("settings"), "page5", "settings")}</div></header>
- <section>${page === 0 ? campaign() : `<article><small>Hunter HQ &nbsp; / &nbsp; ${pad(page)}</small><h2>${tabs[page] || "Settings"}</h2>${[null, contracts, armory, trophies, journal, settings][page]()}</article>`}</section>
- <nav>${tabs.map((t, i) => btn(icon(t) + t, "page" + i, page === i ? "active" : "")).join("")}</nav>`;
+ <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article><small>Hunter HQ &nbsp; / &nbsp; ${pad(page)}</small><h2>${titles[page]}</h2>${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment][page]()}</article>`}</section>
+ ${page === 8 ? "" : `<nav>${btn(icon("logo")+"Camp", "page8")}${tabs.map((t, i) => btn(icon(t) + t, "page" + i, page === i ? "active" : "")).join("")}</nav>`}`;
   if (tab === 2)
     preview(document.querySelector("#preview"), g, stats(s, g).silent);
   if (toast) {
@@ -73,7 +109,13 @@ ${btn((s.next === 66 ? "Replay finale" : "Start hunt") + icon("arrow"), "hunt" +
 }
 function contracts() {
   return (
-    '<p>Replay any completed hunt for credits and XP. Only the next campaign hunt unlocks new ground.</p><div class="grid">' +
+    continents.map(({name, missions}, index) => {
+      const gate = access(s.next, index);
+      const status = !gate.campaign ? "Complete Africa to unlock" :
+        gate.start >= hunts.length ? "Unlocked · missions in development" :
+        gate.completed + " / " + missions;
+      return `<p>${name} · ${status}</p>`;
+    }).join("") + '<p>Replay any completed hunt for credits and XP. Only the next campaign hunt unlocks new ground.</p><div class="grid">' +
     hunts
       .slice(0, s.next + 1)
       .reverse()
@@ -152,7 +194,7 @@ function settings() {
 <p>Final hit sets trophy value. Heart 120%, lungs 100%, neck or unhorned head 80%, abdomen 50%, body 35%, horned head 0%. Upgrade accuracy to steady legendary hunts.</p>`;
 }
 function start(h) {
-  if (h.n > s.next) return;
+  if (!h || !canPlay(s.next, h.n, hunts.length)) return;
   document.body.className = "playing";
   main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause">II</button><div><small>${h.boss ? h.title : "Target"}</small><h3>${h.animal.name}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  <div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
@@ -177,8 +219,8 @@ function start(h) {
       document.body.className = "result";
       main.innerHTML = `<article class="summary"><small>${chapters[h.c]} / ${h.title}</small><h2>${error || "Hunt complete"}</h2>
  ${result ? `<h3>+${result.credits} CR &nbsp; +${result.xp} XP</h3>${badges(s).filter((a) => a[1]).length > earned ? "<p>★ Achievement unlocked</p>" : ""}${result.reports.map(report).join("")}` : btn("Retry", "hunt" + h.n, "gold")}
- ${btn("Return to camp", "page0", result ? "gold" : "")}</article>`;
-    });
+ ${btn("Return to camp", "page8", result ? "gold" : "")}</article>`;
+    }, save);
   } catch (err) {
     stop();
     render();
@@ -196,6 +238,7 @@ main.onchange = async (e) => {
   try {
     let next = restore(await e.target.files[0].text());
     if (confirm("Replace local progress with this save?")) {
+      protectedSave = false;
       s = next;
       save();
       render();
@@ -218,6 +261,14 @@ main.onclick = (e) => {
     return render(n);
   }
   if (a.startsWith("hunt")) return start(hunts[n]);
+  if (a.startsWith("supply")) {
+    if (purchase(s, supplies[n])) {
+      save();
+      toast = supplies[n].name + " added";
+      sound("win");
+    }
+    return render(6);
+  }
   if (a === "mute") {
     localStorage.mute = localStorage.mute === "1" ? "0" : "1";
     return render(5);

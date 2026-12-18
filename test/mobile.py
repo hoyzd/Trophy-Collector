@@ -11,8 +11,15 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(os.getenv('GAME_URL','http://127.0.0.1:3000/'))
     page.evaluate('navigator.serviceWorker.ready')
+    page.set_viewport_size({"width":390,"height":844})
+    tap_selector = ".routes [data-action=page7]"
+    page.locator(tap_selector).tap()
+    assert page.locator("main").evaluate("e=>e.scrollWidth <= e.clientWidth")
+    page.locator("nav [data-action=page8]").tap()
+    page.set_viewport_size({"width":844,"height":390})
     def tap(selector):
         page.locator(selector).tap()
+    tap('.routes [data-action=page0]')
     tap('.start')
     page.mouse.move(400,180)
     page.mouse.down()
@@ -23,19 +30,27 @@ with sync_playwright() as p:
     page.wait_for_selector('.summary')
     assert 'Hunt complete' in page.locator('h2').text_content()
     page.reload()
-    assert page.evaluate("JSON.parse(localStorage['trophy.v1']).next") == 1
+    assert page.evaluate("JSON.parse(localStorage['trophy.v2']).next") == 1
     print('Hunt and save passed')
     page.evaluate("""async()=>{
         const {fresh,settle,hunts}=await import('./src/game.js')
         let state=fresh()
         for(let h of hunts.slice(0,10))settle(state,h,Array(h.count).fill(['Lungs']))
-        localStorage['trophy.v1']=JSON.stringify(state)
+        state.version=1; delete state.stock;
+        localStorage.removeItem("trophy.v2");
+        localStorage["trophy.v1"]=JSON.stringify(state)
     }""")
     page.reload()
-    tap('nav button:nth-child(3)')
+    page.wait_for_selector(".routes")
+    assert page.evaluate("JSON.parse(localStorage['trophy.v2']).next") == 10
+    tap(".routes [data-action=page6]")
+    tap("[data-action=supply1]")
+    assert page.evaluate("JSON.parse(localStorage['trophy.v2']).stock.clip") == 1
+    tap("nav [data-action=page8]")
+    tap('.routes [data-action=page2]')
     tap('[data-action=upgrade0]')
-    assert page.evaluate("JSON.parse(localStorage['trophy.v1']).gear[0][0]") == 1
-    tap('nav button:first-child')
+    assert page.evaluate("JSON.parse(localStorage['trophy.v2']).gear[0][0]") == 1
+    tap('nav [data-action=page0]')
     tap('.start')
     assert 'King of Embers' in page.locator('.hud').text_content()
     tap('#scope')
@@ -49,18 +64,21 @@ with sync_playwright() as p:
     touch('touchEnd',[])
     tap('#fire')
     tap('#reload')
+    assert page.evaluate("JSON.parse(localStorage['trophy.v2']).stock.clip") == 0
+    assert page.evaluate("JSON.parse(localStorage['trophy.v1']).version") == 1
     tap('#pause')
     assert page.locator('#pausePanel').is_visible()
     tap('#quit')
     print('Purchase, boss launch, scope, touch stick and pause passed')
     # Give a test profile a fully upgraded rifle to exercise a legendary kill.
     page.evaluate("""()=>{
-      const state=JSON.parse(localStorage['trophy.v1'])
+      const state=JSON.parse(localStorage['trophy.v2'])
       state.gun=4
       state.gear[4]=[3,3,3,1]
-      localStorage['trophy.v1']=JSON.stringify(state)
+      localStorage['trophy.v2']=JSON.stringify(state)
     }""")
     page.reload()
+    tap('.routes [data-action=page0]')
     tap('.start')
     page.mouse.move(400,180)
     page.mouse.down()
@@ -69,7 +87,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(120)
     tap('#fire')
     page.wait_for_selector('.summary')
-    assert page.evaluate("JSON.parse(localStorage['trophy.v1']).next") == 11
+    assert page.evaluate("JSON.parse(localStorage['trophy.v2']).next") == 11
     print('Legendary completion passed')
     page.context.set_offline(True)
     page.reload()
