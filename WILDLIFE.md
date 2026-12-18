@@ -1,0 +1,41 @@
+# Wildlife overhaul · expansion-v2
+
+Resume with git status -sb, git log -6 --oneline, this document and npm test.
+Keep the branch separate from main and deployment. Baseline c9e50d1 builds
+on f627110 (seeded traits) and 61a21b9 (mode isolation). Clean at intake.
+The working game has 26 African species, 66 campaign missions and two
+wallets. No deer, walking player, height field, weather controller, external
+animal rigs or physics library existed at intake.
+
+## Decisions and checklist
+
+1. Foundation (in progress). Preserve species indices, existing v1 → v2
+   restore and both accounts. Add optional versioned wildlife data to v2,
+   version new phenotypes, never infer missing legacy measurements. Keep
+   reproducible lab and benchmarks outside the Pages artifact.
+2. Anatomy / genetics (pending). Use original parametric cross sections,
+   joint chains and tapered sweeps. Share physical measurements between
+   renderer and scoring. Leave old reports intact.
+3. Ecology (pending). Persistent, bounded regional groups in stationary
+   Free Hunt. Campaign missions keep their authored quota, guaranteed
+   score opportunity, protected species and replay rules. Add a separate
+   cervid reserve without changing continent gates. Inheritance, age,
+   condition, growth, shedding, collection and migration.
+4. Locomotion / behavior (pending). Foot placement, rest, social behavior,
+   obstacle steering, seasonal cues, tracks, terrain and sound.
+5. Reactions (pending). Local hits, deterioration, trails, grounded collapse.
+6. Collection (pending). Inspection, photos, measurements, names, records,
+   lifetime stats, legend differentiation and links from results.
+7. Verification (pending). Migration, long runs, distribution, visual,
+   browser, performance, offline and physical device tests.
+
+No new licensed assets planned. Keep the original vendored licenses.
+
+## Baseline
+
+npm test passed (five files). test/benchmark.py before with the README
+localhost server, Playwright Chromium SwiftShader 844×390 DPR 0.5, fixed
+mission 1 seeds, 40 frame intervals, gave 1629 ms tap to first frame,
+227.5 ms average / 266.7 ms p95, 4.40 FPS and 10.15 MB reported JS heap.
+Software rendering and coarse Chromium memory estimates only. Images
+are written to /tmp with the argument as prefix, not to the game cache.
