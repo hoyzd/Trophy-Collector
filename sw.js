@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-phase1";
+const cacheName = "trophy-v2-phase1-refresh";
 const files = [
   "./",
   "index.html",
@@ -21,7 +21,12 @@ const files = [
   "small.png",
 ];
 self.addEventListener("install", (event) =>
-  event.waitUntil(caches.open(cacheName).then((c) => c.addAll(files))),
+  // Revalidate assets so the previous HTTP cache cannot seed a new offline build.
+  event.waitUntil(
+    caches.open(cacheName).then((cache) =>
+      cache.addAll(files.map((file) => new Request(file, { cache: "reload" }))),
+    ),
+  ),
 );
 self.addEventListener("activate", (event) =>
   event.waitUntil(
