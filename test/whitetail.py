@@ -35,6 +35,32 @@ with sync_playwright() as playwright:
         save(name)
 
     print(page.evaluate("""async()=>{
+      const {formation}=await import("../../src/trophy.js");
+      const {deer}=await import("../../src/reserve.js");
+      const {model}=review.view;
+      const paths=formation(deer[0],review.g);
+      paths.forEach(({path},i)=>{
+        const p=model.crownRoot.children[i].geometry.attributes.position;
+        if(p.count!==path.length || !path.every((v,n)=>v.every(
+          (x,k)=>Math.abs(x-p.getComponent(n,k))<.00001)))throw Error("rack path");
+      });
+      const guard=model.root.getObjectByName("Guard coat");
+      const {geometry,skeleton}=guard;
+      if(skeleton!==model.meshes[0].skeleton)throw Error("guard skeleton");
+      const w=geometry.attributes.skinWeight;
+      if(!w.count || w.count>18000*3)throw Error("guard budget");
+      for(let i=0;i<w.count;i++){
+        const sum=w.getX(i)+w.getY(i)+w.getZ(i)+w.getW(i);
+        if(!(Math.abs(sum-1)<.00001))throw Error("guard weight");
+      }
+      for(const mesh of [guard,...model.crownRoot.children]){
+        for(const attribute of Object.values(mesh.geometry.attributes)){
+          if(!attribute.array.every(Number.isFinite))throw Error("invalid surface");
+        }
+      }
+      return {tufts:w.count/3};
+    }"""))
+    print(page.evaluate("""async()=>{
       const {Vector3,Box3}=await import('../../vendor/three.module.min.js');
       const {view}=review, m=view.model, mesh=m.meshes[0];
       if(m.meshes.length!==2 || mesh.skeleton.bones.length!==23 ||
@@ -84,6 +110,7 @@ with sync_playwright() as playwright:
     }"""))
     visit("view=field")
     assert page.evaluate("Math.abs(review.view.camera.position.z)<.01 && review.view.camera.fov===43")
+    assert not page.evaluate('!!review.view.model.root.getObjectByName("Guard coat")')
     save("field")
     visit("view=harvest")
     assert page.evaluate("review.g") == before

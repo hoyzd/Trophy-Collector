@@ -1,6 +1,8 @@
 # Wildlife overhaul · expansion-v2
 
-Resume with git status -sb, git log -6 --oneline, this document and npm test.
+Resume with git status -sb, git log -6 --oneline and this document.
+Inspect uncommitted work first. Target verification to affected paths.
+Retain prior test and population results unless relevant code changes.
 Keep the branch separate from main and deployment. Baseline c9e50d1 builds
 on f627110 (seeded traits) and 61a21b9 (mode isolation). Clean at intake.
 The working game has 26 African species, 66 campaign missions and two
@@ -26,11 +28,28 @@ test/rig_benchmark.py orbit sample at 704×396 showed the first skinned
 preview at 552 ms mean, 1.81 FPS and 119,696 triangles versus the earlier
 procedural study at 160 ms, 6.23 FPS and 9,810 triangles. Initial runs
 overlapped other browser work. All are Chromium SwiftShader samples.
-Full-detail skin and antlers currently cost too much for mobile rollout.
-Next address preview cost, movement and appearance, and run focused
-checks only on changed paths. Keep all existing trophy data intact.
+The measurements above predate the newer rig and material pass. See
+the latest entries below for the changed study. The full skin and
+antlers need profiling on devices before rollout.
 
-## Initial decisions and checklist
+### Current status by phase
+
+| Phase | Implemented and exercised | Open work |
+| --- | --- | --- |
+| 1 | Baseline, seeded identity, development lab, legacy restore and optional wildlife state | Continue checking corruption, storage limits and older imports as the schema evolves. |
+| 2 | Genetics, measured trophy paths, licensed male buck GLB in /dev/buck/, 23 joints, flat-ground walk, look, shader coat and skull socket | Visual acceptance pending. Review eyes, ears, fur, proportions and gait. Juveniles still scale the adult mesh. No new architecture for the other 29 species. |
+| 3 | Bounded Free Hunt herds, aging, breeding, migration, scouting notes, harvest removal, seasonal expression and matching sheds | Validate long-term storage in trophy-heavy profiles, relatedness and regional balance over more cohorts. Keep campaign encounters authored. |
+| 4 | Procedural field motion, local terrain sampling, social and rut interactions, audio, tracks, grass and breath | Retargeting to skin, irregular terrain and obstacle tests, more varied locomotion and convincing social transitions. No dynamic rain or snow system. |
+| 5 | Directional local impacts, fictional volumes, deterioration, evidence, spring-assisted collapse and sleep on field models | Retarget saved contacts and collapse to the new rig before any field replacement. No independent rigid-body collisions. |
+| 6 | Lodge, linked records, names, orbit, photo, measurements and impact overlay on recorded data | Assess boss-specific silhouettes and motion. No historical reconstruction for missing legacy geometry. The skinned harvest preview has no recorded shot. |
+| 7 | Regression results, bounded field effects, compact preview and orbit benchmarks | Device measurements, longer sessions, realistic ecology and visual review. No physical phone tests. |
+
+**Next milestone** is a review of the eight views at the top link.
+Keep gameplay rendering in place. Evaluate the deer anatomy and motion
+before producing doe, juvenile or other species assets. No release,
+main merge or deployment approved.
+
+## Initial decisions and checklist (historical)
 
 1. Foundation (in progress). Preserve species indices, existing v1 → v2
    restore and both accounts. Add optional versioned wildlife data to v2,
@@ -293,3 +312,25 @@ test/buck_controls.py passed at 390×844 and 844×390 in Chromium touch
 emulation, including camera switch, walk, pause, accessible credit and
 a seeded trait change. No device testing. Next review surface continuity
 on the rack and refresh the gallery. Keep the original before image.
+
+## Close-up surfaces · after 84bcded
+
+dev/buck/antler.js smooths shading across welded tines and adds skull-space
+grain, darker bases, irregular pearling, pores and polished hard tips.
+dev/buck/guard.js samples the shaped skin and interpolates UVs and joint
+weights for a single draw of tapered guard hairs. Limited to 18,000
+tufts in the detailed study. No individual hair simulation. The compact
+preview uses the painted coat with shader detail. No changes to saved
+curves, scores, active models or storage. Both additions stay in dev/.
+
+The initial fur pass had 178,604 triangles. After reducing density,
+the default high-detail view has 14,688 tufts and 149,072 total
+triangles. Focused Chromium proof passed, including new finite normals,
+shared skeleton, normalized weights, tuft cap, absence in the field
+and pointwise agreement of the measured paths with the viewer markers.
+Visually reviewed all eight images, forced piebald and shed season.
+The compact field and full harvest contexts differ in their detail.
+The new full-detail orbit at 704×396, 24 intervals, measured 3,084 ms
+ready, 262.5 ms average, 316.5 ms p95, 3.81 FPS, seven draws, 125.7 MB
+reported JS heap in SwiftShader. Address intermediate allocation in
+hair creation. Keep this level off small canvases by default.

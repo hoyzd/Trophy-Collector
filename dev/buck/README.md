@@ -120,3 +120,11 @@ between poses. **Pause** freezes the current frame.
 Run `python3 test/buck_controls.py DIRECTORY` for touch layout and
 interaction checks. Use `--skip-legacy` after the output directory
 in test/whitetail.py to retain an existing baseline image.
+
+In high detail, guard.js samples the adapted skinned body and interpolates
+its UVs and skin influences for short guard hairs. These use the original
+body's material and skeleton. antler.js softens the shading frame at the
+branch joins, and varies surface texture and roughness from the burrs to
+the polished tips. Velvet skips the hard bone treatment. These runtime
+changes are part of the credited adaptation. The full quality study
+remains too expensive to enable indiscriminately.

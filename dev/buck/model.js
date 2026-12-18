@@ -1,3 +1,5 @@
+import { guardCoat } from "./guard.js";
+import { weather } from "./antler.js";
 import { strideRig } from "./stride.js";
 import { pelage } from "./coat.js";
 import * as T from "../../vendor/three.module.min.js";
@@ -131,7 +133,13 @@ export async function prepare(high = true) {
         }
       }
     });
+    if (high)
+      guardCoat(
+        meshes.find((m) => m.material.normalMap),
+        g,
+      );
     const crownRoot = fusedCrown(socket, spec, g, undefined, high);
+    weather(crownRoot, g.stage, high);
     crownRoot.position.set(0.03, -profiles.Whitetail[5] * 0.84, 0);
     crownRoot.traverse((o) => {
       if (o.isMesh) o.castShadow = o.receiveShadow = true;

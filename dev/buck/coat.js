@@ -1,7 +1,7 @@
 // Detail in unposed coordinates so pigment boundaries travel with the skin.
 import { randomStream } from "../../src/dna.js";
 
-const noise = `
+export const noise = `
 varying vec3 rest;
 float hash(vec3 p){
   vec3 q=fract(p*vec3(.1031,.1030,.0973));
