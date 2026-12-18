@@ -1,3 +1,4 @@
+import { strideRig } from "./stride.js";
 import { pelage } from "./coat.js";
 import * as T from "../../vendor/three.module.min.js";
 import { GLTFLoader } from "./loaders/GLTFLoader.js";
@@ -84,33 +85,9 @@ export async function prepare(high = true) {
     crownRoot.traverse((o) => {
       if (o.isMesh) o.castShadow = o.receiveShadow = true;
     });
+    const place = strideRig(bone);
     function pose(t, walk = 0) {
-      neck.rotation.y = 0.14 * Math.sin(t * 1.8);
-      neck.rotation.z = -0.065 + 0.06 * Math.sin(1.45 * t);
-      head.rotation.y = 0.19 * Math.sin(t * 1.8);
-      head.rotation.z = 0.048 * Math.cos(t * 1.45);
-      bone("Tail").rotation.z = 1.24;
-      bone("Tail").rotation.y = 0.27 * Math.sin(t * 2);
-      for (const [i, side] of ["Left", "Right"].entries()) {
-        bone("Ear" + side).rotation.x =
-          (i ? -1 : 1) * (-0.235 + 0.14 * Math.sin(3 * t + i));
-        for (const leg of ["Front", "Rear"]) {
-          const n =
-            t * 5 + i * Math.PI + (leg === "Front" ? 0 : Math.PI * 0.59);
-          const a =
-              (1 - walk) * (i ? 1 : -1) * (leg === "Front" ? 0.095 : -0.116) +
-              0.28 * walk * Math.cos(n),
-            b =
-              (leg === "Front" ? -1 : 1) *
-              0.58 *
-              walk *
-              Math.max(0, Math.sin(n));
-          bone(leg + "Upper" + side).rotation.z = a - b * 0.39;
-          bone(leg + "Lower" + side).rotation.z = b;
-          bone(leg + "Foot" + side).rotation.z = -a - b * 0.79;
-        }
-      }
-      root.position.y = -0.0034 * g.unit;
+      place(t, walk);
       root.updateMatrixWorld(true);
     }
     pose(0);

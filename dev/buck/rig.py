@@ -129,10 +129,10 @@ joint('Pedicles', (.630, 0, 1.351), 'Skull')
 joint('Tail', (-.49, 0, .972), 'Spine')
 for side, sign in [('Left', 1), ('Right', -1)]:
     joint('Ear'+side, (.612, .067*sign, 1.316), 'Skull')
-    for leg, chain in [('Front', [(.335,.781),(.303,.33),(.32,.086)]),
-                       ('Rear', [(-.354,.791),(-.462,.4),(-.389,.09)])]:
+    for leg, chain in [('Front', [(.365,.781),(.301,.537),(.303,.33),(.32,.086)]),
+                       ('Rear', [(-.354,.791),(-.319,.558),(-.462,.4),(-.389,.09)])]:
         parent = 'Spine'
-        for piece, (x, z) in zip(['Upper', 'Lower', 'Foot'], chain):
+        for piece, (x, z) in zip(['Upper', 'Elbow' if leg == 'Front' else 'Stifle', 'Lower', 'Foot'], chain):
             name = leg+piece+side
             joint(name, (x, .09*sign, z), parent)
             parent = name
@@ -150,15 +150,20 @@ def weights(v, eye):
     if z > .8:
         neck = fade(.25, .516, x) * fade(.81, 1.063, z)
         head = max(fade(1.111, 1.259, z), fade(.557, .69, x) * fade(1, 1.12, z))
-        ear = fade(.07, .115, abs(y)) * fade(1.27, 1.325, z)
+        ear = fade(.079, .119, abs(y)) * fade(1.27, 1.325, z) * fade(.661, .587, x)
         return {'Spine': (1-neck)*(1-head), 'Neck': neck*(1-head),
                 'Skull': head*(1-ear), 'Ear'+side: head*ear}
     front = x > 0
     leg = 'Front' if front else 'Rear'
-    free = max(fade(.607, .512, z), fade(.795, .54, z)*fade(.125, .238, abs(x))*fade(.04, .086, abs(y)))
-    lower = fade(.39, .265, z) if front else fade(.495, .325, z)
-    foot = fade(.13, .045, z)
-    return {'Spine': 1-free, leg+'Upper'+side: free*(1-lower),
+    # The low belly must not follow the limbs during swing.
+    limb = fade(.168, .251, abs(x)) * fade(.021, .077, abs(y))
+    free = max(fade(.548, .477, z), fade(.79, .534, z) * limb)
+    middle = fade(.61, .475, z) if front else fade(.638, .478, z)
+    lower = fade(.39, .265, z) if front else fade(.474, .325, z)
+    foot = fade(.128, .061, z)
+    hinge = 'Elbow' if front else 'Stifle'
+    return {'Spine': 1-free, leg+'Upper'+side: free*(1-middle),
+            leg+hinge+side: free*middle*(1-lower),
             leg+'Lower'+side: free*lower*(1-foot), leg+'Foot'+side: free*lower*foot}
 
 

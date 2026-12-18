@@ -37,7 +37,7 @@ with sync_playwright() as playwright:
     print(page.evaluate("""async()=>{
       const {Vector3,Box3}=await import('../../vendor/three.module.min.js');
       const {view}=review, m=view.model, mesh=m.meshes[0];
-      if(m.meshes.length!==2 || mesh.skeleton.bones.length!==19 ||
+      if(m.meshes.length!==2 || mesh.skeleton.bones.length!==23 ||
          !mesh.material.normalMap || !mesh.material.map)throw Error("missing skin or materials");
       let reference, original, change=0;
       const testPoint=new Vector3();
@@ -54,7 +54,33 @@ with sync_playwright() as playwright:
         change=Math.max(change,point.distanceTo(original));
       }
       if(change<.02)throw Error("static skin");
-      return {skinTravel:change,heap:performance.memory?.usedJSHeapSize};
+      // Check real skin vertices on each hoof throughout a stride.
+      const feet=[[],[],[],[]], phases=[0,.5,.26,.76];
+      const p=mesh.geometry.attributes.position;
+      for(let i=0;i<p.count;i++){
+        if(p.getY(i)<.045)feet[(p.getX(i)<0?2:0)+(p.getZ(i)>0?1:0)].push(i);
+      }
+      const raised=[0,0,0,0],prev=[];
+      let maxGap=0,maxSlide=0;
+      for(let f=0;f<40;f++){
+        m.pose(f/40/.92,1);
+        feet.forEach((foot,i)=>{
+          const y=Math.min(...foot.map(v=>mesh.getVertexPosition(v,testPoint).y));
+          const phase=(f/40+phases[i])%1;
+          if(phase<=.62){
+            maxGap=Math.max(maxGap,Math.abs(y));
+            const planted=mesh.getVertexPosition(foot[0],testPoint).x+.49*f/40;
+            if(prev[i]!==undefined)maxSlide=Math.max(maxSlide,Math.abs(planted-prev[i]));
+            prev[i]=planted;
+          }else{
+            prev[i]=undefined;
+            raised[i]=Math.max(raised[i],y);
+          }
+        });
+      }
+      if(!(maxGap<.003 && maxSlide<.003 && Math.min(...raised)>.045))
+        throw Error("hoof contact "+JSON.stringify({maxGap,maxSlide,raised}));
+      return {skinTravel:change,maxGap,maxSlide,raised,heap:performance.memory?.usedJSHeapSize};
     }"""))
     visit("view=field")
     assert page.evaluate("Math.abs(review.view.camera.position.z)<.01 && review.view.camera.fov===43")

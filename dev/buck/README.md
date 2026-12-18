@@ -11,7 +11,7 @@ with no assertion by the artist that the animal is a whitetail.
 
 The adaptation (`buck.glb`, CC BY 4.0) removes the existing rack, welds UV
 splits, changes the proportions, refines the contours, converts materials
-from specular/gloss to metallic/roughness and adds a 19-joint weighted
+from specular/gloss to metallic/roughness and adds a 23-joint weighted
 skeleton and a skull attachment. It retains the artist's UVs, painted
 coat, eyes and normal texture. Source and modification credits are also
 in asset.extras. To rebuild from the pinned Objaverse copy, from repo root
@@ -84,7 +84,11 @@ drag to orbit, pinch or scroll to zoom. The harvest dialog is the actual
 inspection UI with an in-memory fixture and no reward. The field preset
 uses the reserve scenery and 43° normal lens at 16 m. It does not simulate
 a shot or replace the active hunt. The static side view is a relaxed
-stance. Walking is a first rig exercise without ground locks.
+stance. Walking uses a four-beat cycle with elbow and stifle joints, controlled
+carpal and hock flexion, planted hooves and independent ear flicks.
+It is a flat-ground study in place. The field uses the existing rig.
+A compact surface budget is used for the field and small canvases.
+Append &full to request the higher detail level.
 
 The URL accepts view (side, front, rear, quarter, face, rack, field,
 harvest), seed, month (0–11), age in years, form and coat. Use clean

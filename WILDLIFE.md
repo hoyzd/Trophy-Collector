@@ -257,3 +257,16 @@ The initial high-detail study used 552.1 ms mean, 1,283 ms p95,
 original run shared the machine with other work. Results are indicative,
 and the GLB still needs mobile hardware profiling. Next isolate controls
 from app styles and address the leg chains and contact in the rig.
+
+## Whitetail leg rig · after 26272c9
+
+Rebuilt the credited GLB from its pinned source with four additional
+joints for a total of 23. Adjusted belly and brow weights. Added
+dev/buck/stride.js with fore and hind chain solvers and a four-beat
+in-place walk. Inspected three poses. The first stance bent the carpus
+too far and the belly followed the leg. Adjusted both and checked again.
+A 40-step sample of the four skinned hooves had no planted vertical gaps
+over 3 mm on the flat floor. Initial diagnostic used reversed left/right
+phase labels, corrected using the GLB +Z right axis. Integrated gap,
+slide and lift checks into test/whitetail.py for the next capture pass.
+The rig is for the isolated study. Field animation retargeting is open.
