@@ -63,10 +63,17 @@ export function world(scene, c, mission) {
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.repeat.set(25, 25);
   map.anisotropy = 4;
+  const height=(x,z)=>c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
+  const obstacles=[];
   let ground = new T.Mesh(
-    new T.PlaneGeometry(200, 200),
+    new T.PlaneGeometry(200, 200,c===6?160:1,c===6?160:1),
     new T.MeshStandardMaterial({ map }),
   );
+  if(c===6){
+    const pos=ground.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++)pos.setZ(i,height(pos.getX(i),-pos.getY(i)));
+    ground.geometry.computeVertexNormals();
+  }
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
   // Offset patches keep the reflected highlights inexpensive on mobile.
@@ -90,7 +97,7 @@ export function world(scene, c, mission) {
     );
     for (let i = 0; i < n; i++) {
       let [x, y, z, w, h, d, color, angle = 0] = generate(i);
-      dummy.position.set(x, y, z);
+      dummy.position.set(x, y+height(x,z), z);
       dummy.rotation.set(0, angle ? 0 : rand() * 6, angle);
       dummy.scale.set(w, h, d);
       dummy.updateMatrix();
@@ -117,6 +124,7 @@ export function world(scene, c, mission) {
     -29 - rand() * 31,
   ]);
   trees.push([-10, 5, -15], [13, 6, -17]);
+  for(const [x,h,z] of trees)if(z>-31)obstacles.push({x,z,r:h*.057,tree:true});
   batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
     let [x, h, z] = trees[i];
     return [x, h / 2, z, h * 0.056, h, h * 0.056, 0x543c28];
@@ -173,7 +181,7 @@ export function world(scene, c, mission) {
       rand() - 0.5,
     ];
   });
-  batch(new T.IcosahedronGeometry(1), 150, () => [
+  batch(new T.IcosahedronGeometry(1), 150, () => {const rock=[
     (rand() - 0.5) * 52,
     0,
     -18 - rand() * 18,
@@ -181,7 +189,7 @@ export function world(scene, c, mission) {
     rand() * 0.78,
     0.76,
     0x68604e,
-  ]);
+  ];if(rock[4]>.33&&rock[2]>-26)obstacles.push({x:rock[0],z:rock[2],r:.76});return rock});
   let water = new T.Group();
   scene.add(water);
   const ripple = new T.MeshBasicMaterial({
@@ -220,11 +228,13 @@ export function world(scene, c, mission) {
     new T.PointsMaterial({ size: 0.023, color: 0xffe6aa }),
   );
   scene.add(motes);
-  return (t) => {
+  const animate=(t) => {
     water.position.x = Math.sin(t * 0.7) * 0.39;
     motes.position.x = Math.sin(t * 0.24) * 2;
     pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
   };
+  return Object.assign(animate,{height,obstacles,
+    water:(x,z)=>(x/pool.scale.x)**2+((z-pool.position.z)/7)**2<=1});
 }
 export function shadow(scene) {
   let o = new T.Mesh(

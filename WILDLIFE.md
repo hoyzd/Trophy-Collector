@@ -88,3 +88,16 @@ unusual coats. 494 of 13,332 antlered non-typical/cactus. 100-year sample
 coat drift (20 albino in 3,755 sampled births). Tune migration, review
 prepared encounter odds, verify reserve UI. Active visitors retain their
 arrival snapshot until leaving. Campaign remains mission-based.
+
+## Movement and reactions · after ac11c21
+
+src/motion.js, tracks.js, hunt.js, world.js, audio.js, game.js, free.js,
+dev/lab.js. Two-bone leg placement, blended postures, ear/head/tail,
+sloped reserve floor, local steering, rut posture, water contact, pooled
+tracks, distance sound, joint-local impacts, wound state, slowed flight,
+limited deterioration and constrained collapse. Motion test passed for
+all 30 species, including contact at root elevation on a test slope and
+sleep. This is not a rigid-body ragdoll. Test full-foot contacts and
+fallen antler clipping on more slopes. No full sensory AI, tree rubbing,
+predator hunts, vegetation response, cold breath or weather system.
+Campaign and offline smoke tests to be repeated after the lodge.

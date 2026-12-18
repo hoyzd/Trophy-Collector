@@ -7,6 +7,8 @@ const files = [
   "vendor/three.module.min.js",
   "src/game.js",
   "src/dna.js",
+  "src/motion.js",
+  "src/tracks.js",
   "src/sheds.js",
   "src/population.js",
   "src/profiles.js",

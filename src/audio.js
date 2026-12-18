@@ -9,7 +9,7 @@ export function enable() {
   }
   ctx.resume();
 }
-export function sound(kind) {
+export function sound(kind,volume=1,size=1) {
   if (!ctx || localStorage.mute === "1") return;
   function note(freq, end, vol, dur, delay = 0, hiss = false) {
     let src = hiss ? ctx.createBufferSource() : ctx.createOscillator(),
@@ -35,7 +35,15 @@ export function sound(kind) {
   }
   if (kind === "bird")
     for (let i = 0; i < 3; i++) note(1800, 3100, 0.018, 0.21, i * 0.27);
-  if (kind === "step") note(0, 0, 0.036, 0.12, 0, true);
+  if(kind==="step"||kind==="splash"){
+    note(0,0,volume*(kind==="step"?.038:.08),kind==="step"?.09:.27,0,true);
+    note(120/size,54,volume*.041,.11);
+  }
+  if(kind==="call"){
+    const base=(175+Math.random()*57)/size;
+    note(base,base*.71,.062*volume,.62);
+    note(base*2,base*1.49,.028*volume,.46,.07);
+  }
   if (kind === "reload")
     for (let t of [0, 0.53, 1.09]) note(0, 0, 0.18, 0.114, t, true);
 }

@@ -169,11 +169,11 @@ export function rate(zone, animal) {
 export function settle(s, h, shots) {
   if (!canPlay(s.next, h.n, hunts.length) || shots.length !== h.count) return false;
   if (h.minimum && shots.some(hit => !(hit.genes?.score >= h.minimum))) return false;
-  let reports = shots.map(({zones, genes, distance}, i) => {
+  let reports = shots.map(({zones, genes, distance,impacts,date}, i) => {
     zones ??= shots[i];
     let zone = zones.at(-1),
       reward = Math.round(((genes ? value(h.pay,genes) : h.pay) * ratings[zone]) / 100);
-    if (genes) return {n:h.n, zones, genes, distance, reward};
+    if (genes) return {n:h.n, zones, genes, distance, reward,...(impacts?{impacts,date}:{} )};
     return { n: h.n, zones, reward };
   });
   let credits = reports.reduce((v, r) => v + r.reward, 0),

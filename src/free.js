@@ -53,7 +53,7 @@ export function harvest(account,h,a,distance) {
   account.credits+=reward;
   account.xp+=tuning.xp;
   const report={id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
-    distance:Math.round(distance),gun:account.gun,date:Date.now(),reward};
+    ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun:account.gun,date:Date.now(),reward};
   account.harvests.push(report);
   return report;
 }

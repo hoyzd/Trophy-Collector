@@ -1,3 +1,6 @@
+import {tracks} from "./tracks.js";
+import {pose,turn,collapse} from "./motion.js";
+import {decode} from "./dna.js";
 import {habitat,visitor,advance,calendar,express,monthSeconds} from "./population.js";
 import {shedField} from "./sheds.js";
 import {species} from "./game.js";
@@ -88,6 +91,7 @@ export function play(el, h, s, done, save) {
   let { scene, camera, resize } = setup(el),
     animate = world(scene, h.c, h.i),
     gun = stats(account,equipped);
+  const trail=tracks(scene,animate);
   let hands = new T.Scene(),
     eye = new T.PerspectiveCamera(49, camera.aspect, 0.01, 10);
   light(hands);
@@ -152,10 +156,11 @@ export function play(el, h, s, done, save) {
       hurt: 0,
       phase: Math.random() * 6,
       shadow: shadow(scene),
-      zones: [],
+      zones: [],impacts:[],temper:decode(genes.dna).temper,bleed:0,limp:0,elapsed:0,
       attack: 0,
       dir: h.free ? -Math.sign(x) : x < 0 ? -1 : 1,
     });
+    if(record)a.hp*=.62+.38*record.health;
     herd.push(a);
   }
   if (!h.free) {
@@ -214,10 +219,11 @@ export function play(el, h, s, done, save) {
     let nearest, who;
     for (let a of herd) {
       if (a.mode === "down") continue;
+      a.root.updateMatrixWorld(true);
       alarm(a, gun.silent);
       let hit = ray
         .intersectObject(a.root, true)
-        .find((hit) => hit.object.userData.zone);
+        .find((hit) => hit.object.visible && hit.object.userData.zone);
       if (hit && (!nearest || hit.distance < nearest.distance)) {
         nearest = hit;
         who = a;
@@ -229,54 +235,47 @@ export function play(el, h, s, done, save) {
     }
     let a = who,
       z = classify(nearest, a.spec);
-    let mark = new T.Mesh(
-      new T.SphereGeometry(0.022, 7, 6),
-      new T.MeshBasicMaterial({ color: 0x611c17 }),
-    );
-    mark.position.copy(a.body.worldToLocal(nearest.point.clone()));
+    const point=nearest.object.worldToLocal(nearest.point.clone());
+    const dir=ray.ray.direction.clone().transformDirection(a.root.matrixWorld.clone().invert());
+    const impact={zone:z,path:[],point:point.toArray(),direction:dir.toArray(),
+      contact:a.root.worldToLocal(nearest.point.clone()).toArray()};
+    // Child path and local position follow animated joints in both views.
+    for(let o=nearest.object;o!==a.root;o=o.parent)impact.path.unshift(o.parent.children.indexOf(o));
+    a.impacts.push(impact);
+    const mark=new T.Mesh(new T.SphereGeometry(.022,7,6),new T.MeshBasicMaterial({color:0x611c17}));
+    mark.position.copy(point);
+    mark.scale.set(1,1,1).divide(nearest.object.getWorldScale(new T.Vector3()));
     mark.userData.mark=true;
-    a.body.add(mark);
-    a.hurt = 0.42;
+    nearest.object.add(mark);
+    a.hurt=.42;
     a.zones.push(z);
-    a.hp -=
-      gun.power *
-      {
-        Heart: 1.65,
-        Lungs: 1,
-        Neck: 0.86,
-        Head: 1,
-        Horns: 1,
-        Abdomen: 0.64,
-        Body: 0.41,
-      }[z];
-    if (!a.target) {
-      end("Protected wildlife hit");
+    const severity={Heart:1.65,Lungs:1,Neck:.86,Head:1,Horns:1,Abdomen:.64,Body:.41}[z];
+    a.hp-=gun.power*severity;
+    a.lastDistance=nearest.distance;
+    a.bleed=Math.min(16,a.bleed+(z==="Horns"?0:z==="Body"?1.4:severity*6));
+    a.limp=Math.min(.58,a.limp+severity*.23);
+    if(a.record)a.record.health=Math.max(.22,a.record.health-severity*.29);
+    if(!a.target)return end("Protected wildlife hit");
+    notify((z==="Horns"?"Head":z)+" · "+ratings[z]+"% / "+
+      (a.hp<=0?"Down":a.bleed>4?"Severe hit":"Wounded"));
+    if(a.hp<=0)down(a,nearest.distance);
+  }
+  function down(a,distance){
+    a.mode="down";
+    if(h.free){
+      a.expires=t+14;
+      const report=harvest(account,h,a,distance);
+      save();
+      sound("win");
+      $("receipt").textContent=a.spec.name+" · "+describe(a.genes)+" · +"+report.reward+" CR";
+      $("receipt").hidden=false;
+      notify("Harvest saved");
+      message=4;
       return;
     }
-    notify(
-      (z === "Horns" ? "Head" : z) +
-        " · " +
-        ratings[z] +
-        "%  /  " +
-        (a.hp <= 0 ? "Down" : Math.ceil(a.hp) + " HP"),
-    );
-    if (a.hp <= 0) {
-      a.mode = "down";
-      if (h.free) {
-        a.expires=t+4;
-        const report=harvest(account,h,a,nearest.distance);
-        save();
-        sound("win");
-        $("receipt").textContent=a.spec.name+" · "+describe(a.genes)+" · +"+report.reward+" CR";
-        $("receipt").hidden=false;
-        notify("Harvest saved");
-        message=4;
-        return;
-      }
-      if (a.genes.score < h.minimum) return end("Below minimum trophy score");
-      kills.push({zones:a.zones, genes:a.genes, distance:Math.round(nearest.distance)});
-      if (kills.length === h.count) finish = 1.24;
-    }
+    if(a.genes.score<h.minimum)return end("Below minimum trophy score");
+    kills.push({zones:a.zones,genes:a.genes,distance:Math.round(distance),impacts:a.impacts,date:Date.now()});
+    if(kills.length===h.count)finish=1.42;
   }
   function load() {
     if (!paused && !reload && ammo < gun.mag && !finish) {
@@ -300,6 +299,7 @@ export function play(el, h, s, done, save) {
     let nearest = Infinity, target;
     for (const a of herd) {
       if (a.mode === "down") continue;
+      a.root.updateMatrixWorld(true);
       const hit = ray.intersectObject(a.root,true)[0];
       if (hit && hit.distance < nearest) {
         target = a;
@@ -386,74 +386,81 @@ export function play(el, h, s, done, save) {
   document.onvisibilitychange = () => {
     if (document.hidden) pause(true);
   };
+  function chooseActivity(a){
+    const p=a.root.position,record=a.record;
+    const rut=a.genes.stage==="Hard"&&a.genes.month>=8;
+    const near=herd.find(b=>b!==a&&b.mode!=="down"&&b.spec===a.spec&&b.root.position.distanceTo(p)<4);
+    const parent=herd.find(b=>record?.parents[0]===b.genes.seed&&b.mode!=="down");
+    const home=parent?.root.position.x??record?.home??0;
+    a.dir=Math.abs(p.x-home)>3?Math.sign(home-p.x):Math.random()<.5?1:-1;
+    a.timer=(2+Math.random()*4)*(.83+a.temper*.37);
+    a.mode=actions[Math.floor(Math.random()*actions.length)];
+    if(animate.water(p.x,p.z))a.mode="drink";
+    else if(a.mode==="drink")a.mode="graze";
+    if(h.i%3===2&&a.mode==="rest")a.mode="walk";
+    if(["cat","mane","croc"].includes(a.spec.type)&&a.mode==="graze")a.mode="watch";
+    if(rut&&near?.genes.stage==="Hard"&&a.genes.sex==="Male"){
+      a.mode="spar";a.timer=2;
+      a.dir=Math.sign(near.root.position.x-p.x)||1;
+    }
+    if(parent&&a.genes.maturity<.5&&Math.abs(home-p.x)>2)a.mode="walk";
+    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size);
+  }
   function move(a, dt) {
-    let p = a.root.position,
-      m = a.mode,
-      fast = ["charge", "flee"].includes(m),
-      walking = fast || m === "walk";
-    a.hurt = Math.max(0, a.hurt - dt);
-    if (m === "down") {
-      a.body.rotation.x = Math.min(1.53, a.body.rotation.x + dt * 2.9);
-      a.body.position.y = Math.sin(a.body.rotation.x) * 0.23;
-      return;
+    const p=a.root.position;
+    a.hurt=Math.max(0,a.hurt-dt);
+    if(a.mode==="down"){
+      if(a.settled)return;
+      collapse(a,dt,animate.height);
+    }else{
+      if(a.bleed>0){
+        a.hp-=a.bleed*dt;
+        a.bleed=Math.max(0,a.bleed-dt*1.2);
+        if(a.hp<=0)return down(a,a.lastDistance);
+      }
+      const fast=["charge","flee"].includes(a.mode);
+      if((a.timer-=dt)<0&&!fast)chooseActivity(a);
+      const walking=fast||a.mode==="walk";
+      let speed=walking?a.spec.speed*(fast?.75:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
+      const dist=Math.hypot(p.x,p.z);
+      if(a.mode==="charge"){
+        speed*=turn(a.root,Math.atan2(p.z,-p.x),dt);
+        if(dist>2.6*a.root.scale.x+.74){
+          p.x-=speed*dt*p.x/dist;p.z-=speed*dt*p.z/dist;
+        }else{
+          speed=0;
+          if((a.attack+=dt)>1.65&&!finish)return "Overrun by wildlife";
+        }
+      }else if(walking){
+        let lateral=a.mode==="flee"?-.37:0;
+        const steer=(x,z,r)=>{
+          const dx=(x-p.x)*a.dir,dz=p.z-z;
+          if(dx<-.24||dx>r+1.5||Math.abs(dz)>r+.58)return;
+          lateral+=(dz>=0?1:-1)*(r+1-Math.abs(dz))*1.3;
+        };
+        for(const o of animate.obstacles)steer(o.x,o.z,o.r);
+        for(const b of herd)if(a!==b)steer(b.root.position.x,b.root.position.z,b.root.scale.x*.56);
+        if(!fast)lateral+=T.MathUtils.clamp((-15-p.z)*.12,-.48,.48);
+        lateral=T.MathUtils.clamp(lateral,-1.65,1.65);
+        speed*=turn(a.root,Math.atan2(-lateral,a.dir),dt);
+        p.x+=Math.cos(a.root.rotation.y)*speed*dt;
+        p.z-=Math.sin(a.root.rotation.y)*speed*dt;
+        if(Math.abs(p.x)>22&&a.target)return "Target escaped";
+      }else if(a.mode==="spar")turn(a.root,a.dir>0?0:Math.PI,dt);
+      a.velocity=speed;
+      a.limp=Math.max(0,a.limp-dt*.018);
+      p.y=animate.height(p.x,p.z);
+      const close=glass||zoom||dist<13*a.root.scale.x;
+      a.detailLevel(close);
+      a.elapsed+=dt;
+      if(close||a.elapsed>.06){
+        pose(a,a.elapsed,speed,animate.height,point=>trail.step(a,point,t));
+        a.elapsed=0;
+      }
     }
-    if ((a.timer -= dt) < 0 && !fast) {
-      a.timer = 2 + Math.random() * 4;
-      a.mode = actions[Math.floor(Math.random() * actions.length)];
-      if (a.mode === "drink" && p.z > -17) a.mode = "graze";
-      if (Math.abs(p.x) > 6) a.dir = -Math.sign(p.x);
-    }
-    let speed = a.spec.speed * (fast ? 0.75 : 0.113) * (a.hurt > 0 ? 0.32 : 1);
-    if (m === "charge") {
-      let dist = Math.hypot(p.x, p.z);
-      a.root.rotation.y = Math.atan2(p.z, -p.x);
-      if (dist > 2.6 * a.root.scale.x + 0.74)
-        p.multiplyScalar(1 - (speed * dt) / dist);
-      else if ((a.attack += dt) > 1.65 && !finish) return "Overrun by wildlife";
-    } else if (walking) {
-      a.root.rotation.y = a.dir > 0 ? 0 : Math.PI;
-      p.x += a.dir * dt * speed;
-      if (m === "flee") p.z -= dt * 1.35;
-      if (Math.abs(p.x) > 22 && a.target) return "Target escaped";
-    }
-    a.phase += dt * (walking ? speed * 3 : 1);
-    a.legs.forEach(
-      (leg, i) =>
-        (leg.rotation.z = walking
-          ? Math.sin(a.phase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.53
-          : 0),
-    );
-    let bow =
-      a.spec.type === "tall"
-        ? -2.47
-        : a.spec.type === "croc"
-          ? -0.18
-          : a.spec.type === "bird"
-            ? -2.06
-            : -1.92;
-    a.neck.rotation.z +=
-      ((m === "graze" || m === "drink"
-        ? bow
-        : m === "alert"
-          ? 0.32
-          : 0.054 * Math.sin(a.phase)) -
-        a.neck.rotation.z) *
-      dt *
-      4;
-    a.body.rotation.z = a.hurt * 0.44;
-    a.body.position.y +=
-      ((m === "rest"
-        ? -0.36
-        : walking
-          ? 0.047 * Math.abs(Math.sin(a.phase))
-          : 0.011 * Math.sin(a.phase)) +
-        (a.spec.size < 1.3 ? Math.sin(a.hurt * 7.48) * 0.22 : 0) -
-        a.body.position.y) *
-      dt *
-      11;
-    a.shadow.position.set(p.x + 0.16, 0.021, p.z);
-    a.shadow.scale.set(a.root.scale.x * 0.97, a.root.scale.x * 0.42, 1);
-    a.shadow.rotation.z = a.root.rotation.y;
+    a.shadow.position.set(p.x+.16,p.y+.021,p.z);
+    a.shadow.scale.set(a.root.scale.x*.97,a.root.scale.x*.42,1);
+    a.shadow.rotation.z=a.root.rotation.y;
   }
   function loop(now) {
     if (ended) return;
@@ -469,11 +476,6 @@ export function play(el, h, s, done, save) {
       if (finish <= 0) return end("");
     } else if ((left -= dt) <= 0) return end("Time expired");
     if (Math.floor(t / 5) !== Math.floor((t - dt) / 5)) sound("bird");
-    if (
-      Math.floor(t * 3) !== Math.floor((t - dt) * 3) &&
-      herd.some((a) => ["walk", "charge", "flee"].includes(a.mode))
-    )
-      sound("step");
     if (h.free) {
       if(wildlife.seconds%monthSeconds+dt>=monthSeconds){
         advance(wildlife,dt,species,active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
@@ -489,6 +491,7 @@ export function play(el, h, s, done, save) {
         a.mode="flee";
       }
       let reason = move(a, dt);
+      if(ended)return;
       if (h.free && reason) {
         removeAnimal(a);
         if (reason==="Overrun by wildlife") notify("Forced back into cover");
@@ -502,6 +505,7 @@ export function play(el, h, s, done, save) {
           return end(reason);
       } else if (reason) return end(reason);
     }
+    trail.update(t);
     let f = dt * s.sensitivity * (glass ? .13 : zoom ? 0.25 : 1.15);
     yaw = T.MathUtils.clamp(
       yaw -
