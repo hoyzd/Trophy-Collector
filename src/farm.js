@@ -60,12 +60,34 @@ function route(w, a, at, first) {
     site = mother.trip.site;
   const speed = 0.61 + 0.37 * temper,
     wait = site === 3 ? 3 : 7 + rng() * 10;
-  const dir = rng() < 0.5 ? 1 : -1,
-    lane = first === undefined ? rng() : first < 4 ? 0.18 : 0.86;
+  const dir = rng() < 0.5 ? 1 : -1;
+  // Enter beyond the normal lens, with separate lanes past the feeder.
+  const span = [31, 16, 15, 17][site];
+  const plot = w.farm.plots[site];
+  let lane =
+    first === undefined
+      ? rng()
+      : first < 4
+        ? 0.12 + 0.21 * rng()
+        : 0.65 + 0.27 * rng();
+  if (plot.feeder && Math.abs(lane - 0.53) < 0.07 && site === 0) lane = 0.41;
+  const occupied = w.regions[ohio].Whitetail.filter(
+    (b) => b !== a && b.trip?.site === site,
+  );
+  for (
+    let tries = 0;
+    tries < 6 &&
+    occupied.some(
+      (b) => Math.abs(lane - b.trip.lane) < (site === 0 ? 0.052 : 0.12),
+    );
+    tries++
+  )
+    lane = rng();
+  const stop = dir * (plot.corn ? -1.5 - dir * 0.69 : (rng() - 0.5) * 5.8);
   const start =
     first === undefined
       ? at + 3 + rng() * 5
-      : at - 12 / speed + (first < 4 ? 0 : 6);
+      : at - (span + stop) / speed + (first < 4 ? 0 : 6);
   a.trip = {
     site,
     start,
@@ -73,17 +95,19 @@ function route(w, a, at, first) {
     speed,
     lane,
     wait,
-    stop: first === undefined ? dir * (rng() * 6 - 3) : 0,
+    stop,
+    span,
   };
 }
 export function position(trip, now) {
-  const { site, start, dir, speed, lane, wait, stop } = trip;
+  const { site, start, dir, speed, lane, wait, stop, span = 12 } = trip;
   const elapsed = now - start,
-    approach = (12 + stop) / speed;
+    approach = (span + stop) / speed;
   const resting = elapsed >= approach && elapsed < approach + wait;
   const x =
     dir *
-    (-12 + speed * (elapsed - Math.max(0, Math.min(wait, elapsed - approach))));
+    (-span +
+      speed * (elapsed - Math.max(0, Math.min(wait, elapsed - approach))));
   return {
     x,
     z: -[15, 11, 10, 12][site] - lane * (site === 0 ? 17 : 7),
@@ -95,7 +119,7 @@ export function position(trip, now) {
 export function flush(a, now, speed) {
   const trip = a.trip;
   const { x } = position(trip, now);
-  trip.start = now - (12 + x * trip.dir) / speed;
+  trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;
   trip.wait = 0;
   trip.speed = speed;
 }
@@ -117,7 +141,8 @@ export function updateFarm(w, now = w.seconds) {
   });
   group.forEach((a, i) => {
     if (!a.trip) route(w, a, now, initial ? i : undefined);
-    const end = a.trip.start + 24 / a.trip.speed + a.trip.wait;
+    const end =
+      a.trip.start + (2 * (a.trip.span ?? 12)) / a.trip.speed + a.trip.wait;
     if (now >= end) route(w, a, end);
     const p = farm.plots[a.trip.site];
     if (
@@ -158,6 +183,9 @@ export function validFarm(w) {
         r &&
         site(r.site) &&
         time(r.start) &&
+        r.start <= w.seconds + 9 &&
+        r.start >= w.seconds - 700 &&
+        (r.span === undefined || [15, 16, 17, 31].includes(r.span)) &&
         [1, -1].includes(r.dir) &&
         Number.isFinite(r.speed) &&
         r.speed >= 0.1 &&

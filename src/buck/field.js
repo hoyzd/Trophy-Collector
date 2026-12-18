@@ -31,6 +31,34 @@ export function skinHit(a, hit, ray) {
   return { part, path, point };
 }
 
+// Project each side of the actual rack onto the vertical axis. A long
+// tine can touch before the muzzle, even with all four feet planted.
+function clearGround(a, bend) {
+  const rack = a.crownRoot;
+  const ground = () => {
+    const e = rack.matrixWorld.elements;
+    for (const side of rack.children) {
+      if (!side.isMesh) continue;
+      const p = side.geometry.attributes.position.array;
+      for (let i = 0; i < p.length; i += 3)
+        if (e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13] < 0.009)
+          return false;
+    }
+    return true;
+  };
+  if (ground()) return;
+  let low = a.neck.rotation.z,
+    high = low + bend;
+  for (let i = 0; i < 8; i++) {
+    a.neck.rotation.z = (low + high) / 2;
+    a.neck.updateMatrixWorld(true);
+    if (ground()) high = a.neck.rotation.z;
+    else low = a.neck.rotation.z;
+  }
+  a.neck.rotation.z = high;
+  a.neck.updateMatrixWorld(true);
+}
+
 const smooth = T.MathUtils.smoothstep;
 export function farmPose(a, w, dt, trail, t) {
   const { trip } = a.record;
@@ -60,6 +88,7 @@ export function farmPose(a, w, dt, trail, t) {
   a.head.rotation.z -= feed * 0.22;
   if (a.hurt > 0) a.neck.rotation.z += a.hurt * 0.53;
   a.root.updateMatrixWorld(true);
+  if (feed > 0.42 && a.genes.length) clearGround(a, feed * 1.86);
   const step = Math.floor(a.stride * 0.92 * 4);
   if (speed && step !== a.lastStep) {
     const foot = ["FrontLeft", "RearRight", "FrontRight", "RearLeft"][step % 4];

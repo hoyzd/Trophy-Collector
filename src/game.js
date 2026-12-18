@@ -244,6 +244,7 @@ export function restore(raw) {
     ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
       validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
+      (r.c!==7||species[r.id]===deer[0]&&r.genes.version===2&&r.genes.rack===3&&[0,1,2,3].includes(r.site)) &&
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] &&
       Array.isArray(r.zones) && r.zones.every(z=>typeof z==="string"&&Object.hasOwn(ratings,z))) ||
     !nat(s.next) || s.next > hunts.length ||

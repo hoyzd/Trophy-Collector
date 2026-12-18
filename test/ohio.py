@@ -1,7 +1,6 @@
 """Real Free Hunt route in a disposable Chromium profile. Serve the repository root."""
 import os
 from pathlib import Path
-from time import perf_counter
 from playwright.sync_api import sync_playwright
 
 out=Path(os.getenv("OHIO_SHOTS","/tmp/ohio-review"))
@@ -25,7 +24,7 @@ with sync_playwright() as p:
       const buck=w.regions[7].Whitetail[0];
       buck.seed="ccccccccccccccccccccccccccccccaf";
       buck.dna=genome(buck.seed);buck.born=-63;buck.nutrition=.98;
-      Object.assign(buck.trip,{wait:24,dir:1,lane:.18,stop:0,start:w.seconds-12/buck.trip.speed});
+      Object.assign(buck.trip,{wait:24,dir:1,lane:.18,stop:0,start:w.seconds-buck.trip.span/buck.trip.speed});
       localStorage["trophy.v2"]=JSON.stringify(restore(JSON.stringify(s)));
       return buck.seed;
     }""")

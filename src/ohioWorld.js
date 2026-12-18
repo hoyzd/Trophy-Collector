@@ -293,7 +293,7 @@ export function ohioWorld(scene, w) {
     const { hour, weather } = conditions(w);
     const lightness = Math.sin(((hour - 6) * Math.PI) / 12);
     scene.fog.density =
-      (weather === "Mist" ? 0.035 : 0.017) + (w.farm.site === 0 ? -0.006 : 0);
+      (weather === "Mist" ? 0.028 : 0.017) + (w.farm.site === 0 ? -0.006 : 0);
     scene.background
       .set(weather === "Clear" ? 0xf7c492 : 0xbac0b4)
       .lerp(new T.Color(0xb8d2dc), lightness * 0.82);

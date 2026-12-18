@@ -408,3 +408,30 @@ measurements and offline reload. The known specimen scored 130 instead
 of 133. Reproduced a negative first-frame interval crossing the initial
 month boundary and recomputing nutrition. Clamped the clock and added
 score and spread assertions. Retest this path before marking it done.
+
+## Ohio contact, route and save checks · after 2d76d34
+
+The rerun kept the approved specimen's original 133 points and 60.3 cm
+spread. A recorded simulated lung hit paid 283 Free Hunt credits once.
+The deer was removed. The skinned Lodge view, overlay, measurement list
+and offline reload passed. The second browser test (test/ohio_map.py)
+used all five items, traversed all sites and compared seeds, DNA and
+birth months after every transition. The last settings and wildlife
+survived reload. Observed 1.48–1.59 s including automation overhead
+with software Chromium at 844×390 in landscape touch emulation.
+
+Extended routes beyond the central view, varied lanes and stop points
+and targeted the corn where installed. Fixed a large rack dipping
+7 cm into the floor by testing the actual animated rack surface and
+limiting neck rotation. test/ohio_pose.py sampled 22 poses for each of
+a mature male, female, juvenile and non-typical. Lowest point in the
+four sequences was 0.19–0.39 mm above the level floor. All settled
+at ground level after collapse. Ohio reports now validate the species,
+site and genetic version. Population and Ohio Node checks passed.
+
+Initial Ohio field sample on SwiftShader, 844×390 DPR 1, measured
+254.2 ms mean, 300 ms p95 and 3.93 FPS over 16 frame intervals, with
+31.9 MB reported JS heap. Early desktop campaign samples used DPR 0.5
+and a different scene. These are not a hardware or mobile comparison.
+Next check regressions, handle sustained low frame rates and document
+the limits. Main remains untouched.

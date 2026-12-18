@@ -1,0 +1,45 @@
+"""Sample deformed skin and antlers in the farm's level local coordinate system."""
+from playwright.sync_api import sync_playwright
+import os
+
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader"])
+    page=b.new_page()
+    page.goto(os.getenv("GAME_URL","http://127.0.0.1:3000/"))
+    results=page.evaluate("""async()=>{
+      const T=await import('./vendor/three.module.min.js');
+      const {prepare}=await import('./src/buck/model.js');
+      const {farmPose,fall}=await import('./src/buck/field.js');
+      const {deer}=await import('./src/reserve.js');
+      const {genetics}=await import('./src/genetics.js');
+      const create=await prepare(false);
+      const scene=new T.Scene(),seed='ccccccccccccccccccccccccccccccaf';
+      const w={seconds:12,farm:{site:0,plots:[{corn:true}]}};
+      const actors=[{months:72},{months:36,sex:'Female'},{months:4},{months:72,form:'Non-typical'}].map((life,i)=>{
+        const genes=genetics(deer[0],seed,0,false,life);
+        return {...create(scene,deer[0],false,genes),genes,phase:i,hurt:0,
+          shadow:new T.Group(),record:{trip:{site:0,start:0,speed:1,dir:1,stop:0,lane:.3,wait:10}},
+          impacts:[{direction:[0,0,i%2?1:-1]}]};
+      });
+      if(new Set(actors.map(a=>a.head)).size!==actors.length)throw Error('shared rig');
+      const stats=[];
+      for(const a of actors){
+        let min=1,max=-1;
+        for(let k=0;k<22;k++){
+          w.seconds=9+k*.32;
+          farmPose(a,w,.08,{step(){}},k*.39);
+          const floor=new T.Box3().setFromObject(a.root,true).min.y;
+          min=Math.min(min,floor);max=Math.max(max,floor);
+        }
+        for(let k=0;k<17;k++)fall(a,.08);
+        const down=new T.Box3().setFromObject(a.root,true).min.y;
+        stats.push({min,max,down,settled:a.settled});
+        a.dispose();
+      }
+      return stats;
+    }""")
+    print(results)
+    for row in results:
+        assert row["settled"] and abs(row["down"])<.001
+        assert row["min"]>-.003 and row["max"]<.003
+    b.close()
