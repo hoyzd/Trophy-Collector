@@ -1,3 +1,4 @@
+import { genetics, value } from "../src/genetics.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fresh, restore, settle, hunts } from "../src/game.js";
@@ -14,7 +15,7 @@ test("v1 migration preserves every field throughout Africa", () => {
     delete legacy.stock;
     assert.deepEqual(restore(JSON.stringify(legacy)), state);
     const h = hunts[next];
-    if (h) settle(state,h,Array(h.count).fill(["Lungs"]));
+    if (h) settle(state,h,Array(h.count).fill(h.minimum ? {zones:["Lungs"], genes:genetics(h.animal,undefined,0,true),distance:10} : ["Lungs"]));
   }
 });
 
@@ -44,7 +45,7 @@ test("purchases, ownership, consumption and stock validation", () => {
   assert.equal(reloadTime(s,()=> snapshot = JSON.stringify(s)),1.42*.8*.5);
   s = restore(snapshot);
   assert.equal(reloadTime(s,assert.fail),1.42*.8);
-  assert.deepEqual(s.stock,{belt:1,clip:0});
+  assert.deepEqual(s.stock,{belt:1,clip:0,optics:0});
   for (const bad of [-1,1.5,100,null]) {
     s.stock.clip = bad;
     assert.throws(()=>restore(JSON.stringify(s)));

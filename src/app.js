@@ -1,3 +1,4 @@
+import { describe } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
 import { supplies, purchase, canPurchase } from "./inventory.js";
 import {
@@ -147,7 +148,7 @@ ${btn(own ? (g === s.gun ? "Equipped" : "Equip") : "Buy · " + money(price) + " 
 }
 function report(r) {
   let h = hunts[r.n];
-  return `<div class="card"><small>${chapters[h.c]} · ${pad(h.n + 1)}</small><h3>${h.title} · +${r.reward} CR</h3>${r.zones.map((z) => (z === "Horns" ? "Horned head" : z) + " " + ratings[z] + "%").join(" → ")}</div>`;
+  return `<div class="card"><small>${chapters[h.c]} · ${pad(h.n + 1)}</small><h3>${h.title} · +${r.reward} CR</h3>${r.genes ? describe(r.genes)+" · "+r.distance+" m<br>" : ""}${r.zones.map((z) => (z === "Horns" ? "Horned head" : z) + " " + ratings[z] + "%").join(" → ")}</div>`;
 }
 function trophies() {
   return (
@@ -189,15 +190,15 @@ function slider() {
 function settings() {
   return `${slider()} ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
 <h2>Local save</h2>${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
-<h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap 4× for the scope. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
+<h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap 4× for the scope or 8× for binoculars (B). Gold eligibility text marks qualifying targets. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
 <p>Only shoot the named species. A suppressor buys one warning shot. Targets may flee or charge after that. Finish before they escape or reach you.</p>
-<p>Final hit sets trophy value. Heart 120%, lungs 100%, neck or unhorned head 80%, abdomen 50%, body 35%, horned head 0%. Upgrade accuracy to steady legendary hunts.</p>`;
+<p>Final hit modifies genetic trophy value. Heart 120%, lungs 100%, neck or unhorned head 80%, abdomen 50%, body 35%, horned head 0%. Upgrade accuracy to steady legendary hunts.</p>`;
 }
 function start(h) {
   if (!h || !canPlay(s.next, h.n, hunts.length)) return;
   document.body.className = "playing";
-  main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause">II</button><div><small>${h.boss ? h.title : "Target"}</small><h3>${h.animal.name}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
- <div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
+  main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause">II</button><div><small>${h.boss ? h.title : "Target"}</small><h3>${h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+ <button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
  <div id="stick"><i></i></div><button id="scope">4×</button><button id="fire">${icon("aim")}</button><button id="reload">${icon("reload")}<span id="ammo"></span></button>
  <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;

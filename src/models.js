@@ -1,3 +1,4 @@
+import { randomStream } from "./genetics.js";
 import * as T from "../vendor/three.module.min.js";
 const sphere = new T.SphereGeometry(1, 16, 12),
   box = new T.BoxGeometry();
@@ -52,15 +53,18 @@ export function rod(p, c, a, b, r, end = r, zone) {
   o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.sub(u).normalize());
   return o;
 }
-function coat(name, color) {
-  if (library.has(name)) return library.get(name);
+function coat(name, color, genes) {
+  const key = genes ? name + genes.coat + genes.shade : name;
+  if (library.has(key)) return library.get(key);
+  const variant = genes?.coat;
+  color = {Albino:"#fff5ed", Leucistic:"#ece8cf", Melanistic:"#1e1c1c", Pale:"#d8bc94"}[variant] || color;
   let canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 256;
   let ctx = canvas.getContext("2d");
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, 512, 256);
-  const r = Math.random;
+  const r = randomStream(key);
   for (let i = 0; i < (name.startsWith("wood") ? 5500 : 40000); i++) {
     ctx.fillStyle = r() < 0.5 ? "#ffffff16" : "#180b0020";
     ctx.fillRect(
@@ -96,16 +100,29 @@ function coat(name, color) {
         ctx.fillRect(x - 2, y - 2, 5, 5);
       }
     }
+  if (variant === "Piebald") {
+    ctx.fillStyle = "#f6eddb";
+    for (let i=0;i<16;i++) {
+      ctx.beginPath();
+      ctx.ellipse(r()*512,r()*256,30+r()*40,20+r()*22,r()*3,0,7);
+      ctx.fill();
+    }
+  }
+  if (variant === "Albino" || variant === "Leucistic") {
+    ctx.fillStyle = color+"dc";
+    ctx.fillRect(0,0,512,256);
+  }
   let map = new T.CanvasTexture(canvas);
   if (name.startsWith("wood")) {
     map.wrapS = map.wrapT = T.RepeatWrapping;
     map.repeat.set(0.42, 2.2);
   }
   let mat = new T.MeshStandardMaterial({ map });
-  library.set(name, mat);
+  if (genes) mat.color.setScalar(.72 + genes.shade*.07);
+  library.set(key, mat);
   return mat;
 }
-export function animal(scene, s, boss) {
+export function animal(scene, s, boss, genes) {
   let root = group(scene),
     body = group(root),
     t = s.type,
@@ -127,6 +144,7 @@ export function animal(scene, s, boss) {
             Elephant: "#58433f",
           }[s.name]
         : s.color,
+      genes,
     );
   let y = croc ? 0.26 : cat ? 0.72 : 0.88,
     h = croc ? 0.16 : heavy ? 0.43 : cat ? 0.23 : 0.3,
@@ -158,7 +176,7 @@ export function animal(scene, s, boss) {
   rod(neck, skin, [0, 0, 0], [dx, length, 0], r * 1.35, r * 0.7, "Neck");
   let head = group(neck, dx, length, 0);
   if (t === "mane")
-    oval(neck, "#4c2a15", 0.14, 0.11, 0, 0.29, 0.34, 0.32, "Neck");
+    oval(neck, genes.maneColor, 0.14, 0.11, 0, 0.29, 0.34, 0.32, "Neck").scale.multiplyScalar(genes.mane);
   oval(head, skin, 0, 0, 0, r * 1.13, r, r, "Head");
   let nose = croc ? 0.58 : cat || bird ? r : 1.45 * r;
   oval(
@@ -184,7 +202,7 @@ export function animal(scene, s, boss) {
     "Head",
   );
   if (t === "rhino")
-    rod(head, ivory, [0.33, -0.03, 0], [0.41, 0.32, 0], 0.09, 0.004, "Head");
+    rod(head, ivory, [0.33, -0.03, 0], [0.33+.08*genes.curve, 0.32*genes.scale, 0], 0.09, 0.004, "Head");
   if (t === "elephant") {
     rod(head, skin, [0.4, -0.08, 0], [0.51, -0.71, 0], 0.11, 0.055, "Head");
     rod(head, skin, [0.51, -0.71, 0], [0.68, -0.79, 0], 0.055, 0.043, "Head");
@@ -205,12 +223,12 @@ export function animal(scene, s, boss) {
         t === "elephant" ? 0.2 : 0.045,
         "Head",
       ).rotation.x = side * 0.82;
-    if (["pig", "elephant"].includes(t))
+    if (["pig", "elephant","hippo"].includes(t))
       rod(
         head,
         ivory,
         [0.18, -0.17, z * 0.59],
-        [t === "pig" ? 0.42 : 0.77, t === "pig" ? 0.04 : -0.08, z],
+        [.18+(t === "elephant" ? .59 : .24)*genes.scale, -.17+(t === "elephant" ? .09 : .21)*genes.curve, z],
         0.04,
         0.002,
         "Head",
@@ -239,6 +257,11 @@ export function animal(scene, s, boss) {
           [0, 0.1, z * 0.6],
           [0, 0.26, z * 0.8],
         ];
+      for (const point of points.slice(1)) {
+        point[0] *= genes.curve;
+        point[1] = points[0][1]+(point[1]-points[0][1])*genes.scale*(side>0?genes.symmetry:1);
+        point[2] *= genes.curve;
+      }
       for (let i = 1; i < points.length; i++)
         rod(
           head,
@@ -278,7 +301,7 @@ export function animal(scene, s, boss) {
       0.012,
     );
   }
-  root.scale.setScalar(s.size * (boss ? 1.19 : 1));
+  root.scale.setScalar(s.size * genes.size * (boss ? 1.19 : 1));
   return { root, body, legs, neck, torso };
 }
 export function rifle(scene, g, silent) {

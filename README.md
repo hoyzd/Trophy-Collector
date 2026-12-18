@@ -61,3 +61,12 @@ The art uses stylized procedural geometry, simple contact shadows and synthetic 
 ## Assets
 
 Original game code, illustrations, procedural textures, models, UI icons and generated sound. Three.js r160 is vendored under MIT (vendor/LICENSE). Barlow Condensed Bold Latin is bundled under the SIL Open Font License (vendor/FONT-LICENSE).
+
+### Phase 2 branch controls
+
+Use 8× or B to inspect an animal under the center of the binoculars. Exit
+binoculars before shooting. Survey binoculars add approximate dimensions and
+a value estimate assuming a lung shot. Hunts 41, 52 and 63 require a minimum
+score. Basic binoculars indicate eligibility. All regular missions offer three
+targets. New shot reports retain the seed and physical traits. Legacy reports
+remain unchanged. Antlers for North American species depend on Phase 6.

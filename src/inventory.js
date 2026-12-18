@@ -3,6 +3,8 @@ export const supplies = [
     detail: "Permanent · 20% faster reloads", permanent: true },
   { id: "clip", name: "Quick loader", price: 35, xp: 0,
     detail: "Automatic · halves one reload time per unit", permanent: false },
+  { id:"optics", name:"Survey binoculars", price:650, xp:100,
+    detail:"Permanent · estimate age, weight, trophy dimensions, tier, score and value", permanent:true },
 ];
 
 export function emptyStock() {

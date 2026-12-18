@@ -1,3 +1,4 @@
+import { genetics, value } from "../src/genetics.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -28,7 +29,11 @@ test("all 66 mandatory gates, six legends, replay and persistence", () => {
       );
     assert.equal(settle(s, h, []), false);
     let results = Array(h.count).fill(["Lungs"]);
-    assert.equal(settle(s, h, results).credits, h.pay * h.count);
+    if (h.minimum) {
+      assert.equal(settle(s,h,results),false);
+      results = results.map(zones=>({zones,genes:genetics(h.animal,undefined,0,true),distance:14}));
+    }
+    assert.equal(settle(s, h, results).credits, (h.minimum ? Math.round(value(h.pay,results[0].genes)) : h.pay) * h.count);
     settle(s, h, results);
     assert.equal(s.next, h.n + 1);
     s = restore(JSON.stringify(s));

@@ -13,7 +13,7 @@ The original game is recoverable at `v1.0.0`. Each tested phase gets a tagged co
 
 ## Remaining phases
 
-- [ ] **2 · Genetics and optics** — seeded species traits, visible racks, horns, manes, rare coats, independent rarity rolls, multi-target selection, score gates and binocular identification.
+- [x] **2 · African genetics and optics** — seeded species traits, visible racks, horns, manes, rare coats, independent rarity rolls, multi-target selection, score gates and binocular identification.
 - [ ] **3 · Preparation and Free Hunt** — add the Free Hunt menu route with the playable African mode, randomized wildlife, equipment tiers, attractants, consumable deployment and reset-resistant odds.
 - [ ] **4 · African legends** — six staged encounters starting with Blackmane, bait and concealment requirements, distinctive entrances and recovery earning checks.
 - [ ] **5 · Bows** — models, sound, draw and projectile simulation, upgrades, contracts, achievements and reward bonus.

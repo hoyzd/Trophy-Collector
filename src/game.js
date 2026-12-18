@@ -1,3 +1,4 @@
+import { value, validGenes } from "./genetics.js";
 import { emptyStock, validStock } from "./inventory.js";
 import { canPlay } from "./progression.js";
 // Height scale, coat, silhouette, speed and temperament
@@ -84,6 +85,7 @@ export const hunts = [
       animal,
       boss,
       count,
+      minimum: !boss && c >= 3 && i === 7 ? 58+c*4 : 0,
       title: boss ? legends[c] : animal.name,
       hp: Math.round(
         (76 + c * 39 + i * 2) * (boss ? 2.45 : animal.hostile ? 1.13 : 1),
@@ -161,9 +163,12 @@ export function rate(zone, animal) {
 }
 export function settle(s, h, shots) {
   if (!canPlay(s.next, h.n, hunts.length) || shots.length !== h.count) return false;
-  let reports = shots.map((zones) => {
+  if (h.minimum && shots.some(hit => !(hit.genes?.score >= h.minimum))) return false;
+  let reports = shots.map(({zones, genes, distance}, i) => {
+    zones ??= shots[i];
     let zone = zones.at(-1),
-      reward = Math.round((h.pay * ratings[zone]) / 100);
+      reward = Math.round(((genes ? value(h.pay,genes) : h.pay) * ratings[zone]) / 100);
+    if (genes) return {n:h.n, zones, genes, distance, reward};
     return { n: h.n, zones, reward };
   });
   let credits = reports.reduce((v, r) => v + r.reward, 0),
@@ -213,6 +218,9 @@ export function restore(raw) {
     s.version = 2;
   }
   if (!Object.hasOwn(s, "freeHunt")) s.freeHunt = newAccount();
+  for (const a of [s,s.freeHunt]) {
+    if (a?.stock && !Object.hasOwn(a.stock,"optics")) a.stock.optics = 0;
+  }
   if (
     s.version !== 2 ||
     !validAccount(s) ||
@@ -227,6 +235,7 @@ export function restore(raw) {
         nat(r.n) &&
         r.n < s.next &&
         nat(r.reward) &&
+        (r.genes === undefined || (validGenes(r.genes) && nat(r.distance))) &&
         Array.isArray(r.zones) &&
         r.zones.length &&
         r.zones.every(

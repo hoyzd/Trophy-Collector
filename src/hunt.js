@@ -1,3 +1,4 @@
+import { genetics, inspect } from "./genetics.js";
 import { reloadTime } from "./inventory.js";
 import * as T from "../vendor/three.module.min.js";
 import { animal, rifle } from "./models.js";
@@ -94,6 +95,7 @@ export function play(el, h, s, done, save) {
     pitch = -0.039,
     yaw = 0,
     zoom = false,
+    glass = false, nextScan = 0,
     ammo = gun.mag,
     cool = 0,
     reloadDuration = 1.42,
@@ -108,7 +110,11 @@ export function play(el, h, s, done, save) {
     drag = null;
   const $ = (id) => el.querySelector("#" + id);
   function spawn(spec, index, target) {
-    let a = animal(scene, spec, target && h.boss);
+    let genes = genetics(spec,undefined,0,target && h.boss);
+    if (target && index === 0 && h.minimum)
+      while (genes.score < h.minimum) genes = genetics(spec);
+    let a = animal(scene, spec, target && h.boss, genes);
+    a.genes = genes;
     let offset = [
       0.82, -2.5, 3.2, -1.9, 0.92, 3.8, 1.82, -3.8, 0.65, 2.22, -1.46,
     ][h.i];
@@ -135,7 +141,7 @@ export function play(el, h, s, done, save) {
     });
     herd.push(a);
   }
-  for (let i = 0; i < h.count; i++) spawn(h.animal, i, true);
+  for (let i = 0; i < (h.boss ? 1 : 3); i++) spawn(h.animal, i, true);
   let others = hunts.filter((m) => m.c === h.c && m.id !== h.id);
   for (let i = 0; i < 2; i++)
     spawn(others[(h.i + i) % others.length].animal, i, false);
@@ -156,7 +162,7 @@ export function play(el, h, s, done, save) {
     camera.updateMatrixWorld();
   }
   function fire() {
-    if (paused || finish || cool > 0 || reload > 0 || ended) return;
+    if (glass || paused || finish || cool > 0 || reload > 0 || ended) return;
     if (!ammo) {
       load();
       return;
@@ -215,7 +221,8 @@ export function play(el, h, s, done, save) {
     );
     if (a.hp <= 0) {
       a.mode = "down";
-      kills.push(a.zones);
+      if (a.genes.score < h.minimum) return end("Below minimum trophy score");
+      kills.push({zones:a.zones, genes:a.genes, distance:Math.round(nearest.distance)});
       if (kills.length === h.count) finish = 1.24;
     }
   }
@@ -225,7 +232,33 @@ export function play(el, h, s, done, save) {
       sound("reload");
     }
   }
+  function binoculars() {
+    if (paused || finish) return;
+    glass = !glass;
+    nextScan = 0;
+    el.classList.toggle("glassing",glass);
+    el.classList.toggle("scoped",!glass && zoom);
+    $("binoculars").textContent = glass ? "Exit" : "8×";
+    $("inspection").textContent = "";
+  }
+  function scan() {
+    ray.setFromCamera(zero,camera);
+    let nearest = Infinity, target;
+    for (const a of herd) {
+      if (a.mode === "down") continue;
+      const hit = ray.intersectObject(a.root,true)[0];
+      if (hit && hit.distance < nearest) {
+        target = a;
+        nearest = hit.distance;
+      }
+    }
+    $("inspection").textContent = target ?
+      inspect(target.spec,target.genes,h.pay,s.stock.optics) +
+      (!target.target ? " · Protected" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
+      : "Center an animal to inspect";
+  }
   function scope() {
+    if (glass) return;
     if (paused) return;
     zoom = !zoom;
     el.classList.toggle("scoped", zoom);
@@ -244,6 +277,7 @@ export function play(el, h, s, done, save) {
   }
   for (let [id, fn] of Object.entries({
     fire,
+    binoculars,
     scope,
     reload: load,
     pause: () => pause(true),
@@ -290,7 +324,7 @@ export function play(el, h, s, done, save) {
   window.onkeydown = (e) => {
     keys[e.code] = 1;
     if (!e.repeat)
-      ({ Space: fire, KeyR: load, KeyZ: scope, Escape: () => pause(!paused) })[
+      ({ Space: fire, KeyB: binoculars, KeyR: load, KeyZ: scope, Escape: () => pause(!paused) })[
         e.code
       ]?.();
   };
@@ -388,9 +422,15 @@ export function play(el, h, s, done, save) {
       sound("step");
     for (let a of herd) {
       let reason = move(a, dt);
-      if (reason) return end(reason);
+      if (reason === "Target escaped") {
+        a.target = false;
+        a.root.visible = false;
+        a.mode = "down";
+        if (!finish && herd.filter(x=>x.target && x.mode!=="down" && x.genes.score>=h.minimum).length < h.count-kills.length)
+          return end(reason);
+      } else if (reason) return end(reason);
     }
-    let f = dt * s.sensitivity * (zoom ? 0.25 : 1.15);
+    let f = dt * s.sensitivity * (glass ? .13 : zoom ? 0.25 : 1.15);
     yaw = T.MathUtils.clamp(
       yaw -
         f * (joy[0] + ((keys.ArrowRight || 0) - (keys.ArrowLeft || 0)) * 0.42),
@@ -403,9 +443,10 @@ export function play(el, h, s, done, save) {
       -1.34,
       1.18,
     );
-    camera.fov = zoom ? 11 : 43;
+    camera.fov += ((glass ? 5.5 : zoom ? 11 : 43)-camera.fov)*Math.min(1,dt*13);
     camera.updateProjectionMatrix();
     aim();
+    if (glass && t >= nextScan) { scan(); nextScan = t + .16; }
     cool = Math.max(0, cool - dt);
     if (reload) {
       reload = Math.max(0, reload - dt);
@@ -440,7 +481,7 @@ export function play(el, h, s, done, save) {
     }
     renderer.clear();
     renderer.render(scene, camera);
-    if (!zoom || reload) {
+    if (!glass && (!zoom || reload)) {
       let k = Math.sin((reload / reloadDuration) * Math.PI),
         kick = cool ** 5 * 24;
       eye.aspect = camera.aspect;
