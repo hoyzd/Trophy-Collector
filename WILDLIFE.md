@@ -142,3 +142,18 @@ and no-vegetation notes. These are lightweight interactions, not full
 predator or weather simulations. Node tests passed after the changes.
 Before these additions the 40-interval mission 1 sample was 217.1 ms
 average, 250 ms p95, 4.61 FPS, 10.93 MB JS and 1699 ms start.
+
+## Verification and visual review gate · after c8dcb3b
+
+Ten Node files passed including a pinned formation snapshot. Chromium
+mobile.py, free.py and inspection.py passed including offline, pinch,
+photography and an optics pickup. Latest repeat of the baseline sample
+gave 2000 ms start, 222.5 ms average, 383.3 ms p95, 4.49 FPS and 12.09
+MB reported JS. Tail latency needs further work and device tests.
+
+**Phase 2 reopened by visual review.** Existing procedural meshes fail
+the requested realism standard. Keep them for continuity. Investigate
+licensed GLB, whitetail skinning, independent skull sockets, heavier bone
+and eight reproducible views before considering any other species.
+Do not treat the topology, tests or these performance numbers as visual
+sign-off. External assets now under consideration, subject to attribution.

@@ -792,3 +792,5 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
 @media(max-width:650px) and (orientation:portrait) {
  .examine[open] {grid-template-columns:1fr;grid-template-rows:45% 55%}
 }
+.notes .caption {display:flex;gap:8px;align-items:center;margin:10px 0}
+.notes .caption input {width:18px;height:18px;accent-color:var(--gold)}

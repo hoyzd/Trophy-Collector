@@ -39,6 +39,7 @@ export function examine(entry,save){
     <button data-cmd="measure">Measure</button><button data-cmd="impact">Impact</button></div>
     <p class="facts"></p><div class="details"></div>
     <label>Trophy name<input maxlength="40" placeholder="Name this find"></label>
+    <label class="caption"><input type="checkbox"> Include name and score in photo</label>
     <div class="tools"><button data-cmd="name">Save name</button><button class="gold" data-cmd="photo">Save PNG</button></div>
     <p>Drag to orbit · pinch or scroll to zoom · double-click a detail to focus.</p></div>`;
   document.body.append(dialog);
@@ -66,6 +67,7 @@ export function examine(entry,save){
   function measure(){
     if(overlay)overlay.visible=false;
     if(!metric){
+      view.draw();
       details.textContent=g.length?g.feature+" · "+g.length+" cm":"No recorded feature measurements";
       return;
     }
@@ -93,7 +95,8 @@ export function examine(entry,save){
         (overlay?" · Gold marks show contacts and simulated directions. Blue and orange show fictional lung and heart zones.":" · No contact coordinates recorded");
     },
     name:()=>{r.nickname=$("input").value.trim().slice(0,40);save();title()},
-    photo:()=>view.photo()
+    photo:()=>view.photo($(".caption input").checked?
+      (r.nickname||spec.name)+" · "+entry.score+" pts · "+(r.side?"Shed":g.coat):"")
   };
   for(const b of dialog.querySelectorAll("button")){
     b.onclick=handlers[b.dataset.cmd];

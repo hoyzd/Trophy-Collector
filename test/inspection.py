@@ -32,11 +32,22 @@ with sync_playwright() as p:
         page.tap('.card [data-action=inspect'+key+']')
         page.wait_for_selector('dialog canvas')
     open_item("f0")
+    cdp=page.context.new_cdp_session(page)
+    def touch(event,points):
+        cdp.send("Input.dispatchTouchEvent",{"type":event,"touchPoints":points})
+    def pixels():
+        return page.locator("dialog canvas").screenshot()
+    before=pixels()
+    touch("touchStart",[dict(x=220,y=160),dict(x=300,y=160)])
+    touch("touchMove",[dict(x=190,y=160),dict(x=350,y=160)])
+    touch("touchEnd",[])
+    assert before!=pixels()
     page.tap('[data-cmd=measure]')
     page.locator('.segments button').first.tap()
     page.tap('[data-cmd=fit]')
-    page.fill('dialog input','Oak <b>Ridge</b>')
+    page.fill('dialog input[maxlength]','Oak <b>Ridge</b>')
     page.tap('[data-cmd=name]')
+    page.tap(".caption input")
     page.screenshot(path='/tmp/lodge.png')
     with page.expect_download() as dl:
         page.tap('[data-cmd=photo]')

@@ -216,7 +216,7 @@ function validAccount(s) {
 }
 
 function validReport(r){
-  if(!r || (r.nickname!==undefined&&typeof r.nickname!=="string")||
+  if(!r || r.side!==undefined || (r.nickname!==undefined&&typeof r.nickname!=="string")||
     (r.date!==undefined&&!nat(r.date)))return false;
   if(r.impacts===undefined)return true;
   return Array.isArray(r.impacts)&&r.impacts.length===r.zones?.length&&r.impacts.every((hit,i)=>
@@ -244,7 +244,7 @@ export function restore(raw) {
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
       validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] &&
-      Array.isArray(r.zones) && r.zones.every(z=>Object.hasOwn(ratings,z))) ||
+      Array.isArray(r.zones) && r.zones.every(z=>typeof z==="string"&&Object.hasOwn(ratings,z))) ||
     !nat(s.next) || s.next > hunts.length ||
     !Number.isFinite(s.sensitivity) ||
     s.sensitivity < 0.3 ||

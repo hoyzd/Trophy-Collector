@@ -30,3 +30,34 @@ test("sex, maturity, condition, regrowth and permanent trophies",()=>{
   }
   for(const s of [fauna[5],fauna[15]])assert.equal(genetics(s,"x",0,false,{month:2}).stage,"Permanent");
 });
+import {createHash} from "node:crypto";
+import {Scene} from "../vendor/three.module.min.js";
+import {animal} from "../src/models.js";
+import {species} from "../src/game.js";
+import {validGenes} from "../src/genetics.js";
+
+test("freeze v2 trophy geometry and measurement fixtures; far LOD retains every point",()=>{
+  const ctx=new Proxy({},{get:()=>()=>{}});
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  const hash=createHash("sha256");
+  try{
+    for(const spec of species){
+      for(const [i,life] of [{},{sex:"Female",months:16},{month:6,form:"Cactus"},{month:11,form:"Non-typical"}].entries()){
+        const g=genetics(spec,String(i+1).repeat(32),0,i===3,life);
+        assert.ok(validGenes(g),spec.name);
+        const a=animal(new Scene(),spec,i===3,g);
+        const paths=formation(spec,g);
+        hash.update(JSON.stringify([spec.name,g.score,g.metrics,paths],(_,v)=>typeof v==="number"?Math.round(v*1e5):v));
+        const counts=()=>a.crownRoot.children.reduce((total,o)=>total+o.geometry.index.count,0);
+        const high=counts();
+        a.detailLevel(false);
+        assert.equal(a.crownRoot.children.length,paths.length);
+        if(paths.length)assert.ok(counts()<high);
+        a.detailLevel(true);
+        assert.equal(counts(),high);
+        a.dispose();
+      }
+    }
+  }finally{delete globalThis.document}
+  assert.equal(hash.digest("hex"),"01ee837cb0ba2da93306bd613f449f20de6ba70952c44543cb510f645977dc05");
+});

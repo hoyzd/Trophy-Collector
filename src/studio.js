@@ -66,14 +66,27 @@ export function studio(host,spec,g,boss=false,side) {
   observer.observe(host);
   draw();
   return {scene,model,draw,canvas,
-    focusPart(o){new T.Box3().setFromObject(o,true).getCenter(focus);zoom=side?2:4;draw()},
+    focusPart(o){if(!o)return;new T.Box3().setFromObject(o,true).getCenter(focus);zoom=side?2:4;draw()},
     reset(){zoom=1;focus.copy(center);draw()},
     centerOn(o,factor=2){o.getWorldPosition(focus);zoom=factor;draw()},
-    photo(){
+    photo(caption){
       draw();
       const link=document.createElement("a");
       link.download=spec.name+"-"+g.seed.slice(0,8)+".png";
-      link.href=canvas.toDataURL();
+      let image=canvas;
+      if(caption){
+        image=document.createElement("canvas");
+        image.width=canvas.width;
+        image.height=canvas.height;
+        const ctx=image.getContext("2d"),h=image.height;
+        ctx.drawImage(canvas,0,0);
+        ctx.fillStyle="#101515ca";
+        ctx.fillRect(0,h*.89,image.width,h*.11);
+        ctx.fillStyle="#f4d194";
+        ctx.font="bold "+h*.044+"px sans-serif";
+        ctx.fillText(caption,h*.03,h*.962,image.width-h*.06);
+      }
+      link.href=image.toDataURL();
       link.click();
     },
     dispose(){

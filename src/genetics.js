@@ -74,25 +74,32 @@ export function inspect(spec,g,base,advanced) {
     "~"+Math.round(g.score/10)*10+" pts","~"+Math.round(value(base,g)/10)*10+" CR");
   return lines.filter(Boolean).join(" · ");
 }
+const nonnegative=n=>Number.isFinite(n)&&n>=0;
+const features=["Horn","Tusk","Ossicone","Antler"];
 export function validGenes(g) {
-  return g && (g.version===undefined ? g.stage===undefined && g.sex===undefined && g.form===undefined :
-    g.version===2 && validDNA(g.dna) && ["Male","Female"].includes(g.sex) &&
-    [undefined,"Velvet","Hard","Shed","Permanent","Polishing"].includes(g.stage) &&
-    [undefined,"Typical","Cactus","Non-typical","Permanent"].includes(g.form) &&
-    [g.frame,g.chest,g.unit,g.health,g.maturity,g.nutrition,g.vigor].every(n=>Number.isFinite(n)&&n>=0&&n<=6) &&
-    Number.isSafeInteger(g.year)&&Number.isInteger(g.month)&&g.month>=0&&g.month<12 &&
-    Number.isInteger(g.potential)&&g.potential>=0&&g.potential<=4 &&
-    (g.feature===undefined || ([g.girth,g.development,g.branching,g.symmetry,g.curve].every(n=>Number.isFinite(n)&&n>=0) &&
-      g.branching<=1 && g.development<1000 && (!g.development || validMetrics(g.metrics)))) ) && typeof g.seed==="string" && /^[a-f0-9]{32}$/.test(g.seed) &&
-    Number.isInteger(g.tier) && g.tier>=0 && g.tier<rarities.length &&
-    ["Natural","Pale","Albino","Leucistic","Melanistic","Piebald"].includes(g.coat) &&
-    [g.score,g.age,g.kg,g.size,g.shade].every(Number.isFinite) &&
-    (g.length===undefined || (Number.isFinite(g.length) && ["Horn","Tusk","Ossicone","Antler"].includes(g.feature))) &&
-    (g.mane===undefined || Number.isFinite(g.mane));
+  if(!g || typeof g.seed!=="string" || !/^[a-f0-9]{32}$/.test(g.seed) ||
+    !Number.isInteger(g.tier) || !rarities[g.tier] ||
+    !["Natural","Pale","Albino","Leucistic","Melanistic","Piebald"].includes(g.coat) ||
+    ![g.score,g.age,g.kg,g.size,g.shade].every(nonnegative)||g.size<=0||g.size>5||
+    (g.mane!==undefined&&!nonnegative(g.mane))||
+    (g.length!==undefined&&(!nonnegative(g.length)||!features.includes(g.feature))))return false;
+  if(g.version===undefined)return g.stage===undefined&&g.sex===undefined&&g.form===undefined&&g.metrics===undefined;
+  if(g.version!==2||!validDNA(g.dna)||!["Male","Female"].includes(g.sex)||
+    ![g.frame,g.chest,g.unit].every(n=>nonnegative(n)&&n>0&&n<=6)||
+    ![g.health,g.maturity,g.nutrition,g.vigor].every(n=>nonnegative(n)&&n<=1)||
+    !Number.isSafeInteger(g.year)||!Number.isInteger(g.month)||g.month<0||g.month>11||
+    !Number.isInteger(g.potential)||!rarities[g.potential])return false;
+  if(g.feature===undefined)return [g.stage,g.form,g.development,g.metrics,g.length].every(v=>v===undefined);
+  return features.includes(g.feature)&&
+    ["Velvet","Hard","Shed","Permanent","Polishing"].includes(g.stage)&&
+    ["Typical","Cactus","Non-typical","Permanent"].includes(g.form)&&
+    [g.girth,g.branching,g.symmetry,g.curve].every(n=>nonnegative(n)&&n<=3)&&
+    g.branching<=1&&nonnegative(g.development)&&g.development<1000&&
+    (g.development?validMetrics(g.metrics)&&g.metrics.length===g.length:
+      g.metrics===undefined&&g.length===undefined);
 }
-
 export function validMetrics(m){
   return m && [m.length,m.total,m.difference,m.spread,m.mass,m.longest,m.points].every(n=>Number.isFinite(n)&&n>=0) &&
-    Array.isArray(m.segments)&&m.segments.length<=100&&m.segments.every(p=>Array.isArray(p)&&[-1,1].includes(p[0])&&
+    Array.isArray(m.segments)&&m.segments.length>0&&m.segments.length<=100&&m.segments.every(p=>Array.isArray(p)&&[-1,1].includes(p[0])&&
       ["Horn","Tusk","Ossicone","Beam","Brow","Tine","Drop","Fused","Split","Extra"].includes(p[1])&&Number.isFinite(p[2]));
 }

@@ -1,3 +1,4 @@
+import {reserve} from "./reserve.js";
 import {retire} from "./population.js";
 import { regions, species, ratings } from "./game.js";
 import { access } from "./progression.js";
@@ -19,9 +20,10 @@ export function effectiveness(kit,c,spec) {
   return kit.reduce((sum,item)=>sum+(matches(item,c,spec)?
     (tuning.weight[item.slot]||0)*(item.tier===2?1:tuning.fieldStrength):0),0)/total;
 }
-export function plan(state,c,ids,gun) {
-  if(c===6)return; // Numeric campaign regions remain Africa only.
-  if(c==="reserve")c=6;
+export function plan(state,destination,ids,gun) {
+  // The reserve is outside the numbered African campaign chapters.
+  if(destination!=="reserve"&&(!Number.isInteger(destination)||destination<0||destination>=reserve))return;
+  const c=destination==="reserve"?reserve:destination;
   const account=state.freeHunt, species=localSpecies(c);
   if (!species.length || !access(state.next,0).free || !Number.isInteger(gun) || !account.gear[gun]) return;
   const kit=ids.map(id=>fieldSupplies.find(item=>item.id===id));
