@@ -1,3 +1,4 @@
+import { reloadTime } from "./inventory.js";
 import * as T from "../vendor/three.module.min.js";
 import { animal, rifle } from "./models.js";
 import { world, shadow, light } from "./world.js";
@@ -73,7 +74,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 const actions = ["graze", "walk", "drink", "watch", "rest"];
-export function play(el, h, s, done) {
+export function play(el, h, s, done, save) {
   let { scene, camera, resize } = setup(el),
     animate = world(scene, h.c, h.i),
     gun = stats(s);
@@ -95,6 +96,7 @@ export function play(el, h, s, done) {
     zoom = false,
     ammo = gun.mag,
     cool = 0,
+    reloadDuration = 1.42,
     reload = 0,
     paused = false,
     last = performance.now(),
@@ -219,7 +221,7 @@ export function play(el, h, s, done) {
   }
   function load() {
     if (!paused && !reload && ammo < gun.mag && !finish) {
-      reload = 1.42;
+      reload = reloadDuration = reloadTime(s, save);
       sound("reload");
     }
   }
@@ -439,7 +441,7 @@ export function play(el, h, s, done) {
     renderer.clear();
     renderer.render(scene, camera);
     if (!zoom || reload) {
-      let k = Math.sin((reload / 1.42) * Math.PI),
+      let k = Math.sin((reload / reloadDuration) * Math.PI),
         kick = cool ** 5 * 24;
       eye.aspect = camera.aspect;
       eye.updateProjectionMatrix();

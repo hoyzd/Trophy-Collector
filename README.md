@@ -2,6 +2,24 @@
 
 An offline-capable, first-person safari game for landscape touchscreens. All rendering and simulation run locally. No account, analytics, paid service or build step is required.
 
+## V2 development branch
+
+This [Phase 1 build](ROADMAP.md) opens at Hunting Camp. Campaign continues the
+66 original African missions. Use Contracts to replay a hunt or see continent
+progress. Trophy Lodge currently shows the original legend collection and
+shot reports. Free Hunt and North American missions are still in development.
+
+The Hunting Supply Shop sells a permanent cartridge belt (450 CR after 100 XP)
+and automatic quick loaders (35 CR each). The belt shortens reloads by 20%.
+Each loader halves the remaining duration and is spent when a reload starts,
+even if you leave. Equipment Inventory shows stock and owned rifles.
+
+When no v2 save exists, the game validates and copies the local `trophy.v1`
+profile into `trophy.v2`. Settings accepts either export version. Importing
+replaces v2 progress after confirmation. The original game reads only v1, so
+changes made in the two versions do not synchronize. Export before switching.
+Use an isolated browser profile or origin for testing.
+
 ## Run
 
 Use a modern WebGL browser. From the checkout run `python3 -m http.server 3000 --bind 127.0.0.1` and visit http://127.0.0.1:3000/. Opening index.html through file:// blocks modules in many browsers.

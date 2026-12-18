@@ -1,3 +1,5 @@
+import { emptyStock, validStock } from "./inventory.js";
+import { canPlay } from "./progression.js";
 // Height scale, coat, silhouette, speed and temperament
 export const fauna = `Impala 1 b56737 lyre 6
 Gazelle .83 c28947 spike 7
@@ -101,7 +103,8 @@ export const rifles = [
 export const prices = [0, 2200, 5100, 8900, 14000];
 export function fresh() {
   return {
-    version: 1,
+    version: 2,
+    stock: emptyStock(),
     next: 0,
     xp: 0,
     credits: 0,
@@ -149,7 +152,7 @@ export function rate(zone, animal) {
   return zone === "Head" && animal.horn ? "Horns" : zone;
 }
 export function settle(s, h, shots) {
-  if (h.n > s.next || shots.length !== h.count) return false;
+  if (!canPlay(s.next, h.n, hunts.length) || shots.length !== h.count) return false;
   let reports = shots.map((zones) => {
     let zone = zones.at(-1),
       reward = Math.round((h.pay * ratings[zone]) / 100);
@@ -177,9 +180,10 @@ export function restore(raw) {
   let s = JSON.parse(raw),
     nat = (x) => Number.isSafeInteger(x) && x >= 0;
   if (
-    s.version !== 1 ||
+    ![1, 2].includes(s.version) ||
+    (s.version === 2 && !validStock(s.stock)) ||
     ![s.next, s.credits, s.xp, s.gun].every(nat) ||
-    s.next > 66 ||
+    s.next > hunts.length ||
     s.gun > 4 ||
     !s.gear[s.gun] ||
     !s.gear[0] ||
@@ -210,6 +214,7 @@ export function restore(raw) {
     new Set(s.reports.map((r) => r.n)).size !== s.next
   )
     throw Error("Invalid save");
+  if (s.version === 1) return { ...s, version: 2, stock: emptyStock() };
   return s;
 }
 export function sway(t, boss, accuracy) {
