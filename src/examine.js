@@ -1,7 +1,7 @@
 import * as T from "../vendor/three.module.min.js";
 import {volumes} from "./impact.js";
 import {studio} from "./studio.js";
-import {describe,rarities} from "./genetics.js";
+import {describe,rarities,displayMeasure} from "./genetics.js";
 import {chapters,hunts,rifles} from "./game.js";
 
 function analysis(view,hits){
@@ -70,17 +70,17 @@ export function examine(entry,save,build){
     if(overlay)overlay.visible=false;
     if(!metric){
       view.draw();
-      details.textContent=g.length?g.feature+" · "+g.length+" cm":"No recorded feature measurements";
+      details.textContent=g.length?g.feature+" · "+displayMeasure(g.length," cm"):"No recorded feature measurements";
       return;
     }
     if(!r.side)view.centerOn(model.head,1.75);
-    details.textContent="All lengths in cm · Spread "+metric.spread+" · Combined base girth "+metric.mass+
+    details.textContent="Spread "+displayMeasure(metric.spread," cm")+" · Combined base girth "+displayMeasure(metric.mass," cm")+
       (g.feature==="Antler"?" · "+metric.points+" points":"");
     const list=document.createElement("div");
     list.className="segments";
     metric.segments.forEach(([side,kind,length,broken],i)=>{
       const b=document.createElement("button");
-      b.textContent=(side<0?"L":"R")+" "+kind+" · "+length+(broken?" (broken)":"");
+      b.textContent=(side<0?"L":"R")+" "+kind+" · "+displayMeasure(length," cm")+(broken?" (broken)":"");
       b.onclick=()=>view.focusPart(model.crownRoot.children[i]);
       list.append(b);
     });

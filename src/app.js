@@ -7,7 +7,7 @@ import {examine} from "./examine.js";
 import {rarities} from "./genetics.js";
 import { plan, localSpecies } from "./free.js";
 import { fieldSupplies, matches } from "./supplies.js";
-import { describe } from "./genetics.js";
+import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
 import { supplies, purchase, canPurchase } from "./inventory.js";
 import {
@@ -78,7 +78,7 @@ function sightings(w,c){
     <small>${a.seed.slice(0,8)} · ${tick-a.observed} months ago</small><h3>${species}</h3>
     ${a.sex} · ${Math.floor((a.observed-a.born)/1.2)/10} yr · ${a.home<-1?"West":a.home>1?"East":"Central"} range
     ${(a.sightings??[]).slice().reverse().map(v=>
-      `<p>Year ${Math.floor(v.tick/12)+1} · Month ${v.tick%12+1}<br>${escapeText(v.description)}</p>`).join("")}
+      `<p>Year ${Math.floor(v.tick/12)+1} · Month ${v.tick%12+1}<br>${escapeText(displaySighting(v.description))}</p>`).join("")}
     </div>`).join("")}</div></details>`;
 }
 function preparation() {
@@ -235,7 +235,7 @@ function trophies(){
   return `<p>${stats.harvests} harvests · ${stats.sheds} sheds · ${stats.matches} pairs · ${stats.broken} dated record improvements</p>
   <details><summary>Personal bests & lifetime totals</summary>
   <p>${[...stats.counts].map(([k,v])=>k+" "+v).join(" · ")}</p><div class="grid">
-  ${[...stats.best].map(([k,{value,unit,entry}])=>btn(k+" · "+(unit===null?entry.g.coat+" "+rarities[entry.g.tier]:value+unit),"inspect"+entry.key)).join("")}</div></details>
+  ${[...stats.best].map(([k,{value,unit,entry}])=>btn(k+" · "+(unit===null?entry.g.coat+" "+rarities[entry.g.tier]:displayMeasure(value,unit)),"inspect"+entry.key)).join("")}</div></details>
   <details><summary>Campaign legends</summary><div class="grid">${legends.map((l,i)=>
     `<div class="card">${icon("Trophies")}<h3>${s.next<i*11+10?"?":l}</h3>${s.next>i*11+10?"Collected":chapters[i]}</div>`).join("")}</div></details>
   <div class="choices">${controls}</div><h2>Collection · ${shown.length}</h2><div class="grid">
