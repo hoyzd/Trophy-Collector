@@ -1,3 +1,14 @@
+import {farmPose,fall,skinHit} from "./buck/field.js";
+import {ohioWorld} from "./ohioWorld.js";
+import {locations,conditions,updateFarm,flush} from "./farm.js";
+import {property} from "./property.js";
+import {traceTorso} from "./impact.js";
+import {tracks} from "./tracks.js";
+import {pose,turn,collapse} from "./motion.js";
+import {decode} from "./dna.js";
+import {habitat,visitor,advance,calendar,observe,express,monthSeconds} from "./population.js";
+import {shedField} from "./sheds.js";
+import {species} from "./game.js";
 import { tuning, encounter, effectiveness, deploy, fieldValue, harvest, waitTime } from "./free.js";
 import { genetics, inspect, describe } from "./genetics.js";
 import { reloadTime } from "./inventory.js";
@@ -78,13 +89,28 @@ export function classify(hit, s) {
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save) {
   const account = h.free ? s.freeHunt : s;
+  const wildlife=h.free?habitat(account,h.c,h.species):null;
+  const farm=h.ohio?wildlife.farm:null;
   const equipment = slot => h.kit?.find(item=>item.slot===slot);
   const cover = equipment("cover")?.base;
   const equipped = h.free ? h.gun : account.gun;
   let nextVisit = h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el),
-    animate = world(scene, h.c, h.i),
+    animate = farm?ohioWorld(scene,wildlife):world(scene, h.c, h.i),
     gun = stats(account,equipped);
+  const trails=[];
+  let trail;
+  function plotTrail(){
+    const i=farm?.site??0;
+    if(!trails[i]){
+      const layer=new T.Group();
+      scene.add(layer);
+      trails[i]={layer,markers:tracks(layer,animate)};
+    }
+    for(const item of trails)if(item)item.layer.visible=item===trails[i];
+    trail=trails[i].markers;
+  }
+  plotTrail();
   let hands = new T.Scene(),
     eye = new T.PerspectiveCamera(49, camera.aspect, 0.01, 10);
   light(hands);
@@ -112,16 +138,62 @@ export function play(el, h, s, done, save) {
     message = 0,
     finish = 0,
     ended = false;
+  let slowFrames=0,limited=false;
   let joy = [0, 0],
     keys = {},
     drag = null;
   const $ = (id) => el.querySelector("#" + id);
-  function spawn(spec, index, target) {
-    let genes = genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
+  const active=new Set();
+  const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
+    farm?item=>item.c===h.c&&item.site===farm.site:undefined):null;
+  const visible=a=>!farm||a.root.visible;
+  function viewpoint(){
+    const plot=farm.plots[farm.site];
+    el.classList.toggle("stand",plot.stand);
+    el.classList.toggle("blind",plot.blind);
+    camera.position.y=plot.stand?3.3:plot.blind?1.15:1.46;
+    yaw=0;
+    pitch=Math.atan2(.76-camera.position.y,[18,12,11,13][farm.site]);
+    el.querySelector(".hud h3").textContent=locations[farm.site];
+    animate.switchTo(farm.site);
+    plotTrail();
+    sheds.sync();
+  }
+  let mapping=false,travelling=false;
+  function openMap(){
+    if(paused||ended||travelling)return;
+    mapping=paused=true;keys={};reset();drag=null;
+    const map=$("farmMap");
+    map.hidden=false;
+    property(map,wildlife,save,index=>{
+      const changed=farm.site!==index;
+      farm.site=index;map.hidden=true;mapping=false;
+      if(glass){glass=false;el.classList.remove("glassing");$("binoculars").textContent="8×"}
+      zoom=false;el.classList.remove("scoped");$("scope").textContent="4×";
+      $("inspection").textContent=$("notice").textContent=$("bearing").textContent="";
+      $("receipt").hidden=true;
+      camera.fov=43;viewpoint();save();
+      if(!changed){paused=false;return}
+      travelling=true;
+      const curtain=document.createElement("div");
+      curtain.className="transfer";curtain.textContent=locations[index];el.append(curtain);
+      paused=false;
+      setTimeout(()=>{curtain.remove();travelling=false},850);
+    });
+  }
+  if(farm){
+    el.classList.add("ohio");
+    viewpoint();
+    $("farmButton").onclick=openMap;
+  }
+  function spawn(spec, index, target,record) {
+    let genes = record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
     if (target && index === 0 && h.minimum)
       while (genes.score < h.minimum) genes = genetics(spec);
-    let a = animal(scene, spec, target && h.boss, genes);
+    let a = (h.build??animal)(scene, spec, target && h.boss, genes);
     a.genes = genes;
+    a.record=record;
+    if(record)active.add(record.seed);
     let offset = [
       0.82, -2.5, 3.2, -1.9, 0.92, 3.8, 1.82, -3.8, 0.65, 2.22, -1.46,
     ][h.i];
@@ -132,22 +204,23 @@ export function play(el, h, s, done, save) {
       0,
       h.free ? -12-Math.random()*8 : -(target ? 12 + h.i * 0.49 + index * 1.3 : 18 + index),
     );
-    a.root.rotation.y = x < 0 ? Math.PI : 0;
+    a.root.rotation.y = h.free ? (x>0?Math.PI:0) : (x<0?Math.PI:0);
     Object.assign(a, {
       spec,
       target,
-      expires:t+55+Math.random()*30,
+      expires:farm?Infinity:t+55+Math.random()*30,
       hp: h.free ? 46+spec.size*32 : target ? h.hp : 110,
       mode: h.free ? "walk" : target ? "watch" : "graze",
       timer: h.free ? 10+Math.random()*5 : 2 + Math.random() * 4,
       alert: 0,
       hurt: 0,
-      phase: Math.random() * 6,
+      phase: farm?parseInt(record.seed.slice(-4),16)/10923:Math.random()*6,
       shadow: shadow(scene),
-      zones: [],
+      zones: [],impacts:[],temper:decode(genes.dna).temper,bleed:0,limp:0,elapsed:0,
       attack: 0,
       dir: h.free ? -Math.sign(x) : x < 0 ? -1 : 1,
     });
+    if(record)a.hp*=.62+.38*record.health;
     herd.push(a);
   }
   if (!h.free) {
@@ -156,6 +229,8 @@ export function play(el, h, s, done, save) {
     for (let i = 0; i < 2; i++) spawn(others[(h.i + i) % others.length].animal, i, false);
   }
   function removeAnimal(a) {
+    active.delete(a.genes.seed);
+    a.dispose?.();
     scene.remove(a.root,a.shadow);
     a.shadow.geometry.dispose();
     a.shadow.material.dispose();
@@ -165,9 +240,43 @@ export function play(el, h, s, done, save) {
     });
     herd.splice(herd.indexOf(a),1);
   }
+  function syncFarm(){
+    updateFarm(wildlife);
+    const group=wildlife.regions[h.c].Whitetail;
+    for(const a of [...herd]){
+      if(a.mode==="down"){
+        a.root.visible=a.shadow.visible=a.record.trip.site===farm.site;
+        continue;
+      }
+      if(!group.includes(a.record)||(a.record.trip.site!==farm.site&&!a.impacts.length))removeAnimal(a);
+    }
+    for(const record of group)
+      if(record.trip.site===farm.site&&record.trip.start<=wildlife.seconds&&!active.has(record.seed))
+        spawn(h.species[0],0,true,record);
+  }
+  function refreshVisitor(a){
+    // Preserve the pose, transform and behavioral state through season changes.
+    // Injured animals finish their encounter with their original contact mesh.
+    if(a.mode==="down"||a.impacts.length)return;
+    const genes=express(wildlife,a.spec,a.record);
+    const model=(h.build??animal)(scene,a.spec,false,genes);
+    model.root.position.copy(a.root.position);
+    model.root.rotation.copy(a.root.rotation);
+    if(!farm){
+      for(const part of ["body","head","neck"])model[part].rotation.copy(a[part].rotation);
+      model.body.position.copy(a.body.position);
+    }
+    a.root.removeFromParent();
+    a.dispose();
+    Object.assign(a,model,{genes});
+  }
   function visit() {
     if (t < nextVisit || herd.length >= tuning.maxHerd) return;
-    spawn(encounter(h),0,true);
+    const first=encounter(h);
+    for(const spec of new Set([first,...h.species])){
+      const record=visitor(wildlife,h.c,spec,effectiveness(h.kit,h.c,spec),active);
+      if(record){spawn(spec,0,true,record);save();break}
+    }
     nextVisit = t + waitTime(h);
   }
   function notify(msg) {
@@ -177,6 +286,8 @@ export function play(el, h, s, done, save) {
   function end(reason) {
     if (ended) return;
     ended = true;
+    if(h.free)save();
+    if(farm)for(const a of [...herd])removeAnimal(a);
     window.onkeydown = window.onkeyup = document.onvisibilitychange = null;
     stop();
     done(reason, kills);
@@ -187,7 +298,7 @@ export function play(el, h, s, done, save) {
     camera.updateMatrixWorld();
   }
   function fire() {
-    if (glass || paused || finish || cool > 0 || reload > 0 || ended) return;
+    if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
     if (!ammo) {
       load();
       return;
@@ -198,70 +309,85 @@ export function play(el, h, s, done, save) {
     ray.setFromCamera(zero, camera);
     let nearest, who;
     for (let a of herd) {
-      if (a.mode === "down") continue;
+      if (a.mode === "down"||!visible(a)) continue;
+      a.root.updateMatrixWorld(true);
       alarm(a, gun.silent);
+      if(farm&&a.mode==="flee")flush(a.record,wildlife.seconds,3.2*(1-a.limp));
       let hit = ray
         .intersectObject(a.root, true)
-        .find((hit) => hit.object.userData.zone);
+        .find((hit) => hit.object.visible && hit.object.userData.zone);
       if (hit && (!nearest || hit.distance < nearest.distance)) {
         nearest = hit;
         who = a;
       }
     }
-    if (!who) {
+    if (!who || animate.blocked(ray,nearest.distance)) {
       notify("Miss");
       return;
     }
-    let a = who,
-      z = classify(nearest, a.spec);
-    let mark = new T.Mesh(
-      new T.SphereGeometry(0.022, 7, 6),
-      new T.MeshBasicMaterial({ color: 0x611c17 }),
-    );
-    mark.position.copy(a.body.worldToLocal(nearest.point.clone()));
-    mark.userData.mark=true;
-    a.body.add(mark);
-    a.hurt = 0.42;
-    a.zones.push(z);
-    a.hp -=
-      gun.power *
-      {
-        Heart: 1.65,
-        Lungs: 1,
-        Neck: 0.86,
-        Head: 1,
-        Horns: 1,
-        Abdomen: 0.64,
-        Body: 0.41,
-      }[z];
-    if (!a.target) {
-      end("Protected wildlife hit");
+    const a=who;
+    let part=nearest.object;
+    // A rack hit can alarm an animal but cannot by itself drain health.
+    if(part.userData.part){
+      notify("Trophy contact");
+      if(!a.target)return end("Protected wildlife hit");
       return;
     }
-    notify(
-      (z === "Horns" ? "Head" : z) +
-        " · " +
-        ratings[z] +
-        "%  /  " +
-        (a.hp <= 0 ? "Down" : Math.ceil(a.hp) + " HP"),
-    );
-    if (a.hp <= 0) {
-      a.mode = "down";
-      if (h.free) {
-        a.expires=t+4;
-        const report=harvest(account,h,a,nearest.distance);
-        save();
-        sound("win");
-        $("receipt").textContent=a.spec.name+" · "+describe(a.genes)+" · +"+report.reward+" CR";
-        $("receipt").hidden=false;
-        notify("Harvest saved");
-        message=4;
-        return;
-      }
-      if (a.genes.score < h.minimum) return end("Below minimum trophy score");
-      kills.push({zones:a.zones, genes:a.genes, distance:Math.round(nearest.distance)});
-      if (kills.length === h.count) finish = 1.24;
+    let point,path;
+    if(farm)({part,point,path}=skinHit(a,nearest,ray.ray.direction));
+    else{
+      point=part.worldToLocal(nearest.point.clone());
+      path=part.userData.zone==="Torso"?
+      traceTorso(point,part.worldToLocal(nearest.point.clone().add(ray.ray.direction)).sub(point)):
+      {zone:classify(nearest,a.spec)};
     }
+    const z=path.zone;
+    const dir=ray.ray.direction.clone().transformDirection(a.root.matrixWorld.clone().invert());
+    const impact={...path,path:[],point:point.toArray(),direction:dir.toArray(),
+      contact:a.root.worldToLocal(nearest.point.clone()).toArray()};
+    // Child path and local position follow animated joints in both views.
+    for(let o=part;o!==a.root;o=o.parent)impact.path.unshift(o.parent.children.indexOf(o));
+    a.impacts.push(impact);
+    const mark=new T.Mesh(new T.SphereGeometry(.022,7,6),new T.MeshBasicMaterial({color:0x611c17}));
+    mark.position.copy(point);
+    mark.scale.set(1,1,1).divide(part.getWorldScale(new T.Vector3()));
+    mark.userData.mark=true;
+    part.add(mark);
+    a.hurt=.42;
+    a.zones.push(z);
+    const severity={Heart:1.65,Lungs:1,Neck:.86,Head:1,Horns:1,Abdomen:.64,Body:.41}[z];
+    a.hp-=gun.power*severity;
+    a.lastDistance=nearest.distance;
+    a.bleed=Math.min(16,a.bleed+(z==="Horns"?0:z==="Body"?1.4:severity*6));
+    a.limp=Math.min(.58,a.limp+severity*.23);
+    if(farm&&a.hp>0)flush(a.record,wildlife.seconds,3*(1-a.limp));
+    if(a.record){
+      a.record.health=Math.max(.22,a.record.health-severity*.29);
+      if(a.hp>0)save();
+    }
+    if(!a.target)return end("Protected wildlife hit");
+    notify((z==="Horns"?"Head":z)+" · "+ratings[z]+"% / "+
+      (a.hp<=0?"Down":a.bleed>4?"Severe hit":"Wounded"));
+    if(a.hp<=0)down(a,nearest.distance);
+  }
+  function down(a,distance){
+    a.mode="down";
+    if(h.free){
+      a.expires=t+14;
+      const report=harvest(account,h,a,distance);
+      save();
+      sound("win");
+      $("receipt").textContent=a.spec.name+" · "+describe(a.genes)+" · +"+report.reward+" CR";
+      $("receipt").hidden=false;
+      const record=account.harvests.every(r=>r===report||r.id!==report.id||r.genes.score<report.genes.score)
+        &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));
+      notify(record?"★ New "+a.spec.name+" best":"Harvest saved");
+      message=4;
+      return;
+    }
+    if(a.genes.score<h.minimum)return end("Below minimum trophy score");
+    kills.push({zones:a.zones,genes:a.genes,distance:Math.round(distance),impacts:a.impacts,date:Date.now()});
+    if(kills.length===h.count)finish=1.42;
   }
   function load() {
     if (!paused && !reload && ammo < gun.mag && !finish) {
@@ -272,6 +398,8 @@ export function play(el, h, s, done, save) {
   function binoculars() {
     if (paused || finish) return;
     glass = !glass;
+    if(farm)message=0;
+    if(!glass)$("collect").hidden=true;
     nextScan = 0;
     el.classList.toggle("glassing",glass);
     el.classList.toggle("scoped",!glass && zoom);
@@ -279,18 +407,23 @@ export function play(el, h, s, done, save) {
     $("inspection").textContent = "";
   }
   function scan() {
+    sheds?.scan(camera,glass);
     ray.setFromCamera(zero,camera);
     let nearest = Infinity, target;
     for (const a of herd) {
-      if (a.mode === "down") continue;
-      const hit = ray.intersectObject(a.root,true)[0];
+      if (a.mode === "down"||!visible(a)) continue;
+      a.root.updateMatrixWorld(true);
+      const hit = ray.intersectObject(a.root,true).find(h=>h.object.visible&&h.object.userData.zone);
       if (hit && hit.distance < nearest) {
         target = a;
         nearest = hit.distance;
       }
     }
+    if(target&&animate.blocked(ray,nearest))target=null;
+    const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec) : h.pay,account.stock.optics);
+    if(target?.record&&observe(wildlife,target.record,description))save();
     $("inspection").textContent = target ?
-      inspect(target.spec,target.genes,h.free ? fieldValue(target.spec) : h.pay,account.stock.optics) +
+      (target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
       (!target.target ? " · Protected" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
       : "Center an animal to inspect";
   }
@@ -302,6 +435,7 @@ export function play(el, h, s, done, save) {
     $("scope").textContent = zoom ? "1×" : "4×";
   }
   function pause(value) {
+    if(mapping)return;
     paused = value;
     keys = {};
     reset();
@@ -360,6 +494,11 @@ export function play(el, h, s, done, save) {
   canvas.onlostpointercapture = () => (drag = null);
   window.onkeydown = (e) => {
     keys[e.code] = 1;
+    if(mapping){
+      if(e.code==="Escape"||e.code==="KeyM")$("farmMap").querySelector(".backFarm").click();
+      return;
+    }
+    if(farm&&e.code==="KeyM"&&!e.repeat)return openMap();
     if (!e.repeat)
       ({ Space: fire, KeyB: binoculars, KeyR: load, KeyZ: scope, Escape: () => pause(!paused) })[
         e.code
@@ -369,95 +508,165 @@ export function play(el, h, s, done, save) {
   document.onvisibilitychange = () => {
     if (document.hidden) pause(true);
   };
+  function chooseActivity(a){
+    const p=a.root.position,record=a.record;
+    const rut=a.genes.stage==="Hard"&&a.genes.month>=8;
+    const near=herd.find(b=>b!==a&&b.mode!=="down"&&b.spec===a.spec&&b.root.position.distanceTo(p)<4);
+    const parent=herd.find(b=>record?.parents[0]===b.genes.seed&&b.mode!=="down");
+    const home=parent?.root.position.x??record?.home??0;
+    a.dir=Math.abs(p.x-home)>3?Math.sign(home-p.x):Math.random()<.5?1:-1;
+    a.timer=(2+Math.random()*4)*(.83+a.temper*.37);
+    a.mode=actions[Math.floor(Math.random()*actions.length)];
+    if(animate.water(p.x,p.z))a.mode="drink";
+    else if(a.mode==="drink")a.mode="graze";
+    if(h.i%3===2&&a.mode==="rest")a.mode="walk";
+    const predator=b=>["cat","mane","croc"].includes(b.spec.type);
+    if(predator(a)&&a.mode==="graze")a.mode="watch";
+    if(h.free){
+      const rival=herd.find(b=>b!==a&&b.mode!=="down"&&predator(b)&&b.root.position.distanceTo(p)<6);
+      if(!predator(a)&&rival&&a.spec.size<1.4){
+        a.dir=p.x>rival.root.position.x?1:-1;
+        a.mode="trot";a.timer=2.8;
+      }else if(parent&&a.genes.maturity<.5&&Math.abs(home-p.x)>2)a.mode="walk";
+      else if(rut&&a.genes.length&&a.genes.maturity>.73){
+        const tree=animate.obstacles.find(o=>o.tree&&Math.hypot(p.x-o.x,p.z-o.z)<2.4*a.root.scale.x);
+        if(near?.genes.stage==="Hard"&&near.genes.length&&near.genes.maturity>.73&&
+          !["charge","flee","alert"].includes(near.mode)){
+          for(const [actor,other] of [[a,near],[near,a]]){
+            actor.mode="spar";
+            actor.timer=3.6;
+            actor.partner=other;
+          }
+        }else if(tree){
+          a.mode="rub";a.timer=3.8;a.tree=tree;
+        }
+      }else if(near&&near.record?.herd===record.herd&&near.mode==="walk"&&a.temper>.6){
+        a.dir=near.dir;a.mode="walk";
+      }
+    }
+    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type);
+  }
   function move(a, dt) {
-    let p = a.root.position,
-      m = a.mode,
-      fast = ["charge", "flee"].includes(m),
-      walking = fast || m === "walk";
-    a.hurt = Math.max(0, a.hurt - dt);
-    if (m === "down") {
-      a.body.rotation.x = Math.min(1.53, a.body.rotation.x + dt * 2.9);
-      a.body.position.y = Math.sin(a.body.rotation.x) * 0.23;
-      return;
+    const p=a.root.position;
+    a.hurt=Math.max(0,a.hurt-dt);
+    if(a.mode!=="spar")a.partner=null;
+    if(a.mode==="down"){
+      if(a.settled)return;
+      if(farm)return fall(a,dt);
+      collapse(a,dt,animate.height);
+    }else{
+      if(a.bleed>0){
+        a.hp-=a.bleed*dt;
+        a.bleed=Math.max(0,a.bleed-dt*1.2);
+        if(a.hp<=0)return down(a,a.lastDistance);
+      }
+      if(farm)return farmPose(a,wildlife,dt,trail,t);
+      const fast=["charge","flee"].includes(a.mode);
+      if((a.timer-=dt)<0&&!fast)chooseActivity(a);
+      const walking=fast||a.mode==="walk"||a.mode==="trot";
+      let speed=walking?a.spec.speed*(fast?.75:a.mode==="trot"?.32:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
+      const dist=Math.hypot(p.x,p.z);
+      if(a.mode==="charge"){
+        speed*=turn(a.root,Math.atan2(p.z,-p.x),dt);
+        if(dist>2.6*a.root.scale.x+.74){
+          p.x-=speed*dt*p.x/dist;p.z-=speed*dt*p.z/dist;
+        }else{
+          speed=0;
+          if((a.attack+=dt)>1.65&&!finish)return "Overrun by wildlife";
+        }
+      }else if(walking){
+        let lateral=a.mode==="flee"?-.37:0;
+        const steer=(x,z,r)=>{
+          const dx=(x-p.x)*a.dir,dz=p.z-z;
+          if(dx<-.24||dx>r+1.5||Math.abs(dz)>r+.58)return;
+          lateral+=(dz>=0?1:-1)*(r+1-Math.abs(dz))*1.3;
+        };
+        for(const o of animate.obstacles)steer(o.x,o.z,o.r);
+        for(const b of herd)if(a!==b)steer(b.root.position.x,b.root.position.z,b.root.scale.x*.56);
+        if(!fast){
+          const thirsty=a.record&&a.temper>.54&&a.genes.nutrition<.91;
+          lateral+=T.MathUtils.clamp(((thirsty?-20:-14)-p.z)*.18,-.72,.72);
+        }
+        lateral=T.MathUtils.clamp(lateral,-1.65,1.65);
+        speed*=turn(a.root,Math.atan2(-lateral,a.dir),dt);
+        p.x+=Math.cos(a.root.rotation.y)*speed*dt;
+        p.z-=Math.sin(a.root.rotation.y)*speed*dt;
+        if(Math.abs(p.x)>22&&a.target)return "Target escaped";
+      }else if(a.mode==="spar"||a.mode==="rub"){
+        const rival=a.mode==="spar"?a.partner:null;
+        if(rival&&rival.mode!=="spar"){
+          a.mode="watch";a.timer=.7;
+        }else{
+          const goal=rival?rival.root.position:a.tree;
+          const gap=Math.hypot(p.x-goal.x,p.z-goal.z);
+          const reach=1.12*(a.root.scale.x+(rival?.root.scale.x||0))+(rival?0:goal.r);
+          const alignment=turn(a.root,Math.atan2(p.z-goal.z,goal.x-p.x),dt);
+          speed=alignment*T.MathUtils.clamp((gap-reach)*2,-.42,.72);
+          p.x+=Math.cos(a.root.rotation.y)*speed*dt;
+          p.z-=Math.sin(a.root.rotation.y)*speed*dt;
+          speed=Math.abs(speed);
+          if(rival&&a.timer<.8&&a.genes.kg<rival.genes.kg){
+            a.mode="walk";a.dir=p.x>goal.x?1:-1;a.timer=3;
+          }
+        }
+      }
+
+      a.velocity=speed;
+      a.limp=Math.max(0,a.limp-dt*.018);
+      p.y=animate.height(p.x,p.z);
+      const close=glass||zoom||dist<13*a.root.scale.x;
+      a.detailLevel(close);
+      a.elapsed+=dt;
+      if(close||a.elapsed>.06){
+        pose(a,a.elapsed,speed,animate.height,point=>trail.step(a,point,t));
+        a.elapsed=0;
+      }
     }
-    if ((a.timer -= dt) < 0 && !fast) {
-      a.timer = 2 + Math.random() * 4;
-      a.mode = actions[Math.floor(Math.random() * actions.length)];
-      if (a.mode === "drink" && p.z > -17) a.mode = "graze";
-      if (Math.abs(p.x) > 6) a.dir = -Math.sign(p.x);
-    }
-    let speed = a.spec.speed * (fast ? 0.75 : 0.113) * (a.hurt > 0 ? 0.32 : 1);
-    if (m === "charge") {
-      let dist = Math.hypot(p.x, p.z);
-      a.root.rotation.y = Math.atan2(p.z, -p.x);
-      if (dist > 2.6 * a.root.scale.x + 0.74)
-        p.multiplyScalar(1 - (speed * dt) / dist);
-      else if ((a.attack += dt) > 1.65 && !finish) return "Overrun by wildlife";
-    } else if (walking) {
-      a.root.rotation.y = a.dir > 0 ? 0 : Math.PI;
-      p.x += a.dir * dt * speed;
-      if (m === "flee") p.z -= dt * 1.35;
-      if (Math.abs(p.x) > 22 && a.target) return "Target escaped";
-    }
-    a.phase += dt * (walking ? speed * 3 : 1);
-    a.legs.forEach(
-      (leg, i) =>
-        (leg.rotation.z = walking
-          ? Math.sin(a.phase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.53
-          : 0),
-    );
-    let bow =
-      a.spec.type === "tall"
-        ? -2.47
-        : a.spec.type === "croc"
-          ? -0.18
-          : a.spec.type === "bird"
-            ? -2.06
-            : -1.92;
-    a.neck.rotation.z +=
-      ((m === "graze" || m === "drink"
-        ? bow
-        : m === "alert"
-          ? 0.32
-          : 0.054 * Math.sin(a.phase)) -
-        a.neck.rotation.z) *
-      dt *
-      4;
-    a.body.rotation.z = a.hurt * 0.44;
-    a.body.position.y +=
-      ((m === "rest"
-        ? -0.36
-        : walking
-          ? 0.047 * Math.abs(Math.sin(a.phase))
-          : 0.011 * Math.sin(a.phase)) +
-        (a.spec.size < 1.3 ? Math.sin(a.hurt * 7.48) * 0.22 : 0) -
-        a.body.position.y) *
-      dt *
-      11;
-    a.shadow.position.set(p.x + 0.16, 0.021, p.z);
-    a.shadow.scale.set(a.root.scale.x * 0.97, a.root.scale.x * 0.42, 1);
-    a.shadow.rotation.z = a.root.rotation.y;
+    a.shadow.position.set(p.x+.16,p.y+.021,p.z);
+    a.shadow.scale.set(a.root.scale.x*.97,a.root.scale.x*.42,1);
+    a.shadow.rotation.z=a.root.rotation.y;
   }
   function loop(now) {
     if (ended) return;
     frame = requestAnimationFrame(loop);
-    let dt = Math.min(0.08, (now - last) / 1000);
-    last = now;
+    // RAF timestamps can predate play() on the first frame. A negative
+    // delta at deployment could replay the same monthly wildlife events.
+    let dt = T.MathUtils.clamp((now - last) / 1000,0,.08);
+    last = Math.max(now,last);
     if (paused || innerWidth < innerHeight) return;
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
+    if(farm){
+      // Leave optics at native CSS resolution, including after a travel.
+      // On struggling devices lower only the unscoped raster resolution.
+      slowFrames=Math.max(0,Math.min(18,slowFrames+(dt>.05?1:-1)));
+      if(slowFrames===18)limited=true;
+      if(limited){
+        const ratio=Math.min(devicePixelRatio,glass||zoom?1:.76);
+        if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize()}
+      }
+    }else if(renderer.getPixelRatio()>1 && !finish){
+      slowFrames=Math.max(0,slowFrames+(dt>.042?1:-1));
+      if(slowFrames>=18){renderer.setPixelRatio(1);resize()}
+    }
     t += dt;
-    animate(t);
+    animate(t,herd);
     if (finish) {
       finish -= dt;
       if (finish <= 0) return end("");
     } else if ((left -= dt) <= 0) return end("Time expired");
     if (Math.floor(t / 5) !== Math.floor((t - dt) / 5)) sound("bird");
-    if (
-      Math.floor(t * 3) !== Math.floor((t - dt) * 3) &&
-      herd.some((a) => ["walk", "charge", "flee"].includes(a.mode))
-    )
-      sound("step");
-    if (h.free) visit();
+    if (h.free) {
+      if(wildlife.seconds%monthSeconds+dt>=monthSeconds){
+        advance(wildlife,dt,species,farm?new Set(herd.filter(a=>a.bleed>0).map(a=>a.genes.seed)):active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
+        for(const a of herd)if(!farm||wildlife.regions[h.c].Whitetail.includes(a.record))refreshVisitor(a);
+        sheds?.sync();
+        save();
+      }else wildlife.seconds+=dt;
+      if(farm){
+        syncFarm();
+        if(Math.floor(t/5)!==Math.floor((t-dt)/5))save();
+      }else visit();
+    }
     for (let i=herd.length-1;i>=0;i--) {
       const a=herd[i];
       if (h.free && t>a.expires) {
@@ -465,6 +674,7 @@ export function play(el, h, s, done, save) {
         a.mode="flee";
       }
       let reason = move(a, dt);
+      if(ended)return;
       if (h.free && reason) {
         removeAnimal(a);
         if (reason==="Overrun by wildlife") notify("Forced back into cover");
@@ -478,6 +688,7 @@ export function play(el, h, s, done, save) {
           return end(reason);
       } else if (reason) return end(reason);
     }
+    trail.update(t,dt,farm?herd.filter(visible):herd);
     let f = dt * s.sensitivity * (glass ? .13 : zoom ? 0.25 : 1.15);
     yaw = T.MathUtils.clamp(
       yaw -
@@ -505,18 +716,19 @@ export function play(el, h, s, done, save) {
     if (message < 0)
       $("notice").textContent = herd.some((a) => a.mode === "charge")
         ? "CHARGING"
-        : herd.some((a) => a.target && a.mode === "flee")
+        : herd.some((a) => visible(a)&&a.target && a.mode === "flee")
           ? "FLEEING"
           : "";
     $("clock").textContent =
-      h.free ? account.credits+" CR" : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
+      h.free ? account.credits+" CR · M"+(calendar(wildlife).month+1) : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
     $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
-    let focus = herd.find((a) => a.mode !== "down" && a.target);
+    if(farm)el.querySelector(".hud small").textContent=conditions(wildlife).label;
+    let focus = herd.find((a) => visible(a)&&a.mode !== "down" && a.target);
     if (h.free && equipment("range")) {
       // The HUD tracks the animal closest to the sight line.
       let best = Infinity;
       for (const a of herd) {
-        if (a.mode==="down") continue;
+        if (a.mode==="down"||!visible(a)) continue;
         const angle=Math.abs(Math.atan2(-a.root.position.x,-a.root.position.z)-yaw);
         if (angle<best) {best=angle; focus=a;}
       }
@@ -562,6 +774,6 @@ export function play(el, h, s, done, save) {
   if (h.free) {
     if (!deploy(account,h)) return end("Invalid setup");
     save();
-    notify("Watch the tree line");
+    notify(farm?"Big Buck Farm · Map to change location":"Watch the tree line");
   }
 }

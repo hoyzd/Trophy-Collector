@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fauna, fresh, settle, restore, hunts } from "../src/game.js";
-import { genetics, inspect, tierAt, validGenes } from "../src/genetics.js";
+import { describe, displaySighting, genetics, inspect, tierAt, validGenes } from "../src/genetics.js";
 
 test("species traits and inspections reproduce from seed",()=>{
   for(const spec of fauna) {
@@ -11,8 +11,8 @@ test("species traits and inspections reproduce from seed",()=>{
     assert.equal(g.coat,genetics(spec,g.seed,1).coat);
     assert.equal(Boolean(g.mane),spec.name==="Lion");
     assert.equal(Boolean(g.length),spec.horn || ["pig","hippo","elephant"].includes(spec.type));
-    assert.doesNotMatch(inspect(spec,g,300,false),/kg/);
-    assert.match(inspect(spec,g,300,true),/kg/);
+    assert.doesNotMatch(inspect(spec,g,300,false),/lbs/);
+    assert.match(inspect(spec,g,300,true),/lbs/);
   }
 });
 test("shot reports survive reload with genetic details",()=>{
@@ -49,4 +49,12 @@ test("every African species builds finite seeded geometry",async()=>{
   } finally {
     delete globalThis.document;
   }
+});
+
+test("imperial display preserves metric trophy data and old field notes",()=>{
+  const genes={kg:100,length:73.3,feature:"Antler",score:133,age:6,tier:2,coat:"Natural"};
+  const before=JSON.stringify(genes);
+  assert.match(describe(genes),/133 pts .*220.5 lbs .*Antler 28.9 in/);
+  assert.equal(displaySighting("~100 kg · ~60 cm · 18 m"),"~220.5 lbs · ~23.6 in · 18 m");
+  assert.equal(JSON.stringify(genes),before);
 });

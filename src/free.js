@@ -1,4 +1,7 @@
-import { hunts, fauna, ratings } from "./game.js";
+import {ohio} from "./farm.js";
+import {reserve} from "./reserve.js";
+import {retire} from "./population.js";
+import { regions, species, ratings } from "./game.js";
 import { access } from "./progression.js";
 import { value } from "./genetics.js";
 import { fieldSupplies, matches } from "./supplies.js";
@@ -9,7 +12,7 @@ export const tuning = {
   weight: { cover:1, camo:1, caller:1, bait:1, control:1, scent:1 },
   base: 125, mass: 42, dangerous: 32, xp: 65,
 };
-export const localSpecies = c => [...new Set(hunts.filter(h=>h.c===c).map(h=>h.animal))];
+export const localSpecies = c => regions[c]??[];
 export function fieldValue(spec) {
   return Math.round(tuning.base+tuning.mass*spec.size+(spec.hostile?tuning.dangerous:0));
 }
@@ -18,13 +21,16 @@ export function effectiveness(kit,c,spec) {
   return kit.reduce((sum,item)=>sum+(matches(item,c,spec)?
     (tuning.weight[item.slot]||0)*(item.tier===2?1:tuning.fieldStrength):0),0)/total;
 }
-export function plan(state,c,ids,gun) {
+export function plan(state,destination,ids,gun) {
+  // The reserve is outside the numbered African campaign chapters.
+  if(destination!=="ohio"&&destination!=="reserve"&&(!Number.isInteger(destination)||destination<0||destination>=reserve))return;
+  const c=destination==="ohio"?ohio:destination==="reserve"?reserve:destination;
   const account=state.freeHunt, species=localSpecies(c);
   if (!species.length || !access(state.next,0).free || !Number.isInteger(gun) || !account.gear[gun]) return;
   const kit=ids.map(id=>fieldSupplies.find(item=>item.id===id));
   if (kit.some(item=>!item || !account.stock[item.id] || !species.some(s=>matches(item,c,s)))) return;
   if (new Set(kit.map(i=>i.slot)).size!==kit.length) return;
-  return {free:true,c,kit,species,gun,i:Math.floor(Math.random()*10),time:Infinity,minimum:0};
+  return {free:true,c,ohio:c===ohio,kit,species,gun,i:Math.floor(Math.random()*10),time:Infinity,minimum:0};
 }
 export function deploy(account,h) {
   if (h.started || !h.free || "next" in account || h.kit.some(i=>!account.stock[i.id])) return false;
@@ -44,12 +50,13 @@ export function waitTime(h) {
 }
 export function harvest(account,h,a,distance) {
   if ("next" in account || !h.started || !h.species.includes(a.spec) || a.paid) return;
+  if(a.record&&!retire(account.wildlife,h.c,a.spec,a.record.seed))return;
   a.paid=true;
   const reward=Math.round(value(fieldValue(a.spec),a.genes)*ratings[a.zones.at(-1)]/100);
   account.credits+=reward;
   account.xp+=tuning.xp;
-  const report={id:fauna.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
-    distance:Math.round(distance),gun:account.gun,date:Date.now(),reward};
+  const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
+    ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun:account.gun,date:Date.now(),reward};
   account.harvests.push(report);
   return report;
 }

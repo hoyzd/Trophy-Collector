@@ -1,3 +1,5 @@
+import {deer} from "./reserve.js";
+import {validWildlife} from "./population.js";
 import { value, validGenes } from "./genetics.js";
 import { emptyStock, validStock } from "./inventory.js";
 import { canPlay } from "./progression.js";
@@ -49,6 +51,7 @@ Sitatunga 1 785340 twist 5`
       ].includes(type),
     };
   });
+export const species=[...fauna,...deer];
 export const chapters = [
   "Serengeti",
   "Rift Valley",
@@ -56,6 +59,8 @@ export const chapters = [
   "Kalahari Desert",
   "Congo Basin",
   "Congo Basin",
+  "Cervid Reserve",
+  "Ohio · Big Buck Farm",
 ];
 export const legends = [
   "King of Embers",
@@ -95,6 +100,7 @@ export const hunts = [
     };
   }),
 );
+export const regions=chapters.map((_,c)=>c===7?[deer[0]]:c===6?deer:[...new Set(hunts.filter(h=>h.c===c).map(h=>h.animal))]);
 export const rifles = [
   "Frontier Scout",
   "Savanna Hunter",
@@ -164,11 +170,11 @@ export function rate(zone, animal) {
 export function settle(s, h, shots) {
   if (!canPlay(s.next, h.n, hunts.length) || shots.length !== h.count) return false;
   if (h.minimum && shots.some(hit => !(hit.genes?.score >= h.minimum))) return false;
-  let reports = shots.map(({zones, genes, distance}, i) => {
+  let reports = shots.map(({zones, genes, distance,impacts,date}, i) => {
     zones ??= shots[i];
     let zone = zones.at(-1),
       reward = Math.round(((genes ? value(h.pay,genes) : h.pay) * ratings[zone]) / 100);
-    if (genes) return {n:h.n, zones, genes, distance, reward};
+    if (genes) return {n:h.n, zones, genes, distance, reward,...(impacts?{impacts,date}:{} )};
     return { n: h.n, zones, reward };
   });
   let credits = reports.reduce((v, r) => v + r.reward, 0),
@@ -210,6 +216,15 @@ function validAccount(s) {
   );
 }
 
+function validReport(r){
+  if(!r || r.side!==undefined || (r.nickname!==undefined&&typeof r.nickname!=="string")||
+    (r.date!==undefined&&!nat(r.date)))return false;
+  if(r.impacts===undefined)return true;
+  return Array.isArray(r.impacts)&&r.impacts.length===r.zones?.length&&r.impacts.every((hit,i)=>
+    hit?.zone===r.zones[i]&&Array.isArray(hit.path)&&hit.path.length<=16&&hit.path.every(nat)&&
+    [hit.point,hit.direction,hit.contact,...(hit.inside===undefined?[]:[hit.inside])].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)));
+}
+
 export function restore(raw) {
   const s = JSON.parse(raw);
   if (s.version === 1) {
@@ -226,10 +241,12 @@ export function restore(raw) {
     s.version !== 2 ||
     !validAccount(s) ||
     !validAccount(s.freeHunt) ||
+    ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
-      nat(r.id) && fauna[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
+      validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
+      (r.c!==7||species[r.id]===deer[0]&&r.genes.version===2&&r.genes.rack===3&&[0,1,2,3].includes(r.site)) &&
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] &&
-      Array.isArray(r.zones) && r.zones.every(z=>Object.hasOwn(ratings,z))) ||
+      Array.isArray(r.zones) && r.zones.every(z=>typeof z==="string"&&Object.hasOwn(ratings,z))) ||
     !nat(s.next) || s.next > hunts.length ||
     !Number.isFinite(s.sensitivity) ||
     s.sensitivity < 0.3 ||
@@ -237,7 +254,7 @@ export function restore(raw) {
     !Array.isArray(s.reports) ||
     !s.reports.every(
       (r) =>
-        nat(r.n) &&
+        validReport(r) && nat(r.n) &&
         r.n < s.next &&
         nat(r.reward) &&
         (r.genes === undefined || (validGenes(r.genes) && nat(r.distance))) &&

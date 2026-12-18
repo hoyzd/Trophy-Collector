@@ -1,10 +1,17 @@
+import {ohio} from "./farm.js";
+import {property} from "./property.js";
+import {habitat} from "./population.js";
+import {calendar,seasonName} from "./population.js";
+import {catalogue,records} from "./records.js";
+import {examine} from "./examine.js";
+import {rarities} from "./genetics.js";
 import { plan, localSpecies } from "./free.js";
 import { fieldSupplies, matches } from "./supplies.js";
-import { describe } from "./genetics.js";
+import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
 import { supplies, purchase, canPurchase } from "./inventory.js";
 import {
-  fauna,
+  fauna,species as allSpecies,
   hunts,
   chapters,
   legends,
@@ -60,21 +67,40 @@ titles[4] = "Career and Achievements";
 let freeMode=false, region=0, category="essentials";
 const account=()=>freeMode?s.freeHunt:s;
 titles[9]="Free Hunt";
+function sightings(w,c){
+  if(!w?.regions[c])return "";
+  const {year,month,tick}=calendar(w);
+  const seen=Object.entries(w.regions[c]).flatMap(([species,group])=>group.filter(a=>a.observed!==undefined)
+    .map(a=>({species,a}))).sort((a,b)=>b.a.observed-a.a.observed);
+  return `<details><summary>Field notes · Year ${year+1}, month ${month+1} ${c===6?seasonName(month):""} · ${seen.length} known residents</summary>
+    <p>Center binoculars on wildlife to log sightings. These are last observations of residents still in the area.</p>
+    <div class="grid">${seen.map(({species,a})=>`<div class="card">
+    <small>${a.seed.slice(0,8)} · ${tick-a.observed} months ago</small><h3>${species}</h3>
+    ${a.sex} · ${Math.floor((a.observed-a.born)/1.2)/10} yr · ${a.home<-1?"West":a.home>1?"East":"Central"} range
+    ${(a.sightings??[]).slice().reverse().map(v=>
+      `<p>Year ${Math.floor(v.tick/12)+1} · Month ${v.tick%12+1}<br>${escapeText(displaySighting(v.description))}</p>`).join("")}
+    </div>`).join("")}</div></details>`;
+}
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
-  const options=fieldSupplies.filter(item=>a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
-  return `<p>Africa · Separate wallet and equipment · ${a.xp} XP</p>
+  const options=fieldSupplies.filter(item=>(region!==ohio||item.slot==="range")&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
+  return `<p>Separate wallet and equipment · ${a.xp} XP</p>
+  ${region===ohio?"":btn("Ohio · Big Buck Farm","farm","gold")}
   <div class="choices"><label>Region<select id="region">${chapters.map((name,c)=>
     `<option value="${c}" ${c===region?"selected":""}>${name} · ${c+1}</option>`).join("")}</select></label>
   <label>Rifle<select id="weapon">${rifles.map((name,i)=>a.gear[i]?
     `<option value="${i}" ${i===a.gun?"selected":""}>${name}</option>`:"").join("")}</select></label>
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}">${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
-  <p>${species.map(i=>i.name).join(" · ")}</p>
-  <p>Wait for wildlife. Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
+  ${region===ohio?`<div id="farmPlan"></div>
+  <p>Pick a location and toggle the included farm equipment. Blinds and tree stands share one seat. Corn and feeders attract deer. Trail cameras log visits while you hunt elsewhere. Switch with Map or M. Scan winter sheds at 8×.</p>
+  <p>Adapted from <a style="color:var(--gold)" href="src/buck/CREDITS.md" target="_blank" rel="noopener">Little Buck 2.0 by TheCaitasaurus · CC BY 4.0</a></p>`:
+    `<p>${species.map(i=>i.name).join(" · ")}</p>`}
+  ${sightings(a.wildlife,region)}
+  <p>Residents age one month per 30 seconds in the field. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
   <div class="choices">${btn("Deploy","deploy","gold")}${btn("Supply shop","page6")}${btn("Armory","page2")}${btn("Inventory","page7")}</div>
   <h2>Harvests · ${a.harvests.length}</h2><div class="grid">${a.harvests.slice(-30).reverse().map(r=>
-    `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${fauna[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}</div>`).join("")}</div>`;
+    `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
 }
 function hub() {
   const links = [[0,"Campaign"], [9,"aim"], [2,"Armory"], [6,"shop"], [7,"pack"],
@@ -117,6 +143,11 @@ function render(page = 8) {
  <div class="wallet">${icon("rank")} <span>Rank ${pad(rank)}</span><i></i>${icon("coin")} ${money(wallet.credits)} ${btn(icon("settings"), "page5", "settings")}</div></header>
  <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; ${pad(page)}</small><h2>${titles[page]}</h2>${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation][page]()}</article>`}</section>
  ${page === 8 ? "" : `<nav>${btn(icon("logo")+"Camp", "page8")}${freeMode ? btn("Free Hunt","page9")+btn("Armory","page2")+btn("Shop","page6")+btn("Inventory","page7") : tabs.map((t, i) => btn(icon(t) + t, "page" + i, page === i ? "active" : "")).join("")}</nav>`}`;
+  if(tab===9&&region===ohio){
+    const w=habitat(wallet,ohio,localSpecies(ohio));
+    property(document.querySelector("#farmPlan"),w,save);
+    save();
+  }
   if (tab === 2)
     preview(document.querySelector("#preview"), g, stats(wallet, g).silent);
   if (toast) {
@@ -176,25 +207,43 @@ ${["power", "accuracy", "mag", "silent"]
 ${btn(own ? (g === s.gun ? "Equipped" : "Equip") : "Buy · " + money(price) + " CR", "buy", "gold", (!own && price > s.credits) || g === s.gun)}
 <p>Changes compare with your equipped rifle. Upgrading also equips this rifle.</p></div></div>`;
 }
-function report(r) {
+function report(r,key) {
   let h = hunts[r.n];
-  return `<div class="card"><small>${chapters[h.c]} · ${pad(h.n + 1)}</small><h3>${h.title} · +${r.reward} CR</h3>${r.genes ? describe(r.genes)+" · "+r.distance+" m<br>" : ""}${r.zones.map((z) => (z === "Horns" ? "Horned head" : z) + " " + ratings[z] + "%").join(" → ")}</div>`;
+  return `<div class="card"><small>${chapters[h.c]} · ${pad(h.n + 1)}</small><h3>${h.title} · +${r.reward} CR</h3>${r.genes ? describe(r.genes)+" · "+r.distance+" m<br>" : ""}${r.zones.map((z) => (z === "Horns" ? "Horned head" : z) + " " + ratings[z] + "%").join(" → ")}${inspectButton(r,key)}</div>`;
 }
-function trophies() {
-  return (
-    '<div class="grid">' +
-    legends
-      .map(
-        (l, i) =>
-          `<div class="card">${icon("Trophies")}<h3>${s.next < i * 11 + 10 ? "?" : l}</h3>${s.next > i * 11 + 10 ? "Collected" : chapters[i]}</div>`,
-      )
-      .join("") +
-    '</div><h2>Shot reports</h2><div class="grid">' +
-    (s.reports.length
-      ? s.reports.slice().reverse().map(report).join("")
-      : "Complete a hunt to earn your first trophy.") +
-    "</div>"
-  );
+const filters={species:"",coat:"",tier:"",form:"",mode:"",order:"Recent"};
+const escapeText=v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+let limit=24;
+function inspectButton(r,key){
+  return r.genes?btn(r.nickname?escapeText(r.nickname):"Inspect 3D","inspect"+key):"";
+}
+function trophies(){
+  const entries=catalogue(s),stats=records(entries);
+  const choices={
+    species:allSpecies.map(a=>a.name),coat:["Natural","Pale","Albino","Leucistic","Melanistic","Piebald"],
+    tier:rarities,form:["Typical","Non-typical","Cactus","Permanent"],mode:["Shed","Campaign","Free Hunt"],
+    order:["Recent","Score","Age","Weight","Rarity","Spread"]
+  };
+  const controls=Object.entries(choices).map(([name,values])=>
+    `<label>${name}<select data-filter="${name}">${name==="order"?"":'<option value="">All</option>'}
+      ${values.map(v=>`<option ${v===filters[name]?"selected":""}>${v}</option>`).join("")}</select></label>`).join("");
+  const by=e=>({Recent:e.r.date,Score:e.score,Age:e.g?.age,Weight:e.g?.kg,Rarity:e.g?.tier,Spread:(e.r.side?e.r.metrics:e.g?.metrics)?.spread})[filters.order]??-1;
+  const shown=entries.reverse().filter(({spec,g,mode})=>(
+    (!filters.species||spec.name===filters.species)&&(!filters.coat||g?.coat===filters.coat)&&
+    (!filters.tier||rarities[g?.tier]===filters.tier)&&(!filters.form||g?.form===filters.form)&&
+    (!filters.mode||mode===filters.mode))).sort((a,b)=>by(b)-by(a));
+  return `<p>${stats.harvests} harvests · ${stats.sheds} sheds · ${stats.matches} pairs · ${stats.broken} dated record improvements</p>
+  <details><summary>Personal bests & lifetime totals</summary>
+  <p>${[...stats.counts].map(([k,v])=>k+" "+v).join(" · ")}</p><div class="grid">
+  ${[...stats.best].map(([k,{value,unit,entry}])=>btn(k+" · "+(unit===null?entry.g.coat+" "+rarities[entry.g.tier]:displayMeasure(value,unit)),"inspect"+entry.key)).join("")}</div></details>
+  <details><summary>Campaign legends</summary><div class="grid">${legends.map((l,i)=>
+    `<div class="card">${icon("Trophies")}<h3>${s.next<i*11+10?"?":l}</h3>${s.next>i*11+10?"Collected":chapters[i]}</div>`).join("")}</div></details>
+  <div class="choices">${controls}</div><h2>Collection · ${shown.length}</h2><div class="grid">
+  ${shown.slice(0,limit).map(({r,spec,key,mode})=>mode==="Campaign"?report(r,key):
+    `<div class="card"><small>${mode} · ${new Date(r.date).toLocaleDateString()}</small><h3>${spec.name}</h3>
+    ${r.side?(r.side<0?"Left":"Right")+" · "+r.score+" pts · "+r.genes.seed.slice(0,8)+" / Season "+(r.season+1):
+      describe(r.genes)+" · "+r.zones.join(" → ")}${inspectButton(r,key)}</div>`).join("")||"No matching finds."}</div>
+  ${shown.length>limit?btn("Show more","more"):""}`;
 }
 function journal() {
   return `<p>${s.xp} XP · ${s.next} / 66 hunts complete</p><div class="grid">${badges(
@@ -224,11 +273,12 @@ function settings() {
 <p>Only shoot the named species. A suppressor buys one warning shot. Targets may flee or charge after that. Finish before they escape or reach you.</p>
 <p>Final hit modifies genetic trophy value. Heart 120%, lungs 100%, neck or unhorned head 80%, abdomen 50%, body 35%, horned head 0%. Upgrade accuracy to steady legendary hunts.</p>`;
 }
-function start(h) {
+async function start(h) {
   if (!h || h.free && !freeMode || !h.free && !canPlay(s.next,h.n,hunts.length)) return;
   document.body.className = "playing";
   main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause">II</button><div><small>${h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
- <button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><div id="receipt" hidden></div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
+ ${h.ohio?'<button id="farmButton">Map</button><div id="farmMap" hidden></div>':""}
+ <button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><div id="receipt" hidden></div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
  <div id="stick"><i></i></div><button id="scope">4×</button><button id="fire">${icon("aim")}</button><button id="reload">${icon("reload")}<span id="ammo"></span></button>
  <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;
@@ -239,10 +289,18 @@ function start(h) {
       .catch(() => {});
   } catch {}
   try {
+    if(h.ohio){
+      const host=document.querySelector("#field");
+      host.querySelector("#notice").textContent="Loading Big Buck Farm…";
+      const {prepare}=await import("./buck/model.js");
+      h.build=await prepare(false);
+      if(!host.isConnected)return;
+    }
     play(document.querySelector("#field"), h, s, (error, kills) => {
       if (h.free) return render(9);
       if (error === "Hunt abandoned") return render();
       let earned = badges(s).filter((a) => a[1]).length;
+      const previous=records(catalogue(s)).best.get("Best score")?.value??0;
       let result = !error && settle(s, h, kills);
       if (result) {
         save();
@@ -250,7 +308,7 @@ function start(h) {
       }
       document.body.className = "result";
       main.innerHTML = `<article class="summary"><small>${chapters[h.c]} / ${h.title}</small><h2>${error || "Hunt complete"}</h2>
- ${result ? `<h3>+${result.credits} CR &nbsp; +${result.xp} XP</h3>${badges(s).filter((a) => a[1]).length > earned ? "<p>★ Achievement unlocked</p>" : ""}${result.reports.map(report).join("")}` : btn("Retry", "hunt" + h.n, "gold")}
+ ${result ? `<h3>+${result.credits} CR &nbsp; +${result.xp} XP</h3>${badges(s).filter((a) => a[1]).length > earned ? "<p>★ Achievement unlocked</p>" : ""}${result.reports.some(r=>r.genes?.score>previous)?"<p>★ New best score</p>":""}${result.reports.map(r=>report(r,"c"+s.reports.indexOf(r))).join("")}` : btn("Retry", "hunt" + h.n, "gold")}
  ${btn("Return to camp", "page8", result ? "gold" : "")}</article>`;
     }, save);
   } catch (err) {
@@ -266,6 +324,11 @@ main.oninput = (e) => {
   }
 };
 main.onchange = async (e) => {
+  if(e.target.dataset.filter){
+    filters[e.target.dataset.filter]=e.target.value;
+    limit=24;
+    return render(3);
+  }
   if (e.target.id==="region") {region=Number(e.target.value); return render(9);}
   if (e.target.id==="category") {category=e.target.value; return render(6);}
   if (e.target.type !== "file" || !e.target.files[0]) return;
@@ -281,11 +344,31 @@ main.onchange = async (e) => {
     alert("Invalid save file");
   }
 };
-main.onclick = (e) => {
+main.onclick = async (e) => {
   let a = e.target.closest("button")?.dataset.action;
   if (!a) return;
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
+  if(a==="farm"){region=ohio;return render(9)}
+  if(a==="more"){limit+=24;return render(3)}
+  if(a.startsWith("inspect")){
+    const entry=catalogue(s).find(e=>e.key===a.slice(7));
+    let build;
+    if(entry?.r.c===ohio&&!entry.r.side){
+      e.target.closest("button").disabled=true;
+      try{
+        const {prepare}=await import("./buck/model.js");
+        build=await prepare(innerHeight>=600&&innerWidth>=850);
+      }catch(err){alert("Could not load the whitetail. "+err.message);return}
+      finally{e.target.closest("button").disabled=false}
+      if(!e.target.isConnected)return;
+    }
+    if(entry?.g)examine(entry,()=>{
+      save();
+      if(!document.body.classList.contains("result"))render(tab);
+    },build);
+    return;
+  }
   if (a === "leave")
     return document
       .querySelector("#quit")
@@ -296,7 +379,7 @@ main.onclick = (e) => {
   }
   if (a==="deploy" && tab===9) {
     const ids=Array.from(main.querySelectorAll(".kit"),el=>el.value).filter(Boolean);
-    return start(plan(s,region,ids,Number(main.querySelector("#weapon").value)));
+    return start(plan(s,region===ohio?"ohio":region===6?"reserve":region,ids,Number(main.querySelector("#weapon").value)));
   }
   if (a.startsWith("hunt")) return start(hunts[n]);
   if (a.startsWith("supply")) {

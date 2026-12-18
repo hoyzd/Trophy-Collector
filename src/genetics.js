@@ -1,5 +1,9 @@
+import {develop} from "./trophy.js";
+import {randomStream,genome,decode,pigment,validDNA} from "./dna.js";
+export {randomStream};
 // Species reference mass (kg), mature age range and trophy length (cm).
-const traits = {
+export const traits = {
+  Whitetail:[90,12,54], Mule:[120,13,62], Elk:[330,18,125], Moose:[560,20,80],
   Impala:[60,10,58], Gazelle:[26,11,32], Zebra:[320,23], Wildebeest:[235,17,60],
   Lion:[190,14], Kudu:[240,13,117], Eland:[650,17,65], Warthog:[95,12,28],
   Giraffe:[1150,23,18], Buffalo:[700,19,78], Leopard:[65,15], Waterbuck:[235,14,69],
@@ -11,16 +15,6 @@ const traits = {
 export const rarities = ["Common","Uncommon","Rare","Epic","Legendary"];
 export const balance = { legendary: .0005, cap: .10, epic: .0095, rare: .07, uncommon: .22,
   premiums: [1,1.12,1.45,2,3], coatPremium: 1.45 };
-export function randomStream(seed) {
-  let n = 2166136261;
-  for (const c of seed) n = Math.imul(n ^ c.charCodeAt(0),16777619);
-  return () => {
-    n = (n + 0x6d2b79f5) | 0;
-    let x = Math.imul(n ^ n >>> 15, 1 | n);
-    x ^= x + Math.imul(x ^ x >>> 7, 61 | x);
-    return ((x ^ x >>> 14) >>> 0) / 4294967296;
-  };
-}
 export function seedId() {
   return Array.from(crypto.getRandomValues(new Uint32Array(4)), v=>v.toString(16).padStart(8,"0")).join("");
 }
@@ -33,54 +27,90 @@ export function tierAt(roll, prep=0) {
   if (roll < (edge += b.rare)) return 2;
   return roll < edge+b.uncommon ? 1 : 0;
 }
-export function genetics(spec, seed=seedId(), prep=0, boss=false) {
-  const r = randomStream(seed), [mass,years,length] = traits[spec.name];
-  const tier = boss ? 4 : tierAt(r(),prep);
-  const quality = (tier+r())/5;
-  const size = .91 + quality*.30 + r()*.07;
-  const pigment = randomStream(seed+"/pigment")();
-  const pattern = ["lyre","horse","twist","spike","bull","pig","spear"].includes(spec.type);
-  const coat = pigment < .0005 ? "Albino" : pigment < .002 ? "Leucistic" :
-    pigment < .004 && (spec.type==="cat" || pattern) ? "Melanistic" :
-    pigment < .008 && pattern ? "Piebald" : pigment < .02 ? "Pale" : "Natural";
-  const genes = {seed, tier, coat, size, age:Math.round(years*(.24+.52*quality+.21*r())),
-    kg:Math.round(mass*size**3*(.92+.16*r())), score:Math.round(60+quality*140),
-    shade:Math.floor(r()*5)};
-  if (length) {
-    genes.feature = ["elephant","pig","hippo"].includes(spec.type) ? "Tusk" :
-      spec.type==="tall" ? "Ossicone" : "Horn";
-    genes.length = Math.round(length*(.67+quality*.72+.17*r()));
-    genes.scale = genes.length/length;
-    genes.curve = .65+r()*.7;
-    genes.symmetry = .85+r()*.15;
+// Age in months. January is month 0. Prime age varies within a species.
+export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
+  const [mass,years,length]=traits[spec.name];
+  const dna=life.dna??genome(seed),d=decode(dna);
+  const r=randomStream(seed+"/body");
+  const prime=years*(.32+.16*d.prime);
+  const age=life.months===undefined?Math.round(prime*(.84+r()*.72)*12)/12:life.months/12;
+  const maturity=Math.min(1,age/prime),vigor=1-.32*Math.max(0,(age/years-.72)/.28);
+  const sex=life.sex||"Male", female=sex==="Female";
+  const health=life.health??1, nutrition=life.nutrition??.98;
+  const condition=.57+.23*health+.20*nutrition;
+  // The sum of two independent alleles has a triangular distribution.
+  const roll=d.potential>.5?2*(1-d.potential)**2:1-2*d.potential**2;
+  const potential=boss?4:tierAt(roll,prep);
+  const quality=(potential+.48*d.build+.52*d.beam)/5;
+  const tier=boss?4:Math.min(potential,Math.floor(5*maturity*vigor*condition));
+  const size=(life.size||1)*(.856+.164*d.build+quality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
+  const g={unit:spec.size*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
+    maturity,vigor,health,nutrition,month:life.month??9,year:(life.year??0)-((life.month??9)<3?1:0),
+    kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
+    frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
+  g.score=Math.round(85*Math.cbrt(g.kg/mass)**2);
+  if(spec.type==="mane"&&!female){
+    g.mane=(.7+quality*.63+.15*r())*maturity;
+    g.maneColor=boss?"#231714":["#321d15","#5b341a","#945529","#b07938"][Math.floor(r()*4)];
+    g.score=Math.round(g.score*(.61+.49*g.mane));
   }
-  if (spec.type==="mane") {
-    genes.mane = .78+quality*.55+r()*.1;
-    genes.maneColor = ["#321d15","#5b341a","#945529","#b07938"][Math.floor(r()*4)];
-  }
-  return genes;
+  if(life.form)g.forced=life.form;
+  if(spec.name==="Whitetail" && life.rack!==2)g.rack=3;
+  develop(spec,g,d,length,quality,condition);
+  return g;
 }
 export function value(base,g) {
   return base * g.size * (.75+g.score/350) * balance.premiums[g.tier] *
     (g.coat==="Natural" ? 1 : balance.coatPremium);
 }
+// Keep the saved metric values and the scoring geometry at full precision.
+export function displayMeasure(value,unit) {
+  if(unit===" kg")return (value/0.45359237).toFixed(1)+" lbs";
+  if(unit===" cm")return (value/2.54).toFixed(1)+" in";
+  return value+unit;
+}
+// Earlier field notes contain the binocular readout as a saved string.
+export function displaySighting(text) {
+  return text.replace(/(\d+(?:\.\d+)?)( (?:kg|cm))\b/g,(_,n,unit)=>displayMeasure(Number(n),unit));
+}
 export function describe(g) {
-  return [rarities[g.tier],g.coat,g.score+" pts",g.age+" yr",g.kg+" kg",
-    g.length && g.feature+" "+g.length+" cm",g.mane && "Mane "+Math.round(g.mane*100)+"%"].filter(Boolean).join(" · ");
+  return [g.sex,g.stage,g.form && g.feature==="Antler" && g.form,rarities[g.tier],g.coat,g.score+" pts",g.age+" yr",displayMeasure(g.kg," kg"),
+    g.length && g.feature+" "+displayMeasure(g.length," cm"),g.mane && "Mane "+Math.round(g.mane*100)+"%"].filter(Boolean).join(" · ");
 }
 export function inspect(spec,g,base,advanced) {
-  const lines = [spec.name,g.size<1?"Small":g.size<1.12?"Mature":"Large",
+  const lines = [spec.name,g.sex,g.stage,g.size<1?"Small":g.size<1.12?"Mature":"Large",
     g.score<90?"Standard":g.score<140?"Fine":"Exceptional"];
   if (advanced) lines.push(rarities[g.tier],"≈ "+Math.round(g.age/2)*2+" yr",
-    "~"+Math.round(g.kg/5)*5+" kg",g.length && "~"+Math.round(g.length/5)*5+" cm",
+    "~"+displayMeasure(Math.round(g.kg/5)*5," kg"),g.length && "~"+displayMeasure(Math.round(g.length/5)*5," cm"),
     "~"+Math.round(g.score/10)*10+" pts","~"+Math.round(value(base,g)/10)*10+" CR");
   return lines.filter(Boolean).join(" · ");
 }
+const nonnegative=n=>Number.isFinite(n)&&n>=0;
+const features=["Horn","Tusk","Ossicone","Antler"];
 export function validGenes(g) {
-  return g && typeof g.seed==="string" && /^[a-f0-9]{32}$/.test(g.seed) &&
-    Number.isInteger(g.tier) && g.tier>=0 && g.tier<rarities.length &&
-    ["Natural","Pale","Albino","Leucistic","Melanistic","Piebald"].includes(g.coat) &&
-    [g.score,g.age,g.kg,g.size,g.shade].every(Number.isFinite) &&
-    (g.length===undefined || (Number.isFinite(g.length) && ["Horn","Tusk","Ossicone"].includes(g.feature))) &&
-    (g.mane===undefined || Number.isFinite(g.mane));
+  if(!g || typeof g.seed!=="string" || !/^[a-f0-9]{32}$/.test(g.seed) ||
+    !Number.isInteger(g.tier) || !rarities[g.tier] ||
+    !["Natural","Pale","Albino","Leucistic","Melanistic","Piebald"].includes(g.coat) ||
+    ![g.score,g.age,g.kg,g.size,g.shade].every(nonnegative)||g.size<=0||g.size>5||
+    (g.mane!==undefined&&!nonnegative(g.mane))||
+    (g.length!==undefined&&(!nonnegative(g.length)||!features.includes(g.feature))))return false;
+  if(g.version===undefined)return g.stage===undefined&&g.sex===undefined&&g.form===undefined&&g.metrics===undefined;
+  if(g.version!==2||(g.rack!==undefined && g.rack!==3)||!validDNA(g.dna)||!["Male","Female"].includes(g.sex)||
+    ![g.frame,g.chest,g.unit].every(n=>nonnegative(n)&&n>0&&n<=6)||
+    ![g.health,g.maturity,g.nutrition,g.vigor].every(n=>nonnegative(n)&&n<=1)||
+    !Number.isSafeInteger(g.year)||!Number.isInteger(g.month)||g.month<0||g.month>11||
+    !Number.isInteger(g.potential)||!rarities[g.potential])return false;
+  if(g.feature===undefined)return [g.stage,g.form,g.development,g.metrics,g.length].every(v=>v===undefined);
+  return features.includes(g.feature)&&
+    ["Velvet","Hard","Shed","Permanent","Polishing"].includes(g.stage)&&
+    ["Typical","Cactus","Non-typical","Permanent"].includes(g.form)&&
+    [g.girth,g.branching,g.symmetry,g.curve].every(n=>nonnegative(n)&&n<=3)&&
+    g.branching<=1&&nonnegative(g.development)&&g.development<1000&&
+    (g.development?validMetrics(g.metrics)&&g.metrics.length===g.length:
+      g.metrics===undefined&&g.length===undefined);
+}
+export function validMetrics(m){
+  return m && [m.length,m.total,m.difference,m.spread,m.mass,m.longest,m.points].every(n=>Number.isFinite(n)&&n>=0) &&
+    Array.isArray(m.segments)&&m.segments.length>0&&m.segments.length<=100&&m.segments.every(p=>Array.isArray(p)&&[-1,1].includes(p[0])&&
+      ["Horn","Tusk","Ossicone","Beam","Brow","Tine","Drop","Fused","Split","Extra"].includes(p[1])&&Number.isFinite(p[2]));
 }

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" href="data:," /><title>Whitetail · Wildlife lab</title>
+  <link rel="stylesheet" href="../../style.css" />
+  <style>
+    body {
+      background: #14201e;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    main {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+      background: #26312e;
+      align-items: center;
+      justify-content: center;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      flex: none;
+      white-space: nowrap;
+      font: 14px system-ui;
+      color: #d8dfd8;
+    }
+    main[hidden],
+    .bar[hidden] {
+      display: none;
+    }
+    .bar button,
+    .bar input,
+    .bar select {
+      background: #24332f;
+      color: inherit;
+      font: inherit;
+      border-radius: 5px;
+      height: 38px;
+      padding: 0 12px;
+      flex: none;
+      border: 1px solid #ffffff17;
+    }
+    .bar button:hover {
+      background: #37493e;
+    }
+    .bar button[aria-pressed="true"],
+    .bar button[type="submit"] {
+      color: #171d17;
+      background: #efd193;
+      font-weight: 600;
+    }
+    .bar a,
+    .bar b {
+      color: #efd193;
+    }
+    .bar a {
+      text-underline-offset: 3px;
+    }
+    .bar b {
+      font: 22px Barlow;
+      text-transform: uppercase;
+    }
+    .bar label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .bar input[name="seed"] {
+      width: 12ch;
+      font: 14px monospace;
+    }
+    #title {
+      justify-content: space-between;
+      border-bottom: 1px solid #ffffff20;
+    }
+    #settings {
+      background: #1b2824;
+    }
+    #angles {
+      justify-content: safe center;
+      border-top: 1px solid #ffffff20;
+    }
+    #motion {
+      display: flex;
+      gap: 5px;
+    }
+    #credit {
+      font-size: 12px;
+    }
+    @media (max-width: 430px) {
+      #title {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+      }
+      #title[hidden] {
+        display: none;
+      }
+      #title b {
+        align-self: end;
+      }
+      #credit {
+        grid-column: 1;
+        grid-row: 2;
+        align-self: start;
+      }
+      #motion,
+      #edit {
+        grid-row: 1 / span 2;
+      }
+    }
+    @media (max-width: 680px) {
+      .bar {
+        padding: 6px 8px;
+        font-size: 13px;
+        gap: 4px;
+      }
+      #credit span {
+        display: none;
+      }
+      .bar button {
+        padding: 0 9px;
+      }
+      .bar b {
+        font-size: 18px;
+      }
+    }
+  </style>
+  <div id="title" class="bar">
+    <b>Whitetail</b>
+    <div id="motion" role="group" aria-label="Motion"></div>
+    <a id="credit" href="README.md"
+      ><span>Little Buck 2.0 by TheCaitasaurus · adapted · </span>CC BY 4.0</a
+    >
+    <button id="edit" aria-expanded="false" aria-controls="settings">
+      Traits
+    </button>
+  </div>
+  <form id="settings" class="bar" hidden>
+    <label
+      >Seed
+      <input
+        name="seed"
+        required
+        maxlength="128"
+        autocomplete="off"
+        spellcheck="false"
+    /></label>
+    <button type="button" id="random">New seed</button>
+    <label
+      >Years
+      <input name="age" type="number" min="0" max="12" step="0.1" required
+    /></label>
+    <label
+      >Month
+      <select name="month"></select
+    ></label>
+    <label
+      >Coat
+      <select name="coat">
+        <option value="">Inherited</option>
+        <option>Natural</option>
+        <option>Albino</option>
+        <option>Leucistic</option>
+        <option>Piebald</option>
+        <option>Melanistic</option>
+        <option>Pale</option>
+      </select></label
+    >
+    <label
+      >Rack
+      <select name="form">
+        <option value="">Inherited</option>
+        <option>Typical</option>
+        <option>Non-typical</option>
+      </select></label
+    >
+    <button type="submit">Apply</button>
+  </form>
+  <main>Preparing whitetail…</main>
+  <div class="bar" id="angles" role="group" aria-label="View"></div>
+  <script type="module" src="preview.js"></script>
+</html>

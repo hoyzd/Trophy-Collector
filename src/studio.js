@@ -1,0 +1,126 @@
+import {fusedCrown} from "./bone.js";
+import {crown} from "./anatomy.js";
+import * as T from "../vendor/three.module.min.js";
+import { animal } from "./models.js";
+import { light } from "./world.js";
+
+// Independent of the hunt renderer and player state. Render on demand.
+export function studio(host,spec,g,boss=false,side,build=animal) {
+  const renderer=new T.WebGLRenderer({antialias:true});
+  const canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(31,1,.01,180);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  canvas.style.cssText="display:block;width:100%;height:100%;touch-action:none";
+  host.replaceChildren(canvas);
+  light(scene);
+  scene.background=new T.Color(0x293635);
+  const rim=new T.DirectionalLight(0xc7dffc,2);
+  rim.position.set(4,3,-6);
+  scene.add(rim);
+  let model;
+  const refine=build===animal && spec.name==="Whitetail" && g.rack===3 && g.development>0 && g.development<160;
+  function releaseRack(root){
+    const materials=new Set();
+    root.traverse(o=>{
+      o.geometry?.dispose();
+      if(o.material)materials.add(o.material);
+    });
+    if(refine)for(const mat of materials)mat.dispose();
+  }
+  if(side){
+    const root=refine?fusedCrown(scene,spec,g,side):crown(scene,spec,g,false,side);
+    model={root,crownRoot:root,dispose(){releaseRack(root)}};
+  }else model=build(scene,spec,boss,g);
+  if(!side && refine){
+    // Keep all original child indices for saved contacts. Point proxies
+    // and the fused meshes live in the same local space as the field rack.
+    const group=model.crownRoot;
+    group.clear();
+    const rack=fusedCrown(group,spec,g);
+    group.add(...rack.children);
+    rack.removeFromParent();
+    const dispose=model.dispose;
+    model.dispose=()=>{releaseRack(group);dispose()};
+  }
+  const box=new T.Box3().setFromObject(model.root,true);
+  const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
+  let yaw=side?1.18:.56, pitch=.11, zoom=1, focus=center.clone(), disposed=false;
+  const clamp=T.MathUtils.clamp;
+  function draw(){
+    const w=host.clientWidth,h=host.clientHeight;
+    if(!w||!h||disposed)return;
+    if(camera.aspect!==w/h || Math.abs(canvas.clientWidth*renderer.getPixelRatio()-canvas.width)>1)
+      renderer.setSize(w,h,false);
+    camera.aspect=w/h;
+    const distance=(Math.max(size.y,size.x/camera.aspect,size.z)*2.05+size.x*.18)/zoom;
+    camera.position.setFromSphericalCoords(distance,Math.PI/2-pitch,yaw).add(focus);
+    camera.lookAt(focus);
+    camera.updateProjectionMatrix();
+    renderer.render(scene,camera);
+  }
+  const pointers=new Map();
+  function span(){
+    const [a,b]=pointers.values();
+    return b?Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY):0;
+  }
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
+  canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+  canvas.onpointermove=e=>{
+    const old=pointers.get(e.pointerId);
+    if(!old)return;
+    const gap=span();
+    pointers.set(e.pointerId,e);
+    if(gap)zoom=clamp(zoom*span()/gap,.6,14);
+    else{
+      yaw-=(e.clientX-old.clientX)*.012;
+      pitch=clamp(pitch+(e.clientY-old.clientY)*.012,-1.52,1.52);
+    }
+    draw();
+  };
+  canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.6,14);draw()};
+  canvas.ondblclick=e=>{
+    const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);
+    const hit=ray.intersectObject(model.root)[0];
+    if(hit){focus.copy(hit.point);zoom=4;draw()}
+  };
+  const observer=new ResizeObserver(draw);
+  observer.observe(host);
+  draw();
+  return {scene,model,draw,canvas,
+    // Explicit camera presets let visual tests exercise the same orbit viewer.
+    frame(azimuth,elevation,target,magnification=1,distance){
+      yaw=azimuth;pitch=elevation;focus.copy(target??center);zoom=distance?(Math.max(size.y,size.x/camera.aspect,size.z)*2.05+size.x*.18)/distance:magnification;draw();
+    },
+    camera,renderer,
+    focusPart(o){if(!o)return;new T.Box3().setFromObject(o,true).getCenter(focus);zoom=side?2:4;draw()},
+    reset(){zoom=1;focus.copy(center);draw()},
+    centerOn(o,factor=2){o.getWorldPosition(focus);zoom=factor;draw()},
+    photo(caption){
+      draw();
+      const link=document.createElement("a");
+      link.download=spec.name+"-"+g.seed.slice(0,8)+".png";
+      let image=canvas;
+      if(caption){
+        image=document.createElement("canvas");
+        image.width=canvas.width;
+        image.height=canvas.height;
+        const ctx=image.getContext("2d"),h=image.height;
+        ctx.drawImage(canvas,0,0);
+        ctx.fillStyle="#101515ca";
+        ctx.fillRect(0,h*.89,image.width,h*.11);
+        ctx.fillStyle="#f4d194";
+        ctx.font="bold "+h*.044+"px sans-serif";
+        ctx.fillText(caption,h*.03,h*.962,image.width-h*.06);
+      }
+      link.href=image.toDataURL();
+      link.click();
+    },
+    dispose(){
+      disposed=true;
+      observer.disconnect();
+      model.dispose?.();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
+    }};
+}

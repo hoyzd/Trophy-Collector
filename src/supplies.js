@@ -24,7 +24,7 @@ export const fieldSupplies = [
     price:Math.round(price*(tier===1?1:permanent?2.4:1.5)),
     xp:tier===1?0:1000, freeOnly:true };
 }));
-export const wooded = c => [1,2,4,5].includes(c);
+export const wooded = c => [1,2,4,5,6].includes(c);
 export function matches(item,c,spec) {
   const {base,slot}=item;
   if (slot==="caller") return spec.name===base;
@@ -32,7 +32,7 @@ export function matches(item,c,spec) {
     case "stand": return wooded(c);
     case "brush": return c===0 || c===1 || c===3;
     case "forest": return c===2 || c>=4;
-    case "corn": return ["lyre","twist","spike","spear"].includes(spec.type);
+    case "corn": return ["lyre","twist","spike","spear","deer"].includes(spec.type);
     case "salt": return !["cat","mane","croc","pig","bird"].includes(spec.type);
     case "meat": return ["mane","cat","croc"].includes(spec.type);
     case "carcass": return ["Lion","Leopard"].includes(spec.name);

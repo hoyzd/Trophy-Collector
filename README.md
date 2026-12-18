@@ -4,10 +4,14 @@ An offline-capable, first-person safari game for landscape touchscreens. All ren
 
 ## V2 development branch
 
-This [Phase 3 review build](ROADMAP.md) opens at Hunting Camp. Campaign continues the
-66 original African missions. Use Contracts to replay a hunt or see continent
-progress. Trophy Lodge currently shows the original legend collection and
-shot reports. African Free Hunt is playable on this branch. North America is planned for Phase 6.
+The [wildlife update](WILDLIFE.md) builds on the [expansion](ROADMAP.md).
+Campaign retains the original 66 African missions and continent gates.
+Free Hunt includes African regions and a separate Cervid Reserve for
+whitetail, mule deer, elk and moose. The North American campaign remains
+planned. See the [whitetail review set](docs/whitetail/README.md) and
+[asset credits](dev/buck/README.md). Ohio uses the approved skinned whitetail
+in both Free Hunt and saved inspections. Other locations keep their
+previous body renderer. The isolated viewer remains at /dev/buck/.
 
 The Hunting Supply Shop sells a permanent cartridge belt (450 CR after 100 XP)
 and automatic quick loaders (35 CR each). The belt shortens reloads by 20%.
@@ -24,29 +28,76 @@ Use an isolated browser profile or origin for testing.
 
 Use a modern WebGL browser. From the checkout run `python3 -m http.server 3000 --bind 127.0.0.1` and visit http://127.0.0.1:3000/. Opening index.html through file:// blocks modules in many browsers.
 
-## African Free Hunt
+## Free Hunt
 
 Choose Free Hunt in Hunting Camp. Start with an independent Frontier Scout,
 basic binoculars, zero XP and zero credits. Use the shop and armory inside
 Free Hunt. Campaign funds, upgrades, supplies and XP never cross modes.
 Older saves keep all existing purchases on the campaign side.
 
+### Ohio — Big Buck Farm
+
+Choose **Free Hunt → Ohio · Big Buck Farm**, select a rifle and pick a
+numbered marker. **Hunt here** starts the hunt. During play, use **Map**
+or **M**, select another marker and tap **Go here**. The open map pauses
+the hunt. Travel keeps your magazine, current wildlife clock, herd and
+earnings. [See the property and all four views](docs/ohio/README.md).
+
+| Location | What to look for |
+| --- | --- |
+| Crop field | Long views across stubble toward the barn and silo, especially early and late. |
+| Creek bottom | Wooded banks past a shallow crossing. Deer prefer cover in clear midday light. |
+| Feeding area | A clearing with corn already out. Watch the feeding stops. |
+| Travel corridor | Shorter stops on crossing woodland trails. |
+
+Use the five toggles on each marker. The property supplies this equipment
+at no charge. A ground blind lowers the viewpoint and a tree stand raises
+it. Select either or neither. Corn piles and feeders attract future visits.
+Trail cameras show the nine most recent visits with ID, sex and elapsed
+game seconds. Match IDs with the binocular readout. Bought rangefinders
+work on the farm. Property items never alter shop stock or reroll genes.
+
+Routes advance with active hunting time. The same deer can visit all four
+sites. No real time elapses in storage. Use **Pause → Leave hunt** and
+inspect recent harvests in Free Hunt or revisit them in the Trophy Lodge.
+
+### Other regions
+
 Select a region, rifle and optional compatible gear. Each deployment deducts
 one unit of each selected bait or scent. Field gear is available at rank one,
 Pro at 1,000 Free Hunt XP. Callers work automatically for their species.
-Preparation affects encounter odds while coats use an independent seed stream.
-A full compatible Pro setup raises the fictional legendary chance per arrival
-from 0.05% to 10%. Cameras shorten the normal 14–24 second interval by
-two or four seconds. Restarting resets the wait. Wildlife keeps arriving as
+Preparation weights species arrivals, selection among existing residents
+and the potential of immigrants. The configured 0.05% to 10% Legendary
+curve applies to potential under preparation, with age and condition
+limiting expression. Each resident retains its DNA. Arrival rates in a
+particular herd will vary. Cameras cut the 14–24 second wait by two or
+four seconds. Restarting resets the wait. Wildlife keeps arriving as
 the herd clears. Stay in place, scan with 8× and exit through Pause.
 The most recent 30 reports appear in preparation. The save retains all
 harvests, so export regularly to protect long careers against storage limits.
 
 Run `node test/economy.test.js` for the deterministic equal-species baseline.
-Across 26,000 unprepared lung shots the median was 189 CR. At that rate a
+Across 26,000 simulated unprepared lung rewards the median was 201 CR. At that rate a
 caller takes two harvests, a blind three and a stand four. This excludes
 misses, consumables and travel time between arrivals. Playtesting is still
 needed to evaluate the pace of a real session.
+
+## Watching residents and collecting sheds
+
+Each 30 seconds of active Free Hunt advances discovered herds one month.
+Use binoculars to log a sighting in Field notes. The first and two most
+recent observations stay with each living resident. Animals mature,
+breed, move into depleted groups and age out. Cast antlers remain on
+the reserve floor or the originating Ohio plot for up to five game months. Point 8× at a shed and
+tap Collect. Match the same animal ID and season across opposite sides.
+
+Trophy Lodge includes campaign reports, Free Hunt harvests and collected
+sheds. Select Inspect 3D or a name, drag to rotate, pinch to zoom and
+double-click a detail. Measure focuses individual points. Impact shows
+fictional contact paths when recorded. Save PNG exports a clean view.
+Old reports retain their original values. Records use available data only.
+The score is specific to this game. Neither the score nor the internal
+overlay has real-world predictive or certification status.
 
 ## Campaign controls
 
@@ -67,6 +118,10 @@ needed to evaluate the pace of a real session.
 
 | File | Responsibilities |
 | --- | --- |
+| src/population.js, src/dna.js, src/sheds.js | Regional life cycles, inheritance, cast antlers and observations |
+| src/anatomy.js, src/profiles.js, src/trophy.js, src/bone.js | Bodies, measured trophy paths, inspection surfaces |
+| src/motion.js, src/impact.js, src/tracks.js | Gait, contact, terrain, effects and collapse |
+| src/studio.js, src/examine.js, src/records.js | Orbit viewer, harvest analysis, photography and records |
 | src/genetics.js | Seeded traits, visual parameters, rating, valuation and estimates |
 | src/free.js, src/supplies.js, src/inventory.js | Habitat matching, encounter tuning, deployment, rewards and purchases |
 | src/game.js | Campaign tables, species, stats, economy, achievement rules, save validation and alarm transitions |
@@ -82,11 +137,24 @@ needed to evaluate the pace of a real session.
 
 Run `npm test` on Node 22 or 24. The rules tests simulate all campaign gates and check score, purchase, alarm, sway and save behavior. For a browser smoke test install Python Playwright and Chromium at /usr/bin/chromium, start the local server above and run `python3 test/mobile.py` and `python3 test/free.py`. It uses a temporary profile and seeds a save for the boss check. Real iPhone Safari performance, installation and orientation still need device testing.
 
-The art uses stylized procedural geometry, simple contact shadows and synthetic audio. Regions share scenery components and the missions vary by species, herd size, time, durability, location and legendary modifiers. Free Hunt is stationary. There is no walking or network sync.
+For Ohio, run `python3 test/ohio_map.py`, `python3 test/ohio_pose.py`
+and `python3 test/ohio.py` against the same local server. Each creates a
+disposable Chromium profile. The map and harvest tests write captures
+to /tmp/ohio-review or the OHIO_SHOTS directory.
+
+For the Lodge and wildlife lab, run `python3 test/inspection.py` and
+`python3 test/whitetail.py`. Open /dev/ for the isolated generator or
+run `node dev/survey.mjs` for distributions and a century of simulation.
+The Pages artifact omits dev/, docs/ and test/.
+
+The field art uses stylized procedural geometry, simple contact shadows and synthetic audio. Regions share scenery components and the missions vary by species, herd size, time, durability, location and legendary modifiers. Free Hunt is stationary. There is no walking or network sync.
 
 ## Assets
 
-Original game code, illustrations, procedural textures, models, UI icons and generated sound. Three.js r160 is vendored under MIT (vendor/LICENSE). Barlow Condensed Bold Latin is bundled under the SIL Open Font License (vendor/FONT-LICENSE).
+The [Ohio model credits](src/buck/CREDITS.md) cover the adaptation of
+[Little Buck 2.0](https://sketchfab.com/3d-models/little-buck-20-339b8902625e4f458882aeb764ecfb0c)
+by TheCaitasaurus under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The property illustration, procedural scenery and synthetic sounds are original. Three.js r160 is vendored under MIT (vendor/LICENSE). Barlow Condensed Bold Latin is bundled under the SIL Open Font License (vendor/FONT-LICENSE).
 
 ### Phase 2 branch controls
 
@@ -95,4 +163,4 @@ binoculars before shooting. Survey binoculars add approximate dimensions and
 a value estimate assuming a lung shot. Hunts 41, 52 and 63 require a minimum
 score. Basic binoculars indicate eligibility. All regular missions offer three
 targets. New shot reports retain the seed and physical traits. Legacy reports
-remain unchanged. Antlers for North American species depend on Phase 6.
+remain unchanged. Seasonal racks use the saved genetic and growth parameters.

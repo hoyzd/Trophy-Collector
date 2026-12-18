@@ -1,3 +1,4 @@
+import {anatomy} from "./anatomy.js";
 import { randomStream } from "./genetics.js";
 import * as T from "../vendor/three.module.min.js";
 const sphere = new T.SphereGeometry(1, 16, 12),
@@ -53,9 +54,15 @@ export function rod(p, c, a, b, r, end = r, zone) {
   o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.sub(u).normalize());
   return o;
 }
+const coats=new Map();
 function coat(name, color, genes) {
-  const key = genes ? name + genes.coat + genes.shade : name;
-  if (library.has(key)) return library.get(key);
+  const key = genes ? name + genes.coat + genes.shade + (genes.version===2?"v2"+(genes.month<3?"winter":"")+(genes.age<1?"young":""):"") : name;
+  if(coats.has(key)){
+    const cached=coats.get(key);
+    coats.delete(key);
+    coats.set(key,cached);
+    return cached;
+  }
   const variant = genes?.coat;
   color = {Albino:"#fff5ed", Leucistic:"#ece8cf", Melanistic:"#1e1c1c", Pale:"#d8bc94"}[variant] || color;
   let canvas = document.createElement("canvas");
@@ -65,7 +72,7 @@ function coat(name, color, genes) {
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, 512, 256);
   const r = randomStream(key);
-  for (let i = 0; i < (name.startsWith("wood") ? 5500 : 40000); i++) {
+  for (let i = 0; i < (name.startsWith("wood") ? 5500 : genes?.version===2?10500:40000); i++) {
     ctx.fillStyle = r() < 0.5 ? "#ffffff16" : "#180b0020";
     ctx.fillRect(
       r() * 512,
@@ -112,14 +119,47 @@ function coat(name, color, genes) {
     ctx.fillStyle = color+"dc";
     ctx.fillRect(0,0,512,256);
   }
+  if(genes?.version===2){
+    if(["Whitetail","Mule","Elk","Moose","Impala","Gazelle","Springbok"].includes(name)){
+      ctx.fillStyle=variant==="Melanistic"?"#0008":"#ffe9b3bb";
+      for(const edge of [0,256]){
+        ctx.beginPath();ctx.ellipse(211,edge,205,29,0,0,Math.PI*2);ctx.fill();
+      }
+      if(["Whitetail","Mule","Elk"].includes(name)){
+        ctx.beginPath();ctx.ellipse(50,126,38,65,0,0,Math.PI*2);ctx.fill();
+        if(genes.age<1)for(let i=0;i<76;i++){
+          ctx.beginPath();ctx.ellipse(58+r()*305,63+r()*125,5,3,0,0,Math.PI*2);ctx.fill();
+        }
+      }
+    }
+    if(name.endsWith(" gold")){
+      // A pale, broken shoulder blaze distinguishes the authored legends.
+      ctx.fillStyle="#e0c6998c";
+      for(const y of [82,174])for(let i=0;i<3;i++){
+        ctx.beginPath();ctx.ellipse(356+i*12,y,3,26-i*4,y<128?.43:-.43,0,Math.PI*2);ctx.fill();
+      }
+    }
+    for(let i=0;i<6200;i++){
+      const x=r()*512,y=r()*256;
+      ctx.strokeStyle=i%2?"#fce5bb28":"#2e140b30";
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3-6*r(),y+(y-128)*.023);ctx.stroke();
+    }
+  }
   let map = new T.CanvasTexture(canvas);
   if (name.startsWith("wood")) {
     map.wrapS = map.wrapT = T.RepeatWrapping;
     map.repeat.set(0.42, 2.2);
   }
-  let mat = new T.MeshStandardMaterial({ map });
-  if (genes) mat.color.setScalar(.72 + genes.shade*.07);
-  library.set(key, mat);
+  let mat = new T.MeshStandardMaterial({ map,vertexColors:genes?.version===2,roughness:genes?.version===2?.91:1 });
+  if (genes) mat.color.setScalar((.72 + genes.shade*.07)*(genes.version===2 && genes.month<3?1.16:1));
+  if(coats.size>=20){
+    const oldest=coats.keys().next().value;
+    const old=coats.get(oldest);
+    old.map.dispose();
+    old.dispose();
+    coats.delete(oldest);
+  }
+  coats.set(key,mat);
   return mat;
 }
 export function animal(scene, s, boss, genes) {
@@ -146,6 +186,10 @@ export function animal(scene, s, boss, genes) {
         : s.color,
       genes,
     );
+  if(genes.version===2){
+    scene.remove(root);
+    return anatomy(scene,s,boss,genes,skin,oval);
+  }
   let y = croc ? 0.26 : cat ? 0.72 : 0.88,
     h = croc ? 0.16 : heavy ? 0.43 : cat ? 0.23 : 0.3,
     w = croc ? 1 : bird ? 0.44 : 0.73;
