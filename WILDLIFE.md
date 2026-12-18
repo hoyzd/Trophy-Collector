@@ -334,3 +334,17 @@ The new full-detail orbit at 704×396, 24 intervals, measured 3,084 ms
 ready, 262.5 ms average, 316.5 ms p95, 3.81 FPS, seven draws, 125.7 MB
 reported JS heap in SwiftShader. Address intermediate allocation in
 hair creation. Keep this level off small canvases by default.
+
+## Preview allocation · after c92cf45
+
+Changed dev/buck/guard.js to write once into bounded typed arrays,
+with subarray views limited to the actual vertex count. The maximum is
+54,000 vertices. Compared the default 1250×880 three-quarter PNG
+byte-for-byte against the previous pass. Identical. Ran only the
+changed full-detail benchmark via python3 test/rig_benchmark.py full.
+Reported heap was 105.8 MB, down from 125.7 MB, and ready time was
+2,453 ms. Mean 272.9 ms, p95 316.6 ms, 3.66 FPS, 149,072 triangles and
+seven draws. No frame rate improvement observed from the buffer change.
+These are single software-rendered samples with GC variability, without
+physical device or GPU memory measurements. Keep the detailed study
+separate. No reason to repeat unchanged game or population tests.

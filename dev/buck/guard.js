@@ -9,13 +9,16 @@ export function guardCoat(body, g) {
     { position, normal, uv, skinIndex, skinWeight } = geometry.attributes;
   const index = geometry.index.array;
   const rand = randomStream(g.seed + "/guard");
+  // Write into bounded GPU-ready buffers. 54k vertices fit Uint16 indices.
+  const capacity = 18000 * 3;
   const out = new T.BufferGeometry(),
-    points = [],
-    normals = [],
-    tex = [],
-    bones = [],
-    weights = [],
-    faces = [];
+    points = new Float32Array(capacity * 3),
+    normals = new Float32Array(capacity * 3),
+    tex = new Float32Array(capacity * 2),
+    bones = new Uint16Array(capacity * 4),
+    weights = new Float32Array(capacity * 4),
+    faces = new Uint16Array(capacity * 2);
+  let used = 0;
   const a = new T.Vector3(),
     b = new T.Vector3(),
     c = new T.Vector3(),
@@ -45,7 +48,7 @@ export function guardCoat(body, g) {
     const count = Math.floor(
       rand() + area * (ear ? 47500 : tail ? 30400 : bib ? 16500 : 10800),
     );
-    for (let i = 0; i < count && faces.length < 6 * 18000; i++) {
+    for (let i = 0; i < count && used < capacity; i++) {
       const r = Math.sqrt(rand()),
         t = r * rand(),
         bary = [1 - r, r - t, t];
@@ -96,29 +99,37 @@ export function guardCoat(body, g) {
         }
       const blend = [...joints].sort((a, b) => b[1] - a[1]).slice(0, 4);
       const sum = blend.reduce((s, p) => s + p[1], 0);
-      const start = points.length / 3;
+      const start = used;
       for (const side of [-1, 1, 0]) {
         tuft.copy(root).addScaledVector(width, side);
         if (!side) tuft.addScaledVector(growth, length);
         else tuft.addScaledVector(n, -0.0011);
-        points.push(...tuft);
-        normals.push(...n);
-        tex.push(u, v);
-        for (let k = 0; k < 4; k++) {
-          bones.push(blend[k]?.[0] || 0);
-          weights.push((blend[k]?.[1] || 0) / sum);
+        tuft.toArray(points, 3 * used);
+        n.toArray(normals, 3 * used);
+        tex[2 * used] = u;
+        tex[2 * used + 1] = v;
+        for (let k = 0; k < blend.length; k++) {
+          bones[4 * used + k] = blend[k][0];
+          weights[4 * used + k] = blend[k][1] / sum;
         }
+        used++;
       }
       // Same outward normal on both sides keeps the painted fur continuous.
-      faces.push(start, start + 1, start + 2, start + 2, start + 1, start);
+      const i0 = 2 * start;
+      faces[i0] = faces[i0 + 5] = start;
+      faces[i0 + 1] = faces[i0 + 4] = start + 1;
+      faces[i0 + 2] = faces[i0 + 3] = start + 2;
     }
   }
-  out.setAttribute("position", new T.Float32BufferAttribute(points, 3));
-  out.setAttribute("normal", new T.Float32BufferAttribute(normals, 3));
-  out.setAttribute("uv", new T.Float32BufferAttribute(tex, 2));
-  out.setAttribute("skinIndex", new T.Uint16BufferAttribute(bones, 4));
-  out.setAttribute("skinWeight", new T.Float32BufferAttribute(weights, 4));
-  out.setIndex(faces);
+  function attribute(data, size) {
+    return new T.BufferAttribute(data.subarray(0, used * size), size);
+  }
+  out.setAttribute("position", attribute(points, 3));
+  out.setAttribute("normal", attribute(normals, 3));
+  out.setAttribute("uv", attribute(tex, 2));
+  out.setAttribute("skinIndex", attribute(bones, 4));
+  out.setAttribute("skinWeight", attribute(weights, 4));
+  out.setIndex(new T.BufferAttribute(faces.subarray(0, 2 * used), 1));
   const fur = new T.SkinnedMesh(out, body.material);
   fur.name = "Guard coat";
   fur.frustumCulled = false;
