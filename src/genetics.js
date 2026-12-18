@@ -45,7 +45,7 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   const tier=boss?4:Math.min(potential,Math.floor(5*maturity*vigor*condition));
   const size=(life.size||1)*(.856+.164*d.build+quality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
   const g={unit:spec.size*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
-    maturity,vigor,health,nutrition,month:life.month??9,year:life.year??0,
+    maturity,vigor,health,nutrition,month:life.month??9,year:(life.year??0)-((life.month??9)<3?1:0),
     kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
   g.score=Math.round(85*Math.cbrt(g.kg/mass)**2);
@@ -75,10 +75,24 @@ export function inspect(spec,g,base,advanced) {
   return lines.filter(Boolean).join(" · ");
 }
 export function validGenes(g) {
-  return g && (g.version===undefined || (g.version===2 && validDNA(g.dna))) && typeof g.seed==="string" && /^[a-f0-9]{32}$/.test(g.seed) &&
+  return g && (g.version===undefined ? g.stage===undefined && g.sex===undefined && g.form===undefined :
+    g.version===2 && validDNA(g.dna) && ["Male","Female"].includes(g.sex) &&
+    [undefined,"Velvet","Hard","Shed","Permanent","Polishing"].includes(g.stage) &&
+    [undefined,"Typical","Cactus","Non-typical","Permanent"].includes(g.form) &&
+    [g.frame,g.chest,g.unit,g.health,g.maturity,g.nutrition,g.vigor].every(n=>Number.isFinite(n)&&n>=0&&n<=6) &&
+    Number.isSafeInteger(g.year)&&Number.isInteger(g.month)&&g.month>=0&&g.month<12 &&
+    Number.isInteger(g.potential)&&g.potential>=0&&g.potential<=4 &&
+    (g.feature===undefined || ([g.girth,g.development,g.branching,g.symmetry,g.curve].every(n=>Number.isFinite(n)&&n>=0) &&
+      g.branching<=1 && g.development<1000 && (!g.development || validMetrics(g.metrics)))) ) && typeof g.seed==="string" && /^[a-f0-9]{32}$/.test(g.seed) &&
     Number.isInteger(g.tier) && g.tier>=0 && g.tier<rarities.length &&
     ["Natural","Pale","Albino","Leucistic","Melanistic","Piebald"].includes(g.coat) &&
     [g.score,g.age,g.kg,g.size,g.shade].every(Number.isFinite) &&
     (g.length===undefined || (Number.isFinite(g.length) && ["Horn","Tusk","Ossicone","Antler"].includes(g.feature))) &&
     (g.mane===undefined || Number.isFinite(g.mane));
+}
+
+export function validMetrics(m){
+  return m && [m.length,m.total,m.difference,m.spread,m.mass,m.longest,m.points].every(n=>Number.isFinite(n)&&n>=0) &&
+    Array.isArray(m.segments)&&m.segments.length<=100&&m.segments.every(p=>Array.isArray(p)&&[-1,1].includes(p[0])&&
+      ["Horn","Tusk","Ossicone","Beam","Brow","Tine","Drop","Fused","Split","Extra"].includes(p[1])&&Number.isFinite(p[2]));
 }

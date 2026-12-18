@@ -1,3 +1,5 @@
+import {deer} from "./reserve.js";
+import {validWildlife} from "./population.js";
 import { value, validGenes } from "./genetics.js";
 import { emptyStock, validStock } from "./inventory.js";
 import { canPlay } from "./progression.js";
@@ -49,6 +51,7 @@ Sitatunga 1 785340 twist 5`
       ].includes(type),
     };
   });
+export const species=[...fauna,...deer];
 export const chapters = [
   "Serengeti",
   "Rift Valley",
@@ -56,6 +59,7 @@ export const chapters = [
   "Kalahari Desert",
   "Congo Basin",
   "Congo Basin",
+  "Cervid Reserve",
 ];
 export const legends = [
   "King of Embers",
@@ -95,6 +99,7 @@ export const hunts = [
     };
   }),
 );
+export const regions=chapters.map((_,c)=>c===6?deer:[...new Set(hunts.filter(h=>h.c===c).map(h=>h.animal))]);
 export const rifles = [
   "Frontier Scout",
   "Savanna Hunter",
@@ -226,8 +231,9 @@ export function restore(raw) {
     s.version !== 2 ||
     !validAccount(s) ||
     !validAccount(s.freeHunt) ||
+    ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
-      nat(r.id) && fauna[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
+      nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] &&
       Array.isArray(r.zones) && r.zones.every(z=>Object.hasOwn(ratings,z))) ||
     !nat(s.next) || s.next > hunts.length ||

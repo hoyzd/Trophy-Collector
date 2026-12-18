@@ -768,3 +768,9 @@ select { display:block; min-height:46px; padding:8px; font-size:16px; max-width:
 @media (prefers-reduced-motion:no-preference) {
   #receipt:not([hidden]) { animation:arrive .25s ease-out }
 }
+#collect:not([hidden]) {
+  position:absolute;left:50%;bottom:12%;transform:translateX(-50%);
+  z-index:5;background:var(--gold);color:#161f1e;
+}
+#collect[hidden] {display:none}
+#field #collect {width:auto;border-radius:8px;font-size:16px}

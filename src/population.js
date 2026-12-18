@@ -1,0 +1,153 @@
+import {genome,randomStream,validDNA} from "./dna.js";
+import {genetics,seedId,traits,validGenes} from "./genetics.js";
+import {formation,measure} from "./trophy.js";
+import {reserve} from "./reserve.js";
+
+export const monthSeconds=30, capacity=9;
+export const seasons=["Winter","Spring","Summer","Autumn"];
+const pick=(a,r)=>a[Math.floor(r()*a.length)];
+const hex=s=>typeof s==="string" && /^[a-f0-9]{32}$/.test(s);
+const fraction=n=>Number.isFinite(n)&&n>=0&&n<=1;
+const nat=n=>Number.isSafeInteger(n)&&n>=0;
+export function calendar(w){
+  const tick=Math.floor(w.seconds/monthSeconds);
+  return {tick,year:Math.floor(tick/12),month:tick%12};
+}
+// Deterministic immigrant and offspring identities use a monotonic serial,
+// never an array slot. Only parent alleles, not recursive pedigrees, persist.
+function resident(w,spec,herd,parents,prep=0){
+  const r=randomStream(w.key+"/"+w.serial++);
+  const seed=Array.from({length:4},()=>Math.floor(r()*2**32).toString(16).padStart(8,"0")).join("");
+  const age=parents?0:Math.round(traits[spec.name][1]*12*(.16+.56*r()));
+  const [mother,father]=parents||[];
+  return {seed,sex:r()<.5?"Male":"Female",herd,born:calendar(w).tick-age,
+    dna:genome(seed,mother?.dna,father?.dna),parents:parents?.map(p=>p.seed)??[],
+    health:1,nutrition:.95,prep,seen:-1,home:mother?.home??Math.round(r()*8)-4};
+}
+export function habitat(account,c,species,key=seedId()){
+  const w=account.wildlife??={version:1,seconds:9*monthSeconds,key,serial:0,regions:{},ground:[],sheds:[]};
+  if(!w.regions[c]){
+    const region=w.regions[c]={};
+    for(const s of species){
+      const group=region[s.name]=[];
+      for(let i=0;i<6;i++){
+        const a=resident(w,s,i%2);
+        a.sex=i%3===1?"Female":"Male";
+        group.push(a);
+      }
+    }
+  }
+  return w;
+}
+export function express(w,spec,a){
+  const {year,month,tick}=calendar(w);
+  return genetics(spec,a.seed,a.prep,false,{...a,months:tick-a.born,year,month});
+}
+export function visitor(w,c,spec,effort,active,random=Math.random){
+  const group=w.regions[c][spec.name];
+  const {tick}=calendar(w);
+  const candidates=group.filter(a=>a.seen!==tick&&!active.has(a.seed));
+  if(!candidates.length)return;
+  // Gear preferentially draws high potential residents. Never reroll a resident.
+  const weights=candidates.map(a=>{
+    const potential=express(w,spec,a).potential;
+    return 1+effort**3*[0,.4,1,5,199][potential];
+  });
+  let roll=random()*weights.reduce((a,b)=>a+b,0);
+  const a=candidates.find((_,i)=>(roll-=weights[i])<0)??candidates[0];
+  a.seen=tick;
+  return a;
+}
+export function retire(w,c,spec,seed){
+  const group=w.regions[c][spec.name],i=group.findIndex(a=>a.seed===seed);
+  if(i<0)return false;
+  group.splice(i,1);
+  return true;
+}
+function shed(w,spec,a,tick){
+  const g=express(w,spec,a);
+  if(g.stage!=="Hard"||!g.length)return;
+  for(const side of [-1,1]){
+    const metrics=measure(formation(spec,g,side));
+    w.ground.push({species:spec.name,side,season:Math.floor((tick-3)/12),
+      tick,x:a.home+side*(1+(a.herd*.8)),z:-6-a.herd*3,genes:g,
+      score:Math.round(metrics.total+metrics.mass),metrics});
+  }
+}
+export function collect(w,item,date=Date.now()){
+  const i=w.ground.indexOf(item);
+  if(i<0)return false;
+  w.ground.splice(i,1);
+  const pair=w.sheds.some(s=>s.genes.seed===item.genes.seed&&s.season===item.season&&s.side!==item.side);
+  w.sheds.push({...item,date});
+  return pair?"Matching pair":"Shed collected";
+}
+// Advance all discovered regions only at month boundaries. Active visitors
+// finish their current encounter before mortality and migration can remove them.
+export function advance(w,seconds,species,active=new Set(),effort=()=>0){
+  const end=w.seconds+seconds;
+  let tick=calendar(w).tick;
+  while((tick+1)*monthSeconds<=end){
+    tick++;
+    const month=tick%12;
+    w.ground=w.ground.filter(item=>tick-item.tick<5);
+    for(const [c,region] of Object.entries(w.regions))for(const [name,group] of Object.entries(region)){
+      const spec=species.find(s=>s.name===name),life=traits[name][1]*12;
+      const r=randomStream(w.key+"/"+c+"/"+name+"/"+tick);
+      const deer=spec.type==="deer";
+      for(let i=group.length-1;i>=0;i--){
+        const a=group[i],age=tick-a.born;
+        if(deer && month===(name==="Moose"?0:name==="Elk"?2:1))shed(w,spec,a,tick);
+        if(!active.has(a.seed)&&(age>=life || r()<.001+.09*Math.max(0,age/life-.72) || (group.length>=capacity&&r()<.012))){
+          group.splice(i,1);
+          continue;
+        }
+        a.health=Math.min(1,a.health+.14);
+        a.nutrition=.78+.16*r()+.06*Math.sin((month-2)*Math.PI/6);
+      }
+      w.seconds=tick*monthSeconds-1;
+      if(group.length<capacity && month===(deer?5:3)){
+        const adults=group.filter(a=>tick-a.born>=life*.21 && a.health>.65);
+        const mothers=adults.filter(a=>a.sex==="Female");
+        for(const mother of mothers){
+          if(group.length>=capacity || r()>.68)continue;
+          const father=pick(adults.filter(a=>a.sex==="Male"&&!mother.parents.includes(a.seed)&&!a.parents.includes(mother.seed)&&!a.parents.some(id=>mother.parents.includes(id))),r);
+          if(father){
+            const calf=resident(w,spec,mother.herd,[mother,father]);
+            calf.born=tick;
+            group.push(calf);
+          }
+        }
+      }
+      if(group.length<4 || (group.length<capacity-1 && r()<.085))
+        group.push(resident(w,spec,r()<.5?0:1,null,effort(+c,spec)));
+    }
+    w.ground=w.ground.slice(-32);
+    w.seconds=tick*monthSeconds;
+  }
+  w.seconds=end;
+  return tick;
+}
+export function validWildlife(w,regions){
+  if(!w||w.version!==1||!hex(w.key)||!nat(w.serial)||!Number.isFinite(w.seconds)||w.seconds<0||
+    !w.regions||typeof w.regions!=="object"||!Array.isArray(w.ground)||w.ground.length>32||!Array.isArray(w.sheds))return false;
+  const ids=new Set(),tick=calendar(w).tick;
+  for(const [c,region] of Object.entries(w.regions)){
+    if(!Object.hasOwn(regions,c)||!region||Object.keys(region).length!==regions[c].length)return false;
+    for(const spec of regions[c]){
+      const group=region[spec.name];
+      if(!Array.isArray(group)||group.length>capacity)return false;
+      for(const a of group){
+        if(!a||ids.has(a.seed)||!hex(a.seed)||!validDNA(a.dna)||!["Male","Female"].includes(a.sex)||
+          ![0,1].includes(a.herd)||!Number.isSafeInteger(a.born)||a.born>tick||
+          !Number.isInteger(a.seen)||a.seen>tick||!Number.isFinite(a.home)||Math.abs(a.home)>4||
+          ![a.health,a.nutrition,a.prep].every(fraction)||!Array.isArray(a.parents)||!a.parents.every(hex))return false;
+        ids.add(a.seed);
+      }
+    }
+  }
+  return w.sheds.every(x=>nat(x.date)) && [...w.ground,...w.sheds].every(x=>x&&regions[reserve].some(s=>s.name===x.species)&&
+    [-1,1].includes(x.side)&&nat(x.season)&&nat(x.tick)&&nat(x.score)&&[x.x,x.z].every(Number.isFinite)&&
+    validGenes(x.genes)&&x.genes.version===2&&x.genes.feature==="Antler"&&x.genes.length>0&&
+    Number.isFinite(x.metrics?.length));
+}

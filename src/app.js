@@ -4,7 +4,7 @@ import { describe } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
 import { supplies, purchase, canPurchase } from "./inventory.js";
 import {
-  fauna,
+  fauna,species as allSpecies,
   hunts,
   chapters,
   legends,
@@ -63,7 +63,7 @@ titles[9]="Free Hunt";
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
   const options=fieldSupplies.filter(item=>a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
-  return `<p>Africa · Separate wallet and equipment · ${a.xp} XP</p>
+  return `<p>Separate wallet and equipment · ${a.xp} XP</p>
   <div class="choices"><label>Region<select id="region">${chapters.map((name,c)=>
     `<option value="${c}" ${c===region?"selected":""}>${name} · ${c+1}</option>`).join("")}</select></label>
   <label>Rifle<select id="weapon">${rifles.map((name,i)=>a.gear[i]?
@@ -71,10 +71,10 @@ function preparation() {
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}">${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
   <p>${species.map(i=>i.name).join(" · ")}</p>
-  <p>Wait for wildlife. Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
+  <p>Residents age one month per 30 seconds in the field. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
   <div class="choices">${btn("Deploy","deploy","gold")}${btn("Supply shop","page6")}${btn("Armory","page2")}${btn("Inventory","page7")}</div>
   <h2>Harvests · ${a.harvests.length}</h2><div class="grid">${a.harvests.slice(-30).reverse().map(r=>
-    `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${fauna[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}</div>`).join("")}</div>`;
+    `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}</div>`).join("")}</div>`;
 }
 function hub() {
   const links = [[0,"Campaign"], [9,"aim"], [2,"Armory"], [6,"shop"], [7,"pack"],
@@ -228,7 +228,7 @@ function start(h) {
   if (!h || h.free && !freeMode || !h.free && !canPlay(s.next,h.n,hunts.length)) return;
   document.body.className = "playing";
   main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause">II</button><div><small>${h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
- <button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><div id="receipt" hidden></div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
+ <button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><div id="receipt" hidden></div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
  <div id="stick"><i></i></div><button id="scope">4×</button><button id="fire">${icon("aim")}</button><button id="reload">${icon("reload")}<span id="ammo"></span></button>
  <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;
@@ -296,7 +296,7 @@ main.onclick = (e) => {
   }
   if (a==="deploy" && tab===9) {
     const ids=Array.from(main.querySelectorAll(".kit"),el=>el.value).filter(Boolean);
-    return start(plan(s,region,ids,Number(main.querySelector("#weapon").value)));
+    return start(plan(s,region===6?"reserve":region,ids,Number(main.querySelector("#weapon").value)));
   }
   if (a.startsWith("hunt")) return start(hunts[n]);
   if (a.startsWith("supply")) {

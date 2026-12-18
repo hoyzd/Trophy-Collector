@@ -1,3 +1,6 @@
+import {habitat,visitor,advance,calendar,express,monthSeconds} from "./population.js";
+import {shedField} from "./sheds.js";
+import {species} from "./game.js";
 import { tuning, encounter, effectiveness, deploy, fieldValue, harvest, waitTime } from "./free.js";
 import { genetics, inspect, describe } from "./genetics.js";
 import { reloadTime } from "./inventory.js";
@@ -116,12 +119,17 @@ export function play(el, h, s, done, save) {
     keys = {},
     drag = null;
   const $ = (id) => el.querySelector("#" + id);
-  function spawn(spec, index, target) {
-    let genes = genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
+  const wildlife=h.free?habitat(account,h.c,h.species):null;
+  const active=new Set();
+  const sheds=h.free&&h.c===6?shedField(scene,wildlife,$("collect"),save,notify):null;
+  function spawn(spec, index, target,record) {
+    let genes = record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
     if (target && index === 0 && h.minimum)
       while (genes.score < h.minimum) genes = genetics(spec);
     let a = animal(scene, spec, target && h.boss, genes);
     a.genes = genes;
+    a.record=record;
+    if(record)active.add(record.seed);
     let offset = [
       0.82, -2.5, 3.2, -1.9, 0.92, 3.8, 1.82, -3.8, 0.65, 2.22, -1.46,
     ][h.i];
@@ -156,6 +164,8 @@ export function play(el, h, s, done, save) {
     for (let i = 0; i < 2; i++) spawn(others[(h.i + i) % others.length].animal, i, false);
   }
   function removeAnimal(a) {
+    active.delete(a.genes.seed);
+    a.dispose?.();
     scene.remove(a.root,a.shadow);
     a.shadow.geometry.dispose();
     a.shadow.material.dispose();
@@ -167,7 +177,11 @@ export function play(el, h, s, done, save) {
   }
   function visit() {
     if (t < nextVisit || herd.length >= tuning.maxHerd) return;
-    spawn(encounter(h),0,true);
+    const first=encounter(h);
+    for(const spec of new Set([first,...h.species])){
+      const record=visitor(wildlife,h.c,spec,effectiveness(h.kit,h.c,spec),active);
+      if(record){spawn(spec,0,true,record);save();break}
+    }
     nextVisit = t + waitTime(h);
   }
   function notify(msg) {
@@ -177,6 +191,7 @@ export function play(el, h, s, done, save) {
   function end(reason) {
     if (ended) return;
     ended = true;
+    if(h.free)save();
     window.onkeydown = window.onkeyup = document.onvisibilitychange = null;
     stop();
     done(reason, kills);
@@ -272,6 +287,7 @@ export function play(el, h, s, done, save) {
   function binoculars() {
     if (paused || finish) return;
     glass = !glass;
+    if(!glass)$("collect").hidden=true;
     nextScan = 0;
     el.classList.toggle("glassing",glass);
     el.classList.toggle("scoped",!glass && zoom);
@@ -279,6 +295,7 @@ export function play(el, h, s, done, save) {
     $("inspection").textContent = "";
   }
   function scan() {
+    sheds?.scan(camera,glass);
     ray.setFromCamera(zero,camera);
     let nearest = Infinity, target;
     for (const a of herd) {
@@ -457,7 +474,14 @@ export function play(el, h, s, done, save) {
       herd.some((a) => ["walk", "charge", "flee"].includes(a.mode))
     )
       sound("step");
-    if (h.free) visit();
+    if (h.free) {
+      if(wildlife.seconds%monthSeconds+dt>=monthSeconds){
+        advance(wildlife,dt,species,active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
+        sheds?.sync();
+        save();
+      }else wildlife.seconds+=dt;
+      visit();
+    }
     for (let i=herd.length-1;i>=0;i--) {
       const a=herd[i];
       if (h.free && t>a.expires) {
@@ -509,7 +533,7 @@ export function play(el, h, s, done, save) {
           ? "FLEEING"
           : "";
     $("clock").textContent =
-      h.free ? account.credits+" CR" : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
+      h.free ? account.credits+" CR · M"+(calendar(wildlife).month+1) : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
     $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
     let focus = herd.find((a) => a.mode !== "down" && a.target);
     if (h.free && equipment("range")) {

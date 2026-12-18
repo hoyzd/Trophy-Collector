@@ -52,6 +52,7 @@ export function world(scene, c, mission) {
     "#ce915e",
     "#52613a",
     "#5d6034",
+    "#847851",
   ][c];
   ctx.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 50000; i++) {

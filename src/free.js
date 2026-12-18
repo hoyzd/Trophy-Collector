@@ -1,4 +1,5 @@
-import { hunts, fauna, ratings } from "./game.js";
+import {retire} from "./population.js";
+import { regions, species, ratings } from "./game.js";
 import { access } from "./progression.js";
 import { value } from "./genetics.js";
 import { fieldSupplies, matches } from "./supplies.js";
@@ -9,7 +10,7 @@ export const tuning = {
   weight: { cover:1, camo:1, caller:1, bait:1, control:1, scent:1 },
   base: 125, mass: 42, dangerous: 32, xp: 65,
 };
-export const localSpecies = c => [...new Set(hunts.filter(h=>h.c===c).map(h=>h.animal))];
+export const localSpecies = c => regions[c]??[];
 export function fieldValue(spec) {
   return Math.round(tuning.base+tuning.mass*spec.size+(spec.hostile?tuning.dangerous:0));
 }
@@ -19,6 +20,8 @@ export function effectiveness(kit,c,spec) {
     (tuning.weight[item.slot]||0)*(item.tier===2?1:tuning.fieldStrength):0),0)/total;
 }
 export function plan(state,c,ids,gun) {
+  if(c===6)return; // Numeric campaign regions remain Africa only.
+  if(c==="reserve")c=6;
   const account=state.freeHunt, species=localSpecies(c);
   if (!species.length || !access(state.next,0).free || !Number.isInteger(gun) || !account.gear[gun]) return;
   const kit=ids.map(id=>fieldSupplies.find(item=>item.id===id));
@@ -44,11 +47,12 @@ export function waitTime(h) {
 }
 export function harvest(account,h,a,distance) {
   if ("next" in account || !h.started || !h.species.includes(a.spec) || a.paid) return;
+  if(a.record&&!retire(account.wildlife,h.c,a.spec,a.record.seed))return;
   a.paid=true;
   const reward=Math.round(value(fieldValue(a.spec),a.genes)*ratings[a.zones.at(-1)]/100);
   account.credits+=reward;
   account.xp+=tuning.xp;
-  const report={id:fauna.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
+  const report={id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     distance:Math.round(distance),gun:account.gun,date:Date.now(),reward};
   account.harvests.push(report);
   return report;

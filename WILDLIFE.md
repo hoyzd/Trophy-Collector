@@ -66,3 +66,25 @@ transitions remain visible, especially mane tufts, legs and ears. Forks
 intersect tapered bases rather than having welded topology. Rare palm,
 cactus and damage need further visual tuning. Next connect the live
 population, strengthen save validation and add shed discovery.
+
+## Population · after 7df0829
+
+src/population.js, sheds.js, reserve.js and the existing game, Free Hunt,
+HUD, supply and world modules now support a separate Cervid Reserve and
+regional residents. Optional freeHunt.wildlife v1 starts on deployment.
+One active Free Hunt month = 30 seconds. Discovered herds advance together.
+Herd size capped at nine per species per region. Harvest removes by ID.
+Migrations restore depleted groups. Annual breeding excludes immediate
+relatives. Hard racks create bounded (32, five months) field sheds.
+Collect through 8×. No new North American campaign missions or gate changes.
+Profiles retain trophy.v2 and preserve the original v1 slot.
+
+Eight Node suites passed including 100 years, depletion, JSON reload and
+exact matching sheds. Fixed negative zero in home coordinates. node
+dev/survey.mjs (100,000 founders) reported 68 Legendary, 43 albino,
+164 leucistic, 286 piebald, 124 melanistic, 2 combined Legendary and
+unusual coats. 494 of 13,332 antlered non-typical/cactus. 100-year sample
+134,619 wildlife bytes before collections. Small isolated groups showed
+coat drift (20 albino in 3,755 sampled births). Tune migration, review
+prepared encounter odds, verify reserve UI. Active visitors retain their
+arrival snapshot until leaving. Campaign remains mission-based.
