@@ -2,7 +2,7 @@ import * as T from "../../vendor/three.module.min.js";
 import { studio } from "../../src/studio.js";
 import { examine } from "../../src/examine.js";
 import { deer } from "../../src/reserve.js";
-import { genetics } from "../../src/genetics.js";
+import { genetics, seedId } from "../../src/genetics.js";
 import { randomStream } from "../../src/dna.js";
 import { world, shadow } from "../../src/world.js";
 import { prepare } from "./model.js";
@@ -21,10 +21,40 @@ const g = genetics(spec, seed, 0, false, {
   form: params.get("form"),
 });
 if (params.has("coat")) g.coat = params.get("coat");
-const nav = document.querySelector("nav"),
+const nav = document.querySelector("#angles"),
+  motion = document.querySelector("#motion"),
   main = document.querySelector("main");
 const mode = params.get("view") || "quarter",
   harvest = mode === "harvest";
+const clean = params.has("clean") || harvest;
+nav.hidden = document.querySelector("#title").hidden = clean;
+if (harvest) main.hidden = true;
+const settings = document.querySelector("#settings");
+const edit = document.querySelector("#edit");
+edit.onclick = () => {
+  settings.hidden = !settings.hidden;
+  edit.setAttribute("aria-expanded", String(!settings.hidden));
+};
+const inputs = settings.elements;
+for (const [i, label] of "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+  .split(" ")
+  .entries())
+  inputs.month.add(new Option(label, i));
+inputs.month.value = g.month;
+inputs.age.value = g.age;
+inputs.seed.value = seed;
+for (const key of ["form", "coat"]) inputs[key].value = params.get(key) || "";
+document.querySelector("#random").onclick = () => {
+  inputs.seed.value = seedId();
+};
+settings.onsubmit = (event) => {
+  event.preventDefault();
+  for (const [key, val] of new FormData(settings)) {
+    if (val) params.set(key, val);
+    else params.delete(key);
+  }
+  location.search = params;
+};
 // Use the same measured curves at both resolutions. A distant animal
 // and a small studio do not benefit from a multi-million-cell volume.
 const high =
@@ -155,44 +185,61 @@ if (mode === "field") {
   field();
 } else {
   setup();
-  const preset = presets[mode] || presets.quarter;
+  const preset = Object.hasOwn(presets, mode) ? presets[mode] : presets.quarter;
   view.frame(...(params.has("old") ? [0.82, 0.054, null, 0.987] : preset));
 }
 let frame;
-function action(text, cb) {
+function action(group, text, active, cb) {
   const b = document.createElement("button");
   b.textContent = text;
-  b.onclick = cb;
-  nav.append(b);
+  b.setAttribute("aria-pressed", String(active));
+  b.onclick = () => {
+    for (const other of group.children)
+      other.setAttribute("aria-pressed", String(other === b));
+    cb();
+  };
+  group.append(b);
 }
-for (const name of [...Object.keys(presets), "field", "harvest"])
-  action(name, () => {
-    if (presets[name] && mode !== "field" && !harvest)
+for (const [name, label] of Object.entries({
+  side: "Side",
+  front: "Front",
+  rear: "Rear",
+  quarter: "Three-quarter",
+  face: "Face",
+  rack: "Antlers",
+  field: "Field · 16 m",
+  harvest: "Harvest",
+}))
+  action(nav, label, name === mode, () => {
+    params.set("view", name);
+    if (presets[name] && mode !== "field" && !harvest) {
+      history.replaceState(null, "", "?" + params);
       view.frame(...presets[name]);
-    else {
-      params.set("view", name);
-      location.search = params;
-    }
+    } else location.search = params;
   });
-if (model.pose && mode !== "field")
+if (model.pose && mode !== "field") {
+  let elapsed = 0,
+    walking = 0;
   for (const [i, label] of ["Look", "Walk", "Pause"].entries())
-    action(label, () => {
+    action(motion, label, i === 2, () => {
       cancelAnimationFrame(frame);
       if (i === 2) return;
+      let last = performance.now();
       function tick(t) {
-        model.pose(t * 0.001, i);
+        const dt = T.MathUtils.clamp((t - last) / 1000, 0, 0.2);
+        last = t;
+        elapsed += dt;
+        walking = T.MathUtils.damp(walking, i, 6, dt);
+        model.pose(elapsed, walking);
         view.draw();
         frame = requestAnimationFrame(tick);
       }
       frame = requestAnimationFrame(tick);
     });
+}
 if (harvest)
   document.querySelector("dialog").addEventListener("close", () => {
     params.delete("view");
     location.search = params;
   });
-if (params.has("clean")) {
-  nav.hidden = true;
-  document.querySelector("aside").hidden = true;
-}
 window.review = { view, presets, g, field };

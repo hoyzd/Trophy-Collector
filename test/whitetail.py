@@ -94,8 +94,9 @@ with sync_playwright() as playwright:
     page.fill(".notes input", "Isolated")
     page.click("[data-cmd=name]")
     assert page.evaluate("localStorage.length") == 0
-    visit("old")
-    save("before")
+    if "--skip-legacy" not in sys.argv:
+        visit("old")
+        save("before")
     visit("coat=Piebald&form=Non-typical")
     save("piebald")
     visit("month=2")

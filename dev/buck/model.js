@@ -27,12 +27,26 @@ export async function prepare(high = true) {
       const mat = o.material;
       mat.side = T.FrontSide;
       mat.map.anisotropy = 8;
+      // Shape the socket and the eye together, preserving the painted
+      // canthus. Slightly hood the eye toward the nose.
+      const geo = o.geometry,
+        p = geo.getAttribute("position");
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i),
+          y = p.getY(i),
+          z = p.getZ(i);
+        const socket = Math.exp(
+          -(((x - 0.706) / 0.047) ** 2 + ((y - 1.286) / 0.035) ** 2),
+        );
+        const taper =
+          1 - T.MathUtils.smoothstep(Math.abs(x - 0.707), 0.014, 0.044);
+        p.setY(i, y - socket * (0.215 * (y - 1.286) + 0.102 * (x - 0.706)));
+        p.setZ(i, z * (1 - 0.021 * socket * taper));
+      }
       if (mat.normalMap) {
         pelage(mat, g);
         mat.normalMap.anisotropy = 4;
         mat.normalScale.setScalar(0.61);
-        const geo = o.geometry,
-          p = geo.getAttribute("position");
         for (let i = 0; i < p.count; i++) {
           const x = p.getX(i),
             y = p.getY(i),
@@ -51,16 +65,53 @@ export async function prepare(high = true) {
             T.MathUtils.smoothstep(Math.abs(z), 0.005, 0.024);
           const lid = bulge(0.703, 1.286, 0.026, 0.014);
           const stifle = bulge(-0.274, 0.551, 0.103, 0.096);
+          const brow = bulge(0.688, 1.311, 0.052, 0.013);
+          const cheek = bulge(0.673, 1.234, 0.05, 0.036);
+          const jaw = bulge(0.785, 1.175, 0.065, 0.019);
+          const withers = bulge(0.236, 1.007, 0.156, 0.107);
+          const neck = bulge(0.495, 1.018, 0.172, 0.146);
+          const ear =
+            T.MathUtils.smoothstep(Math.abs(z), 0.089, 0.143) *
+            T.MathUtils.smoothstep(y, 1.27, 1.34);
+          const split =
+            Math.exp(
+              -(((Math.abs(z) - (x > 0 ? 0.088 : 0.098)) / 0.0038) ** 2),
+            ) *
+            (1 - T.MathUtils.smoothstep(y, 0.012, 0.045)) *
+            T.MathUtils.smoothstep(
+              x,
+              x > 0 ? 0.34 : -0.36,
+              x > 0 ? 0.38 : -0.31,
+            );
           p.setXYZ(
             i,
-            x * (1 + core * (g.frame - 1)) + 0.022 * stifle - 0.004 * muzzle,
-            y + (y - 0.74) * core * (g.chest - 1),
-            z * (1 + muscle + core * (g.chest - 1) + 0.1 * lid - 0.21 * muzzle),
+            x * (1 + core * (g.frame - 1)) +
+              0.022 * stifle -
+              0.0055 * muzzle -
+              0.006 * split -
+              0.018 * ear,
+            y +
+              (y - 0.74) * core * (g.chest - 1) +
+              0.019 * withers -
+              0.005 * jaw +
+              0.008 * split +
+              0.016 * ear,
+            z *
+              (1 +
+                muscle +
+                core * (g.chest - 1) +
+                0.122 * lid -
+                0.228 * muzzle +
+                0.068 * brow +
+                0.04 * cheek +
+                0.092 * neck +
+                0.054 * ear),
           );
         }
         geo.computeVertexNormals();
       } else {
-        mat.roughness = 0.19;
+        geo.computeVertexNormals();
+        mat.roughness = 0.21;
         // Small sky and key catchlights on the cornea even beneath rack shadows.
         mat.onBeforeCompile = (shader) => {
           shader.fragmentShader = shader.fragmentShader.replace(
@@ -68,8 +119,8 @@ export async function prepare(high = true) {
             `
      vec3 reflection=reflect(-normalize(vViewPosition),normal);
      float light=max(0.,dot(reflection,normalize(vec3(.32,.54,.77))));
-     outgoingLight+=vec3(.09,.13,.15)*smoothstep(.36,1.,reflection.y)
-       +vec3(.88,.88,.77)*pow(light,164.)+vec3(.17,.2,.22)*pow(light,24.);
+     outgoingLight+=vec3(.037,.051,.062)*smoothstep(.48,1.,reflection.y)
+       +vec3(.88,.88,.77)*pow(light,237.)+vec3(.079,.087,.094)*pow(light,42.);
      #include <opaque_fragment>`,
           );
         };

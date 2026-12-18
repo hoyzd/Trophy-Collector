@@ -270,3 +270,26 @@ over 3 mm on the flat floor. Initial diagnostic used reversed left/right
 phase labels, corrected using the GLB +Z right axis. Integrated gap,
 slide and lift checks into test/whitetail.py for the next capture pass.
 The rig is for the isolated study. Field animation retargeting is open.
+
+## Surface detail and controls · after 2d396b7
+
+Reshaped the eyelid, ear, muzzle, jaw, neck, withers, stifle and hoof
+cleft in dev/buck/model.js. Added eye highlights, mouth and nose pigment,
+hooves, fur breakup and local roughness in coat.js. Study controls now
+sit outside the canvas. Traits, season and camera presets survive in a
+shareable URL. Look and walk blend and Pause holds the skeleton.
+No changes to the live game or data formats.
+
+Focused Chromium run of test/whitetail.py with --skip-legacy passed.
+Captured the eight review angles plus forced piebald and shed season.
+On a 40-sample level stride the maximum planted gap was 0.38 mm
+(rounded up), maximum horizontal drift per planted step was below
+0.001 mm after compensating for virtual travel. Swing clearance was
+55–65 mm. These are local model coordinates on a flat plane. Measured
+one vertex per foot for drift and the lowest hoof vertex for ground
+contact. Socket tracking, deformation, harvest measurements, editing
+the isolated name and zero localStorage writes passed. The new
+test/buck_controls.py passed at 390×844 and 844×390 in Chromium touch
+emulation, including camera switch, walk, pause, accessible credit and
+a seeded trait change. No device testing. Next review surface continuity
+on the rack and refresh the gallery. Keep the original before image.

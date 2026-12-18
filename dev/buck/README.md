@@ -108,3 +108,15 @@ renderer. Realistic anatomy remains subject to visual review. The
 hooves, eyelids, coat edges, joint deformation and tail require more
 study, especially under motion. The mesh is a buck study only. No doe
 or fawn topology has been approved. No mobile sign-off.
+
+Choose **Traits** to edit the seed, age, calendar month, coat or rack.
+Apply loads the chosen specimen. The resulting URL preserves the preset
+and these parameters. A forced trait is for inspection only. Select
+Inherited to return to the seeded coat and form. The age control drives
+the existing growth and trophy curves. Young bucks use the scaled adult
+body pending a separate juvenile shape. **Look** and **Walk** blend
+between poses. **Pause** freezes the current frame.
+
+Run `python3 test/buck_controls.py DIRECTORY` for touch layout and
+interaction checks. Use `--skip-legacy` after the output directory
+in test/whitetail.py to retain an existing baseline image.

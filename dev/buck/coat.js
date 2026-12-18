@@ -49,16 +49,31 @@ vec3 pearl=vec3(.91,.84,.72)*(.46+value*.74);
 pigment*=mix(vec3(.90,.83,.81),vec3(1.19,1.12,1.04),tone);
 pigment=mix(pigment,vec3(value*.94),winter*.23);
 pigment*=1.-.36*crest-.32*orbit;
-float throat=gaussian((p-vec3(.637,1.121,0.))/vec3(.071,.078,.072));
-pigment=mix(pigment,pearl,.34*throat);
+// Dark preorbital mark, eye ring, lower lip, inner ear and throat patch.
+float tear=gaussian((p-vec3(.746,1.27,.053))/vec3(.019,.005,.014));
+float brow=gaussian((p-vec3(.697,1.304,.068))/vec3(.036,.007,.022));
+float lid=gaussian((p-vec3(.71,1.296,.066))/vec3(.029,.004,.016));
+pigment=mix(pigment,pearl,.31*brow);
+pigment*=1.-.67*tear-.69*lid;
+float throat=gaussian((p-vec3(.639,1.127,0.))/vec3(.063,.088,.072));
+float ear=gaussian((p-vec3(.523,1.388,.159))/vec3(.089,.044,.057));
+float chin=gaussian((p-vec3(.845,1.148,.016))/vec3(.061,.017,.038));
+float lower=gaussian(vec3((p.x-.856)/.041,(p.y-1.171+.16*(p.x-.856))/.0025,(p.z-.029)/.019));
+pigment=mix(pigment,pearl,.77*chin);
+pigment*=1.-.79*lower;
+pigment*=1.+ear*(.3*clump-.06);
+float bib=gaussian((p-vec3(.49,.816,0.))/vec3(.074,.118,.096));
+pigment*=1.-.32*bib;
+
+pigment=mix(pigment,pearl,.53*throat);
 float white=0.;
 if(morph==1||morph==2)white=1.;
 if(morph==3)white=smoothstep(.48,.57,noise3(rest*6.1+offset)+.16*(mottling-.5));
 if(morph==4)pigment=vec3(.018,.014,.012)+.055*pigment;
 if(morph==5)pigment=mix(pigment,pearl,.57);
 pigment=mix(pigment,pearl,white*(1.-leather)*(1.-orbit*.59));
-float hoof=gaussian((p-vec3(.344,.023,.1))/vec3(.08,.036,.07));
-pigment*=1.-.46*pads-.12*hoof;
+float hoof=gaussian((p-vec3(p.x > 0.0 ? .352 : -.345,.023,.096))/vec3(.08,.036,.07));
+pigment*=1.-.52*pads-.14*hoof;
 float pores=hash(floor(rest*1270.));
 pigment=mix(pigment,morph==1?vec3(.49,.22,.17):vec3(.019,.015,.014)*(.66+pores*.51),nose);
 float nostril=gaussian(vec3((p.x-.894)/.013,(p.y-1.192+.31*(p.x-.894))/.006,(p.z-.029)/.012));
@@ -94,7 +109,7 @@ export function pelage(mat, g) {
         .replace("#include <map_fragment>", diffuse)
         .replace(
           "#include <roughnessmap_fragment>",
-          "#include <roughnessmap_fragment>\nroughnessFactor=mix(.89,.31+.16*pores,leather);",
+          "#include <roughnessmap_fragment>\nroughnessFactor=mix(.89,.56+.19*pores,pads);roughnessFactor=mix(roughnessFactor,.33+.15*pores,nose);",
         )
         .replace(
           "#include <normal_fragment_maps>",
