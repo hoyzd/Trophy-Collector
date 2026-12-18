@@ -1,3 +1,4 @@
+import { value, validGenes } from "./genetics.js";
 import { emptyStock, validStock } from "./inventory.js";
 import { canPlay } from "./progression.js";
 // Height scale, coat, silhouette, speed and temperament
@@ -84,6 +85,7 @@ export const hunts = [
       animal,
       boss,
       count,
+      minimum: !boss && c >= 3 && i === 7 ? 58+c*4 : 0,
       title: boss ? legends[c] : animal.name,
       hp: Math.round(
         (76 + c * 39 + i * 2) * (boss ? 2.45 : animal.hostile ? 1.13 : 1),
@@ -101,17 +103,25 @@ export const rifles = [
   "Congo Sovereign",
 ];
 export const prices = [0, 2200, 5100, 8900, 14000];
-export function fresh() {
+function newAccount() {
   return {
-    version: 2,
     stock: emptyStock(),
-    next: 0,
     xp: 0,
     credits: 0,
     gun: 0,
-    sensitivity: 1,
     gear: [[0, 0, 0, 0], null, null, null, null],
+  };
+}
+
+// Legacy fields stay at the root. Never initialize one account from the other.
+export function fresh() {
+  return {
+    version: 2,
+    ...newAccount(),
+    next: 0,
+    sensitivity: 1,
     reports: [],
+    freeHunt: { ...newAccount(), harvests:[] },
   };
 }
 export function stats(s, g = s.gun) {
@@ -153,9 +163,12 @@ export function rate(zone, animal) {
 }
 export function settle(s, h, shots) {
   if (!canPlay(s.next, h.n, hunts.length) || shots.length !== h.count) return false;
-  let reports = shots.map((zones) => {
+  if (h.minimum && shots.some(hit => !(hit.genes?.score >= h.minimum))) return false;
+  let reports = shots.map(({zones, genes, distance}, i) => {
+    zones ??= shots[i];
     let zone = zones.at(-1),
-      reward = Math.round((h.pay * ratings[zone]) / 100);
+      reward = Math.round(((genes ? value(h.pay,genes) : h.pay) * ratings[zone]) / 100);
+    if (genes) return {n:h.n, zones, genes, distance, reward};
     return { n: h.n, zones, reward };
   });
   let credits = reports.reduce((v, r) => v + r.reward, 0),
@@ -176,18 +189,16 @@ export function badges(s) {
     ["Safari master", s.next === 66],
   ];
 }
-export function restore(raw) {
-  let s = JSON.parse(raw),
-    nat = (x) => Number.isSafeInteger(x) && x >= 0;
-  if (
-    ![1, 2].includes(s.version) ||
-    (s.version === 2 && !validStock(s.stock)) ||
-    ![s.next, s.credits, s.xp, s.gun].every(nat) ||
-    s.next > hunts.length ||
+const nat = (x) => Number.isSafeInteger(x) && x >= 0;
+
+function validAccount(s) {
+  return !!s && !(
+    !validStock(s.stock) ||
+    ![s.credits, s.xp, s.gun].every(nat) ||
+    !Array.isArray(s.gear) ||
     s.gun > 4 ||
     !s.gear[s.gun] ||
     !s.gear[0] ||
-    !Array.isArray(s.gear) ||
     s.gear.length !== 5 ||
     !s.gear.every(
       (g) =>
@@ -195,7 +206,31 @@ export function restore(raw) {
         (Array.isArray(g) &&
           g.length === 4 &&
           g.every((x, i) => nat(x) && x <= (i === 3 ? 1 : 3))),
-    ) ||
+    )
+  );
+}
+
+export function restore(raw) {
+  const s = JSON.parse(raw);
+  if (s.version === 1) {
+    s.stock = emptyStock();
+    s.freeHunt = newAccount();
+    s.version = 2;
+  }
+  if (!Object.hasOwn(s, "freeHunt")) s.freeHunt = newAccount();
+  if (s.freeHunt && !Object.hasOwn(s.freeHunt,"harvests")) s.freeHunt.harvests=[];
+  for (const a of [s,s.freeHunt]) {
+    if (a?.stock && Object.hasOwn(a.stock,"belt") && Object.hasOwn(a.stock,"clip")) a.stock = {...emptyStock(), ...a.stock};
+  }
+  if (
+    s.version !== 2 ||
+    !validAccount(s) ||
+    !validAccount(s.freeHunt) ||
+    !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
+      nat(r.id) && fauna[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
+      nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] &&
+      Array.isArray(r.zones) && r.zones.every(z=>Object.hasOwn(ratings,z))) ||
+    !nat(s.next) || s.next > hunts.length ||
     !Number.isFinite(s.sensitivity) ||
     s.sensitivity < 0.3 ||
     s.sensitivity > 2 ||
@@ -205,6 +240,7 @@ export function restore(raw) {
         nat(r.n) &&
         r.n < s.next &&
         nat(r.reward) &&
+        (r.genes === undefined || (validGenes(r.genes) && nat(r.distance))) &&
         Array.isArray(r.zones) &&
         r.zones.length &&
         r.zones.every(
@@ -214,7 +250,6 @@ export function restore(raw) {
     new Set(s.reports.map((r) => r.n)).size !== s.next
   )
     throw Error("Invalid save");
-  if (s.version === 1) return { ...s, version: 2, stock: emptyStock() };
   return s;
 }
 export function sway(t, boss, accuracy) {

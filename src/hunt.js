@@ -1,3 +1,5 @@
+import { tuning, encounter, effectiveness, deploy, fieldValue, harvest, waitTime } from "./free.js";
+import { genetics, inspect, describe } from "./genetics.js";
 import { reloadTime } from "./inventory.js";
 import * as T from "../vendor/three.module.min.js";
 import { animal, rifle } from "./models.js";
@@ -75,15 +77,21 @@ export function classify(hit, s) {
 }
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save) {
+  const account = h.free ? s.freeHunt : s;
+  const equipment = slot => h.kit?.find(item=>item.slot===slot);
+  const cover = equipment("cover")?.base;
+  const equipped = h.free ? h.gun : account.gun;
+  let nextVisit = h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el),
     animate = world(scene, h.c, h.i),
-    gun = stats(s);
+    gun = stats(account,equipped);
   let hands = new T.Scene(),
     eye = new T.PerspectiveCamera(49, camera.aspect, 0.01, 10);
   light(hands);
-  let weapon = rifle(hands, s.gun, gun.silent);
+  let weapon = rifle(hands, equipped, gun.silent);
   weapon.rotation.order = "YXZ";
-  camera.position.y = 1.46;
+  if (cover) el.classList.add(cover);
+  camera.position.y = cover==="stand" ? 3.3 : 1.46;
   camera.rotation.order = "YXZ";
   const ray = new T.Raycaster(),
     zero = new T.Vector2(),
@@ -91,9 +99,10 @@ export function play(el, h, s, done, save) {
     kills = [];
   let left = h.time,
     t = 0,
-    pitch = -0.039,
+    pitch = cover==="stand" ? -.15 : -0.039,
     yaw = 0,
     zoom = false,
+    glass = false, nextScan = 0,
     ammo = gun.mag,
     cool = 0,
     reloadDuration = 1.42,
@@ -108,37 +117,59 @@ export function play(el, h, s, done, save) {
     drag = null;
   const $ = (id) => el.querySelector("#" + id);
   function spawn(spec, index, target) {
-    let a = animal(scene, spec, target && h.boss);
+    let genes = genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
+    if (target && index === 0 && h.minimum)
+      while (genes.score < h.minimum) genes = genetics(spec);
+    let a = animal(scene, spec, target && h.boss, genes);
+    a.genes = genes;
     let offset = [
       0.82, -2.5, 3.2, -1.9, 0.92, 3.8, 1.82, -3.8, 0.65, 2.22, -1.46,
     ][h.i];
     let x = target ? [offset, -3.7, 4.5][index] : index ? 6 : -6;
+    if (h.free) x = Math.random()<.5 ? -11 : 11;
     a.root.position.set(
       x,
       0,
-      -(target ? 12 + h.i * 0.49 + index * 1.3 : 18 + index),
+      h.free ? -12-Math.random()*8 : -(target ? 12 + h.i * 0.49 + index * 1.3 : 18 + index),
     );
     a.root.rotation.y = x < 0 ? Math.PI : 0;
     Object.assign(a, {
       spec,
       target,
-      hp: target ? h.hp : 110,
-      mode: target ? "watch" : "graze",
-      timer: 2 + Math.random() * 4,
+      expires:t+55+Math.random()*30,
+      hp: h.free ? 46+spec.size*32 : target ? h.hp : 110,
+      mode: h.free ? "walk" : target ? "watch" : "graze",
+      timer: h.free ? 10+Math.random()*5 : 2 + Math.random() * 4,
       alert: 0,
       hurt: 0,
       phase: Math.random() * 6,
       shadow: shadow(scene),
       zones: [],
       attack: 0,
-      dir: x < 0 ? -1 : 1,
+      dir: h.free ? -Math.sign(x) : x < 0 ? -1 : 1,
     });
     herd.push(a);
   }
-  for (let i = 0; i < h.count; i++) spawn(h.animal, i, true);
-  let others = hunts.filter((m) => m.c === h.c && m.id !== h.id);
-  for (let i = 0; i < 2; i++)
-    spawn(others[(h.i + i) % others.length].animal, i, false);
+  if (!h.free) {
+    for (let i = 0; i < (h.boss ? 1 : 3); i++) spawn(h.animal, i, true);
+    const others = hunts.filter((m) => m.c === h.c && m.id !== h.id);
+    for (let i = 0; i < 2; i++) spawn(others[(h.i + i) % others.length].animal, i, false);
+  }
+  function removeAnimal(a) {
+    scene.remove(a.root,a.shadow);
+    a.shadow.geometry.dispose();
+    a.shadow.material.dispose();
+    a.root.traverse(o=>{
+      if (o.geometry?.type === "CylinderGeometry" || o.userData.mark) o.geometry.dispose();
+      if (o.userData.mark) o.material.dispose();
+    });
+    herd.splice(herd.indexOf(a),1);
+  }
+  function visit() {
+    if (t < nextVisit || herd.length >= tuning.maxHerd) return;
+    spawn(encounter(h),0,true);
+    nextVisit = t + waitTime(h);
+  }
   function notify(msg) {
     $("notice").textContent = msg;
     message = 1.7;
@@ -156,7 +187,7 @@ export function play(el, h, s, done, save) {
     camera.updateMatrixWorld();
   }
   function fire() {
-    if (paused || finish || cool > 0 || reload > 0 || ended) return;
+    if (glass || paused || finish || cool > 0 || reload > 0 || ended) return;
     if (!ammo) {
       load();
       return;
@@ -188,6 +219,7 @@ export function play(el, h, s, done, save) {
       new T.MeshBasicMaterial({ color: 0x611c17 }),
     );
     mark.position.copy(a.body.worldToLocal(nearest.point.clone()));
+    mark.userData.mark=true;
     a.body.add(mark);
     a.hurt = 0.42;
     a.zones.push(z);
@@ -215,17 +247,55 @@ export function play(el, h, s, done, save) {
     );
     if (a.hp <= 0) {
       a.mode = "down";
-      kills.push(a.zones);
+      if (h.free) {
+        a.expires=t+4;
+        const report=harvest(account,h,a,nearest.distance);
+        save();
+        sound("win");
+        $("receipt").textContent=a.spec.name+" · "+describe(a.genes)+" · +"+report.reward+" CR";
+        $("receipt").hidden=false;
+        notify("Harvest saved");
+        message=4;
+        return;
+      }
+      if (a.genes.score < h.minimum) return end("Below minimum trophy score");
+      kills.push({zones:a.zones, genes:a.genes, distance:Math.round(nearest.distance)});
       if (kills.length === h.count) finish = 1.24;
     }
   }
   function load() {
     if (!paused && !reload && ammo < gun.mag && !finish) {
-      reload = reloadDuration = reloadTime(s, save);
+      reload = reloadDuration = reloadTime(account, save);
       sound("reload");
     }
   }
+  function binoculars() {
+    if (paused || finish) return;
+    glass = !glass;
+    nextScan = 0;
+    el.classList.toggle("glassing",glass);
+    el.classList.toggle("scoped",!glass && zoom);
+    $("binoculars").textContent = glass ? "Exit" : "8×";
+    $("inspection").textContent = "";
+  }
+  function scan() {
+    ray.setFromCamera(zero,camera);
+    let nearest = Infinity, target;
+    for (const a of herd) {
+      if (a.mode === "down") continue;
+      const hit = ray.intersectObject(a.root,true)[0];
+      if (hit && hit.distance < nearest) {
+        target = a;
+        nearest = hit.distance;
+      }
+    }
+    $("inspection").textContent = target ?
+      inspect(target.spec,target.genes,h.free ? fieldValue(target.spec) : h.pay,account.stock.optics) +
+      (!target.target ? " · Protected" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
+      : "Center an animal to inspect";
+  }
   function scope() {
+    if (glass) return;
     if (paused) return;
     zoom = !zoom;
     el.classList.toggle("scoped", zoom);
@@ -244,6 +314,7 @@ export function play(el, h, s, done, save) {
   }
   for (let [id, fn] of Object.entries({
     fire,
+    binoculars,
     scope,
     reload: load,
     pause: () => pause(true),
@@ -290,7 +361,7 @@ export function play(el, h, s, done, save) {
   window.onkeydown = (e) => {
     keys[e.code] = 1;
     if (!e.repeat)
-      ({ Space: fire, KeyR: load, KeyZ: scope, Escape: () => pause(!paused) })[
+      ({ Space: fire, KeyB: binoculars, KeyR: load, KeyZ: scope, Escape: () => pause(!paused) })[
         e.code
       ]?.();
   };
@@ -386,11 +457,28 @@ export function play(el, h, s, done, save) {
       herd.some((a) => ["walk", "charge", "flee"].includes(a.mode))
     )
       sound("step");
-    for (let a of herd) {
+    if (h.free) visit();
+    for (let i=herd.length-1;i>=0;i--) {
+      const a=herd[i];
+      if (h.free && t>a.expires) {
+        if (a.mode==="down") { removeAnimal(a); continue; }
+        a.mode="flee";
+      }
       let reason = move(a, dt);
-      if (reason) return end(reason);
+      if (h.free && reason) {
+        removeAnimal(a);
+        if (reason==="Overrun by wildlife") notify("Forced back into cover");
+        continue;
+      }
+      if (reason === "Target escaped") {
+        a.target = false;
+        a.root.visible = false;
+        a.mode = "down";
+        if (!finish && herd.filter(x=>x.target && x.mode!=="down" && x.genes.score>=h.minimum).length < h.count-kills.length)
+          return end(reason);
+      } else if (reason) return end(reason);
     }
-    let f = dt * s.sensitivity * (zoom ? 0.25 : 1.15);
+    let f = dt * s.sensitivity * (glass ? .13 : zoom ? 0.25 : 1.15);
     yaw = T.MathUtils.clamp(
       yaw -
         f * (joy[0] + ((keys.ArrowRight || 0) - (keys.ArrowLeft || 0)) * 0.42),
@@ -403,27 +491,42 @@ export function play(el, h, s, done, save) {
       -1.34,
       1.18,
     );
-    camera.fov = zoom ? 11 : 43;
+    camera.fov += ((glass ? 5.5 : zoom ? 11 : 43)-camera.fov)*Math.min(1,dt*13);
     camera.updateProjectionMatrix();
     aim();
+    if (glass && t >= nextScan) { scan(); nextScan = t + .16; }
     cool = Math.max(0, cool - dt);
     if (reload) {
       reload = Math.max(0, reload - dt);
       if (!reload) ammo = gun.mag;
     }
-    if ((message -= dt) < 0)
+    message -= dt;
+    if (message<0 && h.free) $("receipt").hidden=true;
+    if (message < 0)
       $("notice").textContent = herd.some((a) => a.mode === "charge")
         ? "CHARGING"
         : herd.some((a) => a.target && a.mode === "flee")
           ? "FLEEING"
           : "";
     $("clock").textContent =
-      kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
+      h.free ? account.credits+" CR" : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
     $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
     let focus = herd.find((a) => a.mode !== "down" && a.target);
+    if (h.free && equipment("range")) {
+      // The HUD tracks the animal closest to the sight line.
+      let best = Infinity;
+      for (const a of herd) {
+        if (a.mode==="down") continue;
+        const angle=Math.abs(Math.atan2(-a.root.position.x,-a.root.position.z)-yaw);
+        if (angle<best) {best=angle; focus=a;}
+      }
+    }
+    if (!focus) { $("bearing").textContent=""; $("distance").textContent=""; }
     if (focus) {
       $("distance").textContent =
-        Math.round(focus.root.position.length()) + " m";
+        h.free && !equipment("range") ? "" :
+        Math.round(focus.root.position.distanceTo(camera.position)*(equipment("range")?.tier===2?10:1))/
+        (equipment("range")?.tier===2?10:1)+" m";
       let v = focus.root.position.clone();
       v.y = focus.root.scale.x * 0.88;
       v.project(camera);
@@ -440,7 +543,7 @@ export function play(el, h, s, done, save) {
     }
     renderer.clear();
     renderer.render(scene, camera);
-    if (!zoom || reload) {
+    if (!glass && (!zoom || reload)) {
       let k = Math.sin((reload / reloadDuration) * Math.PI),
         kick = cool ** 5 * 24;
       eye.aspect = camera.aspect;
@@ -456,4 +559,9 @@ export function play(el, h, s, done, save) {
     }
   }
   loop(last);
+  if (h.free) {
+    if (!deploy(account,h)) return end("Invalid setup");
+    save();
+    notify("Watch the tree line");
+  }
 }
