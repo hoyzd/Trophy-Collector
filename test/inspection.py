@@ -1,0 +1,72 @@
+"""Disposable localhost profile. Seed legitimate reports, exercise inspection and field UI."""
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
+    page=browser.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True,device_scale_factor=1)
+    errors=[]
+    page.on("pageerror",lambda e: (errors.append(str(e)),print(e)))
+    page.on("dialog",lambda d:(errors.append(d.message),d.dismiss()))
+    url=os.getenv("GAME_URL","http://127.0.0.1:3000/")
+    page.goto(url)
+    page.evaluate("navigator.serviceWorker.ready")
+    page.evaluate("""async()=>{
+      const {species,regions,fresh,settle,hunts,restore}=await import('./src/game.js');
+      const {habitat,advance,collect}=await import('./src/population.js');
+      const {genetics}=await import('./src/genetics.js');
+      const s=fresh(),w=habitat(s.freeHunt,6,regions[6],"a".repeat(32));
+      advance(w,120,species);
+      collect(w,w.ground[0]);collect(w,w.ground[0]);
+      settle(s,hunts[0],[{zones:['Lungs'],distance:13,genes:genetics(species[0],"a".repeat(32)),
+        date:Date.now(),impacts:[{zone:"Lungs",path:[0,0],point:[.2,0,1],direction:[0,0,-1],contact:[.1,.87,.2]}]}]);
+      const {plan,deploy,harvest}=await import('./src/free.js');
+      const h=plan(s,"reserve",[],0);
+      deploy(s.freeHunt,h);
+      harvest(s.freeHunt,h,{spec:species[26],genes:genetics(species[26],"c".repeat(32)),zones:['Lungs']},12);
+      localStorage["trophy.v2"]=JSON.stringify(restore(JSON.stringify(s)));
+    }""")
+    page.reload()
+    page.tap('.routes [data-action=page3]')
+    assert '1 pairs' in page.inner_text("article")
+    def open_item(key):
+        page.tap('.card [data-action=inspect'+key+']')
+        page.wait_for_selector('dialog canvas')
+    open_item("f0")
+    page.tap('[data-cmd=measure]')
+    page.locator('.segments button').first.tap()
+    page.tap('[data-cmd=fit]')
+    page.fill('dialog input','Oak <b>Ridge</b>')
+    page.tap('[data-cmd=name]')
+    page.screenshot(path='/tmp/lodge.png')
+    with page.expect_download() as dl:
+        page.tap('[data-cmd=photo]')
+    assert dl.value.path().stat().st_size>5000
+    page.tap('[data-cmd=exit]')
+    assert page.locator('.card [data-action=inspectf0]').inner_text()=='Oak <b>Ridge</b>'
+    open_item("c0")
+    page.tap('[data-cmd=impact]')
+    assert page.evaluate("""()=>!!document.querySelector("dialog canvas").width""")
+    page.screenshot(path='/tmp/hit.png')
+    page.tap('[data-cmd=exit]')
+    page.select_option('[data-filter=mode]','Shed')
+    open_item("s1")
+    page.screenshot(path='/tmp/shed.png')
+    page.tap('[data-cmd=exit]')
+    print('Lodge, filtering, measurements, naming, PNG, impact and shed inspection passed')
+    page.tap('nav [data-action=page8]')
+    page.tap('.routes [data-action=page9]')
+    page.select_option('#region','6')
+    page.tap('[data-action=deploy]')
+    page.wait_for_selector('#field canvas')
+    page.tap('#binoculars')
+    page.tap('#pause')
+    page.tap('#quit')
+    page.wait_for_selector('#region')
+    state=page.evaluate("localStorage['trophy.v2']")
+    page.goto(url+'dev/?species=Moose&seed=review&motion=walk')
+    page.wait_for_selector("section canvas")
+    page.select_option('[name=motion]','collapse')
+    page.select_option('[name=species]','Elk')
+    assert page.evaluate("localStorage['trophy.v2']")==state
+    assert not errors,errors
+    print('Reserve and lab save isolation passed')

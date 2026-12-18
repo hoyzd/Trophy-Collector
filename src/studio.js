@@ -1,9 +1,10 @@
+import {crown} from "./anatomy.js";
 import * as T from "../vendor/three.module.min.js";
 import { animal } from "./models.js";
 import { light } from "./world.js";
 
 // Independent of the hunt renderer and player state. Render on demand.
-export function studio(host,spec,g,boss=false) {
+export function studio(host,spec,g,boss=false,side) {
   const renderer=new T.WebGLRenderer({antialias:true});
   const canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(31,1,.01,180);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -14,10 +15,14 @@ export function studio(host,spec,g,boss=false) {
   const rim=new T.DirectionalLight(0xc7dffc,2);
   rim.position.set(4,3,-6);
   scene.add(rim);
-  const model=animal(scene,spec,boss,g);
+  let model;
+  if(side){
+    const root=crown(scene,spec,g,false,side);
+    model={root,crownRoot:root,dispose(){root.traverse(o=>o.geometry?.dispose())}};
+  }else model=animal(scene,spec,boss,g);
   const box=new T.Box3().setFromObject(model.root,true);
   const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
-  let yaw=-.32, pitch=.11, zoom=1, focus=center.clone(), disposed=false;
+  let yaw=side?1.18:.56, pitch=.11, zoom=1, focus=center.clone(), disposed=false;
   const clamp=T.MathUtils.clamp;
   function draw(){
     const w=host.clientWidth,h=host.clientHeight;
@@ -61,6 +66,7 @@ export function studio(host,spec,g,boss=false) {
   observer.observe(host);
   draw();
   return {scene,model,draw,canvas,
+    focusPart(o){new T.Box3().setFromObject(o,true).getCenter(focus);zoom=side?2:4;draw()},
     reset(){zoom=1;focus.copy(center);draw()},
     centerOn(o,factor=2){o.getWorldPosition(focus);zoom=factor;draw()},
     photo(){

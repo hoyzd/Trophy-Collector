@@ -101,3 +101,18 @@ sleep. This is not a rigid-body ragdoll. Test full-foot contacts and
 fallen antler clipping on more slopes. No full sensory AI, tree rubbing,
 predator hunts, vegetation response, cold breath or weather system.
 Campaign and offline smoke tests to be repeated after the lodge.
+
+## Inspection · after 5f880bf
+
+Added src/examine.js and records.js, extended studio, app, save checks,
+offline manifest and style. Trophy Lodge combines campaign and Free Hunt
+reports and sheds with linked bests, dated improvements, totals, filters,
+individual measurements, impact analysis, naming, orbit and clean PNG.
+Original reports without genes remain text-only. Coat rarity ordering is
+a game heuristic. No historical dates or traits are assigned to old data.
+
+Original Chromium suites passed after motion changes. test/inspection.py
+exercised Lodge, save, photo, reserve and lab isolation. Visual review
+caught an overlay redraw omission. Fixed and rerunning. Records and
+malformed import checks passed. Next compare render cost, reduce resource
+churn, visually review and rerun the regression suites.

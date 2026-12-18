@@ -1,5 +1,5 @@
 import {genome,randomStream,validDNA} from "./dna.js";
-import {genetics,seedId,traits,validGenes} from "./genetics.js";
+import {genetics,seedId,traits,validGenes,validMetrics} from "./genetics.js";
 import {formation,measure} from "./trophy.js";
 import {reserve} from "./reserve.js";
 
@@ -149,5 +149,5 @@ export function validWildlife(w,regions){
   return w.sheds.every(x=>nat(x.date)) && [...w.ground,...w.sheds].every(x=>x&&regions[reserve].some(s=>s.name===x.species)&&
     [-1,1].includes(x.side)&&nat(x.season)&&nat(x.tick)&&nat(x.score)&&[x.x,x.z].every(Number.isFinite)&&
     validGenes(x.genes)&&x.genes.version===2&&x.genes.feature==="Antler"&&x.genes.length>0&&
-    Number.isFinite(x.metrics?.length));
+    validMetrics(x.metrics)&&(!x.nickname||typeof x.nickname==="string"));
 }

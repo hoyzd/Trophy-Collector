@@ -774,3 +774,21 @@ select { display:block; min-height:46px; padding:8px; font-size:16px; max-width:
 }
 #collect[hidden] {display:none}
 #field #collect {width:auto;border-radius:8px;font-size:16px}
+summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px solid var(--line)}
+.card button {margin-top:12px}
+.examine {
+  background:#151e1d; color:inherit; border:1px solid var(--line);
+  border-radius:14px; padding:0; width:94vw; height:90dvh; max-width:1250px;
+}
+.examine[open] {display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,34%,390px)}
+.examine::backdrop {background:#040808df}
+.stage {min-width:0;min-height:0}
+.notes {padding:16px;overflow:auto;font-size:14px;line-height:1.5}
+.notes h2 {overflow-wrap:anywhere;font-size:32px}
+.notes input {display:block;color:white;background:#ffffff08;border:1px solid var(--line);border-radius:5px;font-size:16px;padding:10px;width:100%}
+.tools,.segments {display:flex;flex-wrap:wrap;gap:6px;margin-block:10px}
+.notes button {min-height:42px;font-size:14px;padding:8px}
+.details {color:var(--gold);margin-bottom:15px}
+@media(max-width:650px) and (orientation:portrait) {
+ .examine[open] {grid-template-columns:1fr;grid-template-rows:45% 55%}
+}

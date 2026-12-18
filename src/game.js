@@ -215,6 +215,15 @@ function validAccount(s) {
   );
 }
 
+function validReport(r){
+  if(!r || (r.nickname!==undefined&&typeof r.nickname!=="string")||
+    (r.date!==undefined&&!nat(r.date)))return false;
+  if(r.impacts===undefined)return true;
+  return Array.isArray(r.impacts)&&r.impacts.length===r.zones?.length&&r.impacts.every((hit,i)=>
+    hit?.zone===r.zones[i]&&Array.isArray(hit.path)&&hit.path.length<=16&&hit.path.every(nat)&&
+    [hit.point,hit.direction,hit.contact].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)));
+}
+
 export function restore(raw) {
   const s = JSON.parse(raw);
   if (s.version === 1) {
@@ -233,7 +242,7 @@ export function restore(raw) {
     !validAccount(s.freeHunt) ||
     ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
-      nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
+      validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] &&
       Array.isArray(r.zones) && r.zones.every(z=>Object.hasOwn(ratings,z))) ||
     !nat(s.next) || s.next > hunts.length ||
@@ -243,7 +252,7 @@ export function restore(raw) {
     !Array.isArray(s.reports) ||
     !s.reports.every(
       (r) =>
-        nat(r.n) &&
+        validReport(r) && nat(r.n) &&
         r.n < s.next &&
         nat(r.reward) &&
         (r.genes === undefined || (validGenes(r.genes) && nat(r.distance))) &&
