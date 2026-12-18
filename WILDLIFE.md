@@ -206,3 +206,13 @@ suites after the changes.
 The preceding Chromium run passed mobile, free, inspection and all 11
 proof captures. Renders repeated byte-for-byte after extracting the
 shared rack renderer. Node tests and the 100k/100-year survey passed.
+
+## Scouting · after 58126bc
+
+Record what optics revealed, including a resident's first and last two
+sightings. The player can compare age and visible traits while scouting
+in Free Hunt. Use the same description as the equipped binoculars.
+New optional observations on resident records validate on import.
+Added Free Hunt per-species best notification across both collections.
+Node tests passed including bounded observations, old reports and
+malformed logs. The active hunting renderer remains procedural.

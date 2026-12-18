@@ -74,6 +74,8 @@ function sightings(w,c){
     <div class="grid">${seen.map(({species,a})=>`<div class="card">
     <small>${a.seed.slice(0,8)} · ${tick-a.observed} months ago</small><h3>${species}</h3>
     ${a.sex} · ${Math.floor((a.observed-a.born)/1.2)/10} yr · ${a.home<-1?"West":a.home>1?"East":"Central"} range
+    ${(a.sightings??[]).slice().reverse().map(v=>
+      `<p>Year ${Math.floor(v.tick/12)+1} · Month ${v.tick%12+1}<br>${escapeText(v.description)}</p>`).join("")}
     </div>`).join("")}</div></details>`;
 }
 function preparation() {

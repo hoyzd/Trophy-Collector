@@ -2,7 +2,7 @@ import {traceTorso} from "./impact.js";
 import {tracks} from "./tracks.js";
 import {pose,turn,collapse} from "./motion.js";
 import {decode} from "./dna.js";
-import {habitat,visitor,advance,calendar,express,monthSeconds} from "./population.js";
+import {habitat,visitor,advance,calendar,observe,express,monthSeconds} from "./population.js";
 import {shedField} from "./sheds.js";
 import {species} from "./game.js";
 import { tuning, encounter, effectiveness, deploy, fieldValue, harvest, waitTime } from "./free.js";
@@ -297,7 +297,9 @@ export function play(el, h, s, done, save) {
       sound("win");
       $("receipt").textContent=a.spec.name+" · "+describe(a.genes)+" · +"+report.reward+" CR";
       $("receipt").hidden=false;
-      notify("Harvest saved");
+      const record=account.harvests.every(r=>r===report||r.id!==report.id||r.genes.score<report.genes.score)
+        &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));
+      notify(record?"★ New "+a.spec.name+" best":"Harvest saved");
       message=4;
       return;
     }
@@ -335,15 +337,10 @@ export function play(el, h, s, done, save) {
       }
     }
     if(target&&animate.blocked(ray,nearest))target=null;
-    if(target?.record){
-      const {tick}=calendar(wildlife);
-      if(target.record.observed!==tick){
-        target.record.observed=tick;
-        save();
-      }
-    }
+    const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec) : h.pay,account.stock.optics);
+    if(target?.record&&observe(wildlife,target.record,description))save();
     $("inspection").textContent = target ?
-      (target.record?target.genes.seed.slice(0,8)+" · ":"")+inspect(target.spec,target.genes,h.free ? fieldValue(target.spec) : h.pay,account.stock.optics) +
+      (target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
       (!target.target ? " · Protected" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
       : "Center an animal to inspect";
   }

@@ -59,6 +59,24 @@ export function visitor(w,c,spec,effort,active,random=Math.random){
   a.seen=tick;
   return a;
 }
+// Preserve what the player could see at the time. Keep three dated
+// observations per living animal, including the first for comparison.
+export function observe(w,resident,description){
+  const {tick}=calendar(w);
+  if(resident.observed===tick)return false;
+  resident.observed=tick;
+  const log=resident.sightings??=[];
+  if(log.length===3)log.splice(1,1);
+  log.push({tick,description});
+  return true;
+}
+function validSightings(a){
+  if(a.sightings===undefined)return true;
+  const log=a.sightings;
+  return Array.isArray(log)&&log.length>0&&log.length<=3&&log.at(-1)?.tick===a.observed&&
+    log.every((v,i)=>v&&nat(v.tick)&&v.tick>=a.born&&(!i||log[i-1].tick<v.tick)&&
+      typeof v.description==="string"&&v.description.length<=256);
+}
 export function retire(w,c,spec,seed){
   const group=w.regions[c][spec.name],i=group.findIndex(a=>a.seed===seed);
   if(i<0)return false;
@@ -141,7 +159,7 @@ export function validWildlife(w,regions){
       const group=region[spec.name];
       if(!Array.isArray(group)||group.length>capacity)return false;
       for(const a of group){
-        if(!a||(a.observed!==undefined&&(!nat(a.observed)||a.observed>tick||a.observed<a.born))||ids.has(a.seed)||!hex(a.seed)||!validDNA(a.dna)||!["Male","Female"].includes(a.sex)||
+        if(!a||!validSightings(a)||(a.observed!==undefined&&(!nat(a.observed)||a.observed>tick||a.observed<a.born))||ids.has(a.seed)||!hex(a.seed)||!validDNA(a.dna)||!["Male","Female"].includes(a.sex)||
           ![0,1].includes(a.herd)||!Number.isSafeInteger(a.born)||a.born>tick||tick-a.born>traits[spec.name][1]*12+12||
           !Number.isInteger(a.seen)||a.seen>tick||!Number.isFinite(a.home)||Math.abs(a.home)>4||
           ![a.health,a.nutrition,a.prep].every(fraction)||!Array.isArray(a.parents)||a.parents.length>2||!a.parents.every(hex))return false;

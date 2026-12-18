@@ -54,3 +54,17 @@ test("100 years of all regions, breeding, depletion and recolonization",()=>{
   assert.ok(JSON.stringify(w).length<400000);
   assert.deepEqual(restore(JSON.stringify(s)),s);
 });
+import {observe} from "../src/population.js";
+test("field notes preserve the first observation and two recent sightings after reload",()=>{
+  const s=fresh(),w=habitat(s.freeHunt,6,regions[6],key);
+  const a=w.regions[6].Whitetail[0];
+  for(let i=0;i<5;i++){
+    assert.equal(observe(w,a,"Observation "+i),true);
+    assert.equal(observe(w,a,"Duplicate"),false);
+    advance(w,30,species,new Set([a.seed]));
+  }
+  const loaded=restore(JSON.stringify(s)).freeHunt.wildlife;
+  assert.deepEqual(loaded.regions[6].Whitetail[0].sightings.map(v=>v.tick),[9,12,13]);
+  a.sightings[1].tick=14;
+  assert.throws(()=>restore(JSON.stringify(s)));
+});
