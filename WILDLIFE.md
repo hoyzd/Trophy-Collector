@@ -348,3 +348,18 @@ seven draws. No frame rate improvement observed from the buffer change.
 These are single software-rendered samples with GC variability, without
 physical device or GPU memory measurements. Keep the detailed study
 separate. No reason to repeat unchanged game or population tests.
+
+## Visual checkpoint · after ce7fdb6
+
+Updated docs/whitetail/ with the eight requested captures and two
+seasonal or genetic comparisons. Retained the previous procedural
+before.png. The original skinned plates are recoverable at 02ed0fb.
+Key references for the resumed work are 26272c9 (compact study),
+2d396b7 (GLB and gait), 84bcded (face, coat and controls), c92cf45
+(guard coat and antler finish), and ce7fdb6 (bounded buffers).
+
+Review the gallery before further species work. Prefer a marked-up
+side, face or rack image and the URL with the same seed to reproduce
+an issue. In the meantime, preserve the separate GLB adapter and
+versioned trophy paths. No game profile migration was needed in the
+resumed rendering pass.

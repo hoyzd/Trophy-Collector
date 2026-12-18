@@ -15,6 +15,14 @@ replaces the antlers. See [license and reproduction notes](../../dev/buck/README
 The artist identifies the source as a buck. This whitetail interpretation
 still needs visual and anatomical review.
 
+The current captures use the 23-joint study, painted coat with skinning,
+short guard hairs around the ears, throat, tail and body edges, and
+separate procedural antlers. The field preset uses the compact version
+without the extra guard hairs. Reproduce the views at /dev/buck/ on a
+local server. Use **Traits** to reproduce a seed and **Walk** or **Look**
+to examine the rig in motion. The earlier 19-joint set is archived in
+commit 02ed0fb.
+
 | Previous procedural study | Skinned proof, three-quarter |
 | --- | --- |
 | [![Before](before.png)](before.png) | [![Three-quarter](quarter.png)](quarter.png) |
@@ -60,8 +68,11 @@ This example has no simulated impact or reward.
 ## Remaining visual work
 
 The eye sockets, muzzle, tail and hooves need further anatomical review.
-Short hair is a shader effect with a smooth silhouette. Watch the legs
-through the walking preview for weighting, joint range and sliding.
+The main coat is painted with directional shader detail. The extra
+edge hairs in high detail use a bounded layer of tapered triangles.
+Check ear edges, the throat, the tail and the shoulder under movement.
+The walking rig has been checked on a level plane. Uneven surfaces,
+running and transitions to downed poses need separate review.
 The field foliage is the existing stylized game environment. A normal
 hunt still uses the lighter procedural bodies. Future integration requires
 approved visuals, retargeted movement and contacts, age and sex variants,
