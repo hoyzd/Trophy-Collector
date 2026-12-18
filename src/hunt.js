@@ -138,7 +138,7 @@ export function play(el, h, s, done, save) {
     message = 0,
     finish = 0,
     ended = false;
-  let slowFrames=0;
+  let slowFrames=0,limited=false;
   let joy = [0, 0],
     keys = {},
     drag = null;
@@ -635,7 +635,16 @@ export function play(el, h, s, done, save) {
     last = Math.max(now,last);
     if (paused || innerWidth < innerHeight) return;
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
-    if(renderer.getPixelRatio()>1 && !finish){
+    if(farm){
+      // Leave optics at native CSS resolution, including after a travel.
+      // On struggling devices lower only the unscoped raster resolution.
+      slowFrames=Math.max(0,Math.min(18,slowFrames+(dt>.05?1:-1)));
+      if(slowFrames===18)limited=true;
+      if(limited){
+        const ratio=Math.min(devicePixelRatio,glass||zoom?1:.76);
+        if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize()}
+      }
+    }else if(renderer.getPixelRatio()>1 && !finish){
       slowFrames=Math.max(0,slowFrames+(dt>.042?1:-1));
       if(slowFrames>=18){renderer.setPixelRatio(1);resize()}
     }

@@ -3,6 +3,7 @@ from pathlib import Path
 from time import perf_counter
 from playwright.sync_api import sync_playwright
 import os
+import sys
 
 out=Path(os.getenv("OHIO_SHOTS","/tmp/ohio-review"))
 out.mkdir(exist_ok=True,parents=True)
@@ -35,13 +36,21 @@ with sync_playwright() as p:
     page.tap("[data-gear=camera]")
     page.tap(".depart")
     page.wait_for_function('document.querySelector("#ammo").textContent')
+    if "--profile" in sys.argv:
+        page.evaluate("""async()=>{for(let i=0;i<22;i++)await new Promise(requestAnimationFrame)}""")
     print("Field",page.evaluate("""async()=>{
         const marks=[];
         for(let i=0;i<17;i++) marks.push(await new Promise(requestAnimationFrame));
         const frames=marks.slice(1).map((t,i)=>t-marks[i]).sort((a,b)=>a-b);
-        return {mean:(marks[16]-marks[0])/16, fps:16000/(marks[16]-marks[0]),
+        return {width:document.querySelector("#field canvas").width,mean:(marks[16]-marks[0])/16, fps:16000/(marks[16]-marks[0]),
           p95:frames[15],heap:performance.memory?.usedJSHeapSize}
     }"""))
+    if "--profile" in sys.argv:
+        page.tap("#scope")
+        page.wait_for_function('document.querySelector("#field canvas").width>=844')
+        capture("scoped-profile")
+        browser.close()
+        sys.exit(0)
     for i,name in [(1,"creek"),(2,"feeding"),(3,"trail"),(0,"crop")]:
         page.tap("#farmButton")
         page.tap(f'[data-place="{i}"]')

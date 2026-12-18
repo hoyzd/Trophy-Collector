@@ -55,7 +55,8 @@ export async function prepare(high = true) {
     root.traverse((o) => {
       if (!o.isSkinnedMesh) return;
       meshes.push(o);
-      o.frustumCulled = false;
+      // Conservative skin bounds above include raised feet and dropped neck.
+      o.frustumCulled = true;
       o.castShadow = o.receiveShadow = true;
       const mat = o.material;
       mat.side = T.FrontSide;

@@ -1,4 +1,4 @@
-# Whitetail study · experimental, excluded from Pages
+# Whitetail study · developer viewer
 
 Adapted from [Little Buck 2.0](https://sketchfab.com/3d-models/little-buck-20-339b8902625e4f458882aeb764ecfb0c)
 by [TheCaitasaurus](https://sketchfab.com/thecaitasaurus) under
@@ -9,7 +9,7 @@ platform license agree. Attribution and these changes must travel with
 the adaptation. No endorsement is implied. This is a general buck study,
 with no assertion by the artist that the animal is a whitetail.
 
-The adaptation (`buck.glb`, CC BY 4.0) removes the existing rack, welds UV
+The adaptation (`src/buck/buck.glb`, CC BY 4.0) removes the existing rack, welds UV
 splits, changes the proportions, refines the contours, converts materials
 from specular/gloss to metallic/roughness and adds a 23-joint weighted
 skeleton and a skull attachment. It retains the artist's UVs, painted
@@ -86,7 +86,9 @@ uses the reserve scenery and 43° normal lens at 16 m. It does not simulate
 a shot or replace the active hunt. The static side view is a relaxed
 stance. Walking uses a four-beat cycle with elbow and stifle joints, controlled
 carpal and hock flexion, planted hooves and independent ear flicks.
-It is a flat-ground study in place. The field uses the existing rig.
+The isolated viewer walks in place. Ohio uses the same rig in motion
+with grazing, contact handling and collapse. Runtime files now live in
+src/buck. Deployment packaging excludes the development viewer.
 A compact surface budget is used for the field and small canvases.
 Append &full to request the higher detail level.
 

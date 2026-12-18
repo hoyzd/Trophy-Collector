@@ -16,7 +16,15 @@ visual standard. Scope now covers a playable Ohio Free Hunt property
 only. The master phase table and remaining species work below stay on
 the backlog. Do not merge or deploy.
 
-Ohio population checkpoint after 8ae06a2. Added src/farm.js and region
+**Playable on expansion-v2.** [Play guide](README.md#ohio--big-buck-farm)
+and [live screenshots](docs/ohio/README.md). Use Free Hunt → Ohio · Big
+Buck Farm. The skinned renderer is active here and for Ohio trophies.
+Follow 5e90561 for population, 2d76d34 for integration and 385e8b9 for
+contact and route checks. See the last entries for results and limits.
+
+### Population checkpoint after 8ae06a2
+
+Added src/farm.js and region
 7 alongside the unchanged campaign and reserve. Store four plot setups
 and camera histories in optional wildlife.farm v1 and one scheduled trip
 per Ohio resident. Movement depends on inherited temperament, habitat,
@@ -25,15 +33,14 @@ mortality and harvest removal remain shared code. Ground sheds carry
 an optional Ohio site so reserve players cannot pick them up elsewhere.
 node test/ohio.test.js passed route, reload, retirement, customization
 and malformed trip checks. The affected population suite passed including
-the new region in the long-run test. Next integrate the rig, world, map,
-controls, shooting and Lodge and verify in Chromium.
+the new region in the long-run test. The integration is recorded below.
 
 ## Earlier checkpoint · visual review in Phase 2
 
 Review the [whitetail plates](docs/whitetail/README.md), [source license
 and candidates](dev/buck/README.md) and the chronological log below.
-The skin is isolated at /dev/buck/ pending acceptance. No changes to the
-other species' rendering architecture in this review. For comparison,
+The study began in /dev/buck/ and is now shared with Ohio. The other
+species retain their existing rendering architecture. For comparison,
 see the [African baseline](docs/wildlife/baseline.png), [procedural field
 models](docs/wildlife/field.png) and [reserve models](docs/wildlife/deer.png).
 
@@ -56,17 +63,18 @@ antlers need profiling on devices before rollout.
 | Phase | Implemented and exercised | Open work |
 | --- | --- | --- |
 | 1 | Baseline, seeded identity, development lab, legacy restore and optional wildlife state | Continue checking corruption, storage limits and older imports as the schema evolves. |
-| 2 | Genetics, measured trophy paths, licensed male buck GLB in /dev/buck/, 23 joints, flat-ground walk, look, shader coat and skull socket | Visual acceptance pending. Review eyes, ears, fur, proportions and gait. Juveniles still scale the adult mesh. No new architecture for the other 29 species. |
+| 2 | Genetics, measured trophy paths, approved male buck GLB in src/buck, 23 joints, flat-ground walk, look, shader coat and skull socket | Review eyes, ears, fur, proportions and gait on devices. Juveniles still adapt the adult mesh. No new architecture for the other 29 species. |
 | 3 | Bounded Free Hunt herds, aging, breeding, migration, scouting notes, harvest removal, seasonal expression and matching sheds | Validate long-term storage in trophy-heavy profiles, relatedness and regional balance over more cohorts. Keep campaign encounters authored. |
-| 4 | Procedural field motion, local terrain sampling, social and rut interactions, audio, tracks, grass and breath | Retargeting to skin, irregular terrain and obstacle tests, more varied locomotion and convincing social transitions. No dynamic rain or snow system. |
-| 5 | Directional local impacts, fictional volumes, deterioration, evidence, spring-assisted collapse and sleep on field models | Retarget saved contacts and collapse to the new rig before any field replacement. No independent rigid-body collisions. |
-| 6 | Lodge, linked records, names, orbit, photo, measurements and impact overlay on recorded data | Assess boss-specific silhouettes and motion. No historical reconstruction for missing legacy geometry. The skinned harvest preview has no recorded shot. |
+| 4 | Procedural field motion, local terrain sampling, social and rut interactions, audio, tracks, grass and breath | More skinned gaits, irregular terrain and obstacle tests, more varied locomotion and convincing social transitions. No dynamic rain or snow system. |
+| 5 | Directional local impacts, fictional volumes, deterioration, evidence, spring-assisted collapse and sleep on field models | Ohio handles bone contacts and a constrained fall. Refine the transition into collapse. No independent rigid-body collisions. |
+| 6 | Lodge, linked records, names, orbit, photo, measurements and impact overlay on recorded data | Assess boss-specific silhouettes and motion. No historical reconstruction for missing legacy geometry. The standalone study has no shot. The live Ohio Lodge uses real game reports. |
 | 7 | Regression results, bounded field effects, compact preview and orbit benchmarks | Device measurements, longer sessions, realistic ecology and visual review. No physical phone tests. |
 
-**Next milestone** is a review of the eight views at the top link.
-Keep gameplay rendering in place. Evaluate the deer anatomy and motion
-before producing doe, juvenile or other species assets. No release,
-main merge or deployment approved.
+**Next milestone** is playtesting the complete Ohio loop on physical
+mobile devices, including long sessions, large herds, wounded animals
+crossing sites and older saves. Keep the other reserves and species
+out of scope until Ohio meets the quality and performance goals. The
+full master update remains open. No main merge or deployment approved.
 
 ## Initial decisions and checklist (historical)
 
@@ -435,3 +443,49 @@ Initial Ohio field sample on SwiftShader, 844×390 DPR 1, measured
 and a different scene. These are not a hardware or mobile comparison.
 Next check regressions, handle sustained low frame rates and document
 the limits. Main remains untouched.
+
+
+## Ohio field performance and handoff · after 385e8b9
+
+The affected browser regressions passed. test/mobile.py covered campaign
+harvest and save, migration with the v1 slot retained, purchases, boss
+launch, controls, legendary completion and offline reload. test/free.py
+covered supply compatibility, a deployment, the two wallets, encounter
+and reload. test/inspection.py covered Lodge, impact, naming, PNG,
+collection of a field shed through 8×, reserve and lab save isolation.
+A focused check confirmed the development viewer loads the relocated
+full-detail GLB, retains 23 bones and 133 points, and leaves storage empty.
+
+Enabled frustum culling against conservative skinned bounds. After
+sustained slow frames in Ohio, the unscoped raster drops to 0.76 of
+CSS width while the HUD and geometry remain unchanged. Optics restore
+1 pixel per CSS pixel when available. In test/ohio_map.py --profile the
+844×390 Chromium SwiftShader sample after warmup used 641 raster pixels
+across, 226.0 ms average, 283.3 ms p95, 4.42 FPS and 31.5 MB JS heap.
+The scope returned to 844 pixels across. The earlier full-width sample
+included initial frames. Small samples, different warmup, no hardware
+measurements. Actual mobile stability is unverified.
+
+### Limits and follow-up
+
+- Four stationary windows onto one simulated property. Travel between
+  lanes is abstract. Time advances during active hunting and pauses on
+  the map and outside hunts. The 06–18 daylight cycle and Clear, Mist
+  and Cloudy conditions are accelerated. There is no continuous walking
+  map, nocturnal play or precipitation simulation.
+- Supplies here are fixtures. Corn and feeder availability is toggled.
+  Cameras keep visit histories with IDs, sex and elapsed time. They do
+  not save photographs. Review food balance and camera usefulness.
+- Terrain is flat along shooting lanes. Deer use a skinned gait, blended
+  grazing, accelerated flight, directional wounds and articulated falls.
+  Improve running, obstacle avoidance and anatomy for does and fawns.
+  The original buck mesh is adapted for both. Validate low-end devices,
+  optical views and long sessions before increasing herd size or detail.
+- In-session blood, tracks, wounds and bodies are transient. Health,
+  DNA, age, trips, sightings, equipment, harvests, impacts in reports
+  and sheds are saved. Older game builds do not know Ohio. Keep backup
+  exports before testing different builds. No account or campaign reset.
+- Continue the master work on additional species models, physical
+  variation, advanced AI, environments, injury and joint physics,
+  developer previews, progression and performance from the phase table
+  when Ohio testing permits. Do not restart the completed systems.
