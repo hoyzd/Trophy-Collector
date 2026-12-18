@@ -50,3 +50,32 @@ test("purchases, ownership, consumption and stock validation", () => {
     assert.throws(()=>restore(JSON.stringify(s)));
   }
 });
+
+import { buy } from "../src/game.js";
+
+test("campaign replay and purchases cannot fund or equip Free Hunt", () => {
+  const legacy = fresh();
+  delete legacy.freeHunt;
+  legacy.credits = 10000;
+  legacy.xp = 500;
+  assert.ok(buy(legacy, 1));
+  assert.ok(purchase(legacy, supplies[0]));
+  const campaign = restore(JSON.stringify(legacy));
+  for (let i = 0; i < 10; i++)
+    assert.ok(settle(campaign, hunts[0], Array(hunts[0].count).fill(["Heart"])));
+  assert.equal(campaign.next, 1);
+  assert.deepEqual(campaign.freeHunt, fresh().freeHunt);
+  assert.equal(purchase(campaign.freeHunt, supplies[1]), false);
+  assert.equal(buy(campaign.freeHunt, 1), false);
+  const { freeHunt, ...before } = structuredClone(campaign);
+  campaign.freeHunt.credits = 500;
+  assert.ok(buy(campaign.freeHunt, 0, 0));
+  assert.ok(purchase(campaign.freeHunt, supplies[1]));
+  const { freeHunt: loaded, ...after } = restore(JSON.stringify(campaign));
+  assert.deepEqual(after, before);
+  assert.equal(loaded.credits, 115);
+  assert.equal(loaded.gear[0][0], 1);
+  assert.equal(loaded.stock.clip, 1);
+  campaign.freeHunt.credits = -1;
+  assert.throws(() => restore(JSON.stringify(campaign)));
+});
