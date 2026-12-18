@@ -157,3 +157,12 @@ licensed GLB, whitetail skinning, independent skull sockets, heavier bone
 and eight reproducible views before considering any other species.
 Do not treat the topology, tests or these performance numbers as visual
 sign-off. External assets now under consideration, subject to attribution.
+
+## Asset investigation · after 9814917
+
+Selected a CC BY 4.0 deer study. See dev/buck/README.md for candidates,
+provenance, licensing, changes and reproducible build. Converted material
+extensions and authored and exported a weighted 19-joint skeleton with
+a separate antler attachment. Blender reported 2 skinned meshes. This
+is a development-only evaluation. Pending deformation tests, new antler
+surface, visual review and side-by-side evidence. No rollout decision.
