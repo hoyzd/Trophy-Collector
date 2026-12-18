@@ -51,9 +51,14 @@ const { root } = model,
 const target = (x, y, z = 0) => new T.Vector3(x, y, z).multiplyScalar(U);
 const presets = {
   side: [0, 0.008, null, 1.053],
-  front: [Math.PI / 2, 0.008, target(0.1, 0.98), 0.88],
-  rear: [-Math.PI / 2, 0.008, target(-0.05, 0.9), 0.98],
-  quarter: [0.82, 0.054, target(0.134, 0.916), 0.987],
+  front: [Math.PI / 2, 0.008, g.length > 50 ? target(0.1, 0.98) : null, 0.88],
+  rear: [-Math.PI / 2, 0.008, g.length > 50 ? target(-0.05, 0.9) : null, 0.98],
+  quarter: [
+    0.82,
+    0.054,
+    g.length > 50 ? target(0.134, 0.916) : null,
+    g.length > 50 ? 0.987 : 0.92,
+  ],
   face: [0.78, 0.058, target(0.718, 1.276), 4.45],
   rack: [1.38, 0.103, target(0.7, 1.57), 3.01],
 };

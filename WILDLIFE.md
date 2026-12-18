@@ -7,7 +7,30 @@ The working game has 26 African species, 66 campaign missions and two
 wallets. No deer, walking player, height field, weather controller, external
 animal rigs or physics library existed at intake.
 
-## Decisions and checklist
+## Current checkpoint · visual review in Phase 2
+
+Review the [whitetail plates](docs/whitetail/README.md), [source license
+and candidates](dev/buck/README.md) and the chronological log below.
+The skin is isolated at /dev/buck/ pending acceptance. No changes to the
+other species' rendering architecture in this review. For comparison,
+see the [African baseline](docs/wildlife/baseline.png), [procedural field
+models](docs/wildlife/field.png) and [reserve models](docs/wildlife/deer.png).
+
+Recovered 13 commits through 338f0d7 and the uncommitted capture set after
+the interruption. Inspection, Free Hunt, mobile and 11 Node files passed
+in the prior run including the directional contact and notes work. Keep
+the existing 100,000-founder and 100-year results. The mission sample
+after these changes was 1,891 ms startup, 207.5 ms mean, 250 ms p95,
+4.82 FPS and 12.00 MB reported heap. Original sample below. A different
+test/rig_benchmark.py orbit sample at 704×396 showed the first skinned
+preview at 552 ms mean, 1.81 FPS and 119,696 triangles versus the earlier
+procedural study at 160 ms, 6.23 FPS and 9,810 triangles. Initial runs
+overlapped other browser work. All are Chromium SwiftShader samples.
+Full-detail skin and antlers currently cost too much for mobile rollout.
+Next address preview cost, movement and appearance, and run focused
+checks only on changed paths. Keep all existing trophy data intact.
+
+## Initial decisions and checklist
 
 1. Foundation (in progress). Preserve species indices, existing v1 → v2
    restore and both accounts. Add optional versioned wildlife data to v2,
@@ -29,7 +52,7 @@ animal rigs or physics library existed at intake.
 7. Verification (pending). Migration, long runs, distribution, visual,
    browser, performance, offline and physical device tests.
 
-No new licensed assets planned. Keep the original vendored licenses.
+The original asset plan changed during visual review. See the current checkpoint.
 
 ## Baseline
 
