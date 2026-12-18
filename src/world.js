@@ -1,0 +1,240 @@
+import * as T from "../vendor/three.module.min.js";
+
+export function light(scene) {
+  scene.add(new T.HemisphereLight(0xfff5df, 0xb59886, 1.65));
+  let sun = new T.DirectionalLight(0xffe1ad, 2.24);
+  sun.position.set(-6, 9, 4);
+  scene.add(sun);
+}
+export function world(scene, c, mission) {
+  light(scene);
+  let forest = c > 3,
+    wet = c === 2 || forest,
+    sky = forest ? 0xb4cdbe : c === 3 ? 0xfad4a1 : 0xf9dcad;
+  const dusk = mission % 3 === 2;
+  if (dusk) {
+    sky = forest ? 0xb99683 : 0xf6ad7e;
+    scene.children[1].color.set(0xffaa71);
+    scene.children[1].position.set(7, 4, 2);
+    scene.children[0].color.set(0xd2d3f2);
+  }
+  scene.fog = new T.FogExp2(sky, forest ? 0.029 : 0.017);
+  scene.background = new T.Color(sky);
+  const rand = Math.random;
+  let dome = new T.SphereGeometry(145, 32, 28),
+    colors = [];
+  for (let i = 0; i < dome.attributes.position.count; i++) {
+    new T.Color(sky)
+      .lerp(
+        new T.Color(dusk ? 0x514466 : forest ? 0x528582 : 0x5091be),
+        Math.min(1, Math.max(0, dome.attributes.position.getY(i) / 69)),
+      )
+      .toArray(colors, i * 3);
+  }
+  dome.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  scene.add(
+    new T.Mesh(
+      dome,
+      new T.MeshBasicMaterial({
+        side: T.BackSide,
+        vertexColors: true,
+        fog: false,
+      }),
+    ),
+  );
+  let canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  let ctx = canvas.getContext("2d");
+  ctx.fillStyle = [
+    "#b19550",
+    "#958747",
+    "#798652",
+    "#ce915e",
+    "#52613a",
+    "#5d6034",
+  ][c];
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 50000; i++) {
+    ctx.fillStyle = i % 2 ? "#462c1240" : "#ffe4ab38";
+    ctx.fillRect(rand() * 512, rand() * 512, rand() * 5, rand() * 3);
+  }
+  let map = new T.CanvasTexture(canvas);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.repeat.set(25, 25);
+  map.anisotropy = 4;
+  let ground = new T.Mesh(
+    new T.PlaneGeometry(200, 200),
+    new T.MeshStandardMaterial({ map }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+  // Offset patches keep the reflected highlights inexpensive on mobile.
+  let pool = new T.Mesh(
+    new T.CircleGeometry(1, 64),
+    new T.MeshStandardMaterial({
+      color: wet ? 0x628d84 : 0x958e68,
+      roughness: 0.24,
+    }),
+  );
+  pool.position.set(0, 0.012, -(wet ? 24 : 26));
+  pool.scale.set(wet ? 24 : 10, 7, 1);
+  pool.rotation.x = -Math.PI / 2;
+  scene.add(pool);
+  const dummy = new T.Object3D();
+  function batch(geo, n, generate) {
+    let mesh = new T.InstancedMesh(
+      geo,
+      new T.MeshStandardMaterial({ flatShading: true }),
+      n,
+    );
+    for (let i = 0; i < n; i++) {
+      let [x, y, z, w, h, d, color, angle = 0] = generate(i);
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, angle ? 0 : rand() * 6, angle);
+      dummy.scale.set(w, h, d);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(
+        i,
+        new T.Color(color).multiplyScalar(0.62 + rand() * 0.6),
+      );
+    }
+    scene.add(mesh);
+  }
+  batch(new T.IcosahedronGeometry(1, 1), 66, () => [
+    (rand() - 0.5) * 175,
+    -2,
+    -54 - rand() * 25,
+    12 + rand() * 22,
+    4 + rand() * (c === 1 ? 26 : 10),
+    12,
+    0x746856,
+  ]);
+  let trees = Array.from({ length: forest ? 155 : 38 }, (_, i) => [
+    (rand() - 0.5) * 99,
+    2 + rand() * (forest ? 11 : 5),
+    -29 - rand() * 31,
+  ]);
+  trees.push([-10, 5, -15], [13, 6, -17]);
+  batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
+    let [x, h, z] = trees[i];
+    return [x, h / 2, z, h * 0.056, h, h * 0.056, 0x543c28];
+  });
+  batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
+    let [x, h, z] = trees[i >> 2];
+    let dir = ((i % 4) - 1.5) * 0.46;
+    return [
+      x + dir * h * 0.31,
+      h * 0.85,
+      z,
+      h * 0.028,
+      h * 0.83,
+      h * 0.028,
+      0x533b25,
+      -dir * 1.1,
+    ];
+  });
+  batch(new T.DodecahedronGeometry(1, 0), trees.length * 14, (i) => {
+    let [x, h, z] = trees[Math.floor(i / 14)];
+    return [
+      x + (rand() - 0.5) * h,
+      h * (1 + rand() * 0.21),
+      z + (rand() - 0.5) * h,
+      h * 0.34,
+      h * (forest ? 0.37 : 0.12),
+      h * 0.37,
+      forest ? 0x305526 : 0x626226,
+    ];
+  });
+  for (let [x, h, z] of trees.slice(-2)) {
+    let shade = shadow(scene);
+    shade.position.set(x + h * 0.4, 0.017, z);
+    shade.scale.set(h, h * 0.47, 1);
+    shade.material.opacity = 0.19;
+  }
+  let tufts = Array.from({ length: 2900 }, () => [
+    (rand() - 0.5) * 57,
+    rand() * -37,
+    0.08 + rand() * 0.32,
+  ]);
+  batch(new T.ConeGeometry(1, 1, 3), tufts.length * 4, (i) => {
+    let [x, z, h] = tufts[i >> 2];
+    if (z < -16 && z > -31 && Math.abs(x) < (wet ? 22 : 9)) h = 0.001;
+    if (z > -16 && Math.abs(x) < 10) h *= 0.48;
+    return [
+      x + rand() * 0.16,
+      h * 0.46,
+      z,
+      0.027,
+      h,
+      0.026,
+      wet ? 0x798437 : 0xd1ae55,
+      rand() - 0.5,
+    ];
+  });
+  batch(new T.IcosahedronGeometry(1), 150, () => [
+    (rand() - 0.5) * 52,
+    0,
+    -18 - rand() * 18,
+    0.9,
+    rand() * 0.78,
+    0.76,
+    0x68604e,
+  ]);
+  let water = new T.Group();
+  scene.add(water);
+  const ripple = new T.MeshBasicMaterial({
+    color: 0xffe5b8,
+    transparent: true,
+    opacity: 0.35,
+  });
+  const strip = new T.PlaneGeometry(1, 0.06);
+  for (let i = 0; i < 32; i++) {
+    let o = new T.Mesh(strip, ripple);
+    o.rotation.x = -Math.PI / 2;
+    o.position.set(
+      (rand() - 0.5) * (wet ? 32 : 13),
+      0.016,
+      -(wet ? 24 : 26) + rand() * 9 - 4,
+    );
+    o.scale.x = rand() * 1.2;
+    water.add(o);
+  }
+  let dust = new T.BufferGeometry();
+  dust.setAttribute(
+    "position",
+    new T.Float32BufferAttribute(
+      Array.from({ length: 600 }, (_, i) =>
+        i % 3 === 0
+          ? rand() * 40 - 20
+          : i % 3 === 1
+            ? rand() * 7
+            : -rand() * 24,
+      ),
+      3,
+    ),
+  );
+  let motes = new T.Points(
+    dust,
+    new T.PointsMaterial({ size: 0.023, color: 0xffe6aa }),
+  );
+  scene.add(motes);
+  return (t) => {
+    water.position.x = Math.sin(t * 0.7) * 0.39;
+    motes.position.x = Math.sin(t * 0.24) * 2;
+    pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
+  };
+}
+export function shadow(scene) {
+  let o = new T.Mesh(
+    new T.CircleGeometry(1, 24),
+    new T.MeshBasicMaterial({
+      color: 0x201505,
+      transparent: true,
+      opacity: 0.37,
+    }),
+  );
+  o.rotation.x = -Math.PI / 2;
+  scene.add(o);
+  return o;
+}

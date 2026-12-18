@@ -1,0 +1,41 @@
+let ctx, noise;
+export function enable() {
+  if (!window.AudioContext) return;
+  if (!ctx) {
+    ctx = new AudioContext();
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    let data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  ctx.resume();
+}
+export function sound(kind) {
+  if (!ctx || localStorage.mute === "1") return;
+  function note(freq, end, vol, dur, delay = 0, hiss = false) {
+    let src = hiss ? ctx.createBufferSource() : ctx.createOscillator(),
+      gain = ctx.createGain(),
+      t = ctx.currentTime + delay;
+    if (hiss) src.buffer = noise;
+    else {
+      src.frequency.value = freq;
+      src.frequency.exponentialRampToValueAtTime(end, t + dur);
+    }
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(gain).connect(ctx.destination);
+    src.start(t);
+    src.stop(t + dur);
+  }
+  if (kind === "win")
+    [440, 554, 659, 880].forEach((f, i) => note(f, f, 0.11, 0.68, i * 0.102));
+  if (kind === "fire" || kind === "quiet") {
+    let q = kind === "quiet";
+    note(160, 31, q ? 0.12 : 0.6, q ? 0.22 : 0.64);
+    note(0, 0, q ? 0.09 : 0.68, q ? 0.12 : 0.71, 0, true);
+  }
+  if (kind === "bird")
+    for (let i = 0; i < 3; i++) note(1800, 3100, 0.018, 0.21, i * 0.27);
+  if (kind === "step") note(0, 0, 0.036, 0.12, 0, true);
+  if (kind === "reload")
+    for (let t of [0, 0.53, 1.09]) note(0, 0, 0.18, 0.114, t, true);
+}

@@ -1,0 +1,224 @@
+// Height scale, coat, silhouette, speed and temperament
+export const fauna = `Impala 1 b56737 lyre 6
+Gazelle .83 c28947 spike 7
+Zebra 1.45 efdfc4 horse 5
+Wildebeest 1.4 665950 bull 5 !
+Lion 1.18 ce944e mane 7 !
+Kudu 1.48 99806b twist 5
+Eland 1.6 ac8055 spike 4
+Warthog .83 735748 pig 5 !
+Giraffe 1.72 e8b16a tall 4
+Buffalo 1.58 443b36 bull 5 !
+Leopard .84 d39748 cat 8 !
+Waterbuck 1.22 827165 lyre 5
+Lechwe .97 ac5f31 lyre 6
+Hippo 1.44 826057 hippo 4 !
+Crocodile 1 596038 croc 5 !
+Elephant 2.55 82786f elephant 4 !
+Oryx 1.22 d2b493 spear 6
+Springbok .82 c88748 lyre 7
+Ostrich 1.2 44382f bird 6
+Cheetah .92 d99d45 cat 9 !
+Rhino 1.63 82776b rhino 5 !
+Bongo 1.2 994123 twist 5
+Okapi 1.38 562e25 horse 5
+Duiker .66 956137 spike 5
+Bushpig .88 704334 pig 5 !
+Sitatunga 1 785340 twist 5`
+  .split("\n")
+  .map((row) => {
+    let [name, size, color, type, speed, hostile] = row.split(" ");
+    return {
+      name,
+      size: +size,
+      color: "#" + color,
+      type,
+      speed: +speed,
+      hostile: !!hostile,
+      horn: [
+        "lyre",
+        "spike",
+        "bull",
+        "twist",
+        "spear",
+        "rhino",
+        "tall",
+      ].includes(type),
+    };
+  });
+export const chapters = [
+  "Serengeti",
+  "Rift Valley",
+  "Okavango Delta",
+  "Kalahari Desert",
+  "Congo Basin",
+  "Congo Basin",
+];
+export const legends = [
+  "King of Embers",
+  "Iron Crown",
+  "Old Thunder",
+  "Ghost of the Dunes",
+  "Nightfall",
+  "Ivory Monarch",
+];
+export const hunts = [
+  [0, 1, 2, 3, 0, 8, 2, 7, 3, 4, 4],
+  [5, 0, 6, 7, 8, 10, 5, 3, 6, 9, 9],
+  [12, 11, 2, 14, 12, 9, 15, 11, 14, 13, 13],
+  [17, 16, 18, 7, 19, 6, 17, 16, 4, 20, 20],
+  [23, 21, 24, 25, 22, 10, 23, 9, 21, 24, 10],
+  [22, 25, 21, 24, 14, 15, 10, 9, 13, 21, 15],
+].flatMap((ids, c) =>
+  ids.map((id, i) => {
+    const boss = i === 10,
+      animal = fauna[id],
+      count = boss ? 1 : i === 8 ? 3 : [4, 6, 9].includes(i) ? 2 : 1;
+    return {
+      id,
+      c,
+      i,
+      n: c * 11 + i,
+      animal,
+      boss,
+      count,
+      title: boss ? legends[c] : animal.name,
+      hp: Math.round(
+        (76 + c * 39 + i * 2) * (boss ? 2.45 : animal.hostile ? 1.13 : 1),
+      ),
+      pay: 300 + 140 * c + i * 25 + (boss ? 900 : 0),
+      time: boss ? 65 : 85 - i * 2,
+    };
+  }),
+);
+export const rifles = [
+  "Frontier Scout",
+  "Savanna Hunter",
+  "Expedition Magnum",
+  "Phantom Elite",
+  "Congo Sovereign",
+];
+export const prices = [0, 2200, 5100, 8900, 14000];
+export function fresh() {
+  return {
+    version: 1,
+    next: 0,
+    xp: 0,
+    credits: 0,
+    gun: 0,
+    sensitivity: 1,
+    gear: [[0, 0, 0, 0], null, null, null, null],
+    reports: [],
+  };
+}
+export function stats(s, g = s.gun) {
+  let [p, a, m, q] = s.gear[g] || [0, 0, 0, 0];
+  return {
+    power: 100 + 54 * g + p * 32,
+    accuracy: 36 + 6 * g + a * 13,
+    mag: 3 + g + m,
+    silent: q,
+  };
+}
+export function cost(s, g, k) {
+  if (!s.gear[g]) return prices[g];
+  if (k === undefined) return 0;
+  return s.gear[g][k] >= (k === 3 ? 1 : 3)
+    ? Infinity
+    : (k === 3 ? 1050 : 350 * (s.gear[g][k] + 1)) + g * 150;
+}
+export function buy(s, g, k) {
+  const price = cost(s, g, k);
+  if (s.credits < price) return false;
+  s.credits -= price;
+  if (!s.gear[g]) s.gear[g] = [0, 0, 0, 0];
+  else if (k !== undefined) s.gear[g][k]++;
+  s.gun = g;
+  return true;
+}
+export const ratings = {
+  Heart: 120,
+  Lungs: 100,
+  Neck: 80,
+  Abdomen: 50,
+  Head: 80,
+  Body: 35,
+  Horns: 0,
+};
+export function rate(zone, animal) {
+  return zone === "Head" && animal.horn ? "Horns" : zone;
+}
+export function settle(s, h, shots) {
+  if (h.n > s.next || shots.length !== h.count) return false;
+  let reports = shots.map((zones) => {
+    let zone = zones.at(-1),
+      reward = Math.round((h.pay * ratings[zone]) / 100);
+    return { n: h.n, zones, reward };
+  });
+  let credits = reports.reduce((v, r) => v + r.reward, 0),
+    xp = h.count * (100 + h.c * 30) + (h.boss ? 300 : 0);
+  s.credits += credits;
+  s.xp += xp;
+  if (s.next === h.n) s.next++;
+  s.reports.push(...reports);
+  return { credits, xp, reports };
+}
+export function badges(s) {
+  return [
+    ["First harvest", s.next > 0],
+    ["Dead center", s.reports.some((r) => r.zones.includes("Heart"))],
+    ["Big five", new Set(s.reports.map((r) => hunts[r.n].id)).size >= 5],
+    ["Collector", s.gear.every(Boolean)],
+    ["Legend tracker", s.next >= 11],
+    ["Safari master", s.next === 66],
+  ];
+}
+export function restore(raw) {
+  let s = JSON.parse(raw),
+    nat = (x) => Number.isSafeInteger(x) && x >= 0;
+  if (
+    s.version !== 1 ||
+    ![s.next, s.credits, s.xp, s.gun].every(nat) ||
+    s.next > 66 ||
+    s.gun > 4 ||
+    !s.gear[s.gun] ||
+    !s.gear[0] ||
+    !Array.isArray(s.gear) ||
+    s.gear.length !== 5 ||
+    !s.gear.every(
+      (g) =>
+        g === null ||
+        (Array.isArray(g) &&
+          g.length === 4 &&
+          g.every((x, i) => nat(x) && x <= (i === 3 ? 1 : 3))),
+    ) ||
+    !Number.isFinite(s.sensitivity) ||
+    s.sensitivity < 0.3 ||
+    s.sensitivity > 2 ||
+    !Array.isArray(s.reports) ||
+    !s.reports.every(
+      (r) =>
+        nat(r.n) &&
+        r.n < s.next &&
+        nat(r.reward) &&
+        Array.isArray(r.zones) &&
+        r.zones.length &&
+        r.zones.every(
+          (z) => typeof z === "string" && Object.hasOwn(ratings, z),
+        ),
+    ) ||
+    new Set(s.reports.map((r) => r.n)).size !== s.next
+  )
+    throw Error("Invalid save");
+  return s;
+}
+export function sway(t, boss, accuracy) {
+  const amp = (boss ? 0.042 : 0.005) * (1.04 - accuracy / 100);
+  return [Math.sin(t * 2.1) * amp, Math.cos(t * 2.95) * amp * 0.68];
+}
+export function alarm(a, silent) {
+  if (a.mode === "down" || a.mode === "charge" || a.mode === "flee") return;
+  a.mode =
+    silent && ++a.alert === 1 ? "alert" : a.spec.hostile ? "charge" : "flee";
+  a.timer = 4;
+}

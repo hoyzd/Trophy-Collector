@@ -1,0 +1,45 @@
+# Trophy Collector
+
+An offline-capable, first-person safari game for landscape touchscreens. All rendering and simulation run locally. No account, analytics, paid service or build step is required.
+
+## Run
+
+Use a modern WebGL browser. From the checkout run `python3 -m http.server 3000 --bind 127.0.0.1` and visit http://127.0.0.1:3000/. Opening index.html through file:// blocks modules in many browsers.
+
+## Play
+
+- Start a hunt, rotate to landscape and identify the named animal. Shooting other wildlife ends the hunt. The upper left shows the quota and timer.
+- Move the left stick gently for precision or drag the scene toward the direction you want to look. Tap 4× to scope, the gold crosshair to fire and the circular arrow to reload. On desktop use arrow keys or drag, Z, Space, R and Escape. Sensitivity is available in Settings and Pause.
+- The center ray hits the nearest visible animal surface. No probability roll or aim correction is applied. The fictional chest zones move with each animal. The final hit determines payment. Heart awards 120%, lungs 100%, neck and unhorned head 80%, abdomen 50%, other body hits 35% and horned head hits 0%. Each trophy lists its sequence of hits.
+- Gunfire scares the herd. A suppressor delays flight or aggression until the second shot. Complete the quota before an escape, attack or timeout. Contracts replay completed missions without advancing progress. Earn credits for five rifles and their upgrades. Accuracy counters legendary sway.
+- Settings exports and imports JSON. Progress lives in localStorage on the current browser origin. Back up before clearing website data, moving between the preview and Pages, or switching to the installed app. Offline cache and saves may be evicted by the OS.
+
+## Deploy on GitHub Pages
+
+1. Push the checkout to the main branch of hoyzd/Trophy-Collector with an account allowed to publish workflows. On an empty remote use `git push -u origin main`. If starting from Trophy-Collector.bundle, use `git clone -b main Trophy-Collector.bundle Trophy-Collector`, enter it and run `git remote set-url origin https://github.com/hoyzd/Trophy-Collector.git` first.
+2. Under Settings → Pages select GitHub Actions for the deployment source. Enable Actions if disabled. Run **Publish game** manually from Actions if the first push preceded configuration. GitHub Free supports Pages on public repositories.
+3. After successful deployment visit https://hoyzd.github.io/Trophy-Collector/ in Safari. Use Share → Add to Home Screen, enable Open as Web App if offered, and launch the icon online once. Landscape orientation and fullscreen APIs vary by iOS version. Rotate manually if needed.
+4. All imports, manifest URLs and service worker resources are relative to the project directory. Increment cacheName in sw.js when changing assets and update its files array for new resources. Close all old tabs to activate a new version.
+
+## Structure
+
+| File | Responsibilities |
+| --- | --- |
+| src/game.js | Campaign tables, species, stats, economy, achievement rules, save validation and alarm transitions |
+| src/app.js, src/icons.js, style.css | Menu navigation, armory, receipts, journal, input settings and saves |
+| src/hunt.js | Three.js rendering, animal states, joystick, scope, recoil, raycasting, hit classification, showroom camera |
+| src/models.js | Procedural textured meshes and articulated body parts, weapon models |
+| src/world.js | Region generation, instanced plants, water, lighting and atmosphere |
+| src/audio.js | Synthesized Web Audio effects |
+| sw.js, manifest.webmanifest | Offline app shell and installation |
+| .github/workflows/pages.yml | Test and publish only runtime files |
+
+## Verification and limits
+
+Run `npm test` on Node 22 or 24. The rules tests simulate all campaign gates and check score, purchase, alarm, sway and save behavior. For a browser smoke test install Python Playwright and Chromium at /usr/bin/chromium, start the local server above and run `python3 test/mobile.py`. It uses a temporary profile and seeds a save for the boss check. Real iPhone Safari performance, installation and orientation still need device testing.
+
+The art uses stylized procedural geometry, simple contact shadows and synthetic audio. Regions share scenery components and the missions vary by species, herd size, time, durability, location and legendary modifiers. There is no free roaming or network sync.
+
+## Assets
+
+Original game code, illustrations, procedural textures, models, UI icons and generated sound. Three.js r160 is vendored under MIT (vendor/LICENSE). Barlow Condensed Bold Latin is bundled under the SIL Open Font License (vendor/FONT-LICENSE).

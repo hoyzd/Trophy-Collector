@@ -1,0 +1,21 @@
+const paths = {
+  logo: "M2 1L4 7 10 12 9 8 6 4 7 1M22 1L20 7 14 12 15 8 18 4 17 1M10 13L3 11 6 15 9 16 11 22H13L15 16 18 15 21 11 14 13Z",
+  Campaign: "M2 6L9 3 15 6 22 3V18L15 21 9 18 2 21ZM9 3V18M15 6V21",
+  Contracts: "M9 5H5V22H19V5H15M9 3H15V7H9ZM8 12H16M8 16H14",
+  Armory:
+    "M2 18L8 12 9 13 19 3 21 5 12 14 13 15 10 18 8 16 5 21ZM10 7L14 3M12 5L14 7M17 11L22 6",
+  Trophies:
+    "M6 3H18V8Q18 16 12 16Q6 16 6 8ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 16V21M7 21H17",
+  Journal: "M12 6Q8 3 2 4V19Q8 18 12 21Q16 18 22 19V4Q16 3 12 6V21",
+  aim: "M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12M1 12H7M17 12H23M12 1V7M12 17V23M12 12h.1",
+  settings:
+    "M2 6H7M11 6H22M2 17H13M17 17H22M11 6A2 2 0 1 1 7 6A2 2 0 1 1 11 6M17 17A2 2 0 1 1 13 17A2 2 0 1 1 17 17",
+  coin: "M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6L17 12 12 18 7 12Z",
+  arrow: "M4 12H20M14 5L21 12 14 19",
+  reload: "M20 9A9 9 0 1 0 20 16M20 3V10H13",
+  rank: "M3 4L12 1 21 4V14L12 22 3 14ZM7 9L12 6 17 9M7 13L12 10 17 13",
+};
+export const icon = (k) =>
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+  paths[k] +
+  '"/></svg>';

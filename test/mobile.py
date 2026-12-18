@@ -1,0 +1,79 @@
+"""Run with a local static server on port 3000, Chromium and Python Playwright."""
+import os
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path='/usr/bin/chromium',
+        args=['--enable-unsafe-swiftshader'])
+    page = browser.new_page(viewport={'width':844,'height':390},
+        has_touch=True, is_mobile=True, device_scale_factor=.5)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(os.getenv('GAME_URL','http://127.0.0.1:3000/'))
+    page.evaluate('navigator.serviceWorker.ready')
+    def tap(selector):
+        page.locator(selector).tap()
+    tap('.start')
+    page.mouse.move(400,180)
+    page.mouse.down()
+    page.mouse.move(444,186)
+    page.mouse.up()
+    page.wait_for_timeout(120)
+    tap('#fire')
+    page.wait_for_selector('.summary')
+    assert 'Hunt complete' in page.locator('h2').text_content()
+    page.reload()
+    assert page.evaluate("JSON.parse(localStorage['trophy.v1']).next") == 1
+    print('Hunt and save passed')
+    page.evaluate("""async()=>{
+        const {fresh,settle,hunts}=await import('./src/game.js')
+        let state=fresh()
+        for(let h of hunts.slice(0,10))settle(state,h,Array(h.count).fill(['Lungs']))
+        localStorage['trophy.v1']=JSON.stringify(state)
+    }""")
+    page.reload()
+    tap('nav button:nth-child(3)')
+    tap('[data-action=upgrade0]')
+    assert page.evaluate("JSON.parse(localStorage['trophy.v1']).gear[0][0]") == 1
+    tap('nav button:first-child')
+    tap('.start')
+    assert 'King of Embers' in page.locator('.hud').text_content()
+    tap('#scope')
+    assert page.locator('.scoped').count()==1
+    stick = page.locator('#stick').bounding_box()
+    cdp = page.context.new_cdp_session(page)
+    def touch(kind, points):
+        cdp.send('Input.dispatchTouchEvent', {'type':kind,'touchPoints':points})
+    touch('touchStart',[dict(x=stick['x']+stick['width']*.8,y=stick['y']+stick['height']/2)])
+    assert page.locator('#stick i').evaluate('e=>e.style.transform') != ''
+    touch('touchEnd',[])
+    tap('#fire')
+    tap('#reload')
+    tap('#pause')
+    assert page.locator('#pausePanel').is_visible()
+    tap('#quit')
+    print('Purchase, boss launch, scope, touch stick and pause passed')
+    # Give a test profile a fully upgraded rifle to exercise a legendary kill.
+    page.evaluate("""()=>{
+      const state=JSON.parse(localStorage['trophy.v1'])
+      state.gun=4
+      state.gear[4]=[3,3,3,1]
+      localStorage['trophy.v1']=JSON.stringify(state)
+    }""")
+    page.reload()
+    tap('.start')
+    page.mouse.move(400,180)
+    page.mouse.down()
+    page.mouse.move(346,174)
+    page.mouse.up()
+    page.wait_for_timeout(120)
+    tap('#fire')
+    page.wait_for_selector('.summary')
+    assert page.evaluate("JSON.parse(localStorage['trophy.v1']).next") == 11
+    print('Legendary completion passed')
+    page.context.set_offline(True)
+    page.reload()
+    page.wait_for_selector('h1')
+    assert not errors, errors
+    print('Offline reload passed')
+    browser.close()
