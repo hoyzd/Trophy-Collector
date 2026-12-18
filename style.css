@@ -722,7 +722,6 @@ canvas {
 .routes button:not(.gold) { background: #101415ee }
 .routes button:hover { border-color: var(--gold) }
 .routes svg { flex: 0 0 22px }
-.routes .gold { grid-column: 1 / -1 }
 @media (prefers-reduced-motion: no-preference) {
   section { animation: arrive .3s ease-out }
   @keyframes arrive { from {opacity: 0; transform: translateY(6px)} }
@@ -753,3 +752,19 @@ canvas {
 #inspection { left:50%; bottom:5%; transform:translateX(-50%); width:48%; pointer-events:none;
   background:#101615e8; text-align:center; font-size:14px; color:var(--gold); line-height:1.45 }
 #inspection:not(:empty) { padding:8px; border:1px solid #b39651; border-radius:8px }
+.choices { display:flex; gap:10px; flex-wrap:wrap; margin-block:12px }
+.choices label, article:has(#category) label { text-transform:capitalize; color:var(--gold) }
+select { display:block; min-height:46px; padding:8px; font-size:16px; max-width:100%;
+  background:#202521; color:#fff; border:1px solid var(--line); border-radius:6px; margin:6px 0 }
+#field.blind { box-shadow: inset 0 0 0 3vh #242b1a }
+#field.blind::after, #field.stand::after { content:""; position:absolute; inset:0; pointer-events:none;
+  border-block:3vh solid #302e1deb; border-inline:1vw solid #211f15 }
+#field.stand::after { border:0; border-bottom:3vh solid #483a25 }
+#receipt {
+  pointer-events:none; text-align:center; left:27%; width:46%; bottom:6%;
+  padding:10px; background:#101615ed; color:var(--gold); line-height:1.4;
+  border-top:1px solid var(--gold); font-size:14px
+}
+@media (prefers-reduced-motion:no-preference) {
+  #receipt:not([hidden]) { animation:arrive .25s ease-out }
+}

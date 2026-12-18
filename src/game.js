@@ -121,7 +121,7 @@ export function fresh() {
     next: 0,
     sensitivity: 1,
     reports: [],
-    freeHunt: newAccount(),
+    freeHunt: { ...newAccount(), harvests:[] },
   };
 }
 export function stats(s, g = s.gun) {
@@ -218,13 +218,18 @@ export function restore(raw) {
     s.version = 2;
   }
   if (!Object.hasOwn(s, "freeHunt")) s.freeHunt = newAccount();
+  if (s.freeHunt && !Object.hasOwn(s.freeHunt,"harvests")) s.freeHunt.harvests=[];
   for (const a of [s,s.freeHunt]) {
-    if (a?.stock && !Object.hasOwn(a.stock,"optics")) a.stock.optics = 0;
+    if (a?.stock && Object.hasOwn(a.stock,"belt") && Object.hasOwn(a.stock,"clip")) a.stock = {...emptyStock(), ...a.stock};
   }
   if (
     s.version !== 2 ||
     !validAccount(s) ||
     !validAccount(s.freeHunt) ||
+    !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
+      nat(r.id) && fauna[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
+      nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] &&
+      Array.isArray(r.zones) && r.zones.every(z=>Object.hasOwn(ratings,z))) ||
     !nat(s.next) || s.next > hunts.length ||
     !Number.isFinite(s.sensitivity) ||
     s.sensitivity < 0.3 ||

@@ -45,7 +45,7 @@ test("purchases, ownership, consumption and stock validation", () => {
   assert.equal(reloadTime(s,()=> snapshot = JSON.stringify(s)),1.42*.8*.5);
   s = restore(snapshot);
   assert.equal(reloadTime(s,assert.fail),1.42*.8);
-  assert.deepEqual(s.stock,{belt:1,clip:0,optics:0});
+  assert.equal(s.stock.belt,1); assert.equal(s.stock.clip,0);
   for (const bad of [-1,1.5,100,null]) {
     s.stock.clip = bad;
     assert.throws(()=>restore(JSON.stringify(s)));

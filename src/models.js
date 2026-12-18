@@ -151,7 +151,7 @@ export function animal(scene, s, boss, genes) {
     w = croc ? 1 : bird ? 0.44 : 0.73;
   let torso = oval(
     body,
-    s.name === "Okapi" ? s.color : skin,
+    skin,
     0,
     y,
     0,

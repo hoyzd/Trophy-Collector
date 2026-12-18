@@ -1,3 +1,4 @@
+import { fieldSupplies } from "./supplies.js";
 export const supplies = [
   { id: "belt", name: "Cartridge belt", price: 450, xp: 100,
     detail: "Permanent · 20% faster reloads", permanent: true },
@@ -5,6 +6,7 @@ export const supplies = [
     detail: "Automatic · halves one reload time per unit", permanent: false },
   { id:"optics", name:"Survey binoculars", price:650, xp:100,
     detail:"Permanent · estimate age, weight, trophy dimensions, tier, score and value", permanent:true },
+  ...fieldSupplies,
 ];
 
 export function emptyStock() {
@@ -18,7 +20,7 @@ export function validStock(stock) {
 }
 
 export function canPurchase(state, item) {
-  return supplies.includes(item) && state.xp >= item.xp &&
+  return supplies.includes(item) && (!item.freeOnly || !("next" in state)) && state.xp >= item.xp &&
     state.credits >= item.price && state.stock[item.id] < (item.permanent ? 1 : 99);
 }
 

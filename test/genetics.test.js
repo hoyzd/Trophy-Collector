@@ -29,3 +29,24 @@ test("exceptional odds boundaries and independent pigment",()=>{
   assert.equal(tierAt(.10,1),3);
   for(let i=0;i<1000;i++) assert.equal(genetics(fauna[0],String(i)).coat,genetics(fauna[0],String(i),1).coat);
 });
+
+test("every African species builds finite seeded geometry",async()=>{
+  const {animal}=await import("../src/models.js");
+  const {Scene}=await import("../vendor/three.module.min.js");
+  // Geometry only. Actual browser texture rendering is exercised by Playwright.
+  const ctx=new Proxy({},{get:()=>()=>{}});
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  try {
+    for (const spec of fauna) {
+      const g=genetics(spec);
+      const a=animal(new Scene(),spec,false,g);
+      a.root.updateMatrixWorld(true);
+      a.root.traverse(o=>{
+        assert.ok(o.matrixWorld.elements.every(Number.isFinite),spec.name);
+        if(o.geometry) assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),spec.name);
+      });
+    }
+  } finally {
+    delete globalThis.document;
+  }
+});

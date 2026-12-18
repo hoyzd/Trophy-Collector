@@ -4,10 +4,10 @@ An offline-capable, first-person safari game for landscape touchscreens. All ren
 
 ## V2 development branch
 
-This [Phase 1 build](ROADMAP.md) opens at Hunting Camp. Campaign continues the
+This [Phase 3 review build](ROADMAP.md) opens at Hunting Camp. Campaign continues the
 66 original African missions. Use Contracts to replay a hunt or see continent
 progress. Trophy Lodge currently shows the original legend collection and
-shot reports. Free Hunt and North American missions are still in development.
+shot reports. African Free Hunt is playable on this branch. North America is planned for Phase 6.
 
 The Hunting Supply Shop sells a permanent cartridge belt (450 CR after 100 XP)
 and automatic quick loaders (35 CR each). The belt shortens reloads by 20%.
@@ -24,11 +24,35 @@ Use an isolated browser profile or origin for testing.
 
 Use a modern WebGL browser. From the checkout run `python3 -m http.server 3000 --bind 127.0.0.1` and visit http://127.0.0.1:3000/. Opening index.html through file:// blocks modules in many browsers.
 
-## Play
+## African Free Hunt
+
+Choose Free Hunt in Hunting Camp. Start with an independent Frontier Scout,
+basic binoculars, zero XP and zero credits. Use the shop and armory inside
+Free Hunt. Campaign funds, upgrades, supplies and XP never cross modes.
+Older saves keep all existing purchases on the campaign side.
+
+Select a region, rifle and optional compatible gear. Each deployment deducts
+one unit of each selected bait or scent. Field gear is available at rank one,
+Pro at 1,000 Free Hunt XP. Callers work automatically for their species.
+Preparation affects encounter odds while coats use an independent seed stream.
+A full compatible Pro setup raises the fictional legendary chance per arrival
+from 0.05% to 10%. Cameras shorten the normal 14–24 second interval by
+two or four seconds. Restarting resets the wait. Wildlife keeps arriving as
+the herd clears. Stay in place, scan with 8× and exit through Pause.
+The most recent 30 reports appear in preparation. The save retains all
+harvests, so export regularly to protect long careers against storage limits.
+
+Run `node test/economy.test.js` for the deterministic equal-species baseline.
+Across 26,000 unprepared lung shots the median was 189 CR. At that rate a
+caller takes two harvests, a blind three and a stand four. This excludes
+misses, consumables and travel time between arrivals. Playtesting is still
+needed to evaluate the pace of a real session.
+
+## Campaign controls
 
 - Start a hunt, rotate to landscape and identify the named animal. Shooting other wildlife ends the hunt. The upper left shows the quota and timer.
 - Move the left stick gently for precision or drag the scene toward the direction you want to look. Tap 4× to scope, the gold crosshair to fire and the circular arrow to reload. On desktop use arrow keys or drag, Z, Space, R and Escape. Sensitivity is available in Settings and Pause.
-- The center ray hits the nearest visible animal surface. No probability roll or aim correction is applied. The fictional chest zones move with each animal. The final hit determines payment. Heart awards 120%, lungs 100%, neck and unhorned head 80%, abdomen 50%, other body hits 35% and horned head hits 0%. Each trophy lists its sequence of hits.
+- The center ray hits the nearest visible animal surface. No probability roll or aim correction is applied. The fictional chest zones move with each animal. The final hit modifies the genetic trophy value. Heart awards 120%, lungs 100%, neck and unhorned head 80%, abdomen 50%, other body hits 35% and horned head hits 0%. Each trophy lists its sequence of hits.
 - Gunfire scares the herd. A suppressor delays flight or aggression until the second shot. Complete the quota before an escape, attack or timeout. Contracts replay completed missions without advancing progress. Earn credits for five rifles and their upgrades. Accuracy counters legendary sway.
 - Settings exports and imports JSON. Progress lives in localStorage on the current browser origin. Back up before clearing website data, moving between the preview and Pages, or switching to the installed app. Offline cache and saves may be evicted by the OS.
 
@@ -43,6 +67,8 @@ Use a modern WebGL browser. From the checkout run `python3 -m http.server 3000 -
 
 | File | Responsibilities |
 | --- | --- |
+| src/genetics.js | Seeded traits, visual parameters, rating, valuation and estimates |
+| src/free.js, src/supplies.js, src/inventory.js | Habitat matching, encounter tuning, deployment, rewards and purchases |
 | src/game.js | Campaign tables, species, stats, economy, achievement rules, save validation and alarm transitions |
 | src/app.js, src/icons.js, style.css | Menu navigation, armory, receipts, journal, input settings and saves |
 | src/hunt.js | Three.js rendering, animal states, joystick, scope, recoil, raycasting, hit classification, showroom camera |
@@ -54,9 +80,9 @@ Use a modern WebGL browser. From the checkout run `python3 -m http.server 3000 -
 
 ## Verification and limits
 
-Run `npm test` on Node 22 or 24. The rules tests simulate all campaign gates and check score, purchase, alarm, sway and save behavior. For a browser smoke test install Python Playwright and Chromium at /usr/bin/chromium, start the local server above and run `python3 test/mobile.py`. It uses a temporary profile and seeds a save for the boss check. Real iPhone Safari performance, installation and orientation still need device testing.
+Run `npm test` on Node 22 or 24. The rules tests simulate all campaign gates and check score, purchase, alarm, sway and save behavior. For a browser smoke test install Python Playwright and Chromium at /usr/bin/chromium, start the local server above and run `python3 test/mobile.py` and `python3 test/free.py`. It uses a temporary profile and seeds a save for the boss check. Real iPhone Safari performance, installation and orientation still need device testing.
 
-The art uses stylized procedural geometry, simple contact shadows and synthetic audio. Regions share scenery components and the missions vary by species, herd size, time, durability, location and legendary modifiers. There is no free roaming or network sync.
+The art uses stylized procedural geometry, simple contact shadows and synthetic audio. Regions share scenery components and the missions vary by species, herd size, time, durability, location and legendary modifiers. Free Hunt is stationary. There is no walking or network sync.
 
 ## Assets
 
