@@ -1,4 +1,4 @@
-import {MathUtils,Vector3,Box3} from "../vendor/three.module.min.js";
+import {MathUtils,Vector3} from "../vendor/three.module.min.js";
 const {clamp,lerp}=MathUtils;
 const flat=()=>0;
 const point=new Vector3();
@@ -42,9 +42,52 @@ export function pose(a,dt,speed=0,height=flat,contact){
     l.joint.rotation.z=-sign*Math.min(2.46,bend);
     l.rotation.z=Math.atan2(x,down)+sign*Math.atan2(l.lower*Math.sin(bend),l.upper+l.lower*Math.cos(bend))-body.rotation.z;
     l.foot.rotation.z=-l.rotation.z-l.joint.rotation.z-body.rotation.z-.27*Math.sin(swing*Math.PI);
-    if(l.cycle>u&&speed>0)contact?.(point,l);
+    if(l.cycle>u&&speed>0){
+      point.y=root.position.y+ground*scale;
+      contact?.(point,l);
+    }
     l.cycle=u;
   });
+}
+
+// One pass over rendered vertices at settle time. While falling, the
+// tangent plane avoids a terrain evaluation per vertex per frame.
+function clearance(root,height,exact){
+  const p=root.position;
+  const dx=(height(p.x+.15,p.z)-height(p.x-.15,p.z))/.3;
+  const dz=(height(p.x,p.z+.15)-height(p.x,p.z-.15))/.3;
+  let min=Infinity;
+  root.traverseVisible(o=>{
+    if(!o.isMesh)return;
+    const attr=o.geometry.attributes.position;
+    for(let i=0;i<attr.count;i++){
+      point.fromBufferAttribute(attr,i).applyMatrix4(o.matrixWorld);
+      const floor=exact?height(point.x,point.z):p.y+dx*(point.x-p.x)+dz*(point.z-p.z);
+      min=Math.min(min,point.y-floor);
+    }
+  });
+  return min;
+}
+
+// Joint rest angles are biased by the losing side and impact. Integrate
+// damped angular links in short steps so long frames cannot extend limbs.
+function buckle(leg,link,dt,k,side,phase){
+  const prox=leg.front>0?-1:1;
+  const torque=prox*(.71+.135*leg.side+.084*Math.sin(phase));
+  const hold=clamp(k*2.7-.12*leg.side*side,0,1);
+  const lower=-prox*(1.61+.18*Math.cos(phase+leg.side));
+  const slide=-side*(.18+.21*hold);
+  const n=Math.max(1,Math.ceil(dt*90));
+  const step=dt/n;
+  for(let j=0;j<n;j++){
+    link.hip+=(190*(lerp(link.start,torque,hold)-leg.rotation.z)-23*link.hip)*step;
+    leg.rotation.z=clamp(leg.rotation.z+step*link.hip,-2.45,2.45);
+    link.knee+=(235*(lerp(link.bend,lower,hold)-leg.joint.rotation.z)-25*link.knee)*step;
+    leg.joint.rotation.z=clamp(leg.joint.rotation.z+step*link.knee,-2.5,2.5);
+    link.swing+=(136*(slide*hold-leg.rotation.x)-19*link.swing)*step;
+    leg.rotation.x=clamp(leg.rotation.x+step*link.swing,-.58,.58);
+    leg.foot.rotation.z=lerp(leg.foot.rotation.z,prox*.43,step*12);
+  }
 }
 
 // Damped angular fall with collapsing leg supports and finite forward drift.
@@ -53,9 +96,13 @@ export function collapse(a,dt,height=flat){
   if(a.settled)return;
   const p=a.root.position,scale=a.root.scale.x;
   if(!a.fall){
-    const direction=a.impacts?.at(-1)?.direction?.[2]||Math.sin(a.phase);
+    const hit=a.impacts?.at(-1);
+    const direction=hit?.direction?.[2]||Math.sin(a.phase);
+    const bias=clamp((hit?.contact?.[0]||0)/Math.max(a.w,.2),-1,1);
     a.fall={elapsed:0,omega:.13,side:direction<0?-1:1,speed:a.velocity||0,
-      start:a.body.position.y,base:a.legs.map(l=>[l.rotation.z,l.joint.rotation.z])};
+      start:a.body.position.y,bias,
+      links:a.legs.map(l=>({start:l.rotation.z,bend:l.joint.rotation.z,
+        hip:clamp((a.velocity||0)*.44,0,2),knee:0,swing:direction}))};
   }
   const f=a.fall;
   f.elapsed+=dt;
@@ -67,20 +114,19 @@ export function collapse(a,dt,height=flat){
   f.omega+=(4.5+6*k-2.9*f.omega)*dt;
   const angle=Math.min(1.42+.11*Math.sin(a.phase),Math.abs(a.body.rotation.x)+dt*f.omega);
   a.body.rotation.x=f.side*angle;
-  a.body.rotation.z*=Math.exp(-6*dt);
+  const facing=a.root.rotation.y;
+  const dx=.5*scale*Math.cos(facing),dz=-.5*scale*Math.sin(facing);
+  const grade=Math.atan2(height(p.x+dx,p.z+dz)-height(p.x-dx,p.z-dz),scale);
+  // Apply the terrain pitch in root space before rolling onto the side.
+  a.body.rotation.order="ZXY";
+  a.body.rotation.z=lerp(a.body.rotation.z,grade-.13*f.bias*Math.sin(k*Math.PI),1-Math.exp(-9*dt));
   a.body.position.y=lerp(f.start,a.h*.8-a.y*Math.cos(angle),Math.min(k*2.7,1));
-  a.legs.forEach((l,i)=>{
-    const bend=clamp(k*2.1-.17*(i%2),0,1),sign=l.front>0?-1:1;
-    l.rotation.z=lerp(f.base[i][0],sign*(.72+.19*l.side),bend);
-    l.joint.rotation.z=lerp(f.base[i][1],-sign*1.63,bend);
-    l.rotation.x=-f.side*.36*bend;
-    l.foot.rotation.z=sign*.43*bend;
-  });
+  a.legs.forEach((l,i)=>buckle(l,f.links[i],dt,k,f.side,a.phase+i+f.bias));
   a.neck.rotation.z=lerp(a.neck.rotation.z,-.37,dt*4);
   a.head.rotation.y=lerp(a.head.rotation.y,f.side*.48,dt*5);
   a.root.updateMatrixWorld(true);
-  const floor=new Box3().setFromObject(a.root,true).min.y;
-  a.body.position.y+=(p.y-floor+.006)/scale;
+  const gap=clearance(a.root,height,k>.86);
+  a.body.position.y+=(.004-gap)/scale;
   a.settled=k===1;
 }
 export function turn(root,target,dt){

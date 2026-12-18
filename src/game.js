@@ -221,7 +221,7 @@ function validReport(r){
   if(r.impacts===undefined)return true;
   return Array.isArray(r.impacts)&&r.impacts.length===r.zones?.length&&r.impacts.every((hit,i)=>
     hit?.zone===r.zones[i]&&Array.isArray(hit.path)&&hit.path.length<=16&&hit.path.every(nat)&&
-    [hit.point,hit.direction,hit.contact].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)));
+    [hit.point,hit.direction,hit.contact,...(hit.inside===undefined?[]:[hit.inside])].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)));
 }
 
 export function restore(raw) {

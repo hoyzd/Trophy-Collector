@@ -1,4 +1,5 @@
 import * as T from "../vendor/three.module.min.js";
+import {volumes} from "./impact.js";
 import {studio} from "./studio.js";
 import {describe,rarities} from "./genetics.js";
 import {chapters,hunts,rifles} from "./game.js";
@@ -9,20 +10,21 @@ function analysis(view,hits){
   root.add(group);
   // Stylized internal volumes use the classifier's normalized torso coordinates.
   const center=torso.position,scale=torso.scale;
-  for(const [x,y,w,h,c] of [[.29,0,.49,.73,0x80c9d4],[.38,-.23,.092,.092,0xf0a14c]]){
+  for(const {center:local,radii,color:c} of volumes){
     const shape=new T.Mesh(new T.SphereGeometry(1,18,12),new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:.43}));
-    shape.position.copy(center).add(new T.Vector3(x,y,0).multiply(scale));
-    shape.scale.copy(scale).multiply(new T.Vector3(w,h,w));
+    shape.position.copy(center).add(new T.Vector3(...local).multiply(scale));
+    shape.scale.copy(scale).multiply(new T.Vector3(...radii));
     group.add(shape);
   }
   for(const hit of hits){
     let part=root;
     for(const i of hit.path)part=part?.children[i];
     const start=part?root.worldToLocal(part.localToWorld(new T.Vector3(...hit.point))):new T.Vector3(...hit.contact);
-    const dir=new T.Vector3(...hit.direction);
+    const interior=part&&hit.inside?root.worldToLocal(part.localToWorld(new T.Vector3(...hit.inside))):null;
+    const dir=interior?interior.clone().sub(start).normalize():new T.Vector3(...hit.direction);
     const dot=new T.Mesh(new T.SphereGeometry(.031),new T.MeshBasicMaterial({color:0xffdb7d,depthTest:false,transparent:true}));
     dot.position.copy(start);dot.renderOrder=5;group.add(dot);
-    const line=new T.Line(new T.BufferGeometry().setFromPoints([start.clone().addScaledVector(dir,-.23),start.clone().addScaledVector(dir,.41)]),
+    const line=new T.Line(new T.BufferGeometry().setFromPoints([start.clone().addScaledVector(dir,-.23),interior??start.clone().addScaledVector(dir,.41)]),
       new T.LineBasicMaterial({color:0xffebb7,depthTest:false,transparent:true}));
     line.renderOrder=4;group.add(line);
   }

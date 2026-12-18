@@ -1,3 +1,4 @@
+import {traceTorso} from "./impact.js";
 import {tracks} from "./tracks.js";
 import {pose,turn,collapse} from "./motion.js";
 import {decode} from "./dna.js";
@@ -248,11 +249,20 @@ export function play(el, h, s, done, save) {
       notify("Miss");
       return;
     }
-    let a = who,
-      z = classify(nearest, a.spec);
-    const point=nearest.object.worldToLocal(nearest.point.clone());
+    const a=who,part=nearest.object;
+    // A rack hit can alarm an animal but cannot by itself drain health.
+    if(part.userData.part){
+      notify("Trophy contact");
+      if(!a.target)return end("Protected wildlife hit");
+      return;
+    }
+    const point=part.worldToLocal(nearest.point.clone());
+    const path=part.userData.zone==="Torso"?
+      traceTorso(point,part.worldToLocal(nearest.point.clone().add(ray.ray.direction)).sub(point)):
+      {zone:classify(nearest,a.spec)};
+    const z=path.zone;
     const dir=ray.ray.direction.clone().transformDirection(a.root.matrixWorld.clone().invert());
-    const impact={zone:z,path:[],point:point.toArray(),direction:dir.toArray(),
+    const impact={...path,path:[],point:point.toArray(),direction:dir.toArray(),
       contact:a.root.worldToLocal(nearest.point.clone()).toArray()};
     // Child path and local position follow animated joints in both views.
     for(let o=nearest.object;o!==a.root;o=o.parent)impact.path.unshift(o.parent.children.indexOf(o));
@@ -269,7 +279,10 @@ export function play(el, h, s, done, save) {
     a.lastDistance=nearest.distance;
     a.bleed=Math.min(16,a.bleed+(z==="Horns"?0:z==="Body"?1.4:severity*6));
     a.limp=Math.min(.58,a.limp+severity*.23);
-    if(a.record)a.record.health=Math.max(.22,a.record.health-severity*.29);
+    if(a.record){
+      a.record.health=Math.max(.22,a.record.health-severity*.29);
+      if(a.hp>0)save();
+    }
     if(!a.target)return end("Protected wildlife hit");
     notify((z==="Horns"?"Head":z)+" · "+ratings[z]+"% / "+
       (a.hp<=0?"Down":a.bleed>4?"Severe hit":"Wounded"));

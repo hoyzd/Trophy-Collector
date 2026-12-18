@@ -189,3 +189,20 @@ hooves, face, fur edges and tail, and a generic buck silhouette. No
 visual sign-off. Verify the shared lower-memory rack code in the actual
 Lodge, repeat capture, mobile and regression tests. Keep GLB outside
 the normal build pending review.
+
+## Reaction follow-up · after b72c846
+
+Saved interior hit points now follow the original mesh. src/impact.js
+defines the fictional torso volumes for analysis and play. Direct rack
+contact alerts without causing health loss. Injured residents save on
+contact. Added angular spring links with short integration steps, grade
+and impact bias, moving support plane and a final terrain clearance test
+over visible geometry. Test/motion checks all 30 species, root rotation,
+sloped clearance, socket retention, sleep and different directions at the
+same contact. Passed locally. Separate physical bodies, joint collisions
+with rocks, and whole-limb terrain solving remain open. Rerun gameplay
+suites after the changes.
+
+The preceding Chromium run passed mobile, free, inspection and all 11
+proof captures. Renders repeated byte-for-byte after extracting the
+shared rack renderer. Node tests and the 100k/100-year survey passed.
