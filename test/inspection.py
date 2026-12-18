@@ -58,7 +58,29 @@ with sync_playwright() as p:
     page.select_option('#region','6')
     page.tap('[data-action=deploy]')
     page.wait_for_selector('#field canvas')
+    # Aim at the center of a real shed with the normal drag and 8x controls.
+    dx,dy=page.evaluate("""async()=>{
+      const T=await import('./vendor/three.module.min.js');
+      const {crown}=await import('./src/anatomy.js');
+      const {deer}=await import('./src/reserve.js');
+      const w=JSON.parse(localStorage['trophy.v2']).freeHunt.wildlife;
+      const item=w.ground.find(i=>Math.abs(i.x)<2);
+      const mesh=crown(new T.Scene(),deer.find(s=>s.name===item.species),item.genes,false,item.side);
+      mesh.scale.setScalar(.01);mesh.rotation.set(1.36,item.side*.4,0);
+      const box=new T.Box3().setFromObject(mesh,true),v=box.getCenter(new T.Vector3());
+      v.add(new T.Vector3(item.x,.105*Math.sin(.51*item.x)*Math.cos(.4*item.z)+.025-box.min.y-1.46,item.z));
+      const f=43*.01745/document.querySelector('#field').clientHeight;
+      return [Math.atan2(v.x,-v.z)/f,(-.039-Math.asin(v.y/v.length()))/f];
+    }""")
+    page.mouse.move(395,155)
+    page.mouse.down()
+    page.mouse.move(395+dx,155+dy)
+    page.mouse.up()
     page.tap('#binoculars')
+    page.wait_for_selector('#collect:not([hidden])')
+    page.tap('#collect')
+    assert page.evaluate("JSON.parse(localStorage['trophy.v2']).freeHunt.wildlife.sheds.length")==3
+    print("Collected a field shed through binoculars")
     page.tap('#pause')
     page.tap('#quit')
     page.wait_for_selector('#region')

@@ -119,13 +119,14 @@ export function play(el, h, s, done, save) {
     message = 0,
     finish = 0,
     ended = false;
+  let slowFrames=0;
   let joy = [0, 0],
     keys = {},
     drag = null;
   const $ = (id) => el.querySelector("#" + id);
   const wildlife=h.free?habitat(account,h.c,h.species):null;
   const active=new Set();
-  const sheds=h.free&&h.c===6?shedField(scene,wildlife,$("collect"),save,notify):null;
+  const sheds=h.free&&h.c===6?shedField(scene,wildlife,$("collect"),save,notify,animate.height):null;
   function spawn(spec, index, target,record) {
     let genes = record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
     if (target && index === 0 && h.minimum)
@@ -144,7 +145,7 @@ export function play(el, h, s, done, save) {
       0,
       h.free ? -12-Math.random()*8 : -(target ? 12 + h.i * 0.49 + index * 1.3 : 18 + index),
     );
-    a.root.rotation.y = x < 0 ? Math.PI : 0;
+    a.root.rotation.y = h.free ? (x>0?Math.PI:0) : (x<0?Math.PI:0);
     Object.assign(a, {
       spec,
       target,
@@ -179,6 +180,20 @@ export function play(el, h, s, done, save) {
       if (o.userData.mark) o.material.dispose();
     });
     herd.splice(herd.indexOf(a),1);
+  }
+  function refreshVisitor(a){
+    // Preserve the pose, transform and behavioral state through season changes.
+    // Injured animals finish their encounter with their original contact mesh.
+    if(a.mode==="down"||a.impacts.length)return;
+    const genes=express(wildlife,a.spec,a.record);
+    const model=animal(scene,a.spec,false,genes);
+    model.root.position.copy(a.root.position);
+    model.root.rotation.copy(a.root.rotation);
+    for(const part of ["body","head","neck"])model[part].rotation.copy(a[part].rotation);
+    model.body.position.copy(a.body.position);
+    a.root.removeFromParent();
+    a.dispose();
+    Object.assign(a,model,{genes});
   }
   function visit() {
     if (t < nextVisit || herd.length >= tuning.maxHerd) return;
@@ -300,14 +315,21 @@ export function play(el, h, s, done, save) {
     for (const a of herd) {
       if (a.mode === "down") continue;
       a.root.updateMatrixWorld(true);
-      const hit = ray.intersectObject(a.root,true)[0];
+      const hit = ray.intersectObject(a.root,true).find(h=>h.object.visible&&h.object.userData.zone);
       if (hit && hit.distance < nearest) {
         target = a;
         nearest = hit.distance;
       }
     }
+    if(target?.record){
+      const {tick}=calendar(wildlife);
+      if(target.record.observed!==tick){
+        target.record.observed=tick;
+        save();
+      }
+    }
     $("inspection").textContent = target ?
-      inspect(target.spec,target.genes,h.free ? fieldValue(target.spec) : h.pay,account.stock.optics) +
+      (target.record?target.genes.seed.slice(0,8)+" · ":"")+inspect(target.spec,target.genes,h.free ? fieldValue(target.spec) : h.pay,account.stock.optics) +
       (!target.target ? " · Protected" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
       : "Center an animal to inspect";
   }
@@ -469,6 +491,10 @@ export function play(el, h, s, done, save) {
     last = now;
     if (paused || innerWidth < innerHeight) return;
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
+    if(renderer.getPixelRatio()>1 && !finish){
+      slowFrames=Math.max(0,slowFrames+(dt>.042?1:-1));
+      if(slowFrames>=18){renderer.setPixelRatio(1);resize()}
+    }
     t += dt;
     animate(t);
     if (finish) {
@@ -479,6 +505,7 @@ export function play(el, h, s, done, save) {
     if (h.free) {
       if(wildlife.seconds%monthSeconds+dt>=monthSeconds){
         advance(wildlife,dt,species,active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
+        for(const a of herd)refreshVisitor(a);
         sheds?.sync();
         save();
       }else wildlife.seconds+=dt;

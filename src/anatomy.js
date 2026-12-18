@@ -17,6 +17,19 @@ function attach(parent,x=0,y=0,z=0){
 }
 // Parallel-transport cross sections along the spine. Each row gives
 // x,y,z, depth in the sagittal plane, lateral half width. Indexed UV seam.
+// Keep the same UVs and centerlines. A second index buffer skips alternating
+// vertices around each ring and preserves every beam, joint and tip.
+function distanceMesh(geo,n,last){
+  const low=new T.BufferGeometry();
+  for(const [key,attr] of Object.entries(geo.attributes))low.setAttribute(key,attr);
+  const indices=[];
+  for(let i=1;i<=last;i++)for(let j=0;j<n;j+=2){
+    const k=i*(n+1)+j,h=k-n-1,d=Math.min(2,n-j);
+    indices.push(h,h+d,k+d,h,k+d,k);
+  }
+  low.setIndex(indices);
+  return low;
+}
 export function loft(parent,mat,rows,zone="Body",n=12,finish=""){
   const vertices=[],indices=[],uv=[],colors=[];
   const points=rows.map(row=>new V(...row)),last=rows.length-1;
@@ -51,6 +64,7 @@ export function loft(parent,mat,rows,zone="Body",n=12,finish=""){
   const o=new T.Mesh(geo,surface(mat));
   o.userData.zone=zone;
   o.userData.loft=true;
+  o.userData.rings=[n,last];
   parent.add(o);
   return o;
 }
@@ -117,6 +131,9 @@ export function anatomy(scene,s,boss,g,skin,oval){
     detail.push(oval(head,dark,jaw*.773,(lip-.26)*b,0,jaw*.218,.007,b*wide*.94,"Head"));
   }else loft(head,skin,section([[.32,0,.109],[.43,-.12,.127],[.46,-.32,.105],[.47,-.56,.078],[.55,-.81,.068],[.72,-.89,.056],[.81,-.81,.045]]),"Head",16);
   const crownRoot=crown(head,s,g,boss);
+  if(t==="deer" && g.coat!=="Melanistic"){
+    loft(neck,cream,[[dx*.48+.071,rise*.42,0,.014],[dx*.67+.11,rise*.56,0,.034,.083],[dx+.037,rise-b*.61,0,.054,.082]],"Neck",10);
+  }
   if(g.mane>.25){
     const m=g.mane*.34;
     loft(neck,g.maneColor,section([[-.19,.03,.04],[0,.06,m*.69],[.18,.065,m*1.14],[.31,.16,m],[.4,.18,m*.55]]),"Neck",32,"mane");
@@ -167,11 +184,18 @@ export function anatomy(scene,s,boss,g,skin,oval){
       for(let j=0;j<toes;j++){
         const offset=(j-(toes-1)*.5)*f*.54;
         const len=bird?.157:f*(cat?1.62:1.18);
+        if(croc||bird||cat)detail.push(loft(foot,dark,[[len*.78,-.005,offset,.014],[len*1.1,-.012,offset,.01],[len*1.23,-.038,offset,.001]],"Body",6));
         loft(foot,cat?skin:dark,[[-f*.62,0,offset,.012],[-f*.33,.01,offset,.05,f*.85/toes],
           [len*.45,0,offset,.045,f*1.09/toes],[len,-.011,offset,.027,f*.75/toes],[len*1.07,-.017,offset,.006]],"Body",8);
       }
       Object.assign(leg,{joint,foot,upper,lower,front,side});
       legs.push(leg);
+    }
+  }
+  if(boss){
+    for(const side of [-1,1]){
+      const z=side*b;
+      loft(head,"#cfaa7d",[[.16*b,.78*b,.57*z,.003],[.44*b,.46*b,.73*z,.011],[.82*b,-.22*b,.69*z,.002]],"Head",7);
     }
   }
   const tail=attach(body,-w*.9,y+h*.38);
@@ -183,8 +207,19 @@ export function anatomy(scene,s,boss,g,skin,oval){
     if(long&&!cat||t==="mane")loft(tail,dark,[[-(cat?.78:.21),-l+.04,0,.026],[-(cat?.83:.22),-l,0,.05],[-(cat?.89:.24),-l-.13,0,.003]],"Body",8);
   }
   root.scale.setScalar(s.size*g.size*(boss?1.19:1));
+  const meshes=[];
+  root.traverse(o=>{if(o.userData.loft)meshes.push({o,high:o.geometry})});
+  let fullDetail=true;
   const model={root,body,torso,neck,head,legs,ears,tail,crownRoot,y,h,w,detail,
-    detailLevel(full){for(const o of detail)o.visible=full},
-    dispose(){root.traverse(o=>{if(o.userData.loft)o.geometry.dispose()})}};
+    detailLevel(full){
+      if(fullDetail===full)return;
+      fullDetail=full;
+      for(const o of detail)o.visible=full;
+      for(const m of meshes){
+        if(!full)m.low??=distanceMesh(m.high,...m.o.userData.rings);
+        m.o.geometry=full?m.high:m.low;
+      }
+    },
+    dispose(){for(const {low,high} of meshes){low?.dispose();high.dispose()}}};
   return model;
 }

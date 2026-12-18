@@ -102,7 +102,7 @@ function antler(spec,g,d,side){
     const delta=brow?[elk?.8:.38,.78,-.12]:moose?[.4-i*.14,.59,.57]:
       elk?[.49,1,-.09]:fork?[i===1?.65:-.56,1,.13]:[.27-frac*.45,1,-.14];
     const end=start.map((x,k)=>x+delta[k]*length*(k===2?side:1));
-    const broken=g.stage==="Hard" && g.month>=10 && year()<.035;
+    const broken=g.stage==="Hard" && (g.month>=10||g.month<3) && year()<.035;
     const tine=branch(start,end,brow?"Brow":"Tine",radius*.78,broken);
     if(!broken&&(fork || cactus || (abnormal&&i===1&&d.fork>.31))){
       const fused=!fork&&!cactus&&d.fork>.69;

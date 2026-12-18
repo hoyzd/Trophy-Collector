@@ -1,3 +1,4 @@
+import {calendar,seasonName} from "./population.js";
 import {catalogue,records} from "./records.js";
 import {examine} from "./examine.js";
 import {rarities} from "./genetics.js";
@@ -63,6 +64,18 @@ titles[4] = "Career and Achievements";
 let freeMode=false, region=0, category="essentials";
 const account=()=>freeMode?s.freeHunt:s;
 titles[9]="Free Hunt";
+function sightings(w,c){
+  if(!w?.regions[c])return "";
+  const {year,month,tick}=calendar(w);
+  const seen=Object.entries(w.regions[c]).flatMap(([species,group])=>group.filter(a=>a.observed!==undefined)
+    .map(a=>({species,a}))).sort((a,b)=>b.a.observed-a.a.observed);
+  return `<details><summary>Field notes · Year ${year+1}, month ${month+1} ${c===6?seasonName(month):""} · ${seen.length} known residents</summary>
+    <p>Center binoculars on wildlife to log sightings. These are last observations of residents still in the area.</p>
+    <div class="grid">${seen.map(({species,a})=>`<div class="card">
+    <small>${a.seed.slice(0,8)} · ${tick-a.observed} months ago</small><h3>${species}</h3>
+    ${a.sex} · ${Math.floor((a.observed-a.born)/1.2)/10} yr · ${a.home<-1?"West":a.home>1?"East":"Central"} range
+    </div>`).join("")}</div></details>`;
+}
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
   const options=fieldSupplies.filter(item=>a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
@@ -74,6 +87,7 @@ function preparation() {
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}">${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
   <p>${species.map(i=>i.name).join(" · ")}</p>
+  ${sightings(a.wildlife,region)}
   <p>Residents age one month per 30 seconds in the field. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
   <div class="choices">${btn("Deploy","deploy","gold")}${btn("Supply shop","page6")}${btn("Armory","page2")}${btn("Inventory","page7")}</div>
   <h2>Harvests · ${a.harvests.length}</h2><div class="grid">${a.harvests.slice(-30).reverse().map(r=>

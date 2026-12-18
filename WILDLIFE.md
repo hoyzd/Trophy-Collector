@@ -116,3 +116,18 @@ exercised Lodge, save, photo, reserve and lab isolation. Visual review
 caught an overlay redraw omission. Fixed and rerunning. Records and
 malformed import checks passed. Next compare render cost, reduce resource
 churn, visually review and rerun the regression suites.
+
+## Optimization and follow-up · after 212214e
+
+Capped texture cache at 20 coats, reduced texture strokes, added distance
+index buffers (same rack paths), batched static shed parts, cached shed
+centers, avoided unnecessary effort scoring and reduce high DPR after
+sustained slow frames. Updated visitor expressions monthly except after
+contact to preserve impact references. Binocular IDs populate regional
+field notes. Adjusted genetic exchange via unrelated visiting sires.
+Same 100-year survey now sampled 4,000 newborns including 2 albinos,
+with 135,988 simulated wildlife bytes. This is one deterministic cohort,
+not validation of real-world rates. Ten Node suites passed before the
+latest field notes and migration adjustments. Browser inspection,
+including an actual shed collected through 8×, passed. Visually confirmed
+the internal overlay. Rerun all tests after final integration.
