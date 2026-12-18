@@ -60,6 +60,7 @@ export const chapters = [
   "Congo Basin",
   "Congo Basin",
   "Cervid Reserve",
+  "Ohio · Big Buck Farm",
 ];
 export const legends = [
   "King of Embers",
@@ -99,7 +100,7 @@ export const hunts = [
     };
   }),
 );
-export const regions=chapters.map((_,c)=>c===6?deer:[...new Set(hunts.filter(h=>h.c===c).map(h=>h.animal))]);
+export const regions=chapters.map((_,c)=>c===7?[deer[0]]:c===6?deer:[...new Set(hunts.filter(h=>h.c===c).map(h=>h.animal))]);
 export const rifles = [
   "Frontier Scout",
   "Savanna Hunter",

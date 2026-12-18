@@ -1,3 +1,4 @@
+import {ohio} from "./farm.js";
 import {reserve} from "./reserve.js";
 import {retire} from "./population.js";
 import { regions, species, ratings } from "./game.js";
@@ -22,14 +23,14 @@ export function effectiveness(kit,c,spec) {
 }
 export function plan(state,destination,ids,gun) {
   // The reserve is outside the numbered African campaign chapters.
-  if(destination!=="reserve"&&(!Number.isInteger(destination)||destination<0||destination>=reserve))return;
-  const c=destination==="reserve"?reserve:destination;
+  if(destination!=="ohio"&&destination!=="reserve"&&(!Number.isInteger(destination)||destination<0||destination>=reserve))return;
+  const c=destination==="ohio"?ohio:destination==="reserve"?reserve:destination;
   const account=state.freeHunt, species=localSpecies(c);
   if (!species.length || !access(state.next,0).free || !Number.isInteger(gun) || !account.gear[gun]) return;
   const kit=ids.map(id=>fieldSupplies.find(item=>item.id===id));
   if (kit.some(item=>!item || !account.stock[item.id] || !species.some(s=>matches(item,c,s)))) return;
   if (new Set(kit.map(i=>i.slot)).size!==kit.length) return;
-  return {free:true,c,kit,species,gun,i:Math.floor(Math.random()*10),time:Infinity,minimum:0};
+  return {free:true,c,ohio:c===ohio,kit,species,gun,i:Math.floor(Math.random()*10),time:Infinity,minimum:0};
 }
 export function deploy(account,h) {
   if (h.started || !h.free || "next" in account || h.kit.some(i=>!account.stock[i.id])) return false;
@@ -54,7 +55,7 @@ export function harvest(account,h,a,distance) {
   const reward=Math.round(value(fieldValue(a.spec),a.genes)*ratings[a.zones.at(-1)]/100);
   account.credits+=reward;
   account.xp+=tuning.xp;
-  const report={id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
+  const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun:account.gun,date:Date.now(),reward};
   account.harvests.push(report);
   return report;

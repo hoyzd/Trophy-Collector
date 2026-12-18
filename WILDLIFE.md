@@ -9,7 +9,26 @@ The working game has 26 African species, 66 campaign missions and two
 wallets. No deer, walking player, height field, weather controller, external
 animal rigs or physics library existed at intake.
 
-## Current checkpoint · visual review in Phase 2
+## Current priority · Ohio — Big Buck Farm
+
+The player approved the whitetail study at 8ae06a2 as the minimum
+visual standard. Scope now covers a playable Ohio Free Hunt property
+only. The master phase table and remaining species work below stay on
+the backlog. Do not merge or deploy.
+
+Ohio population checkpoint after 8ae06a2. Added src/farm.js and region
+7 alongside the unchanged campaign and reserve. Store four plot setups
+and camera histories in optional wildlife.farm v1 and one scheduled trip
+per Ohio resident. Movement depends on inherited temperament, habitat,
+food, simulated daylight and weather. Regional genetics, breeding,
+mortality and harvest removal remain shared code. Ground sheds carry
+an optional Ohio site so reserve players cannot pick them up elsewhere.
+node test/ohio.test.js passed route, reload, retirement, customization
+and malformed trip checks. The affected population suite passed including
+the new region in the long-run test. Next integrate the rig, world, map,
+controls, shooting and Lodge and verify in Chromium.
+
+## Earlier checkpoint · visual review in Phase 2
 
 Review the [whitetail plates](docs/whitetail/README.md), [source license
 and candidates](dev/buck/README.md) and the chronological log below.

@@ -1,6 +1,7 @@
 import {genome,randomStream,validDNA} from "./dna.js";
 import {genetics,seedId,traits,validGenes,validMetrics} from "./genetics.js";
 import {formation,measure} from "./trophy.js";
+import {ohio,updateFarm,validFarm} from "./farm.js";
 import {reserve} from "./reserve.js";
 
 export const monthSeconds=30, capacity=9;
@@ -37,6 +38,7 @@ export function habitat(account,c,species,key=seedId()){
       }
     }
   }
+  if(c===ohio)updateFarm(w);
   return w;
 }
 export function express(w,spec,a){
@@ -88,7 +90,7 @@ function shed(w,spec,a,tick){
   if(g.stage!=="Hard"||!g.length)return;
   for(const side of [-1,1]){
     const metrics=measure(formation(spec,g,side));
-    w.ground.push({species:spec.name,side,season:Math.floor((tick-3)/12),
+    w.ground.push({...(a.trip?{c:ohio,site:a.trip.site}:{}),species:spec.name,side,season:Math.floor((tick-3)/12),
       tick,x:a.home+side*(1+(a.herd*.8)),z:-6-a.herd*3,genes:g,
       score:Math.round(metrics.total+metrics.mass),metrics});
   }
@@ -145,13 +147,16 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0){
     }
     w.ground=w.ground.slice(-32);
     w.seconds=tick*monthSeconds;
+    updateFarm(w);
   }
   w.seconds=end;
+  updateFarm(w);
   return tick;
 }
 export function validWildlife(w,regions){
   if(!w||w.version!==1||!hex(w.key)||!nat(w.serial)||!Number.isFinite(w.seconds)||w.seconds<0||w.seconds>1e10||
     !w.regions||typeof w.regions!=="object"||!Array.isArray(w.ground)||w.ground.length>32||!Array.isArray(w.sheds))return false;
+  if(!validFarm(w))return false;
   const ids=new Set(),tick=calendar(w).tick;
   for(const [c,region] of Object.entries(w.regions)){
     if(!/^\d$/.test(c)||!Object.hasOwn(regions,c)||!region||Object.keys(region).length!==regions[c].length)return false;
@@ -167,7 +172,7 @@ export function validWildlife(w,regions){
       }
     }
   }
-  return w.sheds.every(x=>nat(x.date)) && [...w.ground,...w.sheds].every(x=>x&&regions[reserve].some(s=>s.name===x.species)&&
+  return w.sheds.every(x=>nat(x.date)) && [...w.ground,...w.sheds].every(x=>x&&(x.c===undefined||x.c===ohio&&[0,1,2,3].includes(x.site))&&regions[reserve].some(s=>s.name===x.species)&&
     [-1,1].includes(x.side)&&nat(x.season)&&nat(x.tick)&&nat(x.score)&&[x.x,x.z].every(Number.isFinite)&&
     validGenes(x.genes)&&x.genes.version===2&&x.genes.feature==="Antler"&&x.genes.length>0&&
     validMetrics(x.metrics)&&(!x.nickname||typeof x.nickname==="string"));
