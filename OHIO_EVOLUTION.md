@@ -1,6 +1,6 @@
 # Ohio Living Wildlife · development log
 
-**Phase 5 complete at `44ef1da`. Stop here.** Phase 6 needs explicit owner approval.
+**Phase 6 complete at `9d8d7da`. Stop here.** Phase 7 needs explicit owner approval.
 Work on `expansion-v2`. The last release was `c201bbe` on main, corresponding
 to `1bf5dc2` on this branch. Phase 1 code and tests are in `a7273e5`.
 The previous release approval does not apply to this cycle.
@@ -36,8 +36,8 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | 3B | Mobile interface refinement, illustrated destinations and equipment feedback | Low–moderate | Complete |
 | 4 | Small licensed, optimized GLB and material sample for deer, vegetation, terrain, equipment and firearms. Reuse loaders, preserve fallbacks and document redistribution rights. | Moderate | Complete · sample |
 | 5 | Improve Ohio firearm models, handling, optics, feedback, shared animations and sound. Keep equipment ownership and tier benefits. | Moderate | Complete · audio deferred by owner |
-| 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Awaiting approval |
-| 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Unstarted |
+| 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Complete |
+| 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Awaiting approval |
 | 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Unstarted |
 | 9 | Blend skeletal movement and terrain contact. Improve fictional impact reactions, persistent injuries, tracking, varied falls and accurate reports using lightweight physics. | High | Unstarted |
 | 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | Unstarted |
@@ -276,3 +276,52 @@ animation and audio. Preserve the existing tier and attachment behavior.
 **Stop.** Phase 6 requires approval. Moderate–high complexity. Expand Ohio
 sightlines, terrain and connected habitats while protecting fast switching,
 first-person controls and mobile performance.
+
+## Phase 6 · Ohio environment expansion · 9d8d7da
+
+[Map](docs/phase6/map.jpg) · [Crop field](docs/phase6/crop.jpg) ·
+[Creek](docs/phase6/creek.jpg) · [Feeding area](docs/phase6/feeding.jpg) ·
+[Corridor](docs/phase6/trail.jpg)
+
+- src/landscape.js defines a 1,350 × 720 m parcel equivalent (~240 acres),
+  four observation points and cover, bed, creek, trail and range profiles.
+  Existing connected sites share the saved herd and clock. Each is a local
+  view built on demand and cached. No continuous walkable world or surveyed
+  acreage. Only the active plot renders. src/property.js and src/farm.svg
+  show the parcel, site ranges, sightlines, contours and thickets.
+- src/farm.js maps the existing normalized lane to the new distances.
+  A saved deer may be farther from the camera after updating. Identity,
+  timing, trip, genetics and harvest records keep their existing format.
+  Changes to src/hunt.js and src/buck/field.js align viewpoints, shadow,
+  rack clearance and collapse with the new ground. Crossing strips are
+  level from side to side with distance-dependent elevation. No general
+  slope IK or roaming AI added. Map ranges are yards, saved distances and
+  existing rangefinder readouts remain metres.
+- src/ohioTerrain.js and src/ohioWorld.js add nonuniform terrain sampling,
+  distant ridges, farm rows, woodland islands, a winding animated stream,
+  time/weather lighting, wind and mist. Reused instancing, tree cards and
+  shared tile maps. Distant tree shadows are omitted. src/audio.js adds
+  filtered wind and creek layers alongside existing bird calls. No audio
+  fidelity assessment. The water is a visual surface, not a fluid simulation.
+- [Two new CC0 images](src/assets/README.md) verified against Poly Haven
+  source MD5s and compressed to 63,168 bytes together. src/assets.js and
+  sw.js cache them with fallbacks. All optional assets total 1,566,672 bytes.
+- npm test passed all 13 files. Local Chromium with SwiftShader at 844 × 390
+  passed test/ohio_map.py (gear, unchanged herd, four transfers in 1.28–1.83 s,
+  reload), test/ohio.py (optics, 133-point harvest, removal, inspection,
+  offline reload), test/assets.py (offline, retry, blockers, preview) and
+  test/landscape.py (one active plot, 24 centerline deer mesh intersections,
+  ground within 2.5 cm, distant resting height). Farthest test hits were
+  367/118/86/195 yd in menu order. These are ray checks. The playable
+  scoped harvest test used a closer deer. Inspected all four scenes and map.
+- Short isolated scenery samples at 844 × 390, 10 frame intervals per site,
+  averaged 139/211/237/207 ms in menu order versus Phase 4's 142/212/196/191.
+  Setup 185 ms. 7–11 draws, 55,748–71,574 submitted triangles. Full field
+  touch sample averaged 308 ms (3.24 FPS, 41 MB JS heap). These software
+  measurements include scheduling and differ in camera settings. Watch
+  foliage overdraw and the feeding area. No physical iPhone test or mobile
+  FPS guarantee. Tree repetition and the stationary views remain limitations.
+
+**Stop.** Phase 7 needs explicit approval. Moderate–high complexity.
+Reuse the habitat profiles for functional feeding and water, equipment and
+optics. Keep the new site ranges and saved gear compatible.
