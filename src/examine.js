@@ -1,7 +1,9 @@
 import * as T from "../vendor/three.module.min.js";
 import {volumes} from "./impact.js";
 import {studio} from "./studio.js";
-import {describe,rarities,displayMeasure} from "./genetics.js";
+import {rarities,displayMeasure} from "./genetics.js";
+import {locations} from "./farm.js";
+import {icon} from "./icons.js";
 import {chapters,hunts,rifles} from "./game.js";
 
 function analysis(view,hits){
@@ -31,15 +33,25 @@ function analysis(view,hits){
   group.visible=false;
   return group;
 }
-export function examine(entry,save,build){
+export function examine(entry,save,build,summary){
   const {r,g,spec,boss}=entry;
   const dialog=document.createElement("dialog");
-  dialog.className="examine";
-  dialog.innerHTML=`<div class="stage"></div><div class="notes">
-    <div class="line"><small></small><button data-cmd="exit">Close</button></div>
-    <h2></h2><div class="tools"><button data-cmd="fit">Full view</button>
+  const exceptional=boss||g.tier>=3;
+  const place=r.c===7 ? locations[r.site] : chapters[r.c??hunts[r.n]?.c??6];
+  const label=r.side?"Shed antler":boss?"Legendary hunt":rarities[g.tier];
+  dialog.className="examine"+(exceptional?" exceptional":"");
+  dialog.setAttribute("aria-label","Trophy inspection");
+  dialog.innerHTML=`<div class="showcase">
+    <div class="seal">${icon("Trophies")}<span>${label}</span><strong>${entry.score} pts</strong></div>
+    <div class="stage"></div>
+    <div class="origin"><small>${place}</small><span>Drag to rotate · Pinch to zoom</span></div>
+    </div><div class="notes">
+    <div class="line"><small>${summary?.record?"★ Personal best":summary?"Harvest saved":entry.mode+" / Lodge"}</small><button data-cmd="exit">${summary?"Continue":"Close"}</button></div>
+    <h2></h2><div class="subtitle"></div>
+    <div class="earnings"></div>
+    <div class="tools"><button data-cmd="fit">Full view</button>
     <button data-cmd="measure">Measure</button><button data-cmd="impact">Impact</button></div>
-    <p class="facts"></p><div class="details"></div>
+    <div class="details"></div><dl class="facts"></dl>
     <label>Trophy name<input maxlength="40" placeholder="Name this find"></label>
     <label class="caption"><input type="checkbox"> Include name and score in photo</label>
     <div class="tools"><button data-cmd="name">Save name</button><button class="gold" data-cmd="photo">Save PNG</button></div>
@@ -49,13 +61,41 @@ export function examine(entry,save,build){
   const $=selector=>dialog.querySelector(selector);
   const title=()=>{$("h2").textContent=r.nickname||spec.name};
   title();
-  $("small").textContent=entry.mode+" / "+spec.name;
+  $(".subtitle").textContent=[spec.name,g.sex,g.coat,r.side?"Shed":g.form].filter(Boolean).join(" · ");
   $("input").value=r.nickname??"";
-  const location=chapters[r.c??hunts[r.n]?.c??6];
-  $(".facts").textContent=(r.side?
-    (r.side<0?"Left":"Right")+" · Season "+(r.season+1)+" · "+r.score+" shed pts · "+r.x+", "+r.z+" m":
-    describe(g)+" · "+r.distance+" m · +"+r.reward+" CR")+
-    " · "+location+(r.date?" · "+new Date(r.date).toLocaleDateString():"");
+  const xp=summary?.xp??r.xp;
+  if(!r.side){
+    const earnings=$(".earnings");
+    if(summary?.count>1)earnings.append("Hunt total");
+    for(const [symbol,value,unit] of [["coin",summary?.total??r.reward,"CR"],["rank",xp,"XP"]]){
+      if(value==null)continue;
+      const amount=document.createElement("span");
+      amount.innerHTML=icon(symbol);
+      amount.append("+"+value.toLocaleString("en-US")+" "+unit);
+      earnings.append(amount);
+    }
+  }
+  function fact(name,value){
+    if(value==null)return;
+    const term=document.createElement("dt"),data=document.createElement("dd");
+    term.textContent=name;
+    data.textContent=value;
+    $(".facts").append(term,data);
+  }
+  if(r.side){
+    fact("Side",r.side<0?"Left":"Right");
+    fact("Season",r.season+1);
+    fact("Found",r.x+", "+r.z+" m");
+  }else{
+    fact("Age / weight",g.age+" yr · "+displayMeasure(g.kg," kg"));
+    fact("Rarity",rarities[g.tier]);
+    if(g.length)fact(g.feature,displayMeasure(g.length," cm"));
+    if(g.metrics&&g.feature==="Antler")fact("Spread",displayMeasure(g.metrics.spread," cm")+" · "+g.metrics.points+" points");
+    if(g.mane)fact("Mane",Math.round(g.mane*100)+"%");
+    fact("Weapon",rifles[r.gun]);
+    fact("Shot",r.distance+" m · "+r.zones.join(" → "));
+  }
+  if(r.date)fact("Date",new Date(r.date).toLocaleDateString());
   const view=studio($(".stage"),spec,g,boss,r.side,build);
   const model=view.model;
   const overlay=r.impacts?.length?analysis(view,r.impacts):null;
@@ -101,14 +141,21 @@ export function examine(entry,save,build){
       (r.nickname||spec.name)+" · "+entry.score+" pts · "+(r.side?"Shed":g.coat):"")
   };
   for(const b of dialog.querySelectorAll("button")){
-    b.onclick=handlers[b.dataset.cmd];
+    b.onclick=()=>{
+      handlers[b.dataset.cmd]();
+      if(["fit","impact","measure"].includes(b.dataset.cmd)){
+        for(const tab of $(".tools").children)tab.setAttribute("aria-pressed",tab===b);
+        $(".notes").scrollTop=0;
+      }
+    };
     if(b.dataset.cmd==="impact"&&r.side)b.remove();
   }
   showFacts();
+  $(r.side?"[data-cmd=measure]":"[data-cmd=fit]").setAttribute("aria-pressed","true");
   if(r.side)measure();
   dialog.onclose=()=>{
     overlay?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
     view.dispose();dialog.remove();
   };
-  return view;
+  return {...view,dialog};
 }

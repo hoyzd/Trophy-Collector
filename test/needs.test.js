@@ -1,0 +1,127 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fresh,restore,regions,species} from "../src/game.js";
+import {habitat,advance} from "../src/population.js";
+import {preference,needs,pressure,disturb,remember,position,flush,bed,perception,bond,updateFarm} from "../src/farm.js";
+import {creekCenter,creekWidth} from "../src/landscape.js";
+
+function setup(){
+  const s=fresh(),w=habitat(s.freeHunt,7,regions[7],"9".repeat(32));
+  return {s,w,group:w.regions[7].Whitetail};
+}
+
+test("creek and field stops satisfy needs, interrupted visits do not",()=>{
+  const {s,w,group:[buck,doe]}=setup();
+  const water=preference(w,doe,w.seconds)[1];
+  assert.ok(doe.trip.water);
+  const {x,z}=position(doe.trip,w.seconds);
+  assert.ok(Math.abs(z+creekCenter(x)+creekWidth(x)+.36)<.001);
+  advance(w,5,species);
+  assert.ok(needs(doe,w.seconds).thirst<.03 && needs(buck,w.seconds).hunger<.01);
+  assert.ok(preference(w,doe,w.seconds)[1]<water);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  const other=setup(),spooked=other.group[1];
+  flush(spooked,other.w.seconds,3);
+  advance(other.w,5,species);
+  assert.equal(spooked.drank,undefined);
+  const tired=structuredClone(spooked);
+  bed(tired,other.w.seconds);
+  spooked.trip.speed=.7;
+  bed(spooked,other.w.seconds);
+  assert.ok(tired.trip.until>spooked.trip.until);
+});
+
+test("disturbance and individual memory survive reload and decay with played time",()=>{
+  const {s,w,group}=setup(),a=group[0],at=w.seconds,plot=w.farm.plots[0];
+  const weight=()=>preference(w,a,at)[0];
+  const normal=weight();
+  disturb(w,58);
+  assert.ok(weight()<normal*.65);
+  remember(a,at);
+  assert.ok(weight()<normal*.07);
+  disturb(w,90);
+  assert.equal(pressure(plot,at),1);
+  assert.equal(pressure(w.farm.plots[1],at),0);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  for(const b of group)if(b.trip.site===0) b.trip={site:0,until:at};
+  advance(w,30,species);
+  assert.ok(!group.some(b=>b.trip.site===0&&b.trip.start!==undefined));
+  advance(w,100,species);
+  assert.equal(pressure(plot,w.seconds),0);
+  const later=preference(w,a,at+245);
+  delete a.memory;
+  assert.deepEqual(later,preference(w,a,at+245));
+  a.memory={site:2,at:w.seconds+1};
+  assert.throws(()=>restore(JSON.stringify(s)));
+});
+
+test("wind builds downwind only, sight needs clearance and concealment matters",()=>{
+  const {w,group:[buck]}=setup(),sky={weather:"Clear",wind:0};
+  const detect=(seen,plot={})=>perception(buck,plot,sky,0,-23,w.seconds,seen);
+  assert.ok(detect(true).spotted && detect(false).scent>0);
+  assert.ok(!detect(false).spotted && !detect(true,{blind:true}).spotted);
+  assert.ok(detect(false,{stand:true}).scent<detect(false).scent);
+  sky.wind=4;
+  assert.equal(detect(false).scent,0);
+  assert.equal(perception(buck,{},sky,0,-100,w.seconds,true).spotted,false);
+  buck.trip.alertUntil=w.seconds+2;
+  flush(buck,w.seconds,3);
+  assert.equal(buck.trip.alertUntil,undefined);
+});
+
+test("fawns follow mothers on offset crossings, mature bucks separate",()=>{
+  const {s,w,group}=setup();
+  const fawn=group.find(a=>a.parents.length);
+  const dam=group.find(a=>a.seed===fawn.parents[0]);
+  for(const a of group)a.trip={site:3,until:w.seconds+80};
+  dam.trip.until=w.seconds-1;
+  fawn.trip.until=w.seconds;
+  assert.equal(bond(fawn,dam,w.seconds),3);
+  updateFarm(w);
+  assert.equal(fawn.trip.dir,dam.trip.dir);
+  assert.equal(fawn.trip.speed,dam.trip.speed);
+  assert.ok(Math.abs(fawn.trip.start-dam.trip.start-1.2)<.001);
+  const z=a=>position(a.trip,fawn.trip.start).z;
+  assert.ok(Math.abs(z(dam)-z(fawn))>=1.8);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  const young={sex:"Male",herd:1,parents:[],born:-12};
+  assert.equal(bond(young,{...young},90),1);
+  assert.equal(bond(young,{...young},300),0);
+  assert.equal(bond(young,{...young},1200),0);
+});
+
+test("curved paths avoid cover, preserve food stops and stay continuous on flush",async()=>{
+  const {rangeAt,habitats}=await import("../src/landscape.js");
+  const {s,w,group}=setup();
+  let sample=0;
+  const trips=new Set();
+  for(let k=0;k<900;k++){
+    advance(w,1,species);
+    for(const a of group){
+      const r=a.trip;
+      if(!r.entry || trips.has(r))continue;
+      trips.add(r);
+      const {near,far,groves}=habitats[r.site];
+      const stop=r.start+(r.span+r.stop)/r.speed;
+      assert.ok(Math.abs(position(r,stop).z+rangeAt(r.site,r.lane))<.001);
+      for(let t=r.start+.1;t<r.start+2*r.span/r.speed+r.wait;t+=.75){
+        const q=position(r,t);
+        assert.ok(-q.z>=near-.001 && -q.z<=far+.001);
+        assert.ok(groves.every(([,d])=>Math.abs(d+q.z)>=3.999));
+        if(!q.resting){
+          const next=position(r,t+.0001);
+          if(!next.resting)assert.ok(Math.abs(Math.atan(-(next.z-q.z)/(next.x-q.x))-q.yaw)<.001);
+        }
+        const clone=structuredClone(r);
+        flush({trip:clone},t,3);
+        const flight=position(clone,t);
+        assert.ok(Math.hypot(q.x-flight.x,q.z-flight.z)<.0001);
+        sample++;
+      }
+    }
+  }
+  assert.ok(sample>5000);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  const old={site:0,span:31,lane:.2,dir:-1,speed:.8,start:0,wait:6,stop:0};
+  assert.equal(position(old,4).z,-rangeAt(0,.2));
+});

@@ -12,7 +12,7 @@ export function tracks(scene,terrain){
   scene.add(batch);
   function add(t,x,z,yaw,r,w,color,duration,ripple=false){
     const i=cursor++%limit;
-    slots[i]={x,z,yaw,r,w,t,duration,ripple};
+    slots[i]={x,z,yaw,r,w,t,duration,ripple,color};
     batch.setColorAt(i,new T.Color(color));
     batch.instanceColor.needsUpdate=true;
     batch.count=slots.length;
@@ -32,6 +32,22 @@ export function tracks(scene,terrain){
         for(const side of [-1,1])add(t,x+side*r*.38*Math.sin(yaw),z+side*r*.38*Math.cos(yaw),yaw,r,r*.31,0x554332,29);
       }else add(t,x,z,yaw,r*1.1,r*.85,0x504335,21);
       if(a.bleed>0)add(t,x+.12*Math.sin(t*52),z+.06*Math.cos(t*61),yaw,.02+.002*a.bleed,.025,0x611e18,38);
+    },
+    read(camera,t){
+      // Read only evidence under the binoculars. Never reveal a live position.
+      let best=.28, found;
+      const v=new T.Vector3();
+      for(const s of slots){
+        if(t-s.t>=s.duration || s.ripple)continue;
+        v.set(s.x,terrain.height(s.x,s.z)+.018,s.z).project(camera);
+        const d=Math.hypot(v.x,v.y);
+        if(v.z>=1 || v.z< -1 || d>=best)continue;
+        best=d;
+        found=s;
+      }
+      if(!found)return "";
+      const kind=found.color===0x611e18?"Blood sign":"Hoofprints";
+      return kind+" · "+(t-found.t<10?"Fresh":"Fading")+" · "+(Math.cos(found.yaw)>0?"Right →":"← Left");
     },
     update(t,dt,herd){
       effects.update(t,dt,herd);

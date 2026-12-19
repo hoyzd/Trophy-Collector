@@ -1,3 +1,4 @@
+import {rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
 import { decode, randomStream } from "./dna.js";
 export const ohio = 7;
 export const locations = [
@@ -16,7 +17,9 @@ export function conditions(w, at = w.seconds) {
   const weather = ["Clear", "Mist", "Cloudy"][
     Math.floor(randomStream(w.key + "/sky/" + Math.floor(at / 60))() * 3)
   ];
+  const wind=Math.floor(randomStream(w.key+"/wind/"+Math.floor(at/60))()*8);
   return {
+    wind,
     hour,
     weather,
     label:
@@ -27,6 +30,34 @@ export function conditions(w, at = w.seconds) {
       weather,
   };
 }
+// The wind arrow points downwind relative to the observation point.
+// Obstructions block visual detection, while scent builds over time.
+export function perception(a,plot,sky,x,z,at,seen){
+  const distance=Math.hypot(x,z);
+  const learned=a.memory?.site===a.trip.site && at-a.memory.at<240;
+  const caution=.8+.28*decode(a.dna).temper+(at/30-a.born>=48 ? .12:0)+(learned ? .12:0);
+  const angle=sky.wind*Math.PI/4;
+  const along=x*Math.sin(angle)-z*Math.cos(angle);
+  const scent=along>0 && along>distance*.9 && distance<42*caution;
+  const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1);
+  return {
+    spotted:seen && !plot.blind && distance<sight,
+    scent:scent ? caution*(plot.blind ? .26:plot.stand ? .46:1)*(1.4-distance/60) : 0
+  };
+}
+
+// Return the strongest compatible travel bond. Mature bucks tend to
+// travel alone. Younger bucks associate outside the autumn rut.
+export function bond(a,b,at){
+  if(a===b)return 0;
+  const age=r=>Math.floor(at/30)-r.born;
+  const follows=(child,dam)=>age(child)<9 && child.parents[0]===dam.seed;
+  if(follows(a,b)||follows(b,a))return 3;
+  if(a.herd!==b.herd || a.sex!==b.sex || Math.min(age(a),age(b))<9)return 0;
+  if(a.sex==="Female")return 2;
+  const month=Math.floor(at/30)%12;
+  return month<9 && Math.max(age(a),age(b))<48 ? 1:0;
+}
 export function configure(w, index, key) {
   if (!site(index) || !equipment.includes(key)) return;
   const p = w.farm.plots[index];
@@ -34,12 +65,86 @@ export function configure(w, index, key) {
   if (key === "blind" && p.blind) p.stand = false;
   if (key === "stand" && p.stand) p.blind = false;
 }
-function route(w, a, at, first) {
-  const rng = randomStream(a.seed + "/route/" + at);
+// Dispensers and hand-spread grain share the front travel lane. Ready times
+// are simulation timestamps and survive packing up, travel and reload.
+export function resources(site) {
+  const {near,bedding,groves}=habitats[site];
+  return {corn:[-1.5,-near],feeder:[1.6,-near],bedding,cover:groves,
+    water:site===1?[0,-creekCenter(0)]:null};
+}
+export function portions(plot,source,at){
+  if(!plot[source])return 0;
+  return source==="corn" ? plot.servings??3 : Number((plot.dispenseAt??0)<=at);
+}
+export function provision(w,kit) {
+  const plot=w.farm.plots[w.farm.site];
+  for(const item of kit){
+    if(item.base==="corn"){
+      plot.corn=true;
+      plot.servings=item.tier===2?6:3;
+      plot.grainUntil=w.seconds+item.tier*120;
+    }
+    if(item.base==="lure")plot.scentUntil=w.seconds+item.tier*120;
+  }
+}
+function attraction(plot,at) {
+  return (portions(plot,"corn",at)?(plot.grainUntil>at?3:1.65):0)
+    +(portions(plot,"feeder",at)?1.2:0)+(plot.scentUntil>at?2:0);
+}
+// Last successful meals and visits to water are enough to reconstruct
+// motivation. Only evaluate needs when choosing a destination or activity.
+const unit=n=>Math.max(0,Math.min(1,n));
+export function needs(a,at){
+  const offset=parseInt(a.seed.slice(-4),16)/65535;
+  return {
+    hunger:a.fed===undefined ? .35+.55*offset:unit((at-a.fed)/190),
+    thirst:a.drank===undefined ? .95-.55*offset:unit((at-a.drank)/145)
+  };
+}
+export const pressure=(plot,at)=>unit(((plot.quietAt??at)-at)/90);
+export function disturb(w,seconds){
+  const plot=w.farm.plots[w.farm.site];
+  plot.quietAt=w.seconds+Math.min(120,90*pressure(plot,w.seconds)+seconds);
+}
+export function remember(a,now){
+  a.memory={site:a.trip.site,at:now};
+}
+export const bank=x=>-creekCenter(x)-creekWidth(x)-.36;
+function feed(w,a,now){
+  const r=a.trip;
+  if(r.alertUntil>now || !r.wait || r.ate || (!r.food && !r.water && r.site!==0))return;
+  const arrival=r.start+((r.span??12)+r.stop)/r.speed;
+  const p=w.farm.plots[r.site];
+  if(now<arrival || now>=arrival+r.wait)return;
+  if(!r.food){
+    if(r.water && now>=arrival+2)a.drank=arrival+2;
+    if(r.site===0 && now>=arrival+4)a.fed=arrival+4;
+    return;
+  }
+  if(!portions(p,r.food,now))return;
+  a.fed=now;
+  r.ate=true;
+  if(r.food==="corn")p.servings=portions(p,"corn",now)-1;
+  else p.dispenseAt=now+28;
+  a.nutrition=Math.min(1,a.nutrition+.035);
+}
+// Reserve a small number of approaching or visible crossings per site.
+// All other residents have a persistent site and a time to leave cover.
+export const crossings=2;
+export function bed(a,at,initial=false,destination=a.trip?.site??(a.home+4)%4){
+  const rng=randomStream(a.seed+"/bed/"+at);
+  // Long crossings and escapes cost more rest than a short stroll.
+  const fatigue=a.trip?.speed>1 ? 1 : (a.trip?.span??15)/44;
+  a.trip={site:destination,until:at+(initial?9+90*rng():32+82*rng()+40*fatigue)};
+}
+export const crossing = (r,site,now) => r.site===site && r.start<=now;
+export function preference(w,a,at,counts) {
   const { hour, weather } = conditions(w, at);
   const temper = decode(a.dna).temper;
   const edge = hour < 9 || hour > 15;
-  const weights = w.farm.plots.map((plot, i) => {
+  const {hunger,thirst}=needs(a,at);
+  return w.farm.plots.map((plot, i) => {
+    if(counts && counts[i]>=crossings)return 0;
     const habitat = [
       edge ? 3 : 0.8,
       weather === "Clear" && !edge ? 3 : 1.2,
@@ -47,20 +152,64 @@ function route(w, a, at, first) {
       1.7 + temper,
     ][i];
     const affinity = i === (a.home + 4) % 4 ? 2.6 : 1;
-    const food = (plot.corn ? 1.65 : 0) + (plot.feeder ? 1.2 : 0);
-    const pressure = a.trip?.site === i ? 0.25 : 1;
-    return (habitat + food) * affinity * pressure;
+    const forage = (attraction(plot,at)+(i===0?1.2:0))*(.25+1.8*hunger);
+    const water = i===1 ? thirst*thirst*5 : 0;
+    const familiar = a.trip?.site === i ? .34 : 1;
+    const wary = a.memory?.site===i ? unit(1-(at-a.memory.at)/240) : 0;
+    const caution = .68+.12*temper+(at/30-a.born>=48 ? .13:0);
+    return (habitat+forage+water)*affinity*familiar*
+      (1-caution*pressure(plot,at))*(1-.9*wary);
   });
+}
+function destination(w,a,at,rng,counts) {
+  const weights=preference(w,a,at,counts);
+  for(const b of w.regions[ohio].Whitetail){
+    const site=b.trip?.site;
+    if(weights[site] && b.trip.speed<=1)weights[site]*=1+.36*bond(a,b,at);
+  }
   let draw = rng() * weights.reduce((x, y) => x + y);
-  let site =
-    first === undefined ? weights.findIndex((v) => (draw -= v) < 0) : first % 4;
-  if (site < 0) site = 3;
-  const mother = w.regions[ohio].Whitetail.find((b) => b.seed === a.parents[0]);
-  if (mother?.trip && at / 30 - a.born < 8 && rng() < 0.8)
-    site = mother.trip.site;
-  const speed = 0.61 + 0.37 * temper,
+  const site=weights.findIndex(v=>(draw-=v)<0);
+  const mother=w.regions[ohio].Whitetail.find(b=>b.seed===a.parents[0]);
+  if(mother?.trip && weights[mother.trip.site]>0 && at/30-a.born<8 && rng()<.8)
+    return mother.trip.site;
+  return site;
+}
+// Reserve a strip of open ground for each crossing. Bends are measured
+// in metres from the stop, so neither a season change nor a new neighbor
+// can move a deer already on its way to food.
+function strip(r){
+  const d=rangeAt(r.site,r.lane);
+  return [d+Math.min(0,r.entry??0,r.exit??0),d+Math.max(0,r.entry??0,r.exit??0)];
+}
+function clearance(site,occupied){
+  const taken=occupied.filter(b=>!b.trip.water).map(b=>strip(b.trip));
+  const {near,far,groves}=habitats[site];
+  for(const [,d] of groves)taken.push([d-2.2,d+2.2]);
+  return lane=>{
+    const d=rangeAt(site,lane);
+    let low=near,high=far;
+    for(const [from,to] of taken){
+      if(d>=to+1.8)low=Math.max(low,to+1.8);
+      else if(d<=from-1.8)high=Math.min(high,from-1.8);
+      else return null;
+    }
+    return [low-d,high-d];
+  };
+}
+function route(w,a,at,first,counts,leader){
+  const rng=randomStream(a.seed+"/route/"+at);
+  const temper=decode(a.dna).temper;
+  const site=leader ? leader.site : first!==undefined ? first%4 :
+    counts[a.trip.site]<crossings && rng()>=pressure(w.farm.plots[a.trip.site],at) ? a.trip.site : destination(w,a,at,rng,counts);
+  if(site<0)return;
+  if(first===undefined && rng()<pressure(w.farm.plots[site],at)*.88){
+    // Bounded retries. A disturbed plot can genuinely remain empty.
+    a.trip.until=at+8+12*rng();
+    return;
+  }
+  const speed = leader?.speed ?? (0.61 + 0.37 * temper),
     wait = site === 3 ? 3 : 7 + rng() * 10;
-  const dir = rng() < 0.5 ? 1 : -1;
+  const dir = leader?.dir ?? (rng() < 0.5 ? 1 : -1);
   // Enter beyond the normal lens, with separate lanes past the feeder.
   const span = [31, 16, 15, 17][site];
   const plot = w.farm.plots[site];
@@ -70,36 +219,54 @@ function route(w, a, at, first) {
       : first < 4
         ? 0.12 + 0.21 * rng()
         : 0.65 + 0.27 * rng();
-  if (plot.feeder && Math.abs(lane - 0.53) < 0.07 && site === 0) lane = 0.41;
   const occupied = w.regions[ohio].Whitetail.filter(
-    (b) => b !== a && b.trip?.site === site,
+    (b) => b !== a && b.trip?.site === site && b.trip.until===undefined,
   );
-  for (
-    let tries = 0;
-    tries < 6 &&
-    occupied.some(
-      (b) => Math.abs(lane - b.trip.lane) < (site === 0 ? 0.052 : 0.12),
-    );
-    tries++
-  )
-    lane = rng();
-  const stop = dir * (plot.corn ? -1.5 - dir * 0.69 : (rng() - 0.5) * 5.8);
-  const start =
+  const space=clearance(site,occupied);
+  if(leader || !space(lane)){
+    const range=rangeAt(site,leader?.lane??lane);
+    let best=Infinity;
+    for(let i=0;i<=100;i++){
+      const gap=Math.abs(rangeAt(site,i/100)-range);
+      if(gap<best && space(i/100)){lane=i/100;best=gap}
+    }
+  }
+  const choices=["corn","feeder"].filter(k=>portions(plot,k,at)>0);
+  const {hunger,thirst}=needs(a,at);
+  const food=!leader && choices.length && space(0) &&
+    (first!==undefined||rng()<.12+.85*hunger) ? choices[Math.floor(rng()*choices.length)] : null;
+  const water=!leader && site===1 && !food && !occupied.some(b=>b.trip.water) &&
+    (first===1 || rng()<thirst*.94);
+  if(food)lane=0;
+  const stop = food ? dir*resources(site)[food][0]-.69 : dir*(rng()-.5)*5.8;
+  const start = leader ? leader.start+1.2 :
     first === undefined
       ? at + 3 + rng() * 5
       : at - (span + stop) / speed + (first < 4 ? 0 : 6);
+  const [low,high]=space(lane)??[0,0];
+  const offset=()=>{
+    const limit=span*.145;
+    const min=Math.max(low,-limit),max=Math.min(high,limit);
+    return min+(max-min)*rng();
+  };
   a.trip = {
+    ...(water?{}:{entry:offset(),exit:offset()}),
     site,
     start,
     dir,
     speed,
     lane,
-    wait,
+    wait:food ? 10+12*rng() : wait,
+    ...(food?{food}:water?{water}:{}),
     stop,
     span,
   };
 }
 export function position(trip, now) {
+  if(trip.until!==undefined){
+    const [x,z]=habitats[trip.site].bedding;
+    return {x,z,here:false,resting:true,speed:0};
+  }
   const { site, start, dir, speed, lane, wait, stop, span = 12 } = trip;
   const elapsed = now - start,
     approach = (span + stop) / speed;
@@ -108,9 +275,18 @@ export function position(trip, now) {
     dir *
     (-span +
       speed * (elapsed - Math.max(0, Math.min(wait, elapsed - approach))));
+  // The half-cosine arcs meet at the exact stop with zero sideways
+  // velocity. Flush changes time along this curve, never its shape.
+  const delta=x*dir-stop;
+  const offset=(delta<0?trip.entry:trip.exit)??0;
+  const scale=Math.PI/(delta<0?span+stop:span-stop);
+  const angle=delta*scale;
+  const depth=rangeAt(site,lane)+offset*.5*(1-Math.cos(angle));
+  const slope=offset*.5*dir*scale*Math.sin(angle);
   return {
     x,
-    z: -[15, 11, 10, 12][site] - lane * (site === 0 ? 17 : 7),
+    z: trip.water ? bank(x) : -depth,
+    yaw:Math.atan(slope),
     resting,
     here: elapsed >= 0,
     speed: resting ? 0 : speed,
@@ -118,9 +294,11 @@ export function position(trip, now) {
 }
 export function flush(a, now, speed) {
   const trip = a.trip;
+  if(trip.until!==undefined)return;
   const { x } = position(trip, now);
   trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;
   trip.wait = 0;
+  delete trip.alertUntil;
   trip.speed = speed;
 }
 export function updateFarm(w, now = w.seconds) {
@@ -139,11 +317,62 @@ export function updateFarm(w, now = w.seconds) {
       log: [],
     })),
   });
-  group.forEach((a, i) => {
-    if (!a.trip) route(w, a, now, initial ? i : undefined);
-    const end =
-      a.trip.start + (2 * (a.trip.span ?? 12)) / a.trip.speed + a.trip.wait;
-    if (now >= end) route(w, a, end);
+  const counts=locations.map(()=>0), ready=[];
+  for(const a of group){
+    if(!a.trip){
+      if(initial)route(w,a,now,group.indexOf(a),counts);
+      else bed(a,now);
+    }
+    const r=a.trip;
+    if(r.until!==undefined){
+      if(now>=r.until)ready.push(a);
+      continue;
+    }
+    const end=r.start+2*(r.span??12)/r.speed+r.wait;
+    if(now>=end){
+      // Travel to the next patch of cover even when its visible lanes
+      // are full. Food and home preferences still drive off-screen travel.
+      bed(a,end,false,destination(w,a,end,randomStream(a.seed+"/move/"+end)));
+      continue;
+    }
+    counts[r.site]++;
+  }
+  if(ready.length){
+    // After a loud disturbance, animals already in transit can pass through.
+    // Newly departing groups wait or choose a quieter patch instead.
+    for(let i=0;i<counts.length;i++){
+      const risk=pressure(farm.plots[i],now);
+      counts[i]+=risk>.5?crossings:risk>.2?1:0;
+    }
+  }
+  if(ready.length && counts.some(n=>n<crossings)){
+    // Serve longest-waiting residents first. A full plot cannot steal
+    // another site's budget. New arrivals still have an approach delay.
+    ready.sort((a,b)=>a.trip.until-b.trip.until);
+    for(const a of ready){
+      if(a.trip.until===undefined)continue;
+      if(counts.every(n=>n>=crossings))break;
+      if(counts[a.trip.site]>=crossings && now-a.trip.until<90)continue;
+      route(w,a,now,undefined,counts);
+      const r=a.trip;
+      if(r.until!==undefined)continue;
+      counts[r.site]++;
+      if(counts[r.site]>=crossings || r.water || r.start+1.2>now+9)continue;
+      let partner, best=0;
+      for(const b of ready){
+        if(b.trip.until===undefined || b.trip.site!==r.site)continue;
+        const strength=bond(a,b,now);
+        if(strength>best){partner=b;best=strength}
+      }
+      if(partner && randomStream(a.seed+"/pair/"+now)()<[0,.55,.72,1][best]){
+        route(w,partner,now,undefined,counts,r);
+        if(partner.trip.until===undefined)counts[r.site]++;
+      }
+    }
+  }
+  for(const a of group){
+    if(a.trip.until!==undefined)continue;
+    feed(w,a,now);
     const p = farm.plots[a.trip.site];
     if (
       p.camera &&
@@ -153,14 +382,14 @@ export function updateFarm(w, now = w.seconds) {
       p.log.unshift({ seed: a.seed, at: now, sex: a.sex });
       p.log.length = Math.min(9, p.log.length);
     }
-  });
+  }
 }
 export function validFarm(w) {
   const f = w.farm,
     group = w.regions[ohio]?.Whitetail;
   if (!group) return f === undefined;
   return (
-    f?.version === 1 &&
+    f?.version === 1 && (f.census===undefined || f.census===1) &&
     site(f.site) &&
     Array.isArray(f.plots) &&
     f.plots.length === 4 &&
@@ -169,6 +398,9 @@ export function validFarm(w) {
         p &&
         equipment.every((k) => typeof p[k] === "boolean") &&
         !(p.blind && p.stand) &&
+        (p.servings===undefined || Number.isInteger(p.servings)&&p.servings>=0&&p.servings<=6) &&
+        (p.quietAt===undefined || time(p.quietAt)&&p.quietAt<=w.seconds+120) &&
+        ["dispenseAt","grainUntil","scentUntil"].every(k=>p[k]===undefined||time(p[k])) &&
         Array.isArray(p.log) &&
         p.log.length <= 9 &&
         p.log.every(
@@ -179,9 +411,20 @@ export function validFarm(w) {
     Array.isArray(group) &&
     group.every((a) => {
       const r = a?.trip;
+      const past=t=>time(t)&&t>=0&&t<=w.seconds;
+      if((a?.drank!==undefined&&!past(a.drank)) || (a?.fed!==undefined&&!past(a.fed)) ||
+          (a?.memory!==undefined&&(!site(a.memory?.site)||!past(a.memory.at))))return false;
+      if(r?.until!==undefined)return site(r.site) &&
+        time(r.until) && r.until<=w.seconds+160 && Object.keys(r).length===2;
       return (
         r &&
         site(r.site) &&
+        ([r.entry,r.exit].every(n=>n===undefined) ||
+          (!r.water && [r.entry,r.exit].every(n=>Number.isFinite(n)&&Math.abs(n)<=r.span*.145))) &&
+        (r.alertUntil===undefined || time(r.alertUntil)&&r.alertUntil<=w.seconds+6) &&
+        (r.water===undefined || r.water===true&&r.site===1&&!r.food) &&
+        (r.food===undefined||["corn","feeder"].includes(r.food)&&r.lane===0&&r.span!==undefined) &&
+        (r.ate===undefined||r.ate===true&&!!r.food) &&
         time(r.start) &&
         r.start <= w.seconds + 9 &&
         r.start >= w.seconds - 700 &&

@@ -62,6 +62,12 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
     page.tap("#fire")
     page.wait_for_function("JSON.parse(localStorage['trophy.v2']).freeHunt.harvests.length===1",timeout=15000)
+    page.tap("#receipt")
+    page.wait_for_selector("dialog canvas")
+    assert "XP" in page.inner_text(".earnings")
+    page.tap("[data-cmd=exit]")
+    page.wait_for_selector("#pausePanel", state="hidden")
+    assert len(save()["freeHunt"]["harvests"]) == 1
     assert save()["freeHunt"]["credits"] > 862
     assert save()["credits"]==8000
     page.tap("#pause")

@@ -1,5 +1,6 @@
+import {habitats,parcel} from "./landscape.js";
 import {
-  locations,
+  locations, portions, pressure,
   conditions,
   configure,
   equipment,
@@ -12,32 +13,41 @@ const labels = [
   "Feeder",
   "Trail camera",
 ];
-const coordinates = [
-  [22, 24],
-  [77, 40],
-  [28, 73],
-  [65, 78],
-];
+const coordinates = habitats.map(site=>site.map);
+const acres = Math.round(parcel.width*parcel.depth/4046.86);
 const captions = [
-  "Harvest rows · long sightlines",
-  "Wooded banks · shallow crossing",
-  "Oak clearing · feed site",
-  "Timber trail · passing deer",
+  "North ridge · harvest rows",
+  "Willow bend · creek crossing",
+  "Oak hollow · meadow edge",
+  "South ridge · bedding trail",
 ];
+// Draw the eight directions without depending on Unicode font coverage.
+export function weatherLabel({label,wind}){
+  const direction=["ahead","ahead right","right","back right","back","back left","left","ahead left"][wind];
+  return `${label} · Wind <svg role="img" aria-label="${direction}" viewBox="0 0 16 16"
+    style="vertical-align:middle;width:1.12em;height:1.12em;transform:rotate(${wind*45}deg)">
+    <path fill="currentColor" d="M8 0 14 15 8 12 2 15Z"/></svg>`;
+}
 export function property(host, w, save, travel) {
   let selected = w.farm.site;
   function show() {
     const plot = w.farm.plots[selected];
+    const risk=pressure(plot,w.seconds);
     host.innerHTML = `<div class="atlas">
       <div class="propertyMap" role="group" aria-label="Big Buck Farm hunting locations">
         ${locations.map((name, i) => `<button type="button" data-place="${i}" style="left:${coordinates[i][0]}%;top:${coordinates[i][1]}%" aria-pressed="${i === selected}"><span>${i + 1}</span>${name}</button>`).join("")}
       </div>
-      <div class="parcel"><small>Ohio · Big Buck Farm</small>
-      <h3>${locations[selected]}</h3><div>${captions[selected]}</div>
-      <div class="fixture">${equipment.map((k, i) => `<button data-gear="${k}" aria-pressed="${plot[k]}">${plot[k] ? "✓ " : "＋ "}${labels[i]}</button>`).join("")}</div>
+      <div class="parcel"><small>Ohio · ${acres} acres · 0${selected+1} / 04</small>
+      <h3>${locations[selected]}</h3><div>${captions[selected]} · ${Math.round((selected===1?11:habitats[selected].near)/.9144)}–${Math.round(habitats[selected].far/.9144)} yd</div>
+      <small>Field setup · ${risk>.5?"High pressure":risk>0?"Settling":"Quiet"}</small><div class="fixture">${equipment.map((k, i) => `<button data-gear="${k}" aria-pressed="${plot[k]}">${plot[k] ? "✓ " : "＋ "}${labels[i]}</button>`).join("")}</div>
+      ${plot.corn||plot.feeder||plot.scentUntil>w.seconds ? `<small class="feedStatus">${[
+        plot.corn && ("Corn · "+(portions(plot,"corn",w.seconds)||"empty")),
+        plot.feeder && (portions(plot,"feeder",w.seconds)?"Feeder ready":"Refill in "+Math.ceil(plot.dispenseAt-w.seconds)+"s"),
+        plot.scentUntil>w.seconds && "Scent active"
+      ].filter(Boolean).join(" · ")}</small>`:""}
       ${plot.camera ? `<div class="camlog">Trail camera · ${plot.log.map((v) => v.sex + " " + v.seed.slice(0, 8) + " · " + Math.floor(w.seconds - v.at) + "s ago").join("<br>") || "Awaiting movement"}</div>` : ""}
       <div class="farmActions"><button class="depart">${travel ? "Go here" : "Hunt here"}</button>
-      ${travel ? '<button class="backFarm">Back</button>' : ""}<span>${conditions(w).label}</span></div>
+      ${travel ? '<button class="backFarm">Back</button>' : ""}<span>${weatherLabel(conditions(w))}</span></div>
       </div></div>`;
     for (const b of host.querySelectorAll("[data-place]"))
       b.onclick = () => {

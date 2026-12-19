@@ -1,15 +1,26 @@
 import * as T from "../vendor/three.module.min.js";
 import { randomStream } from "./dna.js";
-import { conditions } from "./farm.js";
+import { conditions, portions, resources } from "./farm.js";
+import {habitats,elevation,creekCenter,creekWidth,trailCenter} from "./landscape.js";
+import {atmosphere,terrain,stream} from "./ohioTerrain.js";
 import { light } from "./world.js";
 
 // Plots use the same local coordinates. The wildlife schedule, not the
 // camera, determines which residents occupy each clearing.
-export function ohioWorld(scene, w) {
+export function ohioWorld(scene, w, assets = {}) {
   light(scene);
   const [sky, sun] = scene.children;
   scene.fog = new T.FogExp2(0xe6cba3, 0.022);
   scene.background = scene.fog.color;
+  const dome=atmosphere(scene,assets.sky), tiles=[];
+  const breeze={value:0};
+  const grass=assets.grass?.material.clone();
+  if(grass)grass.onBeforeCompile=shader=>{
+    shader.uniforms.windTime=breeze;
+    shader.vertexShader="uniform float windTime;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
+      #include <begin_vertex>
+      transformed.x += .14*(position.y+.5)*sin(windTime+instanceMatrix[3].x*.63+instanceMatrix[3].z*.22);`);
+  };
   const plots = [],
     shape = {
       box: new T.BoxGeometry(),
@@ -26,15 +37,19 @@ export function ohioWorld(scene, w) {
       blocks = [];
     const field = i === 0,
       creek = i === 1,
-      trail = i === 3,
-      feed = i === 2;
+      trail = i === 3;
+    const {cover,far,half,bedding,groves}=habitats[i];
+    const ground=(x,z)=>elevation(i,x,z);
     const rand = (min, max) => min + rng() * (max - min);
     const pick = (arr) => arr[Math.floor(rng() * arr.length)];
     function add(type, color, x, y, z, sx, sy, sz, rz = 0, ry = 0, tag = "") {
-      const key = type + tag;
+      // Cull dense ground cover in patches. A single property-wide
+      // bounding sphere kept every grass vertex live even at 12×.
+      const cell=type==="grass" ? "/"+Math.floor(x/12)+"/"+Math.floor(z/16) : "";
+      const key = type + tag + cell;
       if (!batches.has(key)) batches.set(key, { type, tag, list: [] });
       const obj = new T.Object3D();
-      obj.position.set(x, y, z);
+      obj.position.set(x, y+ground(x,z), z);
       obj.rotation.set(0, ry, rz);
       obj.scale.set(sx, sy, sz);
       obj.updateMatrix();
@@ -43,6 +58,26 @@ export function ohioWorld(scene, w) {
     const box = (c, ...v) => add("box", c, ...v);
     const tree = (x, z, h) => {
       const r = h * 0.024;
+      const distant=Math.hypot(x,z)>82;
+      if(!assets.tree && distant){
+        // One crown when optional artwork is missing. Match the eleven
+        // layout draws of the near tree so all blockers stay identical.
+        for(let n=0;n<11;n++)rng();
+        blocks.push({x,z,r,h:h*.64});
+        add("log",0x493825,x,h*.35,z,r*2,.7*h,r*2);
+        add("leaf",0x617343,x,h*.68,z,h*.74,h*.78,h*.75);
+        return;
+      }
+      // Keep the original placement stream and trunk blockers identical.
+      if (assets.tree) {
+        const lean=rand(-.04,.04);
+        const tone=pick([0xffffff,0xffdb95,0xffbf72,0xe3edca,0xffe0ae,0xf6d999,0xffcd81]);
+        for(let n=0;n<9;n++)rng();
+        blocks.push({x,z,r,h:h*.64});
+        add("tree",tone,x,h*.49,z,h*.94,h,1,lean,Math.atan2(-x,-z));
+        if(!distant)add("leaf",0x514d2a,x,-.062,z,h*.43,.142,h*.3);
+        return;
+      }
       add(
         "log",
         0x493825,
@@ -86,102 +121,65 @@ export function ohioWorld(scene, w) {
       }
       add("leaf", 0x514d2a, x, -0.062, z, h * 0.43, 0.142, h * 0.3);
     };
-    // Flat footing throughout the travel lanes. Furrows and trails live
-    // in a painted ground texture so the hooves can use the level IK rig.
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 1024;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = field ? "#99804e" : creek ? "#686944" : "#777744";
-    ctx.fillRect(0, 0, 1024, 1024);
-    for (let k = 0; k < 68; k++) {
-      ctx.fillStyle = field ? "#53371035" : "#3e412624";
-      if (field) ctx.fillRect(k * 16, 0, 6, 1024);
-      else {
-        ctx.beginPath();
-        ctx.arc(rng() * 1024, rng() * 1024, rand(6, 80), 0, 7);
-        ctx.fill();
+    terrain(parent,i,assets,tiles);
+    const water=creek?stream(parent):null;
+    // Far ridge, broken hedgerows and a sheltered strip at each route end.
+    // Keep the full active crossing clear of tree trunks.
+    for(let n=0;n<128;n++){
+      const x=rand(-295,295), d=far+rand(13,85)+22*(1+Math.sin(x*.047));
+      tree(x,-d,rand(12,29));
+    }
+    for(const side of [-1,1]){
+      for(let n=0;n<68;n++){
+        const d=rand(-58,far+78);
+        const margin=Math.max(half+2,cover+Math.sin(d*.07)*8);
+        tree(side*(margin+rand(0,field?55:32)),-d,rand(8,21));
+      }
+      for(let n=0;n<(field?12:20);n++){
+        const d=rand(21,far+14);
+        tree(side*(half+rand(0,field?40:12)),-d,rand(7,16));
+      }
+      if(!field){
+        for(let n=0;n<9;n++){
+          const x=side*rand(7,16),d=rand(1,19);
+          if(!creek || Math.abs(d-creekCenter(x))>creekWidth(x)+1.6)tree(x,-d,rand(9,17));
+        }
       }
     }
-    if (trail || feed) {
-      ctx.strokeStyle = "#ab8659";
-      ctx.lineWidth = trail ? 19 : 36;
-      ctx.beginPath();
-      ctx.moveTo(0, 452);
-      ctx.bezierCurveTo(290, 385, 537, 495, 1024, 403);
-      ctx.stroke();
-      if (trail) {
-        ctx.lineWidth = 13;
-        ctx.beginPath();
-        ctx.moveTo(180, 240);
-        ctx.quadraticCurveTo(455, 495, 821, 647);
-        ctx.stroke();
+    for(const [x,d] of groves){
+      for(let n=0;n<7;n++){
+        tree(x+rand(-4,4),-d+rand(-2,2),rand(9,18));
       }
+      if(assets.shrub)add("shrub",0xdfe7ad,x,.88,-d+2,5,2.1,4,0,d);
     }
-    for (let k = 0; k < 56000; k++) {
-      ctx.fillStyle = pick(["#472a1740", "#f7d88347", "#27220946"]);
-      ctx.fillRect(rng() * 1024, rng() * 1024, rand(1, 5), rand(0.6, 2.5));
-    }
-    const map = new T.CanvasTexture(canvas);
-    map.colorSpace = T.SRGBColorSpace;
-    map.anisotropy = 4;
-    const floor = new T.Mesh(
-      new T.PlaneGeometry(112, 112),
-      new T.MeshLambertMaterial({ map }),
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.z = -7;
-    parent.add(floor);
-    box(0x655838, 0, -0.3, -55, 220, 0.5, 220);
-    for (let n = 0; n < 24; n++)
-      add(
-        "leaf",
-        0x667352,
-        rand(-95, 95),
-        -6,
-        rand(-94, -57),
-        rand(32, 74),
-        rand(18, 39),
-        36,
-      );
-    for (let n = 0; n < (field ? 68 : 128); n++)
-      tree(
-        rand(-53, 53),
-        rand(-57, field ? -47 : creek ? -24 : -21),
-        rand(6, 15),
-      );
-    for (const side of [-1, 1]) {
-      for (let n = 0; n < 23; n++)
-        tree(
-          side * rand(field ? 32 : 14, field ? 47 : 25),
-          rand(-36, 6),
-          rand(6, 15),
-        );
-      if (!field)
-        for (let n = 0; n < 5; n++)
-          tree(side * rand(6, 14), rand(-8, -4), rand(7, 13));
-    }
-    if (field) {
+    for(let n=0;n<36;n++)tree(rand(-45,45),-far-rand(6,20),rand(8,18));
+    if(field){
       // Gabled barn, silo and pasture fence across the stubble.
-      box(0x912f1e, -16, 2.8, -39, 10, 5.6, 9);
-      for (const s of [-1, 1]) {
-        box(0x383a34, -16 + s * 2.65, 6.6, -39, 6.1, 0.28, 10, -0.45 * s);
-        box(0xe1ca9d, -16 + s * 2.1, 2, -34.4, 0.2, 4, 0.22);
+      const bx=-52,bz=-89;
+      const yard=(type,color,x,y,z,...rest)=>add(type,color,bx+x,
+        y+ground(bx,bz)-ground(bx+x,bz+z),bz+z,...rest);
+      yard("box",0x912f1e,0,3,0,14,6,12);
+      for(const side of [-1,1]){
+        yard("box",0x383a34,side*3.6,7.35,0,8.2,.36,13,-.41*side);
+        yard("box",0xe1ca9d,side*2.2,2,6.2,.24,4,.25);
       }
-      box(0x542e21, -16, 1.95, -34.45, 4, 3.9, 0.22);
-      box(0xe1ca9d, -16, 4, -34.25, 4.5, 0.23, 0.2);
-      add("log", 0xaaa59a, -8, 4, -42, 4, 8, 4);
-      add("leaf", 0x777572, -8, 8, -42, 3.45, 2.7, 3.45);
-      for (let j = -13; j <= 13; j++)
-        box(0x60432d, 2.3 * j, 0.69, -33, 0.12, 1.4, 0.12);
-      for (const y of [0.52, 1.03]) box(0x906443, 0, y, -33, 60, 0.11, 0.09);
-      for (let j = 0; j < 30; j++)
-        for (let n = 0; n < 48; n++)
+      yard("box",0x542e21,0,2,6.1,4.2,4,.22);
+      yard("box",0xe1ca9d,0,4,6.24,4.6,.24,.24);
+      yard("log",0xaaa59a,10,6,-4,5,12,5);
+      yard("leaf",0x777572,10,12,-4,4.7,3.6,4.7);
+      for(const side of [-1,1])for(let j=0;j<24;j++){
+        const x=side*33,d=22+4*j;
+        box(0x60432d,x,.69,-d,.14,1.4,.14);
+        for(const y of [.52,1.03])box(0x906443,x,y,-d-2,.09,.11,4);
+      }
+      for (let j = 0; j < 24; j++)
+        for (let n = 0; n < 22; n++)
           add(
             "log",
             0xb58b39,
-            (j - 14.5) * 1.38 + rand(-0.15, 0.15),
+            (j - 11.5) + rand(-.08,.08),
             0.085,
-            -n * 0.7,
+            -n * .89,
             0.05,
             0.17,
             0.05,
@@ -189,67 +187,73 @@ export function ohioWorld(scene, w) {
           );
     }
     if (creek) {
-      box(0x598887, 0, 0.001, -8.2, 56, 0.006, 3.7);
-      for (let j = 0; j < 180; j++)
-        box(
-          0x9db8aa,
-          rand(-16, 16),
-          0.006,
-          rand(-9.92, -6.42),
-          rand(0.04, 0.67),
-          0.002,
-          0.017,
-        );
-      for (let j = 0; j < 90; j++)
-        add(
-          "leaf",
-          0x78715c,
-          rand(-16, 16),
-          0.03,
-          pick([-6.4, -9.95]) + rand(-0.25, 0.25),
-          rand(0.15, 0.77),
-          rand(0.11, 0.44),
-          0.48,
-        );
+      for(let n=0;n<40;n++){
+        const x=rand(-16,16);
+        const z=-creekCenter(x)+pick([-1,1])*(creekWidth(x)+rand(-.3,.4));
+        const width=rand(.18,.91),height=rand(.11,.53);
+        if(-z<creekCenter(x))add(assets.stone?"stone":"leaf",0xcfbf99,x,.03,z,width,height,.48,0,n);
+      }
     }
     for (let n = 0; n < 1750; n++) {
       const x = rand(-21, 21),
         z = rand(-29, 0);
-      if ((creek && z < -6 && z > -10) || (trail && Math.abs(z + 15) < 2))
+      if ((creek && Math.abs(z+creekCenter(x))<creekWidth(x)) || (trail && Math.abs(x-trailCenter(-z))<2))
         continue;
       const h =
         Math.abs(x) > 13 || (z < -21 && !field)
           ? rand(0.21, 0.86)
           : rand(0.045, 0.18);
-      add(
-        "grass",
-        pick(field ? [0xbd9b4c, 0x937232] : [0x757c34, 0x9e9046, 0x465c21]),
-        x,
-        h * 0.46,
-        z,
-        h * 0.51,
-        h,
-        h * 0.46,
-        rand(-0.36, 0.36),
-      );
+      const color=pick(field ? [0xbd9b4c,0x937232] : [0x757c34,0x9e9046,0x465c21]);
+      const lean=rand(-.36,.36);
+      if (!assets.grass) {
+        add("grass",color,x,h*.46,z,h*.51,h,h*.46,lean);
+      } else if (n%4===0 || (z > -9 && Math.abs(x)<9)) {
+        add("grass",field?0xffcc73:0xffefb2,x,h*.47,z,h*.98,h,h*.93,lean*.5,n);
+      }
     }
-    const foodZ = field ? -17 : feed ? -11 : -13;
-    add("cone", 0xedad24, -1.5, 0.134, foodZ, 1.1, 0.27, 1.1, 0, 0, "corn");
-    for (let j = 0; j < 58; j++)
-      add(
-        "leaf",
-        0xffcc45,
-        -1.5 + rand(-0.65, 0.65),
-        0.034,
-        foodZ + rand(-0.57, 0.57),
-        0.063,
-        0.06,
-        0.07,
-        0,
-        0,
-        "corn",
-      );
-    const feederZ = field ? -24 : -19;
+    // Low ground cover and timber outside the shooting lanes. Separate
+    // randomness avoids shifting deer, fixture or camera coordinates.
+    const detail=randomStream("margin/"+i);
+    for(const side of [-1,1]){
+      if(!field && assets.stump)add("stump",0xffffff,side*10,.22,creek?-7:-14,1.4,.55,1.4,0,side);
+      if(!field && assets.timber && side===(trail?1:-1))
+        add("timber",0xffffff,side*7.6,.12,-19,4,.35,.36,0,side*.33);
+      for(let n=0;n<10;n++){
+        const x=side*(2+detail()*9), z=-(4+detail()*5);
+        if(!field && assets.fern && Math.abs(x)>3)
+          add("fern",0xffefba,x,.22,z,1.05,.46,1.06,0,n);
+        if(assets.shrub && !field && n%2===0)
+          add("shrub",0xffdb9c,side*(6+Math.abs(x)),.81,-19-detail()*2,2.7,1.8,2.4,0,n);
+      }
+    }
+    // Tall grass beds and brush outside active hoof paths.
+    if(assets.grass)for(let n=0;n<270;n++){
+      const bed=n<130;
+      const x=bed?bedding[0]+rand(-4,4):pick([-1,1])*rand(half-2,half+7);
+      const z=bed?bedding[1]+rand(-6,6):-rand(14,Math.min(far,90));
+      const h=rand(.42,1.22);
+      add("grass",bed?0xffc16d:0xf4da67,x,h*.47,z,h,h,h,0,n);
+    }
+    for(const source of ["corn","feeder"]){
+      const [foodX,foodZ]=resources(i)[source];
+      const tag=source==="corn"?"corn":"scatter";
+      add("cone", 0xedad24, foodX, 0.134, foodZ, 1.1, 0.27, 1.1, 0, 0, tag);
+      for (let j = 0; j < 58; j++)
+        add(
+          "leaf",
+          0xffcc45,
+          foodX + rand(-0.65, 0.65),
+          0.034,
+          foodZ + rand(-0.57, 0.57),
+          0.063,
+          0.06,
+          0.07,
+          0,
+          0,
+          tag,
+        );
+    }
+    const feederZ = -20;
     add("log", 0x3e513d, 3, 1.66, feederZ, 0.94, 1.12, 0.94, 0, 0, "feeder");
     add("cone", 0x323b2a, 3, 2.31, feederZ, 1.03, 0.26, 1.03, 0, 0, "feeder");
     for (const k of [-1, 1])
@@ -270,7 +274,14 @@ export function ohioWorld(scene, w) {
     box(0x26362d, -4, 1.39, -7.92, 0.27, 0.37, 0.21, 0, 0, "camera");
     box(0xe5a655, -4, 1.45, -7.8, 0.075, 0.075, 0.02, 0, 0, "camera");
     for (const { tag, list, type } of batches.values()) {
-      const batch = new T.InstancedMesh(shape[type], mat, list.length);
+      const asset=assets[type];
+      if(type==="tree"){
+        // All four observation points are fixed at local XZ zero.
+        const depth=([m])=>m.elements[12]**2+m.elements[14]**2;
+        list.sort((a,b)=>depth(a)-depth(b));
+      }
+      const batch = new T.InstancedMesh(asset?.geometry ?? shape[type],
+        type==="grass" && grass ? grass : asset?.material ?? mat, list.length);
       list.forEach(([matrix, color], n) => {
         batch.setMatrixAt(n, matrix);
         batch.setColorAt(n, color);
@@ -279,7 +290,7 @@ export function ohioWorld(scene, w) {
       parent.add(batch);
     }
     scene.add(parent);
-    return { parent, blocks };
+    return { parent, blocks, water, ground };
   }
   let current;
   function switchTo(i) {
@@ -289,23 +300,36 @@ export function ohioWorld(scene, w) {
     for (const obj of current.parent.children)
       if (obj.userData.tag) obj.visible = w.farm.plots[i][obj.userData.tag];
   }
-  function animate() {
-    const { hour, weather } = conditions(w);
-    const lightness = Math.sin(((hour - 6) * Math.PI) / 12);
-    scene.fog.density =
-      (weather === "Mist" ? 0.028 : 0.017) + (w.farm.site === 0 ? -0.006 : 0);
-    scene.background
-      .set(weather === "Clear" ? 0xf7c492 : 0xbac0b4)
-      .lerp(new T.Color(0xb8d2dc), lightness * 0.82);
-    sun.intensity =
-      (weather === "Clear" ? 2.28 : 1.34) * (0.76 + 0.24 * lightness);
-    sun.position.set(12 - hour, 3 + lightness * 6, 4);
-    sky.intensity = 1.45;
+  const daylight=new T.Color(0xd1e0e8), warm=new T.Color(0xffce95);
+  let lastSky=-1;
+  function animate(t=0) {
+    breeze.value=t*1.75;
+    if(current.water)current.water.offset.x=-t*.062;
+    const tick=Math.floor(w.seconds*3)*4+w.farm.site;
+    if(lastSky===tick)return;
+    for(const obj of current.parent.children){
+      const tag=obj.userData.tag;
+      if(tag==="corn" || tag==="scatter")obj.visible=!!portions(
+        w.farm.plots[w.farm.site],tag==="corn"?"corn":"feeder",w.seconds);
+    }
+    lastSky=tick;
+    const {hour,weather}=conditions(w);
+    const noon=Math.sin((hour-6)*Math.PI/12);
+    const mist=weather==="Mist", clear=weather==="Clear";
+    scene.fog.density=(mist ? .0036 : .00195)+(1-noon)*.00045;
+    scene.fog.color.copy(warm).lerp(daylight,clear?noon:.72);
+    if(dome){
+      dome.material.color.copy(scene.fog.color).multiplyScalar(clear?1.32:1.08);
+      dome.rotation.y=2.68-w.farm.site*.64+(hour-12)*.08;
+    }
+    sun.intensity=(clear?2.45:1.55)*(.8+.24*noon);
+    sun.position.set(12-hour,2+noon*6,4);
+    sky.intensity=1.55;
   }
   switchTo(w.farm.site);
   return Object.assign(animate, {
-    height: () => 0,
-    water: (x, z) => w.farm.site === 1 && z < -6.3 && z > -10.1,
+    height: (x,z) => current.ground(x,z),
+    water: (x, z) => w.farm.site === 1 && Math.abs(x)<24 && Math.abs(z+creekCenter(x))<creekWidth(x),
     switchTo,
     blocked({ ray }, distance) {
       const { x, y, z } = ray.direction;
@@ -316,14 +340,14 @@ export function ohioWorld(scene, w) {
         return (
           t > 0 &&
           t < distance &&
-          ray.origin.y + t * y < h &&
+          ray.origin.y + t * y < h + current.ground(px,pz) &&
           Math.hypot(px - t * x, pz - t * z) < r
         );
       };
       return (
         blockers.some(hit) ||
         (plot.feeder &&
-          hit({ x: 3, z: w.farm.site === 0 ? -24 : -19, r: 0.46, h: 2.45 })) ||
+          hit({ x: 3, z: -20, r: 0.46, h: 2.45 })) ||
         (plot.camera && hit({ x: -4, z: -8, r: 0.15, h: 1.6 }))
       );
     },

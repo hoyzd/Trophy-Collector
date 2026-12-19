@@ -1,3 +1,4 @@
+import {validContact} from "./impact.js";
 import {deer} from "./reserve.js";
 import {validWildlife} from "./population.js";
 import { value, validGenes } from "./genetics.js";
@@ -95,7 +96,7 @@ export const hunts = [
       hp: Math.round(
         (76 + c * 39 + i * 2) * (boss ? 2.45 : animal.hostile ? 1.13 : 1),
       ),
-      pay: 300 + 140 * c + i * 25 + (boss ? 900 : 0),
+      pay: 300 + 140 * c + i * 25 + (boss ? 1450 : 0),
       time: boss ? 65 : 85 - i * 2,
     };
   }),
@@ -108,7 +109,14 @@ export const rifles = [
   "Phantom Elite",
   "Congo Sovereign",
 ];
-export const prices = [0, 2200, 5100, 8900, 14000];
+export const tiers = ["Starter", "Intermediate", "Advanced", "Endgame"];
+export const rifleTiers = [0, 1, 2, 2, 3];
+export const prices = [0, 1500, 3400, 5800, 10000];
+export const rifleXP = [0, 400, 1200, 2200, 3600];
+export const unlocked = (s, g) => !!s.gear[g] || s.xp >= rifleXP[g];
+const bonuses = [0, 15, 40, 85, 150];
+export const trophyXP = genes => bonuses[genes?.tier ?? 0];
+export const upgradeStep = [32, 13, 1, 1];
 function newAccount() {
   return {
     stock: emptyStock(),
@@ -133,9 +141,9 @@ export function fresh() {
 export function stats(s, g = s.gun) {
   let [p, a, m, q] = s.gear[g] || [0, 0, 0, 0];
   return {
-    power: 100 + 54 * g + p * 32,
-    accuracy: 36 + 6 * g + a * 13,
-    mag: 3 + g + m,
+    power: 100 + 54 * g + p * upgradeStep[0],
+    accuracy: 36 + 6 * g + a * upgradeStep[1],
+    mag: 3 + g + m * upgradeStep[2],
     silent: q,
   };
 }
@@ -148,7 +156,7 @@ export function cost(s, g, k) {
 }
 export function buy(s, g, k) {
   const price = cost(s, g, k);
-  if (s.credits < price) return false;
+  if (!unlocked(s, g) || s.credits < price) return false;
   s.credits -= price;
   if (!s.gear[g]) s.gear[g] = [0, 0, 0, 0];
   else if (k !== undefined) s.gear[g][k]++;
@@ -178,7 +186,8 @@ export function settle(s, h, shots) {
     return { n: h.n, zones, reward };
   });
   let credits = reports.reduce((v, r) => v + r.reward, 0),
-    xp = h.count * (100 + h.c * 30) + (h.boss ? 300 : 0);
+    xp = h.count * (100 + h.c * 30) + (h.boss ? 300 : 0)
+      + reports.reduce((sum, r) => sum + trophyXP(r.genes), 0);
   s.credits += credits;
   s.xp += xp;
   if (s.next === h.n) s.next++;
@@ -217,12 +226,11 @@ function validAccount(s) {
 }
 
 function validReport(r){
-  if(!r || r.side!==undefined || (r.nickname!==undefined&&typeof r.nickname!=="string")||
+  if(!r || (r.xp!==undefined&&!nat(r.xp)) || (r.gun!==undefined&&(!nat(r.gun)||!rifles[r.gun])) || r.side!==undefined || (r.nickname!==undefined&&typeof r.nickname!=="string")||
     (r.date!==undefined&&!nat(r.date)))return false;
   if(r.impacts===undefined)return true;
   return Array.isArray(r.impacts)&&r.impacts.length===r.zones?.length&&r.impacts.every((hit,i)=>
-    hit?.zone===r.zones[i]&&Array.isArray(hit.path)&&hit.path.length<=16&&hit.path.every(nat)&&
-    [hit.point,hit.direction,hit.contact,...(hit.inside===undefined?[]:[hit.inside])].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)));
+    hit?.zone===r.zones[i] && validContact(hit));
 }
 
 export function restore(raw) {

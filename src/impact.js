@@ -24,3 +24,40 @@ export function traceTorso(point,direction){
   }
   return {zone:point.x<0&&point.y<.48?"Abdomen":"Body"};
 }
+
+// Ohio retains the last few contacts on a living animal while it recovers.
+// Integrate deterioration on the simulation clock, never wall-clock time.
+export const recoverySeconds=90;
+export function recordInjury(a,now) {
+  a.record.injury={
+    at:now, hp:a.hp, bleed:a.bleed, limp:a.limp, distance:a.lastDistance,
+    impacts:a.impacts.slice(-4)
+  };
+}
+export function condition(wound,now,maxHP){
+  const elapsed=Math.max(0,now-wound.at);
+  const duration=Math.min(elapsed,wound.bleed/1.2);
+  const hp=wound.hp-duration*(wound.bleed-.6*duration);
+  const recovery=Math.min(1,Math.max(0,(elapsed-12)/(recoverySeconds-12)));
+  return {
+    hp:hp<=0?hp:hp+Math.max(0,maxHP-hp)*recovery,
+    bleed:Math.max(0,wound.bleed-1.2*elapsed),
+    limp:wound.limp*Math.max(0,1-elapsed/recoverySeconds),
+  };
+}
+export function validContact(hit) {
+  return hit && Array.isArray(hit.path) && hit.path.length<=16 &&
+    hit.path.every(i=>Number.isSafeInteger(i)&&i>=0) &&
+    [hit.point,hit.direction,hit.contact,...(hit.inside===undefined?[]:[hit.inside])]
+      .every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite));
+}
+export function validInjury(r,now){
+  return r && Number.isFinite(r.at) && r.at>=0 && r.at<=now &&
+    Number.isFinite(r.hp) && r.hp>0 && r.hp<=78 &&
+    Number.isFinite(r.bleed) && r.bleed>=0 && r.bleed<=16 &&
+    Number.isFinite(r.limp) && r.limp>=0 && r.limp<=.58 &&
+    Number.isFinite(r.distance) && r.distance>0 && r.distance<900 &&
+    Array.isArray(r.impacts) && r.impacts.length>0 && r.impacts.length<=4 &&
+    r.impacts.every(hit=>validContact(hit) &&
+      ["Body","Head","Neck","Lungs","Heart","Horns","Abdomen"].includes(hit.zone));
+}

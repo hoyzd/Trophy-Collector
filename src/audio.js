@@ -49,3 +49,26 @@ export function sound(kind,volume=1,size=1,type) {
   if (kind === "reload")
     for (let t of [0, 0.53, 1.09]) note(0, 0, 0.18, 0.114, t, true);
 }
+
+// Short overlapping filtered gusts. Each source stops on its own when
+// simulation ticks stop (pause, map, inspection or leaving the hunt).
+export function outdoors(creek,time) {
+  if(!ctx || localStorage.mute==="1")return;
+  const layer=(frequency,level)=>{
+    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+    const now=ctx.currentTime;
+    src.buffer=noise;
+    src.loop=true;
+    filter.type="bandpass";
+    filter.frequency.value=frequency;
+    filter.Q.value=.55;
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(level,now+.52);
+    gain.gain.linearRampToValueAtTime(0,now+1.36);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(now,Math.random());
+    src.stop(now+1.37);
+  };
+  layer(320+130*Math.sin(time),.044);
+  if(creek)layer(1400+220*Math.cos(time*2),.032);
+}

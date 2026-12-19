@@ -1,5 +1,8 @@
 # Wildlife overhaul · expansion-v2
 
+**Current cycle** · [Ohio Living Wildlife](OHIO_EVOLUTION.md) tracks approvals,
+checkpoints and remaining work. The phases below describe the earlier overhaul.
+
 Resume with git status -sb, git log -6 --oneline and this document.
 Inspect uncommitted work first. Target verification to affected paths.
 Retain prior test and population results unless relevant code changes.
@@ -9,7 +12,7 @@ The working game has 26 African species, 66 campaign missions and two
 wallets. No deer, walking player, height field, weather controller, external
 animal rigs or physics library existed at intake.
 
-## Current priority · Ohio — Big Buck Farm
+## Previous milestone · Ohio — Big Buck Farm
 
 The player approved the whitetail study at 8ae06a2 as the minimum
 visual standard. Scope now covers a playable Ohio Free Hunt property

@@ -187,8 +187,8 @@ export async function prepare(high = true) {
       scale: new T.Vector3(0.5 * g.frame, 0.238 * g.chest, 0.187 * g.chest),
     };
     const place = strideRig(bone);
-    function pose(t, walk = 0) {
-      place(t, walk);
+    function pose(t, walk = 0, run = 0, limp = 0) {
+      place(t, walk, run, limp);
       root.updateMatrixWorld(true);
     }
     pose(0);

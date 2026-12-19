@@ -1,10 +1,13 @@
+import {validInjury,recoverySeconds} from "./impact.js";
 import {genome,randomStream,validDNA} from "./dna.js";
 import {genetics,seedId,traits,validGenes,validMetrics} from "./genetics.js";
 import {formation,measure} from "./trophy.js";
-import {ohio,updateFarm,validFarm} from "./farm.js";
+import {ohio,updateFarm,validFarm,bed} from "./farm.js";
 import {reserve} from "./reserve.js";
 
 export const monthSeconds=30, capacity=9;
+export const herdTarget=44;
+export const populationLimit=c=>+c===ohio ? 52 : capacity;
 export const seasonName=month=>["Winter","Spring","Summer","Autumn"][Math.floor(((month+1)%12)/3)];
 const pick=(a,r)=>a[Math.floor(r()*a.length)];
 const hex=s=>typeof s==="string" && /^[a-f0-9]{32}$/.test(s);
@@ -38,7 +41,27 @@ export function habitat(account,c,species,key=seedId()){
       }
     }
   }
-  if(c===ohio)updateFarm(w);
+  if(c===ohio){
+    const group=w.regions[c].Whitetail;
+    // First preserve every legacy resident and active route. Only expand
+    // the census once, including after a harvest or an empty-herd reload.
+    if(!w.farm?.census){
+      updateFarm(w);
+      while(group.length<herdTarget){
+        const i=group.length, young=i>=herdTarget-6;
+        const adult=sex=>group.filter(a=>a.sex===sex && calendar(w).tick-a.born>=30);
+        const dams=young?adult("Female"):[], sires=young?adult("Male"):[];
+        const parents=dams.length && sires.length ? [dams[i%dams.length],sires[i%sires.length]] : null;
+        const a=resident(w,species[0],parents?.[0].herd??i%2,parents);
+        if(!young)a.sex=i%2?"Female":"Male";
+        if(young)a.born-=3+i%5;
+        else if(i%6===0)a.born=calendar(w).tick-14-i%9;
+        bed(a,w.seconds,true);
+        group.push(a);
+      }
+      w.farm.census=1;
+    }else updateFarm(w);
+  }
   return w;
 }
 export function express(w,spec,a){
@@ -115,23 +138,24 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0){
     for(const [c,region] of Object.entries(w.regions))for(const [name,group] of Object.entries(region)){
       const spec=species.find(s=>s.name===name),life=traits[name][1]*12;
       const r=randomStream(w.key+"/"+c+"/"+name+"/"+tick);
-      const deer=spec.type==="deer";
+      const deer=spec.type==="deer",limit=populationLimit(c);
       for(let i=group.length-1;i>=0;i--){
         const a=group[i],age=tick-a.born;
         if(deer && month===(name==="Moose"?0:name==="Elk"?2:1))shed(w,spec,a,tick);
-        if(!active.has(a.seed)&&(age>=life || r()<.001+.09*Math.max(0,age/life-.72) || (group.length>=capacity&&r()<.012))){
+        if(!active.has(a.seed)&&(age>=life || r()<.001+.09*Math.max(0,age/life-.72) || (group.length>=limit&&r()<.012))){
           group.splice(i,1);
           continue;
         }
+        if(a.injury && !active.has(a.seed) && tick*monthSeconds-a.injury.at>=recoverySeconds)delete a.injury;
         a.health=Math.min(1,a.health+.14);
         a.nutrition=.78+.16*r()+.06*Math.sin((month-2)*Math.PI/6);
       }
 
-      if(group.length<capacity && month===(deer?5:3)){
+      if(group.length<limit && month===(deer?5:3)){
         const adults=group.filter(a=>tick-a.born>=life*.21 && a.health>.65);
         const mothers=adults.filter(a=>a.sex==="Female");
         for(const mother of mothers){
-          if(group.length>=capacity || r()>.68)continue;
+          if(group.length>=limit || r()>.68)continue;
           // Dispersing sires introduce unrelated alleles into small groups.
           const father=r()<.42?resident(w,spec,1-mother.herd):pick(adults.filter(a=>a.sex==="Male"&&!mother.parents.includes(a.seed)&&!a.parents.includes(mother.seed)&&!a.parents.some(id=>mother.parents.includes(id))),r);
           if(father){
@@ -142,7 +166,9 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0){
           }
         }
       }
-      if(group.length<4 || (group.length<capacity-1 && r()<.085))
+      // Low numbers admit a migrant at month boundaries. Never fill
+      // vacancies on travel or grant the genetics of a harvested deer.
+      if(group.length<(+c===ohio?36:4) || (group.length<limit-1 && r()<.085))
         group.push(resident(w,spec,r()<.5?0:1,null,effort(+c,spec)));
     }
     w.ground=w.ground.slice(-32);
@@ -162,8 +188,9 @@ export function validWildlife(w,regions){
     if(!/^\d$/.test(c)||!Object.hasOwn(regions,c)||!region||Object.keys(region).length!==regions[c].length)return false;
     for(const spec of regions[c]){
       const group=region[spec.name];
-      if(!Array.isArray(group)||group.length>capacity)return false;
+      if(!Array.isArray(group)||group.length>populationLimit(c))return false;
       for(const a of group){
+        if(a?.injury!==undefined && (+c!==ohio || !validInjury(a.injury,w.seconds)))return false;
         if(!a||!validSightings(a)||(a.observed!==undefined&&(!nat(a.observed)||a.observed>tick||a.observed<a.born))||ids.has(a.seed)||!hex(a.seed)||!validDNA(a.dna)||!["Male","Female"].includes(a.sex)||
           ![0,1].includes(a.herd)||!Number.isSafeInteger(a.born)||a.born>tick||tick-a.born>traits[spec.name][1]*12+12||
           !Number.isInteger(a.seen)||a.seen>tick||!Number.isFinite(a.home)||Math.abs(a.home)>4||

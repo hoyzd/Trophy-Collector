@@ -1,0 +1,100 @@
+import * as T from "../vendor/three.module.min.js";
+import { loadAsset } from "./assets.js";
+import { rod } from "./models.js";
+
+// Presentation only. Profiles index the existing rifle roster, never save data.
+// Stock tint, wrap, optic length, hardware and kick.
+const profiles = [
+  [0xffffff,true,1,0xb5afa1,1],
+  [0xffd494,false,1.18,0x92714a,.91],
+  [0xbb8467,false,1.42,0x545b66,1.23],
+  [0x718fa5,true,1.55,0x303c43,.76],
+  [0xf5956d,false,1.72,0xffbd56,1.07],
+];
+
+// A single shared soft flash, anchored to the muzzle in model space.
+let glow;
+function muzzleFlash() {
+  if(!glow){
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=64;
+    const ctx=canvas.getContext("2d");
+    const gradient=ctx.createRadialGradient(32,32,0,32,32,32);
+    gradient.addColorStop(0,"#ffffea");
+    gradient.addColorStop(.24,"#ffcb65e0");
+    gradient.addColorStop(1,"#ff781000");
+    ctx.fillStyle=gradient;
+    ctx.fillRect(0,0,64,64);
+    glow=new T.CanvasTexture(canvas);
+  }
+  return new T.Sprite(new T.SpriteMaterial({map:glow,blending:T.AdditiveBlending,depthWrite:false}));
+}
+
+export function rimLight(scene) {
+  const rim=new T.DirectionalLight(0xcdeaff,1.6);
+  rim.position.set(2,3,-3);
+  scene.add(rim);
+}
+
+export async function firearm(index, silent, preview=false) {
+  const [stock,wrapped,length,metal] = profiles[index];
+  const template = await loadAsset("rifle.glb");
+  const body = template.scene.clone();
+  const part = suffix => body.getObjectByName("bolt_action_rifle_7_62"+suffix);
+  const scope=part("_scope"), wrap=part("_wrap"), receiver=part("");
+  const handle=part("_bolt_a"), slide=part("_bolt_b"), trigger=part("_trigger");
+  // Never recolor the cached template or another mounted instance.
+  function finish(mesh,color) {
+    mesh.traverse(child=>{
+      if(!child.isMesh)return;
+      child.material=child.material.clone();
+      child.material.color.setHex(color);
+    });
+  }
+  finish(receiver,stock);
+  finish(handle,metal);
+  finish(scope,metal);
+  wrap.visible=wrapped;
+  scope.scale.y=length; // scope has a rotated local axis
+  const muzzle = .596;
+  if(silent) rod(body,"#26292b",[muzzle-.022,.052,0],[muzzle+.145,.052,0],.024);
+  const root = new T.Group();
+  root.add(body);
+  const center=new T.Box3().setFromObject(body).getCenter(new T.Vector3());
+  body.position.copy(preview ? center : handle.position).negate();
+  if(preview) root.scale.setScalar(2.63);
+  root.rotation.order="YXZ";
+  const flash=preview || silent ? null : muzzleFlash();
+  if(flash){
+    flash.position.set(muzzle+.025,.052,0);
+    flash.scale.setScalar(.16);
+    flash.visible=false;
+    body.add(flash);
+  }
+  const pivot=handle.position.x, rest=trigger.position.x;
+  function cycle(open,pull,press) {
+    handle.rotation.x=-open*1.03;
+    handle.position.x=slide.position.x=pivot-.085*pull;
+    trigger.position.x=rest-.005*press;
+  }
+  return {root,flash,cycle,scope,handle,slide,trigger};
+}
+
+const smooth = (x,a,b) => T.MathUtils.smoothstep(x,a,b);
+export function poseGun(rig,index,time,shot,reload,aim,aspect,reduced=false) {
+  const {root,cycle}=rig;
+  if(rig.flash)rig.flash.visible=!reduced && shot<.18;
+  const progress=reload>0 ? 1-reload : shot;
+  const open=smooth(progress,.09,.26)-smooth(progress,.81,.98);
+  const pull=smooth(progress,.23,.45)-smooth(progress,.6,.84);
+  cycle(open,pull,1-smooth(shot,0,.18));
+  const lift=Math.sin(Math.PI*reload);
+  const kick=profiles[index][4]*(1-smooth(shot,0,.48));
+  const breath=Math.sin(time*2.1)*.003;
+  const side=Math.min(1,aspect*.94);
+  root.position.set((.118+Math.sin(time*1.26)*.003-.104*aim-.056*lift)*side,
+    -.114+breath+.073*aim+.015*kick+.016*lift,-.325+.044*kick-.082*lift);
+  root.rotation.set(-.01-.31*lift,Math.PI/2+(.162-.16*aim)*side+.47*lift,
+    .032+.087*kick+.15*lift+breath);
+  root.rotateX(-.09+.12*open+.7*lift);
+}

@@ -8,3 +8,7 @@ reshaped and rigged the deer, converted its painted materials, added coat
 variation and developed separate procedural racks. No endorsement implied.
 GLTFLoader and BufferGeometryUtils come from Three.js 0.160.1 with
 adjusted imports. See [MIT license](../../vendor/LICENSE).
+
+The Ohio panel in `../destinations.jpg` is a rendered view of this adapted
+model in Trophy Collector scenery. The panel is credited and licensed as
+above. The other seven panels use the game's own procedural wildlife.

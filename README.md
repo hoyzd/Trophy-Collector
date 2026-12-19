@@ -4,6 +4,9 @@ An offline-capable, first-person safari game for landscape touchscreens. All ren
 
 ## V2 development branch
 
+Start with the [Ohio Living Wildlife roadmap and current checkpoint](OHIO_EVOLUTION.md)
+for the active phase, approval status, audit and test results.
+
 The [wildlife update](WILDLIFE.md) builds on the [expansion](ROADMAP.md).
 Campaign retains the original 66 African missions and continent gates.
 Free Hunt includes African regions and a separate Cervid Reserve for
@@ -34,6 +37,26 @@ Choose Free Hunt in Hunting Camp. Start with an independent Frontier Scout,
 basic binoculars, zero XP and zero credits. Use the shop and armory inside
 Free Hunt. Campaign funds, upgrades, supplies and XP never cross modes.
 Older saves keep all existing purchases on the campaign side.
+
+### Equipment progression
+
+Campaign and Free Hunt both use this rifle ladder. Each rifle needs the listed
+XP and credits. Only credits are spent. Previously owned rifles stay available
+at any XP. You can save toward a later rifle without buying every earlier one.
+
+| Tier | Rifle | XP | CR |
+| --- | --- | ---: | ---: |
+| Starter | Frontier Scout | 0 | Included |
+| Intermediate | Savanna Hunter | 400 | 1,500 |
+| Advanced | Expedition Magnum | 1,200 | 3,400 |
+| Advanced | Phantom Elite | 2,200 | 5,800 |
+| Endgame | Congo Sovereign | 3,600 | 10,000 |
+
+The Armory shows the amount still needed for the next rifle, comparisons
+with your equipped rifle and the effect of upgrading it. Survey binoculars
+cost 250 CR at 100 XP. Free Hunt earns 90 base XP per harvest. In both
+modes, Uncommon, Rare, Epic and Legendary animals add 15, 40, 85 and 150 XP
+respectively. Cash also depends on size, score, coat and final hit.
 
 ### Ohio — Big Buck Farm
 
@@ -77,8 +100,8 @@ The most recent 30 reports appear in preparation. The save retains all
 harvests, so export regularly to protect long careers against storage limits.
 
 Run `node test/economy.test.js` for the deterministic equal-species baseline.
-Across 26,000 simulated unprepared lung rewards the median was 201 CR. At that rate a
-caller takes two harvests, a blind three and a stand four. This excludes
+Across 26,000 simulated unprepared lung rewards the median was 208 CR. At that rate a
+caller takes two harvests, a blind three and a stand three. This excludes
 misses, consumables and travel time between arrivals. Playtesting is still
 needed to evaluate the pace of a real session.
 
@@ -90,6 +113,12 @@ recent observations stay with each living resident. Animals mature,
 breed, move into depleted groups and age out. Cast antlers remain on
 the reserve floor or the originating Ohio plot for up to five game months. Point 8× at a shed and
 tap Collect. Match the same animal ID and season across opposite sides.
+
+[See the menu and harvest gallery](docs/phase3/README.md). A successful
+campaign hunt opens the highest-scoring animal first. Continue to see
+all reports and hunt totals. In Free Hunt, tap **Review** on a receipt
+or choose **Pause → Review harvest** to inspect the latest animal during
+the hunt. Closing the viewer returns you to play or the pause menu.
 
 Trophy Lodge includes campaign reports, Free Hunt harvests and collected
 sheds. Select Inspect 3D or a name, drag to rotate, pinch to zoom and
@@ -150,6 +179,8 @@ The Pages artifact omits dev/, docs/ and test/.
 The field art uses stylized procedural geometry, simple contact shadows and synthetic audio. Regions share scenery components and the missions vary by species, herd size, time, durability, location and legendary modifiers. Free Hunt is stationary. There is no walking or network sync.
 
 ## Assets
+
+See the [Phase 4 manifest](src/assets/README.md) for the CC0 Ohio scenery and Armory sample, sources and optimization details.
 
 The [Ohio model credits](src/buck/CREDITS.md) cover the adaptation of
 [Little Buck 2.0](https://sketchfab.com/3d-models/little-buck-20-339b8902625e4f458882aeb764ecfb0c)

@@ -20,6 +20,17 @@ with sync_playwright() as p:
     def tap(selector):
         page.locator(selector).tap()
     tap('.routes [data-action=page0]')
+    # Hold the first impala's size constant for this fixed screen-space aim.
+    page.evaluate('''()=>{
+      const random=crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues=a=>{
+        if(a instanceof Uint32Array && a.length===4){
+          crypto.getRandomValues=random;
+          return a.fill(4);
+        }
+        return random(a);
+      };
+    }''')
     tap('.start')
     page.mouse.move(400,180)
     page.mouse.down()
@@ -31,7 +42,12 @@ with sync_playwright() as p:
     tap("#binoculars")
     tap('#fire')
     page.wait_for_selector('.summary')
-    assert 'Hunt complete' in page.locator('h2').text_content()
+    assert "Hunt complete" in page.text_content(".summary h2"),page.inner_text(".summary")
+    page.wait_for_selector("dialog canvas")
+    assert "XP" in page.inner_text(".earnings")
+    assert "Frontier Scout" in page.inner_text(".facts")
+    tap('[data-cmd=exit]')
+    assert 'Hunt complete' in page.get_by_role('heading',name='Hunt complete').text_content()
     page.reload()
     assert page.evaluate("JSON.parse(localStorage['trophy.v2']).next") == 1
     print('Hunt and save passed')

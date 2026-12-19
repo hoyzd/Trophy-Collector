@@ -1,0 +1,46 @@
+# Local model and material manifest
+
+All eleven source assets below are [Poly Haven assets](https://polyhaven.com/license) released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Modification, embedding and redistribution are permitted, including commercial use. Credits are voluntary. The files here are game derivatives, not catalog thumbnails. The separate [whitetail license and credits](../../dev/buck/README.md) still apply.
+
+| Local file | Source | Creator | Game derivative |
+|---|---|---|---|
+| sky.webp | [Kloofendal 38d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky) | Greg Zaal and Jarod Guest | Tonemapped panorama, upper hemisphere cropped at 2048 × 528 |
+| straw.webp | [Withered Grass](https://polyhaven.com/a/withered_grass) | Charlotte Baglioni | Diffuse map reduced from 1K to 448 px |
+| grass.glb | [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel and Rico Cilliers | Tiny B clump, 16 triangles |
+| shrub.glb | [Shrub 01](https://polyhaven.com/a/shrub_01) | Rico Cilliers | Single plant, 415 triangles |
+| fern.glb | [Fern 02](https://polyhaven.com/a/fern_02) | Rob Tuytel and Rico Cilliers | Single plant, 376 triangles |
+| stone.glb | [Rock 07](https://polyhaven.com/a/rock_07) | Jenelle van Heerden | Creek bank, 361 triangles |
+| stump.glb | [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel | 812 triangles |
+| timber.glb | [Dead Tree Trunk](https://polyhaven.com/a/dead_tree_trunk) | Rob Tuytel | 914 triangles |
+| tree.webp | [Tree Small 02](https://polyhaven.com/a/tree_small_02) | Rico Cilliers | Orthographic render from the textured glTF, 512² alpha card for fixed observation sites |
+| litter.jpg | [Forest Floor](https://polyhaven.com/a/forest_floor) | eye-candy.xyz | 512² grayscale diffuse used to shade the existing ground paint |
+| rifle.glb | [Bolt Action Rifle 7.62](https://polyhaven.com/a/bolt_action_rifle_7_62) | Mateusz Sadek | 11,223 triangles, named scope, wrap, bolt halves and trigger, loose round removed |
+
+Source files came from the tonemapped JPG, 1K glTF and texture entries at
+`https://api.polyhaven.com/files/{id}`. Download checks used the publisher's
+MD5 values for transport integrity. ImageMagick combined vegetation opacity
+and color, resized foliage and rock maps to 256 px and wood and rifle maps
+to 512 px, and stripped metadata. gltfpack simplified the selected meshes
+with unquantized output and embedded textures. No external decoder, network
+API, third-party hosting or build tool is required at play time.
+
+## Adding art
+
+Search licensed libraries before building any complex model, including
+animals, optics, equipment, foliage, terrain props and structures. Record the
+source, author, permission for redistribution and changes here. Keep existing
+art as a fallback. Prefer local GLBs and reuse the existing Three.js loader.
+Treat cached templates as immutable. Clone before attaching to a scene and
+use skeleton-aware cloning for rigs. Only single textured static meshes
+belong in the unit-box scenery batches. Register optional files in sw.js,
+bump its cache version and check offline play with test/assets.py.
+
+### Phase 5 rifle revision
+
+The original Poly Haven mesh and optic are shared across all five visual
+profiles. The author's CC0 license above also covers the three additional
+1K JPG maps (arm, accesories_arm and nor_gl). Verified against the source
+manifest, resized to 512 px and embedded the roughness/metallic channels
+and receiver normal map. Repacked with gltfpack using -kn to retain node
+names for the animation pivots. The existing game suppressor shape remains
+a separate attachment. No new runtime dependency or external requests.

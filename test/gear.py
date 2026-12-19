@@ -1,0 +1,60 @@
+"""Exercise the Ohio shop and upgraded optics in a disposable touch profile."""
+import os
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader"])
+    page=browser.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True,device_scale_factor=.65)
+    errors=[]
+    page.on("pageerror",lambda error:errors.append(str(error)))
+    page.set_default_timeout(60000)
+    page.goto(os.getenv("GAME_URL","http://127.0.0.1:3000/"))
+    page.evaluate("navigator.serviceWorker.ready")
+    page.evaluate("""async()=>{
+      const {fresh,regions}=await import('./src/game.js');
+      const {habitat}=await import('./src/population.js');
+      const s=fresh(),a=s.freeHunt,w=habitat(a,7,regions[7],"7".repeat(32));
+      Object.assign(a,{xp:1800,credits:6000});
+      Object.assign(a.stock,{optics:1,range2:1,corn1:1});
+      const trip=w.regions[7].Whitetail[0].trip;
+      Object.assign(trip,{wait:28,dir:1,lane:.18,stop:0,start:w.seconds-trip.span/trip.speed});
+      localStorage['trophy.v2']=JSON.stringify(s);
+    }""")
+    page.reload()
+    page.tap(".routes [data-action=page9]")
+    page.tap("article [data-action=page6]")
+    for category,name in [("scope","Summit variable scope"),("support","Hunting tripod")]:
+        page.select_option("#category",category)
+        page.get_by_text(name,exact=True).locator("..").locator("button").tap()
+    page.tap("nav [data-action=page9]")
+    page.tap("[data-action=farm]")
+    assert page.input_value('.kit[aria-label=scope]')=="scope2"
+    assert page.input_value('.kit[aria-label=support]')=="tripod1"
+    page.select_option('.kit[aria-label=bait]',"corn1")
+    page.tap(".depart")
+    page.wait_for_function(r"/\d+\.\d yd/.test(document.querySelector('#rangeRead').textContent)")
+    print("Sight",page.inner_text("#rangeRead"))
+    assert page.inner_text("#binoculars")=="12×"
+    page.tap("#binoculars")
+    page.wait_for_function("document.querySelector('#inspection').textContent.includes(' · ')")
+    page.tap("#binoculars")
+    page.tap("#scope")
+    for power in [4,6,8,12]:
+        assert page.inner_text("#power")==str(power)+"×"
+        if power!=12: page.tap("#power")
+    page.wait_for_timeout(900)
+    if os.getenv("GEAR_SHOT"):page.screenshot(path=os.getenv("GEAR_SHOT"))
+    page.tap("#scope")
+    page.wait_for_selector("#power",state="hidden")
+    page.tap("#farmButton")
+    assert "Corn" in page.text_content(".feedStatus")
+    page.tap(".backFarm")
+    page.tap("#pause")
+    page.tap("#quit")
+    page.wait_for_selector("#farmPlan")
+    state=page.evaluate("JSON.parse(localStorage['trophy.v2']).freeHunt")
+    assert state["stock"]["corn1"]==0 and state["stock"]["tripod1"]==1
+    assert state["credits"]==1750 and state["wildlife"]["farm"]["plots"][0]["corn"]
+    assert not errors,errors
+    print("Shop, range lock, binoculars, variable scope, provisioning and exit passed")
+    browser.close()

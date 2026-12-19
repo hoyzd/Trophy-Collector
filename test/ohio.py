@@ -16,32 +16,72 @@ with sync_playwright() as p:
     page.goto(os.getenv("GAME_URL","http://127.0.0.1:3000/"))
     page.evaluate("navigator.serviceWorker.ready")
     # Use the approved six-year-old at the start of a broadside stop.
-    seed=page.evaluate("""async()=>{
+    seed=page.evaluate("""async ([offset,wind])=>{
       const {fresh,restore,regions}=await import('./src/game.js');
       const {habitat}=await import('./src/population.js');
       const {genome}=await import('./src/dna.js');
-      const s=fresh(),w=habitat(s.freeHunt,7,regions[7],"7".repeat(32));
+      const s=fresh(),w=habitat(s.freeHunt,7,regions[7],(wind?"5":"7").repeat(32));
       const buck=w.regions[7].Whitetail[0];
       buck.seed="ccccccccccccccccccccccccccccccaf";
       buck.dna=genome(buck.seed);buck.born=-63;buck.nutrition=.98;
-      Object.assign(buck.trip,{wait:24,dir:1,lane:.18,stop:0,start:w.seconds-buck.trip.span/buck.trip.speed});
+      Object.assign(buck.trip,{wait:24,dir:1,lane:.18,stop:offset,start:w.seconds-(buck.trip.span+offset)/buck.trip.speed});
       localStorage["trophy.v2"]=JSON.stringify(restore(JSON.stringify(s)));
       return buck.seed;
-    }""")
+    }""",[.34 if os.getenv("TEST_WOUND") else 0,bool(os.getenv("TEST_WIND"))])
     def tap(q):
         page.tap(q)
     def save():
         return page.evaluate("JSON.parse(localStorage['trophy.v2'])")["freeHunt"]
     def shot(name):
-        page.screenshot(path=out/(name+".png"))
+        page.screenshot(path=out/(name+".png"),animations="disabled")
         assert not errors,errors
     page.reload()
     tap("[data-action=page9]")
     tap("[data-action=farm]")
     tap("[data-gear=camera]")
+    if os.getenv("TEST_WIND"):
+        assert page.get_attribute(".farmActions svg","aria-label")=="ahead"
+        shot("wind-map")
     assert save()["wildlife"]["farm"]["plots"][0]["log"]
     tap(".depart")
     page.wait_for_function('document.querySelector("#ammo").textContent')
+    if os.getenv("TEST_WIND"):
+        assert page.get_attribute(".hud small svg","aria-label")=="ahead"
+        page.wait_for_function('document.querySelector("#notice").textContent.includes("Downwind")')
+        page.wait_for_function('document.querySelector("#notice").textContent.includes("spooked")')
+        shot("flight")
+        tap("#pause")
+        tap("#quit")
+        page.wait_for_selector("#farmPlan")
+        buck=save()["wildlife"]["regions"]["7"]["Whitetail"][0]
+        assert buck["memory"]["site"]==0 and buck["trip"]["speed"]>1
+        assert not save()["harvests"] and not errors,errors
+        print("Downwind alert, flight and memory passed")
+        browser.close()
+        raise SystemExit
+    if os.getenv("TEST_WOUND"):
+        tap("#fire")
+        page.wait_for_function("JSON.parse(localStorage['trophy.v2']).freeHunt.wildlife.regions[7].Whitetail[0].injury",timeout=15000)
+        def injured():
+            return save()["wildlife"]["regions"]["7"]["Whitetail"][0]["injury"]
+        first=injured()
+        assert first["impacts"][0]["zone"] in ["Body","Abdomen"]
+        tap("#pause")
+        tap("#quit")
+        page.wait_for_selector("#farmPlan")
+        assert save()["wildlife"]["farm"]["site"]==0,save()["wildlife"]["farm"]["site"]
+        page.reload()
+        tap("[data-action=page9]")
+        tap("[data-action=farm]")
+        assert save()["wildlife"]["farm"]["site"]==0,save()["wildlife"]["farm"]["site"]
+        assert "High pressure" in page.text_content(".parcel")
+        tap(".depart")
+        page.wait_for_function('document.querySelector("#ammo").textContent')
+        assert injured()==first and not save()["harvests"]
+        assert not errors,errors
+        print("Nonfatal hit and re-entry passed",first["impacts"][0]["zone"])
+        browser.close()
+        raise SystemExit
     tap("#binoculars")
     page.wait_for_function('document.querySelector("#inspection").textContent.includes("cccccccc")')
     shot("optics")
@@ -61,6 +101,13 @@ with sync_playwright() as p:
     page.wait_for_timeout(1400)
     shot("down")
     tap("#pause")
+    tap("#review")
+    page.wait_for_selector("dialog canvas")
+    assert "133 pts" in page.text_content(".seal")
+    assert "XP" in page.inner_text(".earnings")
+    assert "Frontier Scout" in page.inner_text(".facts")
+    shot("harvest")
+    tap("[data-cmd=exit]")
     tap("#quit")
     tap("[data-action=inspectf0]")
     page.wait_for_selector("dialog canvas")
