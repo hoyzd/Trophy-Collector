@@ -4,7 +4,10 @@ import {progress,champion} from "./story.js";
 import {habitat} from "./population.js";
 import {ohio,locations} from "./farm.js";
 import {plan} from "./free.js";
-import {pursuit} from "./whiteGhost.js";
+import {rangeAt} from "./landscape.js";
+import {farmPose} from "./buck/field.js";
+import {shadow} from "./world.js";
+import {pursuit,whiteBuck} from "./whiteGhost.js";
 import {loadAsset} from "./assets.js";
 import {sound} from "./audio.js";
 
@@ -116,6 +119,45 @@ export function stakeout(h,scene,camera,terrain,el,notify,end){
       for(const item of [plate,shadow]){
         scene.remove(item);item.geometry.dispose();item.material.dispose();
       }
+    }
+  };
+}
+
+// A short trail-camera recording after a successful survey. This actor
+// lives only in the render scene, outside the herd, ray targets and save.
+export function crossingFilm(h,scene,camera,height,el,finish){
+  const genes=whiteBuck(),distance=rangeAt(h.entry.site,.4);
+  const trip={site:h.entry.site,dir:-1,span:6,lane:.4,stop:0,start:0,speed:3.2,wait:.85,alertUntil:5};
+  const actor={...h.build(scene,h.species[0],false,genes),genes,shadow:shadow(scene),phase:0,record:{trip}};
+  const clock={seconds:0,farm:{site:trip.site}},silent={step(){}};
+  const view=document.createElement("div");
+  view.className="recording";
+  view.innerHTML='<span>● CAM 01 &nbsp; / &nbsp; SOUTH DITCH</span><time></time><button>Skip ›</button>';
+  el.classList.remove("glassing","scoped");
+  el.classList.add("cutaway");
+  el.append(view);
+  view.querySelector("button").onclick=finish;
+  const time=view.querySelector("time");
+  // Place the trail camera beyond the cut corn on the low edge of the bank.
+  camera.position.set(0,height(0,-distance)+1.12,-23);
+  const depth=distance+camera.position.z;
+  camera.rotation.set(0,0,0);
+  return {
+    draw(dt){
+      clock.seconds+=dt;
+      const t=clock.seconds;
+      time.textContent="00:0"+t.toFixed(1);
+      camera.fov=2*Math.atan(4.5/(camera.aspect*depth))*180/Math.PI;
+      camera.updateProjectionMatrix();
+      farmPose(actor,clock,dt,silent,t,height);
+      return t>2*trip.span/trip.speed+trip.wait;
+    },
+    dispose(){
+      scene.remove(actor.root,actor.shadow);
+      actor.dispose();
+      actor.shadow.geometry.dispose();
+      actor.shadow.material.dispose();
+      view.remove();
     }
   };
 }

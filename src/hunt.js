@@ -1,4 +1,5 @@
-import {stakeout} from "./episodes.js";
+import {evidence,finalReport} from "./story.js";
+import {stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {survey,series,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
@@ -205,7 +206,7 @@ export function play(el, h, s, done, save, review) {
     $("power").textContent=magnifications[powerIndex]+"×";
     $("rangeRead").hidden=!ranging;
   }
-  let hide;
+  let hide,film;
   if(h.hide){
     hide=stakeout(h,scene,camera,animate,el,notify,end);
     $("lure").onclick=()=>{if(!paused&&!ended&&!finish)hide.lure()};
@@ -390,6 +391,7 @@ export function play(el, h, s, done, save, review) {
     ended = true;
     if(h.free)save();
     hide?.dispose();
+    film?.dispose();
     if(farm)for(const a of [...herd])removeAnimal(a);
     window.onkeydown = window.onkeyup = document.onvisibilitychange = null;
     stop();
@@ -611,8 +613,16 @@ export function play(el, h, s, done, save, review) {
           observe(wildlife,target.record,description);
           survey(account,farm.site);
         }
+        // Lock in the lead before showing it. A reload reopens the clue
+        // instead of replaying the interruption or charging another trip.
+        if(!evidence(account,h.c,h.slot,h.entry.site))return;
         h.found=true;
+        save();
         finish=1.1;
+        if(h.entry.film==="crossing"&&!finalReport(account)&&!reduced){
+          for(const a of herd)a.root.visible=a.shadow.visible=false;
+          film=crossingFilm(h,scene,camera,animate.height,el,()=>end(""));
+        }
         notify("Survey interrupted · New evidence");
         sound("call",.65,1,h.slot===0?"bird":"deer");
         return;
@@ -711,6 +721,10 @@ export function play(el, h, s, done, save, review) {
   };
   canvas.onlostpointercapture = () => (drag = null);
   window.onkeydown = (e) => {
+    if(film){
+      if(e.code==="Escape"||e.code==="Enter")end("");
+      return;
+    }
     if(document.querySelector("dialog[open]"))return;
     keys[e.code] = 1;
     if(mapping){
@@ -725,7 +739,7 @@ export function play(el, h, s, done, save, review) {
   };
   window.onkeyup = (e) => delete keys[e.code];
   document.onvisibilitychange = () => {
-    if (document.hidden) pause(true);
+    if (document.hidden && !film) pause(true);
   };
   function chooseActivity(a){
     const p=a.root.position,record=a.record;
@@ -888,6 +902,12 @@ export function play(el, h, s, done, save, review) {
     }
     t += dt;
     animate(t,herd);
+    if(film){
+      if(film.draw(dt))return end("");
+      renderer.clear();
+      renderer.render(scene,camera);
+      return;
+    }
     if(farm && Math.floor(t/.72)!==Math.floor((t-dt)/.72))outdoors(farm.site===1,t);
     if (finish) {
       finish -= dt;
@@ -996,6 +1016,7 @@ export function play(el, h, s, done, save, review) {
     aim();
     if ((glass && t>=nextScan) || (ranging && t>=nextRange)) {
       scan();
+      if(film)return;
       nextScan=t+.16;
       nextRange=t+(ranging?.tier===2 ? .16 : .32);
     }
@@ -1054,7 +1075,7 @@ export function play(el, h, s, done, save, review) {
     renderer.render(scene, camera);
     const target=zoom && !reload ? 1 : 0;
     shoulder=reduced ? target : T.MathUtils.clamp(shoulder+Math.sign(target-shoulder)*dt*5.8,0,1);
-    if (!glass && (mounted ? shoulder<1 : (!zoom || reload))) {
+    if (!glass && !h.survey && (mounted ? shoulder<1 : (!zoom || reload))) {
       eye.aspect = camera.aspect;
       eye.updateProjectionMatrix();
       if(mounted) {

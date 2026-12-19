@@ -61,6 +61,21 @@ with sync_playwright() as pw:
     page.keyboard.press('Space')
     assert not save()["harvests"]
     tap("#binoculars")
+    page.wait_for_selector(".recording",timeout=47000)
+    assert save()["story"]["7"]["stage"]==2
+    page.keyboard.press("Space")
+    assert not save()["harvests"] and not save()["story"]["7"]["trophies"]
+    page.wait_for_function("parseFloat(document.querySelector('.recording time')?.textContent.split(':')[1]) >= 1.9")
+    shot("crossing")
+    assert page.is_hidden("#fire")
+    if os.getenv("STORY_RECOVERY"):
+        # Simulate closing the app during the one-time camera recording.
+        page.context.set_offline(True)
+        page.reload()
+        board()
+        assert "Examine clues" in page.text_content(".caseNotes")
+        assert not page.locator(".recording").count()
+        action("casePlay")
     page.wait_for_selector(".talk",timeout=47000)
     shot("interruption")
     assert save()["story"]["7"]["stage"]==2
@@ -70,6 +85,10 @@ with sync_playwright() as pw:
     tap(".responses button:first-child")
     assert save()["story"]["7"]["stage"]==3
     print("All boards, fresh save, interruption, wrong choice and first investigation passed")
+    if os.getenv("STORY_RECOVERY"):
+        browser.close()
+        print("Offline recovery from interrupted 3D playback passed")
+        raise SystemExit
     for i in range(4):
         if i:
             # Test each stakeout independently of resident movement.

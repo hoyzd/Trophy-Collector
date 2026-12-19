@@ -1,5 +1,5 @@
 import {board,boardLink,dialogue} from "./board.js";
-import {beginCase,cases,progress,file,evidence,investigate,collectCase,lastPage,order} from "./story.js";
+import {beginCase,cases,progress,file,investigate,collectCase,lastPage,order} from "./story.js";
 import {assignment,stakeoutArt} from "./episodes.js";
 import {repeater,repeaterCost,redeemRepeater,series,ghostReport,surveyMask,permitCost,license} from "./series.js";
 import {ready,pursuit} from "./whiteGhost.js";
@@ -423,8 +423,8 @@ async function start(h) {
     play(document.querySelector("#field"), h, s, (error, kills) => {
       if(h.regional){
         selected=h.slot;
-        if(h.survey&&h.found&&evidence(s.freeHunt,h.c,h.slot,h.entry.site)){
-          save();render(11);readClue(h.entry);return;
+        if(h.survey&&h.found){
+          render(11);readClue(h.entry);return;
         }
         const won=!error&&collectCase(s.freeHunt,h,kills[0]);
         if(won){
