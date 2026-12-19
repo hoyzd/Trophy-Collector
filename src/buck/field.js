@@ -1,6 +1,6 @@
 import * as T from "../../vendor/three.module.min.js";
 import { traceTorso } from "../impact.js";
-import { position } from "../farm.js";
+import { position,bank } from "../farm.js";
 
 // A hit has already intersected the deformed triangles. Use the dominant
 // bone to attach its mark so a moving neck carries the contact with it.
@@ -82,15 +82,27 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   const run=smooth(speed,1,2.8);
   a.running=T.MathUtils.damp(a.running??0,run,11,dt);
   a.pose(a.stride,a.walking,a.running,a.limp||0);
+  const sip=trip.water && q.resting;
+  if(trip.water){
+    // Follow the bank tangent and turn toward the creek while stopped.
+    const tangent=-Math.atan((bank(q.x+.1)-bank(q.x-.1))*5);
+    a.bankTurn=T.MathUtils.damp(a.bankTurn??0,sip?1:0,5,dt);
+    a.root.rotation.y+=T.MathUtils.lerp(tangent,-trip.dir*1.22,a.bankTurn);
+  }
   const eat=trip.ate && q.resting;
   if(eat)a.mode="feeding";
+  if(sip)a.mode="drinking";
   const feed =
     (1 - a.walking) *
-    (eat ? .96+.04*Math.sin(t*3+a.phase) :
+    (eat||sip ? .96+.04*Math.sin(t*3+a.phase) :
       smooth(Math.sin(t*.95+a.phase),-.26,.44)*(trip.site===0?1:.3));
   a.feeding=feed;
   a.neck.rotation.z -= feed * 1.86;
   a.head.rotation.z -= feed * 0.22;
+  if(sip){
+    a.neck.rotation.z-=.4*feed;
+    a.head.rotation.z+=.8*feed;
+  }
   if(a.hurt>0){
     const jolt=Math.sin(Math.PI*a.hurt/.42)*(a.reaction??1);
     a.neck.rotation.z+=jolt*.27;

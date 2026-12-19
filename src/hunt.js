@@ -1,7 +1,7 @@
 import {rangeAt} from "./landscape.js";
 import {farmPose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
-import {locations,conditions,updateFarm,flush,provision,crossing} from "./farm.js";
+import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remember} from "./farm.js";
 import {property} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {tracks} from "./tracks.js";
@@ -389,6 +389,7 @@ export function play(el, h, s, done, save, review) {
       return;
     }
     ammo--;
+    if(farm)disturb(wildlife,gun.silent?12:58);
     cool = 0.51;
     sound(gun.silent ? "quiet" : "fire");
     if(mounted && zoom && !reduced){
@@ -402,6 +403,7 @@ export function play(el, h, s, done, save, review) {
       if (a.mode === "down"||!visible(a)) continue;
       a.root.updateMatrixWorld(true);
       alarm(a, gun.silent);
+      if(farm)remember(a.record,wildlife.seconds);
       if(farm&&a.mode==="flee")flush(a.record,wildlife.seconds,3.2*(1-a.limp));
       let hit = ray
         .intersectObject(a.root, true)
@@ -571,13 +573,14 @@ export function play(el, h, s, done, save, review) {
     reload: load,
     pause: () => pause(true),
     resume: () => pause(false),
-    quit: () => end("Hunt abandoned"),
   })) {
     $(id).onpointerdown = (e) => {
       e.preventDefault();
       fn();
     };
   }
+  // Wait for touch release before restoring the map beneath the dialog.
+  $("quit").onclick=()=>end("Hunt abandoned");
   let stick = $("stick");
   stick.onpointerdown = (e) => {
     stick.setPointerCapture(e.pointerId);
@@ -849,6 +852,8 @@ export function play(el, h, s, done, save, review) {
           ray.set(camera.position,delta.normalize());
           if(!animate.blocked(ray,distance)){
             flush(a.record,wildlife.seconds,3.2);
+            disturb(wildlife,12);
+            remember(a.record,wildlife.seconds);
             notify("Movement spotted");
           }
         }

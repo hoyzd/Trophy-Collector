@@ -30,6 +30,14 @@ with sync_playwright() as p:
         if(plots.length!==1)throw Error('Unexpected active plot count '+plots.length);
         const ground=plots[0].children[0];
         origin.set(0,env.height(0,0)+1.46,0);
+        if(site===1){
+          trip.water=true;
+          for(let j=0;j<28;j++)farmPose(a,w,.06,{step(){}},0,env.height);
+          const muzzle=a.head.localToWorld(new T.Vector3(a.jaw,-.08,0));
+          if(a.mode!=='drinking'||!env.water(muzzle.x,muzzle.z)||muzzle.y>.25)
+            throw Error('water contact '+muzzle.toArray());
+          delete trip.water;
+        }
         for(const lane of [0,.18,.5,.75,.9,1]){
           trip.lane=lane;
           farmPose(a,w,.06,{step(){}},0,env.height);

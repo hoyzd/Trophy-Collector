@@ -139,7 +139,7 @@ export function ohioWorld(scene, w, assets = {}) {
       if(!field){
         for(let n=0;n<9;n++){
           const x=side*rand(7,16),d=rand(1,19);
-          if(!creek || Math.abs(d-creekCenter(x))>creekWidth(x))tree(x,-d,rand(9,17));
+          if(!creek || Math.abs(d-creekCenter(x))>creekWidth(x)+1.6)tree(x,-d,rand(9,17));
         }
       }
     }
@@ -187,7 +187,8 @@ export function ohioWorld(scene, w, assets = {}) {
       for(let n=0;n<40;n++){
         const x=rand(-16,16);
         const z=-creekCenter(x)+pick([-1,1])*(creekWidth(x)+rand(-.3,.4));
-        add(assets.stone?"stone":"leaf",0xcfbf99,x,.03,z,rand(.18,.91),rand(.11,.53),.48,0,n);
+        const width=rand(.18,.91),height=rand(.11,.53);
+        if(-z<creekCenter(x))add(assets.stone?"stone":"leaf",0xcfbf99,x,.03,z,width,height,.48,0,n);
       }
     }
     for (let n = 0; n < 1750; n++) {

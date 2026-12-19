@@ -52,9 +52,12 @@ with sync_playwright() as p:
         tap("#pause")
         tap("#quit")
         page.wait_for_selector("#farmPlan")
+        assert save()["wildlife"]["farm"]["site"]==0,save()["wildlife"]["farm"]["site"]
         page.reload()
         tap("[data-action=page9]")
         tap("[data-action=farm]")
+        assert save()["wildlife"]["farm"]["site"]==0,save()["wildlife"]["farm"]["site"]
+        assert "High pressure" in page.text_content(".parcel")
         tap(".depart")
         page.wait_for_function('document.querySelector("#ammo").textContent')
         assert injured()==first and not save()["harvests"]

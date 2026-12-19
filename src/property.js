@@ -1,6 +1,6 @@
 import {habitats,parcel} from "./landscape.js";
 import {
-  locations, portions,
+  locations, portions, pressure,
   conditions,
   configure,
   equipment,
@@ -25,13 +25,14 @@ export function property(host, w, save, travel) {
   let selected = w.farm.site;
   function show() {
     const plot = w.farm.plots[selected];
+    const risk=pressure(plot,w.seconds);
     host.innerHTML = `<div class="atlas">
       <div class="propertyMap" role="group" aria-label="Big Buck Farm hunting locations">
         ${locations.map((name, i) => `<button type="button" data-place="${i}" style="left:${coordinates[i][0]}%;top:${coordinates[i][1]}%" aria-pressed="${i === selected}"><span>${i + 1}</span>${name}</button>`).join("")}
       </div>
       <div class="parcel"><small>Ohio · ${acres} acres · 0${selected+1} / 04</small>
-      <h3>${locations[selected]}</h3><div>${captions[selected]} · ${Math.round(habitats[selected].near/.9144)}–${Math.round(habitats[selected].far/.9144)} yd</div>
-      <small>Field setup</small><div class="fixture">${equipment.map((k, i) => `<button data-gear="${k}" aria-pressed="${plot[k]}">${plot[k] ? "✓ " : "＋ "}${labels[i]}</button>`).join("")}</div>
+      <h3>${locations[selected]}</h3><div>${captions[selected]} · ${Math.round((selected===1?11:habitats[selected].near)/.9144)}–${Math.round(habitats[selected].far/.9144)} yd</div>
+      <small>Field setup · ${risk>.5?"High pressure":risk>0?"Settling":"Quiet"}</small><div class="fixture">${equipment.map((k, i) => `<button data-gear="${k}" aria-pressed="${plot[k]}">${plot[k] ? "✓ " : "＋ "}${labels[i]}</button>`).join("")}</div>
       ${plot.corn||plot.feeder||plot.scentUntil>w.seconds ? `<small class="feedStatus">${[
         plot.corn && ("Corn · "+(portions(plot,"corn",w.seconds)||"empty")),
         plot.feeder && (portions(plot,"feeder",w.seconds)?"Feeder ready":"Refill in "+Math.ceil(plot.dispenseAt-w.seconds)+"s"),

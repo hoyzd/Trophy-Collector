@@ -42,8 +42,8 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Complete |
 | 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Complete |
 | 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Complete |
-| 9 | Blend skeletal movement and terrain contact. Improve fictional impact reactions, persistent injuries, tracking, varied falls and accurate reports using lightweight physics. | High | Unstarted |
-| 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | Unstarted |
+| 9 | Blend skeletal movement and terrain contact. Improve fictional impact reactions, persistent injuries, tracking, varied falls and accurate reports using lightweight physics. | High | Complete · animated falls, rest in cover abstract |
+| 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | In progress |
 
 ## Phase 1 audit
 
@@ -404,3 +404,29 @@ optics. Keep the new site ranges and saved gear compatible.
 - Next task is Phase 10A. Connect needs, drinking and disturbance memory
   to existing habitat travel. Follow with senses, social decisions and
   integrated performance and regression checks. No release authorized.
+
+## Phase 10A · habitat decisions and hunting pressure
+
+- Phase 9 checkpoint `7ace7cf`. farm.js evaluates hunger and thirst from
+  recent meals and drinks, and adjusts time in bedding cover after long
+  trips and escapes. Crop grazing and visits along the far creek bank
+  restore needs. Interrupted drinks do not. One bank visitor at a time.
+- Disturbed deer remember the site for up to 240 simulated seconds. Loud
+  shots discourage new crossings more than suppressed ones. Pressure
+  fades on the wildlife clock and the map displays Quiet, Settling or High
+  pressure. Existing deer can still cross. No wall-clock gate or new assets.
+- Targeted Node checks passed for habitat preferences, depletion,
+  interruption, rest, deterrence, decay, restoration and invalid memory.
+  Chromium test/landscape.py checked the lowered muzzle over the creek,
+  terrain and sightlines through 367 yd. test/ohio.py with TEST_WOUND=1
+  uncovered a touch-through bug. Leave hunt now waits for click so the
+  restored property map cannot receive the same tap. The rerun verified
+  the correct plot, pressure and injury on reload.
+- Non-Ohio test/free.py passed separate purchases, Free Hunt, exit, harvest,
+  inventory and reload. test/mobile.py previously matched two headings and
+  a random-sized impala could survive the fixed shot. Scoped the heading
+  and fixed the test profile's first seed. The rerun passed campaign,
+  v1 migration, purchase, scope, touch stick, boss and offline checks.
+- Next task is Phase 10B. Add social travel, wind and alert responses,
+  then profile the integrated hunt. All browser tests use emulated touch
+  or headless Chromium. No physical iPhone results.
