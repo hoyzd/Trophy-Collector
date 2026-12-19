@@ -1,6 +1,7 @@
 import * as T from "../vendor/three.module.min.js";
 import {loadCanid,onTrail,scragg,silver} from "./canid.js";
 import {builds as antelopes} from "./buck/antelope.js";
+import {formation} from "./trophy.js";
 import {regions} from "./game.js";
 import {progress,champion} from "./story.js";
 import {habitat} from "./population.js";
@@ -30,6 +31,7 @@ export function assignment(s,c){
     // Frame the whole trophy for identification, including long horn tips.
     const framing=entry.sign==="collar"?{distance:15,glass:3}:
       entry.sign==="bell"?{distance:18,glass:3}:
+      animal.name==="Wildebeest"?{distance:21,glass:3}:
       animal.name==="Warthog"?{distance:15,glass:3}:
       animal.name==="Zebra"?{distance:22,glass:2}:
       animal.type==="elephant"?{distance:26,glass:2}:
@@ -38,6 +40,7 @@ export function assignment(s,c){
       antelopes[animal.name]?{distance:20,glass:3}:undefined;
     const sighting=entry.sign==="collar"?"There! God, I thought we’d lost him. Look at him move.":
       entry.sign==="bell"?"That’s our bell. Easy. He’s looking straight at us.":
+      animal.name==="Wildebeest"?"That red strap’s ours. Watch his horn!":
       animal.name==="Warthog"?"Watch him dig. Hell of a shovel on that face.":
       animal.name==="Zebra"?"See the fork in his stripe? Watch his ears. The others take their cue from him.":
       animal.name==="Duiker"?"There’s the fruit thief. Watch that black tuft disappear into the leaves.":
@@ -486,6 +489,54 @@ export function feedingSign(scene,actor,kind,height){
       batch.dispose();
       batch.geometry.dispose();
       batch.material.dispose();
+    }
+  };
+}
+
+// A lead cow's broken strap, caught on the near horn. Follow the measured
+// arc until the bull shakes it free. The same cue works on the fallback.
+export function strapSign(scene,actor,height){
+  const path=formation(actor.spec,actor.genes,1)[0].path;
+  const seat=new T.Vector3().fromArray(path[Math.floor(path.length*.75)]);
+  const strap=new T.Group(),leather=new T.MeshStandardMaterial({color:0xc52c1b,roughness:.81});
+  const loop=new T.Mesh(new T.TorusGeometry(.08,.024,7,16),leather);
+  loop.rotation.x=Math.PI/2;
+  const strip=new T.Mesh(new T.BoxGeometry(.087,.44,.028),leather);
+  strip.position.set(.014,-.21,.067);
+  strip.rotation.z=.07;
+  const buckle=new T.Mesh(new T.TorusGeometry(.048,.011,6,8),new T.MeshStandardMaterial({color:0xffbd56,metalness:.26}));
+  buckle.position.set(.029,-.436,.067);
+  strap.add(loop,strip,buckle);
+  scene.add(strap);
+  let elapsed=0,origin;
+  function hang(){
+    strap.position.copy(actor.crownRoot.localToWorld(seat.clone()));
+  }
+  hang();
+  return {
+    pulse(t,reduced){
+      if(origin)return;
+      hang();
+      strap.rotation.z=reduced?0:.072*Math.sin(t*4)+.39*Math.sin(elapsed*12)*Math.sin(elapsed*3);
+    },
+    update(dt,reduced){
+      if(reduced)return;
+      elapsed+=dt;
+      if(elapsed<.96)return;
+      origin??=strap.position.clone();
+      const t=elapsed-.96;
+      const x=origin.x+.95*Math.min(.87,t),z=origin.z+Math.min(.79,t);
+      const spin=T.MathUtils.smoothstep(t,.04,.72);
+      const floor=height(x,z)+.086;
+      strap.position.set(x,Math.max(floor,origin.y+.87*t-4.9*t*t),z);
+      strap.rotation.z=spin*Math.PI*.5;
+      if(elapsed>2.1)actor.mode="walk";
+    },
+    dispose(){
+      strap.removeFromParent();
+      for(const o of strap.children)o.geometry.dispose();
+      leather.dispose();
+      buckle.material.dispose();
     }
   };
 }

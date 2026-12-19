@@ -131,3 +131,7 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Warthog
 
 [warthog.glb](warthog.glb) adapts [Warthog by hendrikReyneke](https://sketchfab.com/3d-models/warthog-77208f9196744bee8c2326ff3217c55c), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-111/77208f9196744bee8c2326ff3217c55c.glb). Listing and embedded license checked. Trophy Collector straightened the skull, removed fixed upper tusks, rigged 19 joints, reduced maps and added measured tusks, coat variations and animation. Rebuild with ImageMagick and `python -B dev/warthog.py original.glb`. Input digest pinned. No endorsement implied.
+
+### Wildebeest
+
+[wildebeest.glb](wildebeest.glb) adapts [Wildebeest by hendrikReyneke](https://sketchfab.com/3d-models/wildebeest-f01175538f7b4ffe8e2648d772e94c5c), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-107/f01175538f7b4ffe8e2648d772e94c5c.glb). Listing and embedded credit checked. Trophy Collector normalized the head and limb pose, smoothed the shoulder, replaced fixed horns with individually measured ones, compressed maps, weighted 19 bones and animated the animal. Rebuild with ImageMagick and `python -B dev/wildebeest.py original.glb`. Digest pinned. No endorsement implied.

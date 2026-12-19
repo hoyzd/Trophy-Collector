@@ -71,11 +71,27 @@ with sync_playwright() as pw:
             cat.root.removeFromParent();cat.dispose();
           }
         }
-        if(name==='Zebra'||name==='Warthog'){
-          const hog=name==='Warthog';
-          if(hog&&(other.crownRoot.parent!==other.head||other.crownRoot.children.length!==2))throw Error('tusk sockets');
+        if(['Zebra','Warthog','Wildebeest'].includes(name)){
+          const hog=name==='Warthog',bull=name==='Wildebeest';
+          if((hog||bull)&&(other.crownRoot.parent!==other.head||other.crownRoot.children.length!==2))throw Error('tusk sockets');
           const foot=other.root.getObjectByName('ForeLFoot'),v=new T.Vector3();
           const mesh=other.meshes[0],rest=mesh.geometry.attributes.position;
+          if(hog||bull){
+            // A survey ear flick once carried the bull's shoulder along
+            // and classified a broadside chest contact as a head hit.
+            const {skinWeight:w,skinIndex:j}=mesh.geometry.attributes;
+            for(let i=0;i<rest.count;i++)for(let k=0;k<4;k++){
+              const bone=mesh.skeleton.bones[j.getComponent(i,k)];
+              if(rest.getX(i)<.68&&w.getComponent(i,k)>=.25&&bone.name.startsWith("Ear"))throw Error("ear on shoulder "+name);
+            }
+            for(const x of [-.15,0,.12,.21,.28])for(const z of [-1,1]){
+              const ray=new T.Raycaster(new T.Vector3(x,.74,3*z).multiplyScalar(g.unit),new T.Vector3(0,0,-z));
+              const contact=ray.intersectObject(mesh)[0];
+              if(!contact)throw Error("missing torso "+name);
+              const {path}=skinHit(other,contact,ray.ray.direction);
+              if(["Head","Neck"].includes(path.zone))throw Error("misclassified chest "+[name,x,z,path.zone]);
+            }
+          }
           let low=Infinity,high=-Infinity,steps=0;
           const trail={step(){steps++}};
           Object.assign(other,{phase:.17,velocity:g.unit,hurt:0,mode:'walk'});
@@ -88,7 +104,7 @@ with sync_playwright() as pw:
           Object.assign(other,{velocity:0,mode:'graze'});
           let mouth=Infinity,peak=0;
           const nose=[];
-          for(let i=0;i<rest.count;i++)if(rest.getX(i)>(hog?1.08:.98))nose.push(i);
+          for(let i=0;i<rest.count;i++)if(rest.getX(i)>(hog?1.08:bull?.83:.98))nose.push(i);
           for(let frame=0;frame<150;frame++){
             other.fieldPose(other,.04,trail,2.5+frame*.04,()=>0);
             if(frame<45)continue;

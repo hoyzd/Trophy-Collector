@@ -13,6 +13,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     if(file==="repeater.glb")assert.ok(bytes.length<=700*1024,"collectible budget");
     else if(file==="sporting.glb")assert.ok(bytes.length<520*1024,"on-demand shotgun budget");
     else if(/^lion(ess)?\.glb$/.test(file))assert.ok(bytes.length<1000000,"on-demand lion budget");
+    else if(file==="wildebeest.glb")assert.ok(bytes.length<870000,"on-demand wildebeest budget");
     else if(file==="warthog.glb")assert.ok(bytes.length<610000,"on-demand warthog budget");
     else if(file==="cheetah.glb")assert.ok(bytes.length<860000,"on-demand cheetah budget");
     else if(file==="zebra.glb")assert.ok(bytes.length<990000,"on-demand zebra budget");
@@ -54,10 +55,10 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
       assert.ok(doc.nodes.some(n=>n.name==="ForeLFoot"));
       continue;
     }
-    if(file==="warthog.glb"||file==="zebra.glb"||file==="cheetah.glb"){
+    if(file==="wildebeest.glb"||file==="warthog.glb"||file==="zebra.glb"||file==="cheetah.glb"){
       assert.match(doc.asset.extras.license,/CC-BY-4/);
       assert.ok(manifest.includes(doc.asset.extras.source));
-      assert.equal(triangles,file==="zebra.glb"?12306:file==="warthog.glb"?6016:9880);
+      assert.equal(triangles,file==="zebra.glb"?12306:file==="warthog.glb"?6016:file==="wildebeest.glb"?12368:9880);
       assert.equal(doc.skins[0].joints.length,19);
       assert.equal(doc.images.length,2);
       assert.ok(doc.nodes.some(n=>n.name==="ForeLFoot"));

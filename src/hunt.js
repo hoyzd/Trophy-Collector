@@ -1,5 +1,5 @@
 import {guides,objective,evidence,finalReport} from "./story.js";
-import {landing,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
+import {landing,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {groupContacts,shellEffect,shells} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
@@ -401,6 +401,9 @@ export function play(el, h, s, done, save, review) {
     if(h.survey&&h.entry.sign==="collar"){
       herd[0].timer=h.time;
       sign=collarSign(scene,herd[0],animate.height);
+    }else if(h.survey&&h.entry.sign==="strap"){
+      herd[0].timer=h.time;
+      sign=strapSign(scene,herd[0],animate.height);
     }else if(h.survey&&h.entry.sign==="clay"){
       herd[0].timer=h.time;
       sign=feedingSign(scene,herd[0],"clay",animate.height);

@@ -61,7 +61,7 @@ const farmCases=[
 const ranges=[
  ["Gazelle|High Step|My daughter swears a gazelle flew across the dry wash. I told her we’d check before I call her a liar.|A line of little hoofprints stops at a dry gully and starts again six feet beyond it. The little bastard jumped the lot.|My daughter thought I made up the distance. She’s down there with a tape now.",
  "Warthog|Red Earth|You found the crossing. Now look at the termite mound beside it. Fresh red clay halfway up my chest.|Look where he dug. Those two grooves in the clay are as far apart as my boots. That’s the bastard who tore up our water line.|You could fit my whole hand in the gap between those tusks.",
- "Wildebeest|Dust Bell|A bell’s gone missing from camp. That lone bull beds down right where we lost it.|A red bell strap lies in the solitary bull’s bed. We lost a bell from the lead cow last week.|It’s our strap. No bell, though. Something’s been past the fence since he left.",
+ "Wildebeest|Dust Bell|Our lead cow came home without her bell. I tracked her to that black wildebeest. He’s got something red stuck on his horn.|That buckle was my sister’s work. The leather’s torn clean through. See the big round prints on top of his tracks?|We found the strap. Still no bell. Heard it again while you were out, clear across the river this time.",
  "Zebra|Ink River|I heard brass down by the river. Find the pale zebra with the lightning stripe. He’s usually the first to spot trouble.|I checked the bank where he was looking. Found a cat print as wide as my palm. And that damn bell rang again, halfway up the hill.|I owe you a drink. I was about to walk up that hill alone. Whatever’s carrying our bell just circled back toward camp.",
  "Lion|The Night Watch|We’ve followed that bell all week. Last night I heard it right outside my tent, and then a lion breathed against the canvas.|I picked up the bell after he cleared the ridge. Look at the black hair wound round the buckle. He was close enough to hear me breathe.|We hung it over the kitchen door. Woke me twice last night. I was damn glad to hear it."],
  ["Impala|The Acrobat|I used to drive the school bus over this pass. First wash on the left, look for the impala that beats it across.|That cut in the bank is wider than the truck. Both banks have the same chipped hoof mark.|I put a post at each print. Even the drivers stop to measure it.",
@@ -99,10 +99,10 @@ export function cases(c){
   if(c===ohio)return farmCases;
   return ranges[c].map((line,i)=>{
     const [animal,name,lead,event,after]=line.split("|");
-    const sign=animal==="Warthog"?"clay":animal==="Cheetah"?"collar":animal==="Lion"?"bell":animal==="Duiker"?"fruit":animal==="Eland"?"salt":undefined;
+    const sign=animal==="Wildebeest"?"strap":animal==="Warthog"?"clay":animal==="Cheetah"?"collar":animal==="Lion"?"bell":animal==="Duiker"?"fruit":animal==="Eland"?"salt":undefined;
     return {animal,name,sign,channel:animal==="Crocodile",bound:["Gazelle","Impala","Springbok"].includes(animal),guide:c===6?3:2,title:["First sign","Out of sight","A broken trail","The crossing","Last light"][i],
       intro:lead,event,
-      tactic:sign==="clay"?"Confirm the clay-stained shoulders and the long ivory pair. The grazers are off limits.":animal==="Crocodile"?"Follow him onto the bank. Confirm with binoculars once he is clear of the water.":"Confirm the marked "+animal.toLowerCase()+" through binoculars. Leave other wildlife untouched.",
+      tactic:sign==="strap"?"He’s shed the strap. Check the ink-black hide and wide hooks before you shoot.":sign==="clay"?"Confirm the clay-stained shoulders and the long ivory pair. The grazers are off limits.":animal==="Crocodile"?"Follow him onto the bank. Confirm with binoculars once he is clear of the water.":"Confirm the marked "+animal.toLowerCase()+" through binoculars. Leave other wildlife untouched.",
       after};
   });
 }
@@ -135,6 +135,7 @@ export function objective(e){
   if(e.sign==="collar")return "Find the amber light on the ground with binoculars. Then look for the cat.";
   if(e.sign==="bell")return "Find the dark mane. Keep your binoculars on the lion until he turns.";
   if(e.sign==="fruit")return "Glass the duiker beside the fallen fruit. Stay on him for a moment.";
+  if(e.sign==="strap")return "Glass the dark bull. Look for red leather on his horn.";
   if(e.sign==="clay")return "Look for the red shoulders. Hold your binoculars on the boar by the torn earth.";
   if(e.sign==="salt")return "Hold your binoculars on the eland at the white salt spill.";
   if(e.channel)return "Follow the ripples. Hold binoculars on the surfacing crocodile.";
