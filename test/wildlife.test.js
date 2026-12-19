@@ -37,10 +37,10 @@ test("both reserve racks use the measured paths and preserve the harvest revisio
 // and move entries out only after licensing, field and inspection checks.
 test("every playable species and regional boss has a model review disposition",()=>{
   const deer=["Whitetail","Albino whitetail","Mule"];
-  const antelope=["Impala","Gazelle","Springbok","Lechwe","Waterbuck"];
+  const antelope=["Impala","Gazelle","Springbok","Lechwe","Waterbuck","Bongo","Oryx","Kudu","Sitatunga"];
   const heavy=["Hippo","Rhino","Elephant"];
   const canids=["Coyote","Silver-phase red fox"];
-  const pending=`Zebra Wildebeest Lion Kudu Eland Warthog Giraffe Buffalo Leopard Crocodile Oryx Ostrich Cheetah Bongo Okapi Duiker Bushpig Sitatunga Elk Moose`.split(" ");
+  const pending=`Zebra Wildebeest Lion Eland Warthog Giraffe Buffalo Leopard Crocodile Ostrich Cheetah Okapi Duiker Bushpig Elk Moose`.split(" ");
   pending.push("Eastern wild turkey","Feral hog");
   const current=species.filter(supported).map(s=>s.name);
   assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy,...antelope]));
@@ -152,13 +152,13 @@ test("elephant Free Hunt removes just the resident taken and preserves both meas
 });
 
 test("African horn measurements survive sex differences, field harvest and restore",()=>{
-  for(const [c,name] of [[0,"Gazelle"],[1,"Impala"],[2,"Lechwe"],[2,"Waterbuck"],[3,"Springbok"]]){
+  for(const [c,name] of [[0,"Gazelle"],[1,"Impala"],[2,"Lechwe"],[2,"Waterbuck"],[3,"Springbok"],[1,"Kudu"],[3,"Oryx"],[4,"Bongo"],[5,"Sitatunga"]]){
     const state=fresh(),h=plan(state,c,[],0),spec=h.species.find(s=>s.name===name);
     deploy(state.freeHunt,h);
     for(const sex of ["Male","Female"]){
       const genes=genetics(spec,"b6".repeat(16),0,false,{sex,months:72});
       const paths=formation(spec,genes);
-      const pair=sex==="Male"||["Gazelle","Springbok"].includes(name);
+      const pair=sex==="Male"||["Gazelle","Springbok","Bongo","Oryx"].includes(name);
       assert.equal(paths.length,pair?2:0,name);
       if(pair)assert.deepEqual(measure(paths),genes.metrics);
       harvest(state.freeHunt,h,{spec,genes,bodyVersion:"antelope-1",zones:["Lungs"]},20);
@@ -168,7 +168,7 @@ test("African horn measurements survive sex differences, field harvest and resto
 });
 
 test("protected antelope sightings preview the same individual as the dedicated hunt",()=>{
-  for(const [c,slot] of [[0,0],[1,0],[2,0],[2,1],[3,1]]){
+  for(const [c,slot] of [[0,0],[1,0],[2,0],[2,1],[3,1],[1,1],[3,0],[4,1],[5,0],[5,2]]){
     const s=fresh(),a=s.freeHunt;
     for(let i=0;i<=slot;i++){
       beginCase(a,c);
@@ -178,7 +178,7 @@ test("protected antelope sightings preview the same individual as the dedicated 
       investigate(a,c,entry.answer);
       const hunt=assignment(s,c);
       if(i===slot){
-        assert.equal(sighting.framing.glass,3);
+        assert.equal(sighting.framing.glass,["Kudu","Bongo","Oryx","Sitatunga"].includes(entry.animal)?2:3);
         assert.equal(sighting.survey,true);
         assert.equal(hunt.survey,false);
         assert.ok(hunt.profile.metrics);

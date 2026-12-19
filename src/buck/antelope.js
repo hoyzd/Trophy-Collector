@@ -1,16 +1,64 @@
 // Shared licensed ungulate rig. Shape weights are relative to the bind pose.
-// Chest depth, barrel width, throat, ear rise, tail length, muzzle taper.
+// Chest depth, barrel width, throat, ear rise, tail length, muzzle taper, withers, ear spread.
 export const builds={
   Impala:    [-.08,-.14,-.13,.018,.041,.12],
   Gazelle:   [-.17,-.21,-.19,.026,.009,.21],
   Springbok: [-.14,-.17,-.16,.036,.021,.18],
   Lechwe:    [ .03, .05, .02,.012,.055,.04],
   Waterbuck: [ .13, .15, .22,.023,.078,-.06],
+  Kudu:      [ .13, .13, .27,.059,.092,-.09,.058,.35],
+  Bongo:     [ .21, .27, .35,.036,.093,-.15,.032,.24],
+  Sitatunga: [ .04, .09, .17,.022,.058,-.05,.012,.14],
+  Oryx:      [ .14, .18, .19,.008,.152,-.18,.022,.06],
 };
+
+// Faint irregularities follow the coat. Widen the filter at distance to avoid
+// flicker when a narrow stripe spans less than a single screen pixel.
+function harness(count,width,strength){
+  return `
+    float warp=p.x+.45+.044*sin(p.x*9.+.22)*(1.-p.y)+curl*.41;
+    float band=warp*${count}.0/.825+.11*sin(warp*21.);
+    float aa=min(.48,.025+.5*fwidth(band));
+    float bars=1.-smoothstep(${width}-aa,${width}+aa,abs(fract(band)-.5));
+    float chevron=abs(p.y-1.269+.56*(p.x-.743)-.58*p.z+curl*.21);
+    float harness=smoothstep(.01,.07,warp)*(1.-smoothstep(.76,.835,warp));
+    harness*=smoothstep(.618,.741,p.y+.042*sin(warp*35.)+curl);
+    pigment=mix(pigment,pearl,${strength}*harness*bars);
+    pigment=mix(pigment,pearl,face*(1.-smoothstep(.009,.022,chevron)));
+  `;
+}
 
 // Marks in unposed space. The shared shader applies genetic white patches,
 // albinism, melanism, nose leather and individual hair grain afterwards.
 const markings={
+  Kudu:`
+    pigment=mix(pigment,vec3(.96,.81,.71)*value,.81);
+    pigment*=1.-.43*max(tail,smoothstep(.927,.976,p.y)*side);
+    pigment=mix(pigment,pearl,.68*chin);
+    ${harness(7,.052,.87)}`,
+  Bongo:`
+    pigment*=vec3(1.38,.42,.24);
+    float socks=1.-smoothstep(.42,.58,p.y+curl);
+    float garter=1.-smoothstep(.04,.069,abs(p.y-.318+curl));
+    float breast=1.-smoothstep(.026,.051,abs(p.y-1.006-.55*p.z+curl));
+    pigment=mix(pigment,ink,max(tail,max(.89*socks,.59*throat)));
+    pigment=mix(pigment,pearl,max(max(garter,breast*throat),.77*chin));
+    ${harness(12,.10,.99)}`,
+  Sitatunga:`
+    pigment*=vec3(.68,.52,.47);
+    pigment=mix(pigment,ink,.83*(1.-smoothstep(.31,.66,p.y+curl)));
+    float dabs=length(vec2(fract(10.*p.x+.17)-.5,(p.y-.757+curl)*12.));
+    pigment=mix(pigment,pearl,.67*side*(1.-smoothstep(.05,.235,dabs)));
+    ${harness(8,.068,".31*smoothstep(.23,.64,mottling)")}`,
+  Oryx:`
+    float belt=abs(p.y-.703+.21*p.x*p.x+curl);
+    float boots=smoothstep(.228,.32,p.y)*(1.-smoothstep(.46,.59,p.y+curl));
+    float rein=1.-smoothstep(.009,.026,abs(line+.016));
+    float blaze=1.-smoothstep(.013,.03,p.z);
+    pigment=mix(pigment,vec3(1.45,1.19,.89)*(value+.121),.88);
+    pigment=mix(pigment,pearl,max(face,1.-smoothstep(.29,.37,p.y)));
+    pigment=mix(pigment,ink,max(tail,max(boots,(1.-smoothstep(.021,.049,belt))*side)));
+    pigment=mix(pigment,ink,max(face*max(rein,blaze),max(crest,.81*throat)));`,
   Impala:`
     pigment*=vec3(1.42,.86,.54);
     float stockings=gaussian((p-vec3(-.39,.253,.109))/vec3(.051,.065,.044));
