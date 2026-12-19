@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {fresh,restore,species,regions} from "../src/game.js";
 import {plan,harvest,deploy} from "../src/free.js";
-import {habitat,visitor,advance,express,collect,capacity,calendar} from "../src/population.js";
+import {habitat,visitor,advance,express,collect,populationLimit,calendar} from "../src/population.js";
 import {formation,measure} from "../src/trophy.js";
 const key="a".repeat(32);
 test("regional identity, save validation and permanent removal",()=>{
@@ -45,8 +45,8 @@ test("100 years of all regions, breeding, depletion and recolonization",()=>{
   const founders=w.serial;
   for(let year=0;year<100;year++){
     advance(w,360,species);
-    for(const region of Object.values(w.regions))for(const group of Object.values(region))
-      assert.ok(group.length>=2&&group.length<=capacity);
+    for(const [c,region] of Object.entries(w.regions))for(const group of Object.values(region))
+      assert.ok(group.length>=2&&group.length<=populationLimit(c));
   }
   assert.ok(w.serial>founders*4);
   assert.ok(w.regions[6].Elk.some(a=>a.parents.length===2));

@@ -18,7 +18,7 @@ test("Ohio locations share residents, smooth flight and saved site-specific kit"
     updateFarm(w);
     assert.equal(
       w.farm.plots[i].log.length,
-      group.filter((a) => a.trip.site === i).length,
+      group.filter((a) => a.trip.site === i && a.trip.start<=w.seconds).length,
     );
   }
   configure(w, 2, "stand");

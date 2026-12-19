@@ -41,7 +41,7 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | 5 | Improve Ohio firearm models, handling, optics, feedback, shared animations and sound. Keep equipment ownership and tier benefits. | Moderate | Complete · audio deferred by owner |
 | 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Complete |
 | 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Complete |
-| 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Unstarted |
+| 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Complete |
 | 9 | Blend skeletal movement and terrain contact. Improve fictional impact reactions, persistent injuries, tracking, varied falls and accurate reports using lightweight physics. | High | Unstarted |
 | 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | Unstarted |
 
@@ -355,3 +355,32 @@ optics. Keep the new site ranges and saved gear compatible.
   [Optic capture](docs/phase7/optics.jpg). No physical phone testing.
 - Next task is Phase 8. Expand the herd without rendering every resident.
   Preserve old identities and test long-term replenishment and switch costs.
+
+## Phase 8 · Ohio herd expansion
+
+- Phase 7 checkpoint `408a649`. population.js adds a one-time census on
+  entering Ohio. Existing residents stay intact. New herds start at 44
+  (including six inherited fawns) and cap at 52. Other groups retain their
+  nine-animal limit. The monthly system still handles inheritance, deaths,
+  sheds and low-density immigration. No payouts or rarity odds changed.
+- farm.js stores compact bedding times and sites between visits. Food,
+  home, time, weather and relatives influence the next patch of cover.
+  The first scheduling test caught residents stuck at a full site.
+  Destination selection now precedes crossing admission. hunt.js updates
+  admissions roughly four times per simulated second and reserves two
+  live crossings per site. Older in-flight routes finish naturally.
+  Field notes show known residents against the herd total.
+- npm test passed 15 files including legacy migration, permanent retirement,
+  parent DNA, depletion, 20 Ohio years and 100 years across all regions.
+  Separate 20-year sample saw 44–52 deer, peak two crossings per site,
+  136 individual visitors and 66,420 bytes peak sampled save size.
+  100 seeded new herds yielded 4,400 deer, 600 fawns, 18 piebald, nine
+  melanistic, seven leucistic and three albino. Four had legendary potential.
+  The approved rig, skin shader, genetically measured racks and odds are reused.
+- test/ohio_map.py passed camera, gear, identity, four transfers (1.50–1.88 s)
+  and resume. Full field sampled 337 ms (2.96 FPS), 46.6 MB JS heap in
+  software Chromium. Phase 6 was 308 ms/41 MB. Not physical phone results.
+  test/ohio.py passed the seeded 133-point harvest and offline reload.
+- Next task is Phase 9. Preserve wound history after a player leaves,
+  improve moving impact and collapse poses and help players read trails.
+  Animals in cover are abstract. Full needs and pressure belong to Phase 10.

@@ -1,7 +1,7 @@
 import {rangeAt} from "./landscape.js";
 import {farmPose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
-import {locations,conditions,updateFarm,flush,provision} from "./farm.js";
+import {locations,conditions,updateFarm,flush,provision,crossing} from "./farm.js";
 import {property} from "./property.js";
 import {traceTorso} from "./impact.js";
 import {tracks} from "./tracks.js";
@@ -124,7 +124,7 @@ export function play(el, h, s, done, save, review) {
   const ranging = farm && equipment("range");
   const support = farm && equipment("support");
   let powerIndex=0, nextRange=0, lastRange=-Infinity;
-  let pan=0, lastYaw=0, lastPitch=0;
+  let pan=0, lastYaw=0, lastPitch=0, nextFarm=0;
   const equipped = h.free ? h.gun : account.gun;
   let nextVisit = h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el),
@@ -209,7 +209,7 @@ export function play(el, h, s, done, save, review) {
     yaw=0;
     pitch=Math.atan2(.76-camera.position.y,rangeAt(farm.site,.18));
     lastPitch=pitch;lastYaw=yaw;pan=0;
-    nextRange=0;lastRange=-Infinity;
+    nextRange=0;lastRange=-Infinity;nextFarm=0;
     optics();
     el.querySelector(".hud h3").textContent=locations[farm.site];
     plotTrail();
@@ -302,6 +302,8 @@ export function play(el, h, s, done, save, review) {
     herd.splice(herd.indexOf(a),1);
   }
   function syncFarm(){
+    if(wildlife.seconds<nextFarm)return;
+    nextFarm=wildlife.seconds+.25;
     updateFarm(wildlife);
     const group=wildlife.regions[h.c].Whitetail;
     for(const a of [...herd]){
@@ -309,10 +311,10 @@ export function play(el, h, s, done, save, review) {
         a.root.visible=a.shadow.visible=a.record.trip.site===farm.site;
         continue;
       }
-      if(!group.includes(a.record)||(a.record.trip.site!==farm.site&&!a.impacts.length))removeAnimal(a);
+      if(!group.includes(a.record)||(!crossing(a.record.trip,farm.site,wildlife.seconds)&&!a.impacts.length))removeAnimal(a);
     }
     for(const record of group)
-      if(record.trip.site===farm.site&&record.trip.start<=wildlife.seconds&&!active.has(record.seed))
+      if(crossing(record.trip,farm.site,wildlife.seconds)&&!active.has(record.seed))
         spawn(h.species[0],0,true,record);
   }
   function refreshVisitor(a){
@@ -752,6 +754,7 @@ export function play(el, h, s, done, save, review) {
     if (h.free) {
       if(wildlife.seconds%monthSeconds+dt>=monthSeconds){
         advance(wildlife,dt,species,farm?new Set(herd.filter(a=>a.bleed>0).map(a=>a.genes.seed)):active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
+        nextFarm=0;
         for(const a of herd)if(!farm||wildlife.regions[h.c].Whitetail.includes(a.record))refreshVisitor(a);
         sheds?.sync();
         save();

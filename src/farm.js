@@ -72,12 +72,20 @@ function feed(w,a,now){
   else p.dispenseAt=now+28;
   a.nutrition=Math.min(1,a.nutrition+.035);
 }
-function route(w, a, at, first) {
-  const rng = randomStream(a.seed + "/route/" + at);
+// Reserve a small number of approaching or visible crossings per site.
+// All other residents have a persistent site and a time to leave cover.
+export const crossings=2;
+export function bed(a,at,initial=false,destination=a.trip?.site??(a.home+4)%4){
+  const rng=randomStream(a.seed+"/bed/"+at);
+  a.trip={site:destination,until:at+(initial?9+90*rng():45+110*rng())};
+}
+export const crossing = (r,site,now) => r.site===site && r.start<=now;
+function destination(w,a,at,rng,counts) {
   const { hour, weather } = conditions(w, at);
   const temper = decode(a.dna).temper;
   const edge = hour < 9 || hour > 15;
   const weights = w.farm.plots.map((plot, i) => {
+    if(counts && counts[i]>=crossings)return 0;
     const habitat = [
       edge ? 3 : 0.8,
       weather === "Clear" && !edge ? 3 : 1.2,
@@ -90,12 +98,18 @@ function route(w, a, at, first) {
     return (habitat + food) * affinity * pressure;
   });
   let draw = rng() * weights.reduce((x, y) => x + y);
-  let site =
-    first === undefined ? weights.findIndex((v) => (draw -= v) < 0) : first % 4;
-  if (site < 0) site = 3;
-  const mother = w.regions[ohio].Whitetail.find((b) => b.seed === a.parents[0]);
-  if (mother?.trip && at / 30 - a.born < 8 && rng() < 0.8)
-    site = mother.trip.site;
+  const site=weights.findIndex(v=>(draw-=v)<0);
+  const mother=w.regions[ohio].Whitetail.find(b=>b.seed===a.parents[0]);
+  if(mother?.trip && weights[mother.trip.site]>0 && at/30-a.born<8 && rng()<.8)
+    return mother.trip.site;
+  return site;
+}
+function route(w,a,at,first,counts){
+  const rng=randomStream(a.seed+"/route/"+at);
+  const temper=decode(a.dna).temper;
+  const site=first!==undefined ? first%4 :
+    counts[a.trip.site]<crossings ? a.trip.site : destination(w,a,at,rng,counts);
+  if(site<0)return;
   const speed = 0.61 + 0.37 * temper,
     wait = site === 3 ? 3 : 7 + rng() * 10;
   const dir = rng() < 0.5 ? 1 : -1;
@@ -109,7 +123,7 @@ function route(w, a, at, first) {
         ? 0.12 + 0.21 * rng()
         : 0.65 + 0.27 * rng();
   const occupied = w.regions[ohio].Whitetail.filter(
-    (b) => b !== a && b.trip?.site === site,
+    (b) => b !== a && b.trip?.site === site && b.trip.until===undefined,
   );
   for (
     let tries = 0;
@@ -142,6 +156,10 @@ function route(w, a, at, first) {
   };
 }
 export function position(trip, now) {
+  if(trip.until!==undefined){
+    const [x,z]=habitats[trip.site].bedding;
+    return {x,z,here:false,resting:true,speed:0};
+  }
   const { site, start, dir, speed, lane, wait, stop, span = 12 } = trip;
   const elapsed = now - start,
     approach = (span + stop) / speed;
@@ -160,6 +178,7 @@ export function position(trip, now) {
 }
 export function flush(a, now, speed) {
   const trip = a.trip;
+  if(trip.until!==undefined)return;
   const { x } = position(trip, now);
   trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;
   trip.wait = 0;
@@ -181,11 +200,39 @@ export function updateFarm(w, now = w.seconds) {
       log: [],
     })),
   });
-  group.forEach((a, i) => {
-    if (!a.trip) route(w, a, now, initial ? i : undefined);
-    const end =
-      a.trip.start + (2 * (a.trip.span ?? 12)) / a.trip.speed + a.trip.wait;
-    if (now >= end) route(w, a, end);
+  const counts=locations.map(()=>0), ready=[];
+  for(const a of group){
+    if(!a.trip){
+      if(initial)route(w,a,now,group.indexOf(a),counts);
+      else bed(a,now);
+    }
+    const r=a.trip;
+    if(r.until!==undefined){
+      if(now>=r.until)ready.push(a);
+      continue;
+    }
+    const end=r.start+2*(r.span??12)/r.speed+r.wait;
+    if(now>=end){
+      // Travel to the next patch of cover even when its visible lanes
+      // are full. Food and home preferences still drive off-screen travel.
+      bed(a,end,false,destination(w,a,end,randomStream(a.seed+"/move/"+end)));
+      continue;
+    }
+    counts[r.site]++;
+  }
+  if(ready.length && counts.some(n=>n<crossings)){
+    // Serve longest-waiting residents first. A full plot cannot steal
+    // another site's budget. New arrivals still have an approach delay.
+    ready.sort((a,b)=>a.trip.until-b.trip.until);
+    for(const a of ready){
+      if(counts.every(n=>n>=crossings))break;
+      if(counts[a.trip.site]>=crossings && now-a.trip.until<90)continue;
+      route(w,a,now,undefined,counts);
+      if(a.trip.until===undefined)counts[a.trip.site]++;
+    }
+  }
+  for(const a of group){
+    if(a.trip.until!==undefined)continue;
     feed(w,a,now);
     const p = farm.plots[a.trip.site];
     if (
@@ -196,14 +243,14 @@ export function updateFarm(w, now = w.seconds) {
       p.log.unshift({ seed: a.seed, at: now, sex: a.sex });
       p.log.length = Math.min(9, p.log.length);
     }
-  });
+  }
 }
 export function validFarm(w) {
   const f = w.farm,
     group = w.regions[ohio]?.Whitetail;
   if (!group) return f === undefined;
   return (
-    f?.version === 1 &&
+    f?.version === 1 && (f.census===undefined || f.census===1) &&
     site(f.site) &&
     Array.isArray(f.plots) &&
     f.plots.length === 4 &&
@@ -224,6 +271,8 @@ export function validFarm(w) {
     Array.isArray(group) &&
     group.every((a) => {
       const r = a?.trip;
+      if(r?.until!==undefined)return site(r.site) &&
+        time(r.until) && r.until<=w.seconds+160 && Object.keys(r).length===2;
       return (
         r &&
         site(r.site) &&

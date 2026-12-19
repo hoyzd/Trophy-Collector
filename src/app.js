@@ -72,7 +72,7 @@ function sightings(w,c){
   const {year,month,tick}=calendar(w);
   const seen=Object.entries(w.regions[c]).flatMap(([species,group])=>group.filter(a=>a.observed!==undefined)
     .map(a=>({species,a}))).sort((a,b)=>b.a.observed-a.a.observed);
-  return `<details><summary>Field notes · Year ${year+1}, month ${month+1} ${c===6?seasonName(month):""} · ${seen.length} known residents</summary>
+  return `<details><summary>Field notes · Year ${year+1}, month ${month+1} ${c===6||c===ohio?seasonName(month):""} · ${seen.length}${c===ohio?" / "+w.regions[c].Whitetail.length:""} known residents</summary>
     <p>Center binoculars on wildlife to log sightings. These are last observations of residents still in the area.</p>
     <div class="grid">${seen.map(({species,a})=>`<div class="card">
     <small>${a.seed.slice(0,8)} · ${tick-a.observed} months ago</small><h3>${species}</h3>
