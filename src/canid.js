@@ -4,7 +4,7 @@ import {loadAsset} from "./assets.js";
 
 // The version is part of the saved encounter. Never replace a pre-rig
 // stakeout report with an invented model.
-export const scragg="scragg-1";
+export const scragg="scragg-1",silver="streak-1";
 export const loadCanid=()=>loadAsset("../story/canis.glb");
 
 // Bind-space coordinates keep the guard hairs and interrupted shoulder
@@ -26,7 +26,23 @@ function coat(material,variant){
       vec3 tawny=mix(vec3(1.9,1.42,1.14),vec3(1.18,1.08,1.),mantle);
       fur=mix(fur,vec3(gray),.5)*tawny*(1.34+fleck*1.7);
       fur+=vec3(.10,.08,.06)*belly;
-      ${variant===scragg?`
+      ${variant===silver?`
+        float neck=smoothstep(-.35,-.20,pelt.y);
+        float legs=smoothstep(.20,.35,pelt.z);
+        // Short, backward-leaning silver guard hairs. Fade fine detail
+        // at low magnification to avoid sparkling in motion.
+        vec2 strands=vec2(pelt.y,pelt.z+pelt.y*.37)*vec2(91.,510.);
+        vec2 cell=floor(strands);
+        float grain=fract(52.982*fract(dot(cell,vec2(.06711,.005837))));
+        float hairs=mix(grain,.48,smoothstep(.38,1.6,fwidth(strands.y)));
+        vec3 undercoat=vec3(.009,.012,.017)+min(gray,.24)*vec3(.16,.17,.22);
+        float jacket=neck*legs*(1.-smoothstep(.18,.48,pelt.y))*(.45+mantle*.55);
+        float cheeks=smoothstep(-.44,-.36,pelt.y)*(1.-neck)*(1.-smoothstep(.405,.465,pelt.z));
+        float silvering=.04+min(gray,.18)*.5+hairs*hairs*.40+min(.045,fleck*.26);
+        fur=undercoat+vec3(.81,.87,.94)*silvering*(jacket+.85*cheeks);
+        float brush=smoothstep(.535,.585,pelt.y+fleck*.06);
+        fur=mix(fur,vec3(.68,.66,.59)+gray*1.6,brush);
+      `:variant===scragg?`
         vec2 marks=pelt.yz-vec2(-.188,.352);
         float edge=marks.x+.48*marks.y+.004*sin(marks.y*120.)+.014*(fleck-.12);
         float slash=length(vec2(edge/.012,marks.y/.069));
@@ -48,7 +64,9 @@ export function canid(asset,variant=scragg){
   const root=new T.Group();
   root.add(skin);
   // Narrower torso and more pronounced ears than the source wolf.
-  skin.scale.set(1.25,1.47,1.64);
+  const fox=variant===silver;
+  if(fox)skin.scale.set(.90,1.01,1.13);
+  else skin.scale.set(1.25,1.47,1.64);
   let body;
   skin.traverse(o=>{
     if(!o.isSkinnedMesh)return;
@@ -60,11 +78,16 @@ export function canid(asset,variant=scragg){
     for(let i=0;i<pos.count;i++){
       const z=pos.getZ(i),y=pos.getY(i);
       if(z>.521&&y<-.27){
-        const ear=(z-.521)*.45;
+        const ear=(z-.521)*(fox?.87:.45);
         pos.setZ(i,z+ear);
         pos.setX(i,pos.getX(i)+Math.sign(pos.getX(i))*ear*.35);
       }
-      if(y>.275){
+      if(fox&&y>.245){
+        const brush=T.MathUtils.smoothstep(y,.245,.38);
+        pos.setX(i,pos.getX(i)*(1+1.55*brush));
+        pos.setZ(i,z+1.23*brush*(z-.347));
+        pos.setY(i,y+.079*brush);
+      }else if(y>.275){
         const tail=T.MathUtils.smoothstep(y,.275,.44);
         pos.setX(i,pos.getX(i)*(1+.38*tail));
         pos.setY(i,y+.036*tail);
@@ -101,7 +124,7 @@ function face(mesh,index){
   [tri.a,tri.b,tri.c].forEach((p,i)=>mesh.getVertexPosition(mesh.geometry.index.getX(index*3+i),p));
   return tri;
 }
-function report(hit){
+function report(hit,rig){
   const mesh=hit.object,tri=face(mesh,hit.faceIndex);
   const point=mesh.worldToLocal(hit.point.clone());
   const weights=tri.getBarycoord(point,new T.Vector3());
@@ -114,25 +137,25 @@ function report(hit){
   // Fictional in-game contact regions in this asset's bind coordinates.
   if(bind.y>.295 || bind.z<.217)return;
   const zone=bind.y<-.327?"Head":bind.y<-.245?"Neck":bind.y>.025?"Abdomen":"Body";
-  return {rig:scragg,zone,contact:[hit.faceIndex,...weights.toArray()]};
+  return {rig,zone,contact:[hit.faceIndex,...weights.toArray()]};
 }
 export function contactPoint(mesh,[index,a,b,c]){
   const t=face(mesh,index);
   return mesh.localToWorld(t.a.multiplyScalar(a).addScaledVector(t.b,b).addScaledVector(t.c,c));
 }
-export function onTrail(asset,x,z,height){
-  const actor=canid(asset),{root,body}=actor;
+export function onTrail(asset,x,z,height,variant=scragg){
+  const actor=canid(asset,variant),{root,body}=actor,fox=variant===silver;
   root.rotation.order="YXZ";
   root.rotation.y=-Math.PI/2;
   // Preselect skin samples for the short ground contact solve.
   const p=new T.Vector3();
   function move(elapsed,dt){
-    const approach=Math.max(0,4-elapsed),leave=Math.max(0,elapsed-17);
-    const at=x+approach*.85-leave*2.04;
+    const approach=Math.max(0,(fox?5:4)-elapsed),leave=Math.max(0,elapsed-17);
+    const at=x+approach*(fox?.34:.85)-leave*(fox?1.65:2.04);
     const rise=height(at+.3,z)-height(at-.3,z);
     root.position.set(at,height(at,z),z);
     root.rotation.x=Math.atan(rise/.6);
-    actor.pose(approach?"Walk":leave?"Run":"Idle",dt);
+    actor.pose(approach?(fox?"creep":"Walk"):leave?"Run":"Idle",dt);
   }
   function settle(time,dt){
     const roll=T.MathUtils.smoothstep(time,.15,.88);
@@ -149,7 +172,7 @@ export function onTrail(asset,x,z,height){
   return {...actor,move,settle,hit(ray){
     if(ray.ray.distanceSqToPoint(root.position)>2.25)return;
     const hit=ray.intersectObject(body,false)[0];
-    if(hit)hit.record=report(hit);
+    if(hit)hit.record=report(hit,variant);
     return hit;
   }};
 }
