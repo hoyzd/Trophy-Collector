@@ -130,7 +130,7 @@ export function play(el, h, s, done, save, review) {
   const cover = equipment("cover")?.base;
   const equipped = h.free || h.trial ? h.gun : account.gun;
   // Illustrated and single-contact stakeouts always use one slug.
-  if(equipped===marsh)h.shell=h.hide?"slug":account.shell??"slug";
+  if(equipped===marsh)h.shell=h.hide?"slug":h.trial?h.entry.shell:account.shell??"slug";
   const magnifications = [ [4], [4,6], [4,6,8,12] ][equipment("scope")?.tier??0];
   if(h.shell)magnifications[0]=2;
   const binocularPower = h.framing?.glass??(farm && account.stock.optics ? 12 : 8);
@@ -213,12 +213,13 @@ export function play(el, h, s, done, save, review) {
     if(!h.hide){
       $("resume").before(swap);
       swap.onclick=()=>{
-        account.shell=h.shell=h.shell==="slug"?"buck":"slug";
-        gun=stats(account,equipped,h.shell);
+        h.shell=h.shell==="slug"?"buck":"slug";
+        if(!h.trial)account.shell=h.shell;
+        gun=stats(h.trial?{gear:[]}:account,equipped,h.shell);
         ammo=0;
         reload=reloadDuration=reloadSeconds();
         refresh();
-        save();
+        if(!h.trial)save();
       };
     }
   }
@@ -307,7 +308,7 @@ export function play(el, h, s, done, save, review) {
     };
   }
   function spawn(spec, index, target,record) {
-    let genes = h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
+    let genes = h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
     if (target && index === 0 && h.minimum)
       while (genes.score < h.minimum) genes = genetics(spec);
     let a = (h.build??animal)(scene, spec, target && (h.boss||!!h.profile&&!h.trial), genes);
@@ -347,6 +348,11 @@ export function play(el, h, s, done, save, review) {
       dir: h.free ? -Math.sign(x) : x < 0 ? -1 : 1,
     });
     if(h.trial)a.timer=h.time;
+    if(h.trial&&!target&&h.entry.crossing){
+      a.root.position.set(-2.3,0,-14);
+      a.root.rotation.y=0;
+      a.dir=1;
+    }
     if(record)a.hp*=.62+.38*record.health;
     if(farm && record?.injury){
       const injury=record.injury;
@@ -489,6 +495,7 @@ export function play(el, h, s, done, save, review) {
     if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
     if(h.survey)return notify("Survey · Use binoculars");
     if(channel&&!channel.ashore)return notify("Wait for dry ground");
+    if(h.crossing)return notify("Hold · Oryx crossing");
     if(h.regional&&!h.confirmed)return notify(h.trial&&!h.scouted?h.entry.cue:"Confirm with binoculars first");
     if(hide&&!h.clear)return notify("Wait for the broadside signal");
     if(h.ghost && !h.identified)return notify("Identify the white buck with binoculars");
@@ -709,6 +716,7 @@ export function play(el, h, s, done, save, review) {
     }
     if(h.trial&&!finish){
       const e=h.entry;
+      if(h.crossing){$("inspection").textContent="Protected crossing · Hold";return}
       if(!target){$("inspection").textContent=h.scouted?"Find the gazelle to the right.":e.cue;return}
       if(!target.target){
         $("inspection").textContent=target.spec.name+" · Protected";
@@ -721,6 +729,12 @@ export function play(el, h, s, done, save, review) {
         return;
       }
       if(e.ready&&!h.scouted){$("inspection").textContent=e.cue;return}
+      if(e.crossing&&!h.confirmed){
+        h.crossing=true;
+        herd.find(a=>!a.target).mode="walk";
+        say(e.crossing);
+        return;
+      }
       if(!h.confirmed){
         h.confirmed=true;
         say(e.clear);
@@ -1009,6 +1023,13 @@ export function play(el, h, s, done, save, review) {
         speed*=turn(a.root,Math.atan2(-lateral,a.dir),dt);
         p.x+=Math.cos(a.root.rotation.y)*speed*dt;
         p.z-=Math.sin(a.root.rotation.y)*speed*dt;
+        // Unlock only once the protected animal has physically left the sightline.
+        if(h.crossing&&!a.target&&p.x>2.65){
+          h.crossing=false;
+          h.confirmed=true;
+          a.mode="graze";
+          say(h.entry.clear);
+        }
         if(Math.abs(p.x)>22&&a.target)return "Target escaped";
       }else if(a.mode==="spar"||a.mode==="rub"){
         const rival=a.mode==="spar"?a.partner:null;
@@ -1218,7 +1239,7 @@ export function play(el, h, s, done, save, review) {
       $("clock").textContent=hide.update(dt,ray,glass);
       if(!already&&h.confirmed)say(["That’s Ruth’s bird. Both beards.","I’d know that scar anywhere.","Look at that brush.","That’s him. Let him turn."][h.slot]);
       if(ended)return;
-    }else if(h.trial)$("clock").textContent=(h.confirmed?"Confirmed":h.entry.ready&&!h.scouted?"Impala":h.entry.animal)+" · "+Math.ceil(left)+"s";
+    }else if(h.trial)$("clock").textContent=(h.confirmed?"Confirmed":h.crossing?"Hold":h.entry.ready&&!h.scouted?h.entry.guest:h.entry.animal)+" · "+Math.ceil(left)+"s";
     else if(h.regional)$("clock").textContent=h.survey?"Survey":channel&&!channel.ashore?"Approach":h.confirmed?"Confirmed":"Scan first";
     $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
     let focus = creek||channel&&!channel.ashore ? null : herd.find((a) => visible(a)&&a.mode !== "down" && a.target);

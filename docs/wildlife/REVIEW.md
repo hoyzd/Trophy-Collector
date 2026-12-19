@@ -51,3 +51,7 @@ Checked the Poly Haven model inventory, Vinish free catalog and Paprika3D and 3D
 ### Ohio canids
 
 Run `python dev/canid_review.py` to compare both saved versions under identical lighting. Use `python test/canid.py` for moving contacts and terrain checks. `python test/canid_hunts.py` uses an isolated browser with prepared campaign prerequisites. It takes both hunts through the fire lock, identification, award, offline reload and inspection. RENDER_SCALE reduces software render resolution independently of the simulated touch viewport. Check motion, sight lines, eyes and brush clearance on physical hardware before declaring parity with the reference.
+
+### Leopard provenance check
+
+Do not ship the [2021 run](https://sketchfab.com/3d-models/leopard-animation-run-5a36868106f843d4a24d87334f1550fe) or the [2019 camouflaged model](https://sketchfab.com/3d-models/camouflaged-leopard-0fe63446f4e9480dae8d79f60525272c) without upstream evidence. Both listings carry CC BY 4.0 metadata. Each has 4,892 triangles, 2,830 unique vertex positions and 1,672 unique UV pairs. 1,662 UVs coincide at four decimals despite different vertex orders and rigs. The earlier mesh is named U3DMesh_CH_NPC_MOB_SLeopard_A01_MI_BYN_0. This suggests shared source artwork. Neither listing identifies who created that underlying mesh or where it originated. No files imported. Screen a different creator for both Sundown and Canopy King.

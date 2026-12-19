@@ -23,5 +23,8 @@ export const specialists={
     power:182,accuracy:42,mag:4,upgradeBand:1,
     cycle:.32,reload:1.18,raise:1.12,report:"sporting",pressure:[67],
     hint:"Fast cycling · Slug or buckshot",
+    contract:"Two loads",region:3,targets:["Springbok","Oryx"],award:3,
+    loads:{Springbok:"buck",Oryx:"slug"},
+    goal:"Kalahari Free Hunt · Springbok with buckshot and oryx with a slug.",
   }
 };

@@ -72,3 +72,28 @@ test("One Free Hunt award and original shell survive switching loads and restori
   delete r.shell;
   assert.throws(()=>load(s));
 });
+
+test("Two loads requires each species with its own shell and credits the contract once",async()=>{
+  const {species}=await import("../src/game.js");
+  const {remainingTargets,series}=await import("../src/series.js");
+  const s=fresh(),a=s.freeHunt;
+  a.xp=810;a.credits=2150;
+  assert.ok(buy(a,marsh));
+  const take=(name,shell)=>{
+    a.shell=shell;
+    const h=plan(s,3,[],marsh);
+    assert.ok(deploy(a,h));
+    const spec=h.species.find(v=>v.name===name);
+    harvest(a,h,{spec,genes:genetics(spec,"e".repeat(32)),zones:["Lungs"]},20);
+  };
+  take("Springbok","slug");
+  take("Oryx","buck");
+  assert.deepEqual(remainingTargets(a,species,marsh),["Springbok","Oryx"]);
+  take("Oryx","slug");
+  assert.deepEqual(remainingTargets(a,species,marsh),["Springbok"]);
+  const before=series(s,species).earned;
+  take("Springbok","buck");
+  assert.equal(series(load(s),species).earned,before+3);
+  take("Springbok","buck");
+  assert.equal(series(load(s),species).earned,before+3);
+});

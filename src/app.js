@@ -2,7 +2,7 @@ import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
 import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
 import {canid,loadCanid} from "./canid.js";
 import {board,boardLink,dialogue} from "./board.js";
-import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order} from "./story.js";
+import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order,names} from "./story.js";
 import {assignment,stakeoutArt} from "./episodes.js";
 import {shells,validShell} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
@@ -111,10 +111,10 @@ function seriesLink(){
 }
 function loaners(a){
   return `<div class="loaners"><div class="loanGuide"><img alt="" src="src/story/guide2.webp">
-    <div><small>Jonas Ndele</small><h3>Field trials</h3><span>Borrow a rifle · First win pays</span></div></div>
+    <div><small>Jonas Ndele</small><h3>Field trials</h3><span>Borrow a weapon · First win pays</span></div></div>
     ${trials.map(e=>{
       const won=trialReport(a,e.gun);
-      return `<div class="loan"><small>${chapters[specialists[e.gun].region]} · ${e.animal}</small>
+      return `<div class="loan"><small>${names[specialists[e.gun].region]} · ${e.animal}</small>
         <h3>${e.title}</h3><span>${rifles[e.gun]}</span>
         <div>${btn(won?"Replay":"Borrow & hunt","trial"+e.gun,won?"":"gold")}
         ${won?btn("✓ Trophy","inspectt"+e.gun):`<b>+${e.reward} CR · ${e.xp} XP</b>`}</div></div>`;

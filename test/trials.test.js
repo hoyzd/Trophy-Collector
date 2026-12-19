@@ -16,6 +16,10 @@ test("trials lend equipment without touching inventory, story or regular contrac
   for(const entry of trials){
     const h=trialHunt(entry,regions);
     assert.ok(bystanders(h).every(spec=>spec.name===entry.guest&&regions[h.c].includes(spec)));
+    if(entry.crossing){
+      assert.equal(h.guestProfile.sex,"Female");
+      assert.equal(h.guestProfile.seed,entry.guestSeed);
+    }
     assert.equal(plan(s,h.c,[],h.gun),undefined);
     assert.equal(awardTrial(a,h,hit(h),species),undefined);
     assert.deepEqual(s,original);
@@ -34,12 +38,12 @@ test("trials lend equipment without touching inventory, story or regular contrac
     assert.equal(plan(saved,h.c,[],h.gun),undefined);
     assert.deepEqual(series(saved,species),series(original,species));
   }
-  assert.deepEqual(catalogue(s).map(e=>e.spec.name),["Gazelle","Hippo"]);
-  assert.equal(a.credits,585);
-  assert.equal(a.xp,215);
+  assert.deepEqual(catalogue(s).map(e=>e.spec.name),["Gazelle","Hippo","Springbok"]);
+  assert.equal(a.credits,870);
+  assert.equal(a.xp,320);
   const {trials:won,...wallet}=a;
-  assert.deepEqual(wallet,{...original.freeHunt,credits:585,xp:215});
-  assert.equal(won.length,2);
+  assert.deepEqual(wallet,{...original.freeHunt,credits:870,xp:320});
+  assert.equal(won.length,3);
 });
 
 test("first results survive purchases and renaming, corrupt or duplicate trial saves are rejected",()=>{

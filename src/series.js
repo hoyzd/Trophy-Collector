@@ -29,7 +29,7 @@ export function survey(a,site){
 export function remainingTargets(a,species,gun){
   const model=specialists[gun];
   return model.targets.filter(name=>!a.harvests.some(r=>!r.legend && r.c===model.region &&
-    r.gun===gun && species[r.id].name===name && (!model.oneHit || r.zones.length===1)));
+    r.gun===gun && species[r.id].name===name && (!model.loads||r.shell===model.loads[name]) && (!model.oneHit || r.zones.length===1)));
 }
 
 export function series(state,species){
