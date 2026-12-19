@@ -1,4 +1,4 @@
-import {isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
+import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
 import { decode, randomStream } from "./dna.js";
 export const ohio = 7;
 export const locations = [
@@ -115,7 +115,7 @@ export const bank=x=>-creekCenter(x)-creekWidth(x)-.36;
 function feed(w,a,now){
   const r=a.trip;
   if(r.alertUntil>now || !r.wait || r.ate || (!r.food && !r.water && !isField(r.site) && r.decision!=="graze"))return;
-  const arrival=r.start+((r.span??12)+r.stop)/r.speed;
+  const arrival=arrived(r);
   const p=w.farm.plots[r.site];
   if(now<arrival || now>=arrival+r.wait)return;
   if(!r.food){
@@ -214,8 +214,7 @@ function route(w,a,at,first,counts,leader){
   const speed = leader?.speed ?? (0.61 + 0.37 * temper),
     wait = site === 3 ? 3 : 7 + rng() * 10;
   const dir = leader?.dir ?? (rng() < 0.5 ? 1 : -1);
-  // Enter beyond the normal lens, with separate lanes past the feeder.
-  const span = [31, 16, 15, 17, 47, 14][site];
+  const span=clearing[site];
   const plot = w.farm.plots[site];
   let lane =
     first === undefined
@@ -271,13 +270,21 @@ function route(w,a,at,first,counts,leader){
     stop,
     span,
   };
+  // Younger animals are more likely to walk straight in. A wary buck
+  // checks the clearing before leaving cover, especially after a disturbance.
+  if(first===undefined && !water && !leader && !a.injury){
+    const experience=a.sex==="Male" && at/30-a.born>=48?.23:0;
+    const caution=.1+.39*temper+experience+.42*pressure(plot,at);
+    if(rng()<caution)a.trip.listen={distance:4.8+1.55*rng(),duration:1.8+4*caution+2*rng()};
+  }
+  if(leader?.listen)a.trip.listen={...leader.listen};
 }
 // Absolute times keep bedding consistent while viewing a different plot.
 // Interrupting a partial kneel starts from its actual degree of flexion.
 function folded(r,now){
   if(r.rise)return r.rise.from*unit(1-(now-r.rise.at)/.82);
   if(!r.rest)return 0;
-  const elapsed=now-r.start-(r.span+r.stop)/r.speed;
+  const elapsed=now-arrived(r);
   const t=unit(Math.min((elapsed-.7)/1.7,(r.wait-elapsed)/1.35));
   return t*t*(3-2*t);
 }
@@ -291,7 +298,7 @@ export function alertDeer(r,now,duration){
   wake(r,now);
   r.alertUntil=now+duration;
 }
-const arrived=r=>r.start+((r.span??12)+r.stop)/r.speed;
+export const arrived=r=>r.start+((r.span??12)+r.stop)/r.speed+(r.listen?.duration??0);
 const departure=r=>arrived(r)+r.wait;
 const finish=r=>departure(r)+((r.span??12)+(r.turn?r.stop:-r.stop))/r.speed+(r.pause?.duration??0);
 
@@ -346,11 +353,14 @@ export function position(trip, now) {
     return {x,z,here:false,resting:true,speed:0};
   }
   const { site, start, dir, speed, lane, wait, stop, span = 12 } = trip;
-  const elapsed = now - start,
-    approach = (span + stop) / speed;
+  const check=trip.listen;
+  const since=check ? now-start-check.distance/speed : -1;
+  const listening=since>=0 && since<check.duration;
+  const elapsed=now-start-(since>0?Math.min(since,check.duration):0);
+  const approach=(span+stop)/speed;
   const away=elapsed-approach-wait;
   const stopTime=trip.pause ? away-trip.pause.distance/speed : -1;
-  const scanning=stopTime>=0 && stopTime<trip.pause.duration;
+  const scanning=listening || (stopTime>=0 && stopTime<trip.pause.duration);
   const resting=(elapsed>=approach && away<0)||scanning;
   const walked=away-(stopTime>0 ? Math.min(stopTime,trip.pause.duration):0);
   const x=dir*(elapsed<approach ? -span+speed*elapsed :
@@ -382,11 +392,11 @@ export function flush(a, now, speed) {
   // Mirror the same curve when turning back. No teleport on an alarm.
   if(turn>.5 || (trip.speed<=1 && x*trip.dir< -5 && trip.entry!==undefined)){
     trip.dir*=-1;
-    trip.stop*=-1;
+    trip.stop=0-trip.stop;
     [trip.entry,trip.exit]=[trip.exit,trip.entry];
   }
-  for(const key of ["pause","turn","peer","spar","decision"])delete trip[key];
   wake(trip,now);
+  for(const key of ["listen","pause","turn","peer","spar","decision"])delete trip[key];
   trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;
   trip.wait = trip.rise ? Math.max(0,trip.rise.at+.82-now) : 0;
   delete trip.alertUntil;
@@ -438,6 +448,11 @@ export function updateFarm(w, now = w.seconds) {
     if(r.until!==undefined){
       if(now>=r.until)ready.push(a);
       continue;
+    }
+    if(r.listen && pressure(farm.plots[r.site],now)>.55 &&
+        now>=r.start+r.listen.distance/r.speed && now<r.start+r.listen.distance/r.speed+r.listen.duration){
+      remember(a,now);
+      flush(a,now,2.3+decode(a.dna).temper);
     }
     if(farm.census===2)decide(w,a,now);
     const end=finish(r);
@@ -552,6 +567,9 @@ export function validFarm(w) {
         (r.turn===undefined || r.turn===true && r.entry!==undefined) &&
         (r.peer===undefined || hex(r.peer)) &&
         (r.spar===undefined || r.spar===true && !!r.peer) &&
+        (r.listen===undefined || (r.entry!==undefined && time(r.listen?.distance) &&
+          r.listen.distance>=4 && r.listen.distance<=7 && time(r.listen.duration) &&
+          r.listen.duration>0 && r.listen.duration<=9)) &&
         (r.pause===undefined || time(r.pause?.distance) && r.pause.distance>0 && r.pause.distance<r.span &&
           time(r.pause.duration) && r.pause.duration>0 && r.pause.duration<=8) &&
         (r.rest===undefined || r.rest===true && !r.food && !r.water && !r.rise && r.span!==undefined) &&

@@ -1,7 +1,7 @@
 import * as T from "../vendor/three.module.min.js";
 import { randomStream } from "./dna.js";
 import { conditions, portions, resources } from "./farm.js";
-import {isField,isCreek,habitats,elevation,creekCenter,creekWidth,trailCenter} from "./landscape.js";
+import {clearing,isField,isCreek,habitats,elevation,creekCenter,creekWidth,trailCenter} from "./landscape.js";
 import {atmosphere,terrain,stream} from "./ohioTerrain.js";
 import { light } from "./world.js";
 
@@ -45,7 +45,8 @@ export function ohioWorld(scene, w, assets = {}) {
     function add(type, color, x, y, z, sx, sy, sz, rz = 0, ry = 0, tag = "") {
       // Cull dense ground cover in patches. A single property-wide
       // bounding sphere kept every grass vertex live even at 12×.
-      const cell=type==="grass" ? "/"+Math.floor(x/12)+"/"+Math.floor(z/16) : "";
+      const cell=type==="shrub" ? "/"+Math.sign(x)+"/"+Math.floor(-z/90) :
+        type==="grass" ? "/"+Math.floor(x/12)+"/"+Math.floor(z/16) : "";
       const key = type + tag + cell;
       if (!batches.has(key)) batches.set(key, { type, tag, list: [] });
       const obj = new T.Object3D();
@@ -234,6 +235,32 @@ export function ohioWorld(scene, w, assets = {}) {
           add("shrub",0xffdb9c,side*(6+Math.abs(x)),.81,-19-detail()*2,2.7,1.8,2.4,0,n);
       }
     }
+    // Old field boundaries and streamside thickets screen the last steps
+    // into bedding cover. Keep their layout independent of the herd RNG.
+    const margin=randomStream("thicket/"+i);
+    const span=clearing[i];
+    for(const side of [-1,1]){
+      const edge=side*span;
+      const start=creek?10:21;
+      for(let d=start;d<far+3;){
+        const stretch=field?1.26:1;
+        const width=(5+margin()*3.5)*stretch;
+        const x=edge-side*(1.15+margin()*1.4+.8*Math.sin(.09*d+side));
+        const height=(2.45+margin()*1.6)*(i===4?1.25:1);
+        const tint=margin()<.45?0xcfc78a:0xaebb82;
+        if(assets.shrub && (!assets.tree || d<50 || (d<105 && Math.sin(.38*d)>.12))){
+          add("shrub",tint,x,height*.39,-d,4.2,height,width,0,(margin()-.5)*.6);
+        }
+        if(assets.tree){
+          // Sink just the leafy crown in a second, irregular layer.
+          const h=height*(1.6+margin()*.85);
+          const yaw=Math.atan2(-x,d);
+          const breadth=width*Math.max(.5,1.36*Math.abs(Math.sin(yaw)));
+          add("tree",tint,x,-h*.074,-d,breadth,h,1,0,yaw);
+        }
+        d+=width*.56;
+      }
+    }
     // Tall grass beds and brush outside active hoof paths.
     if(assets.grass)for(let n=0;n<270;n++){
       const bed=n<130;
@@ -343,6 +370,15 @@ export function ohioWorld(scene, w, assets = {}) {
     blocked({ ray }, distance) {
       const { x, y, z } = ray.direction;
       const blockers = current.blocks;
+      // Only the dense inner band conceals a target. Leave gaps around the
+      // outer leaves clear. Scope, shot and deer sight use this same ray.
+      const site=w.farm.site;
+      const edge=(clearing[site]-1.6)/Math.abs(x);
+      if((assets.shrub || assets.tree) && edge<distance){
+        const depth=-z*edge;
+        if(depth>=(isCreek(site)?9:20) && depth<=habitats[site].far+3 &&
+          ray.origin.y+y*edge < current.ground(x*edge,-depth)+(site===4?2.6:2))return true;
+      }
       const plot = w.farm.plots[w.farm.site];
       const hit = ({ x: px, z: pz, r, h }) => {
         const t = (px * x + pz * z) / (x * x + z * z);

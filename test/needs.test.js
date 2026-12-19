@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {fresh,restore,regions,species} from "../src/game.js";
 import {habitat,advance} from "../src/population.js";
-import {preference,needs,pressure,disturb,remember,position,flush,bed,perception,bond,updateFarm} from "../src/farm.js";
+import {arrived,preference,needs,pressure,disturb,remember,position,flush,bed,perception,bond,updateFarm} from "../src/farm.js";
 import {creekCenter,creekWidth} from "../src/landscape.js";
 
 function setup(){
@@ -102,9 +102,9 @@ test("curved paths avoid cover, preserve food stops and stay continuous on flush
       if(!r.entry || trips.has(r))continue;
       trips.add(r);
       const {near,far,groves}=habitats[r.site];
-      const stop=r.start+(r.span+r.stop)/r.speed;
+      const stop=arrived(r);
       assert.ok(Math.abs(position(r,stop).z+rangeAt(r.site,r.lane))<.001);
-      for(let t=r.start+.1;t<r.start+2*r.span/r.speed+r.wait;t+=.75){
+      for(let t=r.start+.1;t<stop+(r.span-r.stop)/r.speed+r.wait;t+=.75){
         const q=position(r,t);
         assert.ok(-q.z>=near-.001 && -q.z<=far+.001);
         assert.ok(groves.every(([,d])=>Math.abs(d+q.z)>=3.999));
@@ -144,4 +144,26 @@ test("quiet woodland beds survive reload and a frightened deer rises before flig
   assert.equal(position(buck.trip,w.seconds+1).speed,3);
   buck.trip.rise.from=2;
   assert.throws(()=>restore(JSON.stringify(s)));
+});
+
+test("a wary deer checks cover before approaching grain and can abandon the visit",()=>{
+  const {s,w,group}=setup();
+  const a=group[0], now=w.seconds;
+  w.farm.site=2;
+  for(const other of group)other.trip={site:2,until:now+50};
+  a.trip={site:2,start:now-6,span:15,stop:0,lane:0,wait:11,speed:1,dir:1,
+    entry:1.3,exit:1.8,food:"corn",listen:{distance:5,duration:4}};
+  const p=position(a.trip,now),portions=w.farm.plots[2].servings;
+  assert.ok(p.scanning && p.resting && !p.speed);
+  assert.equal(arrived(a.trip),now+13);
+  assert.equal(position(a.trip,now+13).x,0);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  disturb(w,75);
+  updateFarm(w);
+  const exit=position(a.trip,now);
+  assert.ok(exit.speed>2 && position(a.trip,now+.1).x<exit.x);
+  assert.ok(Math.hypot(p.x-exit.x,p.z-exit.z)<1e-6);
+  assert.equal(w.farm.plots[2].servings,portions);
+  assert.equal(a.memory.site,2);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
 });
