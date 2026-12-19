@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="540" viewBox="0 0 720 540">
+<defs><path id="a" d="M-80 80q156-123 302-74t267 40Q610 42 780-38" fill="none" stroke="#dbcf99" stroke-width="1.8" opacity=".075"/></defs>
+<use href="#a" y="60"/><use href="#a" y="117"/><use href="#a" y="172"/><use href="#a" y="225"/><use href="#a" y="276"/><use href="#a" y="335"/><use href="#a" y="397"/><use href="#a" y="460"/><use href="#a" y="523"/>
+</svg>

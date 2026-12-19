@@ -5,6 +5,7 @@ import {habitat,express} from "../src/population.js";
 import {survey,series,license,ghostReport,permitCost} from "../src/series.js";
 import {plan,deploy,harvest} from "../src/free.js";
 import {catalogue,records} from "../src/records.js";
+import {finishOhio} from "./story-fixture.js";
 import {pursuit,whiteBuck} from "../src/whiteGhost.js";
 
 function start(){
@@ -49,6 +50,8 @@ test("past reports count once without changing money, progression or legacy save
 test("a permit hunt is separate and cannot pay twice or unlock natural rarities",()=>{
   const s=start(),a=s.freeHunt;
   license(s,species);survey(a,1);survey(a,3);
+  assert.equal(pursuit(s),undefined);
+  finishOhio(a);
   a.stock.scope2=1;a.stock.range1=1;a.stock.tripod1=1;
   const wild=JSON.stringify(a.wildlife), h=pursuit(s),tc=series(s,species).balance;
   assert.ok(h && deploy(a,h));
@@ -74,6 +77,10 @@ test("a permit hunt is separate and cannot pay twice or unlock natural rarities"
   assert.equal(pursuit(s),undefined);
   assert.equal(JSON.stringify(a.wildlife),wild);
   assert.deepEqual(restore(JSON.stringify(s)),s);
+  const legacy=structuredClone(s);
+  delete legacy.freeHunt.story;
+  assert.deepEqual(restore(JSON.stringify(legacy)),legacy);
+  assert.equal(pursuit(legacy),undefined);
   a.harvests.push(trophy);
   assert.throws(()=>restore(JSON.stringify(s)));
 });
@@ -149,6 +156,7 @@ test("permit and repeater can coexist without double spending or changing a lega
   assert.ok(redeemRepeater(s,species));
   assert.equal(series(s,species).balance,total-permitCost-repeaterCost);
   survey(a,1);survey(a,3);
+  finishOhio(a);
   const h=pursuit(s);
   assert.equal(h.gun,repeater);
   assert.ok(deploy(a,h));

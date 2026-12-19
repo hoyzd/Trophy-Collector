@@ -25,7 +25,7 @@ with sync_playwright() as p:
         page.screenshot(path=out/(key+".png"),animations="disabled")
         assert not errors,errors
     book()
-    assert page.is_disabled("[data-action=license]")
+    assert not page.locator("[data-action=license]").count() and "White Ghost" not in page.inner_text("main")
     assert page.locator(".assignment").count()==19
     shot("new")
     page.set_viewport_size({"width":390,"height":844})
@@ -44,6 +44,11 @@ with sync_playwright() as p:
       const record=w.regions[7].Whitetail[0],spec=h.species[0];
       record.born=-63;
       harvest(a,h,{record,spec,genes:express(w,spec,record),zones:["Lungs"]},97);
+      const {beginCase,cases,evidence,investigate,collectCase}=await import('./src/story.js');
+      for(const [slot,e] of cases(7).entries()){
+        beginCase(a,7);evidence(a,7,slot,e.site);investigate(a,7,e.answer);
+        if(slot<4)collectCase(a,{c:7,regional:true,slot,confirmed:true,gun:a.gun},{zones:["Body"],distance:24});
+      }
       localStorage['trophy.v2']=JSON.stringify(s);
     }""")
     page.reload()

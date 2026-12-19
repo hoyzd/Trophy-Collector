@@ -1,5 +1,7 @@
 # Ohio Living Wildlife · development log
 
+**Current handoff** — Read [V3.md](V3.md) first for the worldwide campaigns, board standard, release and next playable milestones.
+
 **Ongoing studio directive supersedes the Ohio pilot scope.** Historical phase approval
 gates below are superseded. Read the latest entry for the next task.
 Work on `expansion-v2`. The Ohio pilot shipped as `dac80be` on main, corresponding
@@ -637,3 +639,26 @@ Separate maintenance item, no workflow change in this release.
   is no qualifying model, prioritize a species-specific observational
   challenge and the next permit rather than manufacturing a substitute.
   Keep the existing Ohio-style shared-property conversion on the backlog.
+
+### Published ohio23 · current handoff
+
+- Development `f242a7b`, production `9a29a0b`.
+  [Pages run 50508896838](https://github.com/hoyzd/Trophy-Collector/actions/runs/50508896838)
+  passed the production tests and deployment. Live sw.js and repeater.glb
+  matched the checked-in bytes. test/repeater.py passed on the public URL
+  using a disposable profile, including offline equip, shoot, reload and
+  campaign check. Full permit, farm travel and harvest checks ran live on
+  ohio22 and the permit reran locally on ohio23. No personal save was used.
+- Elk review, no new animal shipped. Compared 12 animated CC Attribution
+  Sketchfab search results against the Objaverse index. The available
+  low-poly WIP describes just a run. Rendered [Stacy Jnsn's Elk](https://sketchfab.com/3d-models/elk-6bd89c96005d42ba91e5696a5cece020)
+  locally (33 joints, one 1.625 s clip). The smooth monochrome body, long
+  moose-like muzzle and plain face do not meet the Ohio standard. Do not
+  package it. The 53-clip listings were absent from this index.
+- Resume on expansion-v2. Next implement an observational Cervid Reserve
+  contract using binoculars to distinguish adult bull elk and cows across
+  seasonal visits. Check what is actually persisted by observe() first.
+  Award only verified sightings, retain historical records without inventing
+  sex or age and keep normal hunts unrestricted. Follow with a second
+  distinct permit, alternative licensed wildlife art and longer mobile
+  profiling. The broader studio backlog remains open.

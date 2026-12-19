@@ -1,0 +1,121 @@
+import * as T from "../vendor/three.module.min.js";
+import {regions} from "./game.js";
+import {progress,champion} from "./story.js";
+import {habitat} from "./population.js";
+import {ohio,locations} from "./farm.js";
+import {plan} from "./free.js";
+import {pursuit} from "./whiteGhost.js";
+import {loadAsset} from "./assets.js";
+import {sound} from "./audio.js";
+
+export function assignment(s,c){
+  const a=s.freeHunt,{entry,index:slot,stage}=progress(a,c);
+  if(stage!==1 && stage!==3)return;
+  if(c===ohio&&slot===4&&stage===3){
+    const h=pursuit(s);
+    if(h)h.fromBoard=true;
+    return h;
+  }
+  const survey=stage===1;
+  const base={regional:true,c,slot,survey,entry,gun:a.gun,minimum:0,count:1,
+    title:survey?"Field survey":entry.name,time:survey?100:72};
+  if(c!==ohio){
+    const animal=regions[c].find(r=>r.name===entry.animal);
+    return {...base,animal,i:[0,4,8,3,10][slot],boss:!survey,
+      profile:survey?null:champion(animal,c,slot),hp:Math.round(55+animal.size*23),pay:0};
+  }
+  const kit=["scope2","scope1","range2","range1","tripod1"].filter(id=>a.stock[id] &&
+    (!id.endsWith("1")||!a.stock[id.slice(0,-1)+"2"]));
+  const h=plan(s,"ohio",kit,a.gun);
+  if(!h)return;
+  if(survey){
+    const w=habitat(a,c,regions[c]);
+    w.farm.site=entry.site;
+    return {...h,...base,time:Infinity};
+  }
+  const hide={seconds:[273,348,286,335][slot],key:"3".repeat(32),ground:[],sheds:[],
+    regions:{[c]:{Whitetail:[]}},farm:{site:entry.site,plots:locations.map(()=>({log:[],blind:true}))}};
+  return {...h,...base,hide};
+}
+
+// Fixed blind illustrations occupy a single sight line. A transparency
+// mask rejects rays through gaps in the fan, legs and background.
+export async function stakeoutArt(h){
+  const map=await loadAsset("../story/"+h.entry.art+".webp");
+  map.colorSpace=T.SRGBColorSpace;
+  const {width,height}=map.image;
+  const canvas=document.createElement("canvas");
+  canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext("2d");
+  ctx.drawImage(map.image,0,0);
+  const alpha=ctx.getImageData(0,0,width,height).data;
+  return {map,solid:(u,v)=>{
+    const x=Math.min(width-1,Math.floor(u*width)),y=Math.min(height-1,Math.floor((1-v)*height));
+    return alpha[4*(x+y*width)+3]>110;
+  }};
+}
+export function stakeout(h,scene,camera,terrain,el,notify,end){
+  const i=h.slot,{map,solid}=h.plate;
+  const distance=[16,21,16,20][i],x=[-.25,.46,-.34,.7][i],height=[1.13,.97,.65,1.4][i];
+  const width=height*map.image.width/map.image.height;
+  const base=terrain.height(x,-distance);
+  const shape=new T.PlaneGeometry(width,height);
+  const plate=new T.Mesh(shape,new T.MeshBasicMaterial({map,alphaTest:.43,color:0xe1d9ca}));
+  plate.position.set(x,base+height*.5,-distance);
+  const shadow=new T.Mesh(new T.CircleGeometry(1,16),new T.MeshBasicMaterial({color:0x251f16,transparent:true,opacity:.42}));
+  shadow.rotation.x=-Math.PI/2;
+  shadow.scale.set(width*.44,.15,1);
+  shadow.position.set(x,base+.018,-distance);
+  plate.visible=shadow.visible=false;
+  scene.add(plate,shadow);
+  const call=el.querySelector("#lure");
+  const delay=[2.7,1.35,.8,1.9][i],hold=[1,.65,2,.8][i];
+  let wait=i===2?delay:null,elapsed=0,still=0,confirmedAt=null;
+  call.hidden=i===2;
+  call.textContent=["Hen call","Distress call","","Bucket"][i];
+  function lure(){
+    if(wait!==null)return end("Too much noise. The trail went quiet.");
+    wait=delay;
+    sound(i===3?"reload":"call",1,1,i===0?"bird":"cat");
+    notify("Stay still · Watch the clearing");
+  }
+  function contact(ray){
+    if(!plate.visible)return;
+    const hit=ray.intersectObject(plate)[0];
+    if(hit && solid(hit.uv.x,hit.uv.y)&&!terrain.blocked(ray,hit.distance))return hit;
+  }
+  return {lure,distance,aim:base+height*.55,contact,
+    update(dt,ray,glass){
+      if(wait===null)return "Call once";
+      if(wait>0){
+        wait-=dt;
+        if(wait>0)return "Listen";
+        plate.visible=shadow.visible=true;
+        sound("call",.5,1,["bird","cat","cat","pig"][i]);
+        notify("Movement · Check binoculars");
+      }
+      elapsed+=dt;
+      const remaining=[28,17,26,26][i]-elapsed;
+      if(remaining<=0){end("The trail went quiet");return ""}
+      const hit=contact(ray);
+      if(!h.confirmed){
+        still=glass&&hit?still+dt:0;
+        if(still>=hold){
+          h.confirmed=true;confirmedAt=elapsed;
+          notify(i===3?"Wait for the signal":"Identity confirmed");
+        }
+      }
+      const status=h.confirmed?(i===3&&elapsed-confirmedAt<2?"Wait":"Clear"):
+        glass&&hit?Math.floor(100*still/hold)+"%":"Scan";
+      el.querySelector("#inspection").textContent=glass?
+        hit?h.entry.name+" · "+(h.confirmed?"Confirmed":"Hold steady"):"Center the animal":"";
+      h.clear=status==="Clear";
+      return status+" · "+Math.ceil(remaining)+"s";
+    },
+    dispose(){
+      for(const item of [plate,shadow]){
+        scene.remove(item);item.geometry.dispose();item.material.dispose();
+      }
+    }
+  };
+}

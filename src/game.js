@@ -280,7 +280,8 @@ export function restore(raw) {
           (z) => typeof z === "string" && Object.hasOwn(ratings, z),
         ),
     ) ||
-    new Set(s.reports.map((r) => r.n)).size !== s.next || !validSeries(s,species)
+    new Set(s.reports.map((r) => r.n)).size !== s.next || !validSeries(s,species) ||
+    Object.values(s.freeHunt.story??{}).some(f=>!f.trophies.every(validReport))
   )
     throw Error("Invalid save");
   return s;

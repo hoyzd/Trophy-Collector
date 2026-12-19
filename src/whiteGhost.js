@@ -1,3 +1,4 @@
+import {lastPage} from "./story.js";
 import {ghostSeed,ghostReport,surveyMask} from "./series.js";
 import {ohio,locations} from "./farm.js";
 import {deer} from "./reserve.js";
@@ -10,7 +11,7 @@ import {plan} from "./free.js";
 const dna="d5d5 afbf ceca 8585 efea f7fe dbed f1fc dcf2 8880 cece e8df c2af c6ba c0b0 0000 0000 bbbb 6666 5555 5555 5555 fffe".replaceAll(" ","");
 export const whiteBuck=()=>genetics(deer[0],ghostSeed,0,false,{months:78,dna,month:10,form:"Non-typical"});
 export function ready(a){
-  return !!a.field?.white && (surveyMask(a)&10)===10 && !ghostReport(a);
+  return lastPage(a) && !!a.field?.white && (surveyMask(a)&10)===10 && !ghostReport(a);
 }
 export function pursuit(state){
   const a=state.freeHunt;
