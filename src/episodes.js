@@ -26,7 +26,7 @@ export function assignment(s,c){
   if(c!==ohio){
     const animal=regions[c].find(r=>r.name===entry.animal);
     return {...base,animal,i:[0,4,8,3,10][slot],boss:!survey,
-      profile:survey?null:champion(animal,c,slot),hp:Math.round(55+animal.size*23),pay:0};
+      profile:survey&&!entry.channel?null:champion(animal,c,slot),hp:Math.round(55+animal.size*23),pay:0};
   }
   const kit=["scope2","scope1","range2","range1","tripod1"].filter(id=>a.stock[id] &&
     (!id.endsWith("1")||!a.stock[id.slice(0,-1)+"2"]));
@@ -268,6 +268,77 @@ export function creekWatch(asset,scene,terrain){
     dispose(){
       scene.remove(fox.root,shade);
       shade.geometry.dispose();shade.material.dispose();fox.dispose();
+    }
+  };
+}
+
+// A closed route through the existing delta pool. The animal resurfaces on
+// each pass. Keep the wake in world space when the body slips underwater.
+export function channelWatch(scene,a){
+  const waterline=.012;
+  // Keep the shared dry material intact for later hunts and inspection.
+  const skin=a.torso?.material,wet=skin?.clone();
+  if(wet){
+    wet.color.multiplyScalar(.53);
+    wet.roughness=.34;
+    a.root.traverse(o=>{if(o.material===skin)o.material=wet});
+  }
+  const wake=new T.Group();
+  scene.add(wake);
+  const rings=new T.RingGeometry(.91,1,40);
+  for(let i=0;i<5;i++){
+    const ring=new T.Mesh(rings,new T.MeshBasicMaterial({
+      transparent:true,color:0xe0f4db,depthWrite:false
+    }));
+    ring.rotation.x=-Math.PI/2;
+    wake.add(ring);
+  }
+  const path=(p,t)=>p.set(3.8*Math.cos(t*.265),waterline+.009,-21.5+1.6*Math.sin(t*.265));
+  let time=0,dive,held=0;
+  return {
+    move(dt){
+      time+=dt;
+      const u=time*.265;
+      const out=dive===undefined?0:time-dive;
+      const surf=T.MathUtils.smoothstep(Math.abs(Math.sin(u)),.48,.8)*(1-T.MathUtils.smoothstep(out,.33,1.32));
+      const p=path(a.root.position,time);
+      p.y=waterline+a.root.scale.x*(-.67+.366*surf+.012*Math.sin(4*time));
+      a.root.rotation.y=Math.atan2(-1.6*Math.cos(u),-3.8*Math.sin(u));
+      a.body.rotation.z=-.12*Math.sin(Math.min(out,1.35)*Math.PI/1.35);
+      a.tail.rotation.y=.34*Math.sin(time*4);
+      a.neck.rotation.y=-.055*Math.sin(time*4);
+      a.neck.rotation.z=.045*surf;
+      for(const leg of a.legs){
+        leg.rotation.x=-leg.side*1.12;
+        leg.rotation.z=-.65+.18*Math.sin(time*4+leg.side*leg.front);
+      }
+      a.shadow.visible=false;
+      a.root.visible=surf>.12;
+      wake.children.forEach((ring,i)=>{
+        const age=(time*.48+i/5)%1;
+        path(ring.position,time-age*2);
+        const size=.52+age*(1.55+Math.min(out,1)*.7);
+        ring.scale.set(size,size*.92,1);
+        ring.material.opacity=(1-age)*(.34+.56*surf);
+      });
+    },
+    identify(target){
+      held=target===a&&a.root.visible&&dive===undefined?held+1:0;
+      if(held<3)return false;
+      dive=time;
+      return true;
+    },
+    accepts(actor,hit){
+      return actor!==a||a.root.visible&&hit.point.y>waterline;
+    },
+    dispose(){
+      if(wet){
+        a.root.traverse(o=>{if(o.material===wet)o.material=skin});
+        wet.dispose();
+      }
+      scene.remove(wake);
+      rings.dispose();
+      for(const ring of wake.children)ring.material.dispose();
     }
   };
 }
