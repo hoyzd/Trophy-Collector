@@ -1,3 +1,4 @@
+import {validSeries} from "./series.js";
 import {validContact} from "./impact.js";
 import {deer} from "./reserve.js";
 import {validWildlife} from "./population.js";
@@ -272,7 +273,7 @@ export function restore(raw) {
           (z) => typeof z === "string" && Object.hasOwn(ratings, z),
         ),
     ) ||
-    new Set(s.reports.map((r) => r.n)).size !== s.next
+    new Set(s.reports.map((r) => r.n)).size !== s.next || !validSeries(s,species)
   )
     throw Error("Invalid save");
   return s;

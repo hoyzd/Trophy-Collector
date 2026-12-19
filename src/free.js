@@ -1,3 +1,4 @@
+import {ghostSeed,ghostReport,surveyMask} from "./series.js";
 import {ohio} from "./farm.js";
 import {reserve} from "./reserve.js";
 import {retire} from "./population.js";
@@ -51,14 +52,21 @@ export function waitTime(h) {
 }
 export function harvest(account,h,a,distance) {
   if ("next" in account || !h.started || !h.species.includes(a.spec) || a.paid) return;
-  if(a.record&&!retire(account.wildlife,h.c,a.spec,a.record.seed))return;
+  if(h.ghost && (!account.field?.white || (surveyMask(account)&10)!==10 || !h.identified ||
+    !a.target || a.genes.seed!==ghostSeed || ghostReport(account)))return;
+  if(a.record&&!retire(h.ghost??account.wildlife,h.c,a.spec,a.record.seed))return;
   a.paid=true;
-  const reward=Math.round(value(fieldValue(a.spec,a.genes),a.genes)*ratings[a.zones.at(-1)]/100);
+  const reward=h.ghost?2000:Math.round(value(fieldValue(a.spec,a.genes),a.genes)*ratings[a.zones.at(-1)]/100);
   account.credits+=reward;
-  const xp=tuning.xp+trophyXP(a.genes);
+  const xp=h.ghost?300:tuning.xp+trophyXP(a.genes);
   account.xp+=xp;
   const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun:account.gun,date:Date.now(),reward,xp};
+  if(h.ghost){
+    report.legend="white";
+    report.nickname="White Ghost";
+    account.field.frost=true;
+  }
   account.harvests.push(report);
   return report;
 }

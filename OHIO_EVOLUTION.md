@@ -515,3 +515,37 @@ optics. Keep the new site ranges and saved gear compatible.
 - Next milestone pairs a multi-region contract book with earned Trophy
   Credits and an optional Ohio legend. Future work includes weapon variety,
   region-specific animal rigs, new Ohio-style maps and separate expeditions.
+
+## Field series · first special permit
+
+- Previous checkpoint `4f7549b` added the bedding and recovery poses. This
+  cycle adds 18 contracts in src/series.js. Each pays once from existing
+  permanent records (including past achievements) or a four-bit binocular
+  survey. Free Hunt and campaign share Trophy Credits, keeping the original
+  wallets independent. Leave published awards and conditions stable. There
+  is one 4 TC permit today. Surplus TC remains for future encounters.
+- Field series opens from Free Hunt or Contracts. Scout Creek bottom and
+  Travel corridor and identify White Ghost in a separate encounter. The
+  protected doe and fleeing buck use the existing Ohio renderer and shot
+  system. No wildlife, equipped consumables or in-progress visits on the
+  real farm are spent. Retry for free until collected. The 245-point
+  albino, 2,000 CR, 300 XP and toggleable Frost Birch finish are one-time
+  rewards. The finish shows in the Free Hunt armory and Ohio. Permit
+  trophies count in the Lodge separately from natural personal bests and
+  rarity contracts. Original GLB and coat assets reused, portrait credit
+  in src/buck/CREDITS.md. No new dependencies. Optional v2 field data.
+- npm test passed 18 files. Chromium touch test/series.py verified initial
+  and returning accounts, portrait width, permit purchase, scouting link,
+  trigger lock, identification, scoped shot, intact population, full rewards,
+  finish and offline reinspection. It seeds earlier surveys. test/ohio.py
+  verified a real binocular survey, harvest, inspection and offline reload.
+  test/ohio_map.py passed all locations (1.11–1.37 s travel, field 5.75 FPS
+  and ~39 MB JS heap in software Chromium, not a device benchmark).
+  First campaign run missed a fixed-input kill and the impala escaped.
+  Replayed with a binocular screenshot and hit diagnostics, passed first
+  harvest, v1 migration, purchase, touch stick, scope, boss and offline
+  reload. Fixed-screen aim remains timing-sensitive. No physical iPhone.
+- Next connect trail-camera records across sites so a player can follow
+  one recognizable deer without seeing private simulator locations.
+  Then prioritize new weapon families, authentic licensed wildlife assets,
+  other properties, additional permits and separately themed expeditions.

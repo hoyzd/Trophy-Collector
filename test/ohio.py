@@ -94,6 +94,7 @@ with sync_playwright() as p:
     a=save()
     record=a["harvests"][0]
     print("Shot",record["zones"],record["reward"],record["genes"]["score"])
+    assert a["field"]["survey"]&1
     assert record["genes"]["seed"]==seed and record["c"]==7 and record["site"]==0
     assert record["genes"]["score"]==133 and record["genes"]["metrics"]["spread"]==60.3
     assert record["impacts"][0]["path"] and a["credits"]==record["reward"]>0

@@ -38,7 +38,7 @@ export function examine(entry,save,build,summary){
   const dialog=document.createElement("dialog");
   const exceptional=boss||g.tier>=3;
   const place=r.c===7 ? locations[r.site] : chapters[r.c??hunts[r.n]?.c??6];
-  const label=r.side?"Shed antler":boss?"Legendary hunt":rarities[g.tier];
+  const label=r.side?"Shed antler":r.legend?"Permit legend":boss?"Legendary hunt":rarities[g.tier];
   dialog.className="examine"+(exceptional?" exceptional":"");
   dialog.setAttribute("aria-label","Trophy inspection");
   dialog.innerHTML=`<div class="showcase">
@@ -46,7 +46,7 @@ export function examine(entry,save,build,summary){
     <div class="stage"></div>
     <div class="origin"><small>${place}</small><span>Drag to rotate · Pinch to zoom</span></div>
     </div><div class="notes">
-    <div class="line"><small>${summary?.record?"★ Personal best":summary?"Harvest saved":entry.mode+" / Lodge"}</small><button data-cmd="exit">${summary?"Continue":"Close"}</button></div>
+    <div class="line"><small>${r.legend&&summary?"★ Frost Birch unlocked":summary?.record?"★ Personal best":summary?"Harvest saved":entry.mode+" / Lodge"}</small><button data-cmd="exit">${summary?"Continue":"Close"}</button></div>
     <h2></h2><div class="subtitle"></div>
     <div class="earnings"></div>
     <div class="tools"><button data-cmd="fit">Full view</button>

@@ -1,4 +1,6 @@
-import {ohio} from "./farm.js";
+import {series,ghostReport,surveyMask,permitCost,license} from "./series.js";
+import {ready,pursuit} from "./whiteGhost.js";
+import {ohio,locations} from "./farm.js";
 import {property} from "./property.js";
 import {habitat} from "./population.js";
 import {calendar,seasonName} from "./population.js";
@@ -67,6 +69,7 @@ titles[4] = "Career and Achievements";
 let freeMode=false, region=0, category="essentials";
 const account=()=>freeMode?s.freeHunt:s;
 titles[9]="Free Hunt";
+titles[10]="Field series";
 function sightings(w,c){
   if(!w?.regions[c])return "";
   const {year,month,tick}=calendar(w);
@@ -81,11 +84,47 @@ function sightings(w,c){
       `<p>Year ${Math.floor(v.tick/12)+1} · Month ${v.tick%12+1}<br>${escapeText(displaySighting(v.description))}</p>`).join("")}
     </div>`).join("")}</div></details>`;
 }
+const fieldIcon=()=>icon("Trophies");
+function seriesLink(){
+  const {tasks,balance}=series(s,allSpecies);
+  return btn(fieldIcon()+'<span>Field series<em>'+tasks.filter(t=>t.done).length+' / '+tasks.length+
+    ' contracts · White Ghost permit</em></span><b>'+balance+' TC</b>'+icon("arrow"),"page10","fieldLink");
+}
+let filterSeries=0;
+function fieldBook(){
+  const a=s.freeHunt,{tasks,balance}=series(s,allSpecies),mask=surveyMask(a);
+  const prize=ghostReport(a),owned=a.field?.white;
+  const scout=[1,3].map(i=>btn((mask&(1<<i)?"✓ ":"")+locations[i],"scout"+i)).join("");
+  const controls=prize?btn("View trophy","inspectf"+a.harvests.indexOf(prize),"gold")+btn("Frost Birch · Armory","page2"):
+    !owned?btn(balance>=permitCost?"Unlock permit · "+permitCost+" TC":(permitCost-balance)+" TC to unlock","license","gold",balance<permitCost):
+    ready(a)?btn("Hunt White Ghost "+icon("arrow"),"pursuit","gold"):scout;
+  const message=prize?"Your one-of-a-kind trophy is in the Lodge. Equip the Frost Birch finish in the Free Hunt Armory.":
+    !owned?"A pale buck feeds beyond the last fence. Earn a permanent permit, then scout two locations with binoculars.":
+    ready(a)?"Follow the tracks to the crop field. Identify the albino with binoculars before firing. Protect the doe. Retry free if he escapes.":
+    "Glass a deer at each marked location in Ohio. Return here to follow the trail. Earlier surveys count.";
+  const done=tasks.filter(t=>t.done).length;
+  const groups=["All","Ohio","Reserves","Campaign","Completed"];
+  const filtered=tasks.filter(t=>[true,t.region===ohio,t.region!==null&&t.region!==ohio,t.region===null,t.done][filterSeries]);
+  return `<div class="seriesIntro"><strong>${fieldIcon()} ${balance} TC</strong>
+    <span>Trophy Credits · ${done} / ${tasks.length} complete<br>Each contract pays once. Existing records count.</span></div>
+    <div class="ghost"><small>${prize?"Collected":owned?"Permit owned":"Special permit · "+permitCost+" TC"} &nbsp; / &nbsp; Ohio</small>
+    <h3>White Ghost</h3><p>${message}</p>
+    <small>2,000 CR · 300 XP · Frost Birch finish</small>
+    <div class="ghostActions">${controls}</div></div>
+    <div class="seriesTabs">${groups.map((name,i)=>`<button data-action="group${i}" aria-pressed="${i===filterSeries}">${name}</button>`).join("")}</div>
+    <div class="seriesGrid">${filtered.sort((a,b)=>a.done-b.done).map(t=>`
+      <button class="assignment ${t.done?"paid":""}" data-action="${t.region===null?"page1":"visit"+t.region}">
+      <small>${t.done?"✓ Earned":t.region===null?"Campaign":chapters[t.region]}<b>+${t.award} TC</b></small>
+      <h3>${t.title}</h3><span>${t.description}</span>
+      <div><progress max="${t.target}" value="${t.count}"></progress> ${t.count} / ${t.target}</div>
+      </button>`).join("")||"<p>Complete a field contract to earn your first Trophy Credits.</p>"}</div>`;
+}
+
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
   const options=fieldSupplies.filter(item=>(region!==ohio||["scope","support","range"].includes(item.slot)||["corn","lure"].includes(item.base))&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
   const destinations=[ohio, ...chapters.map((_,i)=>i).filter(i=>i!==ohio)];
-  return `<div class="destinations" aria-label="Hunting regions" role="group">
+  return `${seriesLink()}<div class="destinations" aria-label="Hunting regions" role="group">
     ${destinations.map(c=>`<button class="destination" data-action="${c===ohio?"farm":"region"+c}"
       aria-pressed="${c===region}" style="--x:${(c%4)*100/3}%;--y:${c>=4?100:0}%">
       <span class="regionArt"></span><small>${c===ohio?"Ohio":c===6?"North America":"Africa · "+pad(c+1)}</small>
@@ -159,7 +198,7 @@ function equipment(shop = false) {
 
 function render(page = 8) {
   stop();
-  if (page===9) freeMode=true;
+  if (page===9 || page===10) freeMode=true;
   else if (![2,6,7].includes(page)) freeMode=false;
   const wallet=account();
   tab = page;
@@ -173,7 +212,7 @@ function render(page = 8) {
     `<button data-action="page${id}" ${page === id ? 'aria-current="page"' : ""}>${icon(symbol)}${title}</button>`;
   main.innerHTML = `<header><strong>${icon("logo")} ${page===8?"Hunting camp":"TROPHY <b>COLLECTOR</b>"}</strong>
  <div class="wallet">${icon("rank")} <span>Rank ${pad(rank)}</span><i></i>${icon("coin")} ${money(wallet.credits)} <button data-action="page5" class="settings" aria-label="Settings">${icon("settings")}</button></div></header>
- <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article class="page${page}"><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; Rank ${pad(rank)}</small><h2>${titles[page]}</h2>${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation][page]()}</article>`}</section>
+ <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article class="page${page}"><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; Rank ${pad(rank)}</small><h2>${titles[page]}</h2>${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation, fieldBook][page]()}</article>`}</section>
  ${page === 8 ? "" : `<nav>${navItem([8, "Camp", "logo"])}${navigation.map(navItem).join("")}</nav>`}`;
   if (tab === 9 && region !== 0 && region !== ohio) {
     const strip=main.querySelector(".destinations");
@@ -187,8 +226,9 @@ function render(page = 8) {
     map.scrollIntoView({block:"center"});
     save();
   }
+  if (tab === 10) main.querySelector("section").scrollTop=0;
   if (tab === 2)
-    preview(document.querySelector("#preview"), g, stats(wallet, g).silent);
+    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost);
   if (toast) {
     let o = document.createElement("aside");
     o.setAttribute("role","status");
@@ -211,7 +251,7 @@ ${btn((s.next === 66 ? "Replay finale" : "Start hunt") + icon("arrow"), "hunt" +
 }
 function contracts() {
   return (
-    continents.map(({name, missions}, index) => {
+    seriesLink()+continents.map(({name, missions}, index) => {
       const gate = access(s.next, index);
       const status = !gate.campaign ? "Complete Africa to unlock" :
         gate.start >= hunts.length ? "Unlocked · missions in development" :
@@ -237,7 +277,7 @@ function armory() {
     b = stats(s),
     own = s.gear[g],
     price = prices[g];
-  return `<div class="shop"><div><div class="line"><button aria-label="Previous rifle" data-action="prev">‹</button>
+  return `${s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous rifle" data-action="prev">‹</button>
   <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(rifles.length)}</small><h3>${rifles[g]}</h3></div>
   <button aria-label="Next rifle" data-action="next">›</button></div>
   <div id="preview"></div><center>Drag to rotate · Tap to magnify</center></div><div class="specs">
@@ -281,7 +321,7 @@ function trophies(){
     (!filters.species||spec.name===filters.species)&&(!filters.coat||g?.coat===filters.coat)&&
     (!filters.tier||rarities[g?.tier]===filters.tier)&&(!filters.form||g?.form===filters.form)&&
     (!filters.mode||mode===filters.mode))).sort((a,b)=>by(b)-by(a));
-  return `<p>${stats.harvests} harvests · ${stats.sheds} sheds · ${stats.matches} pairs · ${stats.broken} dated record improvements</p>
+  return `${ghostReport(s.freeHunt)?seriesLink():""}<p>${stats.harvests} harvests · ${stats.sheds} sheds · ${stats.matches} pairs · ${stats.broken} dated record improvements</p>
   <details><summary>Personal bests & lifetime totals</summary>
   <p>${[...stats.counts].map(([k,v])=>k+" "+v).join(" · ")}</p><div class="grid">
   ${[...stats.best].map(([k,{value,unit,entry}])=>btn(k+" · "+(unit===null?entry.g.coat+" "+rarities[entry.g.tier]:displayMeasure(value,unit)),"inspect"+entry.key)).join("")}</div></details>
@@ -357,6 +397,10 @@ async function start(h) {
       if(!host.isConnected)return;
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
+      if(h.ghost){
+        if(error && error!=="Hunt abandoned")toast=error+" · Retry free";
+        return render(10);
+      }
       if (h.free) return render(9);
       if (error === "Hunt abandoned") return render();
       let earned = badges(s).filter((a) => a[1]).length;
@@ -417,6 +461,35 @@ main.onclick = async (e) => {
   if (!a) return;
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
+  if(a.startsWith("group") && tab===10){
+    const top=main.querySelector("section").scrollTop;
+    filterSeries=n;render(10);
+    main.querySelector("section").scrollTop=top;
+    return;
+  }
+  if(a==="license" && tab===10){
+    if(license(s,allSpecies)){
+      save();sound("win");toast="White Ghost · Permanent permit";
+    }
+    return render(10);
+  }
+  if(a==="pursuit" && tab===10)return start(pursuit(s));
+  if(a.startsWith("scout") && tab===10){
+    region=ohio;
+    const w=habitat(s.freeHunt,ohio,localSpecies(ohio));
+    w.farm.site=n;
+    return render(9);
+  }
+  if(a.startsWith("visit") && tab===10){
+    region=n;
+    return render(9);
+  }
+  if(a==="finish" && freeMode && tab===2 && ghostReport(s.freeHunt)){
+    const field=s.freeHunt.field;
+    field.frost=!field.frost;
+    save();
+    return render(2);
+  }
   if(a.startsWith("region")){
     region=n;
     return render(9);
@@ -446,7 +519,7 @@ main.onclick = async (e) => {
       .querySelector("#quit")
       .click();
   if (a.startsWith("page")) {
-    g = account().gun;
+    g = n===10?s.freeHunt.gun:account().gun;
     return render(n);
   }
   if (a==="deploy" && tab===9) {

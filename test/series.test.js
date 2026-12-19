@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fresh,restore,species,regions,settle,hunts} from "../src/game.js";
+import {habitat,express} from "../src/population.js";
+import {survey,series,license,ghostReport,permitCost} from "../src/series.js";
+import {plan,deploy,harvest} from "../src/free.js";
+import {catalogue,records} from "../src/records.js";
+import {pursuit,whiteBuck} from "../src/whiteGhost.js";
+
+function start(){
+  const s=fresh(),a=s.freeHunt;
+  const w=habitat(a,7,regions[7],"7".repeat(32));
+  const h=plan(s,"ohio",[],0);
+  deploy(a,h);
+  const record=w.regions[7].Whitetail[0], spec=h.species[0];
+  record.born=-63;
+  const genes=express(w,spec,record);
+  harvest(a,h,{record,spec,genes,zones:["Lungs"]},97);
+  return s;
+}
+
+test("past reports count once without changing money, progression or legacy saves",()=>{
+  const empty=fresh();
+  assert.equal(license(empty,species),false);
+  assert.equal(pursuit(empty),undefined);
+  const s=start(),a=s.freeHunt,old=JSON.stringify(s);
+  assert.ok(series(s,species).earned>=permitCost);
+  assert.equal(JSON.stringify(restore(old)),old);
+  const cr=a.credits;
+  assert.equal(license(s,species),true);
+  assert.equal(license(s,species),false);
+  assert.equal(a.credits,cr);
+  assert.equal(pursuit(s),undefined);
+  assert.equal(survey(a,1),true);
+  assert.equal(survey(a,1),false);
+  const oldBalance=series(s,species).balance;
+  for(const site of [0,2,3])survey(a,site);
+  assert.equal(series(restore(JSON.stringify(s)),species).balance,oldBalance+2);
+  for(const h of hunts.slice(0,11))settle(s,h,Array(h.count).fill(["Lungs"]));
+  assert.equal(series(s,species).balance,oldBalance+4);
+  settle(s,hunts[10],[["Lungs"]]);
+  assert.equal(series(s,species).balance,oldBalance+4);
+  empty.freeHunt.field={white:true};
+  assert.throws(()=>restore(JSON.stringify(empty)));
+  a.field.survey=16;
+  assert.throws(()=>restore(JSON.stringify(s)));
+});
+
+test("a permit hunt is separate and cannot pay twice or unlock natural rarities",()=>{
+  const s=start(),a=s.freeHunt;
+  license(s,species);survey(a,1);survey(a,3);
+  a.stock.scope2=1;a.stock.range1=1;a.stock.tripod1=1;
+  const wild=JSON.stringify(a.wildlife), h=pursuit(s),tc=series(s,species).balance;
+  assert.ok(h && deploy(a,h));
+  assert.equal(h.kit.length,3);
+  const [buck,doe]=h.ghost.regions[7].Whitetail;
+  const target={spec:h.species[0],record:buck,target:true,genes:whiteBuck(),zones:["Lungs"]};
+  assert.equal(harvest(a,h,target,70),undefined);
+  h.identified=true;
+  assert.equal(harvest(a,h,{...target,target:false,record:doe},70),undefined);
+  const previous=records(catalogue(s));
+  const trophy=harvest(a,h,target,70);
+  assert.equal(trophy.reward,2000);
+  assert.equal(trophy.genes.coat,"Albino");
+  assert.equal(trophy.genes.metrics.points,13);
+  assert.equal(trophy.genes.form,"Non-typical");
+  assert.equal(ghostReport(a),trophy);
+  const result=records(catalogue(s));
+  assert.equal(result.harvests,previous.harvests+1);
+  assert.equal(result.counts.get("Permit legends"),1);
+  assert.deepEqual(result.best,previous.best);
+  assert.equal(series(s,species).balance,tc);
+  assert.equal(harvest(a,h,{...target,paid:false},70),undefined);
+  assert.equal(pursuit(s),undefined);
+  assert.equal(JSON.stringify(a.wildlife),wild);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  a.harvests.push(trophy);
+  assert.throws(()=>restore(JSON.stringify(s)));
+});
