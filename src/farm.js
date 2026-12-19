@@ -531,6 +531,7 @@ export function validFarm(w) {
   if (!group) return f === undefined;
   return (
     f?.version === 1 && (f.census===undefined || f.census===1 || f.census===2) &&
+    (f.rackFrom===undefined || Number.isSafeInteger(f.rackFrom)) &&
     (f.legacySeason===undefined || Number.isSafeInteger(f.legacySeason)) &&
     site(f.site) && (f.watch===undefined || hex(f.watch)) &&
     Array.isArray(f.plots) &&
