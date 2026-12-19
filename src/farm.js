@@ -1,4 +1,4 @@
-import {rangeAt} from "./landscape.js";
+import {rangeAt,habitats,creekCenter} from "./landscape.js";
 import { decode, randomStream } from "./dna.js";
 export const ohio = 7;
 export const locations = [
@@ -35,6 +35,43 @@ export function configure(w, index, key) {
   if (key === "blind" && p.blind) p.stand = false;
   if (key === "stand" && p.stand) p.blind = false;
 }
+// Dispensers and hand-spread grain share the front travel lane. Ready times
+// are simulation timestamps and survive packing up, travel and reload.
+export function resources(site) {
+  const {near,bedding,groves}=habitats[site];
+  return {corn:[-1.5,-near],feeder:[1.6,-near],bedding,cover:groves,
+    water:site===1?[0,-creekCenter(0)]:null};
+}
+export function portions(plot,source,at){
+  if(!plot[source])return 0;
+  return source==="corn" ? plot.servings??3 : Number((plot.dispenseAt??0)<=at);
+}
+export function provision(w,kit) {
+  const plot=w.farm.plots[w.farm.site];
+  for(const item of kit){
+    if(item.base==="corn"){
+      plot.corn=true;
+      plot.servings=item.tier===2?6:3;
+      plot.grainUntil=w.seconds+item.tier*120;
+    }
+    if(item.base==="lure")plot.scentUntil=w.seconds+item.tier*120;
+  }
+}
+function attraction(plot,at) {
+  return (portions(plot,"corn",at)?(plot.grainUntil>at?3:1.65):0)
+    +(portions(plot,"feeder",at)?1.2:0)+(plot.scentUntil>at?2:0);
+}
+function feed(w,a,now){
+  const r=a.trip;
+  if(!r.food || r.ate || !r.wait)return;
+  const arrival=r.start+(r.span+r.stop)/r.speed;
+  const p=w.farm.plots[r.site];
+  if(now<arrival || now>=arrival+r.wait || !portions(p,r.food,now))return;
+  r.ate=true;
+  if(r.food==="corn")p.servings=portions(p,"corn",now)-1;
+  else p.dispenseAt=now+28;
+  a.nutrition=Math.min(1,a.nutrition+.035);
+}
 function route(w, a, at, first) {
   const rng = randomStream(a.seed + "/route/" + at);
   const { hour, weather } = conditions(w, at);
@@ -48,7 +85,7 @@ function route(w, a, at, first) {
       1.7 + temper,
     ][i];
     const affinity = i === (a.home + 4) % 4 ? 2.6 : 1;
-    const food = (plot.corn ? 1.65 : 0) + (plot.feeder ? 1.2 : 0);
+    const food = attraction(plot,at);
     const pressure = a.trip?.site === i ? 0.25 : 1;
     return (habitat + food) * affinity * pressure;
   });
@@ -83,7 +120,11 @@ function route(w, a, at, first) {
     tries++
   )
     lane = rng();
-  const stop = dir * (plot.corn ? -1.5 - dir * 0.69 : (rng() - 0.5) * 5.8);
+  const choices=["corn","feeder"].filter(k=>portions(plot,k,at)>0);
+  const food=choices.length && !occupied.some(b=>b.trip.lane<.06) &&
+    (first!==undefined||rng()<.78) ? choices[Math.floor(rng()*choices.length)] : null;
+  if(food)lane=0;
+  const stop = food ? dir*resources(site)[food][0]-.69 : dir*(rng()-.5)*5.8;
   const start =
     first === undefined
       ? at + 3 + rng() * 5
@@ -94,7 +135,8 @@ function route(w, a, at, first) {
     dir,
     speed,
     lane,
-    wait,
+    wait:food ? 10+12*rng() : wait,
+    ...(food?{food}:{}),
     stop,
     span,
   };
@@ -144,6 +186,7 @@ export function updateFarm(w, now = w.seconds) {
     const end =
       a.trip.start + (2 * (a.trip.span ?? 12)) / a.trip.speed + a.trip.wait;
     if (now >= end) route(w, a, end);
+    feed(w,a,now);
     const p = farm.plots[a.trip.site];
     if (
       p.camera &&
@@ -169,6 +212,8 @@ export function validFarm(w) {
         p &&
         equipment.every((k) => typeof p[k] === "boolean") &&
         !(p.blind && p.stand) &&
+        (p.servings===undefined || Number.isInteger(p.servings)&&p.servings>=0&&p.servings<=6) &&
+        ["dispenseAt","grainUntil","scentUntil"].every(k=>p[k]===undefined||time(p[k])) &&
         Array.isArray(p.log) &&
         p.log.length <= 9 &&
         p.log.every(
@@ -182,6 +227,8 @@ export function validFarm(w) {
       return (
         r &&
         site(r.site) &&
+        (r.food===undefined||["corn","feeder"].includes(r.food)&&r.lane===0&&r.span!==undefined) &&
+        (r.ate===undefined||r.ate===true&&!!r.food) &&
         time(r.start) &&
         r.start <= w.seconds + 9 &&
         r.start >= w.seconds - 700 &&

@@ -1,7 +1,7 @@
 import {rangeAt} from "./landscape.js";
 import {farmPose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
-import {locations,conditions,updateFarm,flush} from "./farm.js";
+import {locations,conditions,updateFarm,flush,provision} from "./farm.js";
 import {property} from "./property.js";
 import {traceTorso} from "./impact.js";
 import {tracks} from "./tracks.js";
@@ -119,6 +119,12 @@ export function play(el, h, s, done, save, review) {
   const farm=h.ohio?wildlife.farm:null;
   const equipment = slot => h.kit?.find(item=>item.slot===slot);
   const cover = equipment("cover")?.base;
+  const magnifications = [ [4], [4,6], [4,6,8,12] ][equipment("scope")?.tier??0];
+  const binocularPower = farm && account.stock.optics ? 12 : 8;
+  const ranging = farm && equipment("range");
+  const support = farm && equipment("support");
+  let powerIndex=0, nextRange=0, lastRange=-Infinity;
+  let pan=0, lastYaw=0, lastPitch=0;
   const equipped = h.free ? h.gun : account.gun;
   let nextVisit = h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el),
@@ -184,6 +190,14 @@ export function play(el, h, s, done, save, review) {
   const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
     farm?item=>item.c===h.c&&item.site===farm.site:undefined):null;
   const visible=a=>!farm||a.root.visible;
+  function optics(){
+    $("binoculars").textContent=glass?"Exit":binocularPower+"×";
+    $("scope").textContent=zoom?"1×":magnifications[powerIndex]+"×";
+    if(!farm)return;
+    $("power").hidden=glass || !zoom || magnifications.length===1;
+    $("power").textContent=magnifications[powerIndex]+"×";
+    $("rangeRead").hidden=!ranging;
+  }
   function viewpoint(){
     const plot=farm.plots[farm.site];
     el.classList.toggle("stand",plot.stand);
@@ -194,6 +208,9 @@ export function play(el, h, s, done, save, review) {
     camera.position.y=animate.height(0,0)+(plot.stand?3.3:plot.blind?1.15:1.46);
     yaw=0;
     pitch=Math.atan2(.76-camera.position.y,rangeAt(farm.site,.18));
+    lastPitch=pitch;lastYaw=yaw;pan=0;
+    nextRange=0;lastRange=-Infinity;
+    optics();
     el.querySelector(".hud h3").textContent=locations[farm.site];
     plotTrail();
     sheds.sync();
@@ -224,6 +241,11 @@ export function play(el, h, s, done, save, review) {
     el.classList.add("ohio");
     viewpoint();
     $("farmButton").onclick=openMap;
+    $("power").onclick=()=>{
+      if(!zoom || glass || paused)return;
+      powerIndex=(powerIndex+1)%magnifications.length;
+      optics();
+    };
   }
   function spawn(spec, index, target,record) {
     let genes = record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
@@ -333,7 +355,8 @@ export function play(el, h, s, done, save, review) {
   }
   function aim() {
     let [x, y] = sway(t, h.boss, gun.accuracy);
-    camera.rotation.set(pitch + y, yaw + x, 0);
+    const stability = glass && farm ? .28 : zoom && support ? .35 : 1;
+    camera.rotation.set(pitch + y*stability, yaw + x*stability, 0);
     camera.updateMatrixWorld();
   }
   function fire() {
@@ -459,11 +482,10 @@ export function play(el, h, s, done, save, review) {
     nextScan = 0;
     el.classList.toggle("glassing",glass);
     el.classList.toggle("scoped",!glass && zoom);
-    $("binoculars").textContent = glass ? "Exit" : "8×";
+    optics();
     $("inspection").textContent = "";
   }
-  function scan() {
-    sheds?.scan(camera,glass);
+  function inSight() {
     ray.setFromCamera(zero,camera);
     let nearest = Infinity, target;
     for (const a of herd) {
@@ -476,6 +498,20 @@ export function play(el, h, s, done, save, review) {
       }
     }
     if(target&&animate.blocked(ray,nearest))target=null;
+    return {target,nearest};
+  }
+  function scan() {
+    if(glass)sheds?.scan(camera,glass);
+    const {target,nearest}=inSight();
+    if(ranging){
+      const pro=ranging.tier===2;
+      if(target){
+        $("rangeRead").textContent=(nearest/.9144).toFixed(pro?1:0)+" yd";
+        lastRange=t;
+      }else if(!pro || t-lastRange>1.2)$("rangeRead").textContent="— yd";
+      $("rangeRead").classList.toggle("held",!target);
+    }
+    if(!glass)return;
     const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
     if(target?.record&&observe(wildlife,target.record,description))save();
     $("inspection").textContent = target ?
@@ -488,7 +524,7 @@ export function play(el, h, s, done, save, review) {
     if (paused) return;
     zoom = !zoom;
     el.classList.toggle("scoped", zoom);
-    $("scope").textContent = zoom ? "1×" : "4×";
+    optics();
   }
   function pause(value) {
     if(mapping)return;
@@ -747,7 +783,7 @@ export function play(el, h, s, done, save, review) {
       } else if (reason) return end(reason);
     }
     trail.update(t,dt,farm?herd.filter(visible):herd);
-    let f = dt * s.sensitivity * (glass ? .13 : zoom ? 0.25 : 1.15);
+    let f = dt * s.sensitivity * (glass ? 1.04/binocularPower : zoom ? 1/magnifications[powerIndex] : 1.15);
     yaw = T.MathUtils.clamp(
       yaw -
         f * (joy[0] + ((keys.ArrowRight || 0) - (keys.ArrowLeft || 0)) * 0.42),
@@ -760,10 +796,35 @@ export function play(el, h, s, done, save, review) {
       -1.34,
       1.18,
     );
-    camera.fov += ((glass ? 5.5 : zoom ? 11 : 43)-camera.fov)*Math.min(1,dt*13);
+    camera.fov += ((glass ? 44/binocularPower : zoom ? 44/magnifications[powerIndex] : 43)-camera.fov)*Math.min(1,dt*13);
+    if(farm){
+      // A fast uncovered sweep can spook close deer with a clear line of sight.
+      const plot=farm.plots[farm.site];
+      pan=Math.max(0,pan-dt*.68)+Math.hypot(yaw-lastYaw,pitch-lastPitch);
+      lastYaw=yaw;lastPitch=pitch;
+      if(pan>.58){
+        pan=0;
+        if(!plot.blind)for(const a of herd){
+          if(!visible(a)||a.mode==="down"||a.mode==="flee")continue;
+          const delta=a.root.position.clone().sub(camera.position);
+          delta.y+=.8;
+          const distance=delta.length();
+          if(distance>(plot.stand?25:37))continue;
+          ray.set(camera.position,delta.normalize());
+          if(!animate.blocked(ray,distance)){
+            flush(a.record,wildlife.seconds,3.2);
+            notify("Movement spotted");
+          }
+        }
+      }
+    }
     camera.updateProjectionMatrix();
     aim();
-    if (glass && t >= nextScan) { scan(); nextScan = t + .16; }
+    if ((glass && t>=nextScan) || (ranging && t>=nextRange)) {
+      scan();
+      nextScan=t+.16;
+      nextRange=t+(ranging?.tier===2 ? .16 : .32);
+    }
     cool = Math.max(0, cool - dt);
     if (reload) {
       reload = Math.max(0, reload - dt);
@@ -782,7 +843,7 @@ export function play(el, h, s, done, save, review) {
     $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
     if(farm)el.querySelector(".hud small").textContent=conditions(wildlife).label;
     let focus = herd.find((a) => visible(a)&&a.mode !== "down" && a.target);
-    if (h.free && equipment("range")) {
+    if (h.free && !farm && equipment("range")) {
       // The HUD tracks the animal closest to the sight line.
       let best = Infinity;
       for (const a of herd) {
@@ -794,7 +855,7 @@ export function play(el, h, s, done, save, review) {
     if (!focus) { $("bearing").textContent=""; $("distance").textContent=""; }
     if (focus) {
       $("distance").textContent =
-        h.free && !equipment("range") ? "" :
+        h.free && (farm || !equipment("range")) ? "" :
         Math.round(focus.root.position.distanceTo(camera.position)*(equipment("range")?.tier===2?10:1))/
         (equipment("range")?.tier===2?10:1)+" m";
       let v = focus.root.position.clone();
@@ -838,6 +899,7 @@ export function play(el, h, s, done, save, review) {
   loop(last);
   if (h.free) {
     if (!deploy(account,h)) return end("Invalid setup");
+    if(farm)provision(wildlife,h.kit);
     save();
     notify(farm?"Big Buck Farm · Map to change location":"Watch the tree line");
   }

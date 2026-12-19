@@ -1191,3 +1191,20 @@ aside {
   #field[data-weapon].scoped:not(.glassing) .lens {animation:eye-relief .19s ease-out}
   @keyframes eye-relief {from {scale:.78;opacity:.25}}
 }
+
+/* Keep range readings near the reticle, clear of the small-screen HUD. */
+#field #rangeRead {
+  position:absolute; left:50%; top:60%; transform:translateX(-50%);
+  font:600 16px Barlow; font-variant-numeric:tabular-nums;
+  padding:3px 9px; color:#ffe0a6; border-radius:5px;
+  background:#101b17cf; pointer-events:none;
+}
+#field #rangeRead.held {color:#c5ccc2}
+#field #power {
+  right:calc(var(--right) + var(--size)*1.5);
+  bottom:calc(32% + var(--size) + 6px);
+  color:var(--gold); border-color:var(--gold); font-size:18px;
+}
+.atlas .feedStatus {color:#f5cd90;letter-spacing:.04em}
+#field #power[hidden],#field #rangeRead[hidden] {display:none}
+#field.scoped #rangeRead {left:calc(50% + 47px)}

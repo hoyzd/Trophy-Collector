@@ -1,6 +1,6 @@
 import * as T from "../vendor/three.module.min.js";
 import { randomStream } from "./dna.js";
-import { conditions } from "./farm.js";
+import { conditions, portions, resources } from "./farm.js";
 import {habitats,elevation,creekCenter,creekWidth,trailCenter} from "./landscape.js";
 import {atmosphere,terrain,stream} from "./ohioTerrain.js";
 import { light } from "./world.js";
@@ -230,22 +230,25 @@ export function ohioWorld(scene, w, assets = {}) {
       const h=rand(.42,1.22);
       add("grass",bed?0xffc16d:0xf4da67,x,h*.47,z,h,h,h,0,n);
     }
-    const foodZ = -23;
-    add("cone", 0xedad24, -1.5, 0.134, foodZ, 1.1, 0.27, 1.1, 0, 0, "corn");
-    for (let j = 0; j < 58; j++)
-      add(
-        "leaf",
-        0xffcc45,
-        -1.5 + rand(-0.65, 0.65),
-        0.034,
-        foodZ + rand(-0.57, 0.57),
-        0.063,
-        0.06,
-        0.07,
-        0,
-        0,
-        "corn",
-      );
+    for(const source of ["corn","feeder"]){
+      const [foodX,foodZ]=resources(i)[source];
+      const tag=source==="corn"?"corn":"scatter";
+      add("cone", 0xedad24, foodX, 0.134, foodZ, 1.1, 0.27, 1.1, 0, 0, tag);
+      for (let j = 0; j < 58; j++)
+        add(
+          "leaf",
+          0xffcc45,
+          foodX + rand(-0.65, 0.65),
+          0.034,
+          foodZ + rand(-0.57, 0.57),
+          0.063,
+          0.06,
+          0.07,
+          0,
+          0,
+          tag,
+        );
+    }
     const feederZ = -20;
     add("log", 0x3e513d, 3, 1.66, feederZ, 0.94, 1.12, 0.94, 0, 0, "feeder");
     add("cone", 0x323b2a, 3, 2.31, feederZ, 1.03, 0.26, 1.03, 0, 0, "feeder");
@@ -295,6 +298,11 @@ export function ohioWorld(scene, w, assets = {}) {
     if(current.water)current.water.offset.x=-t*.062;
     const tick=Math.floor(w.seconds*3)*4+w.farm.site;
     if(lastSky===tick)return;
+    for(const obj of current.parent.children){
+      const tag=obj.userData.tag;
+      if(tag==="corn" || tag==="scatter")obj.visible=!!portions(
+        w.farm.plots[w.farm.site],tag==="corn"?"corn":"feeder",w.seconds);
+    }
     lastSky=tick;
     const {hour,weather}=conditions(w);
     const noon=Math.sin((hour-6)*Math.PI/12);

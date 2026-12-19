@@ -1,6 +1,7 @@
 # Ohio Living Wildlife · development log
 
-**Phase 6 complete at `9d8d7da`. Stop here.** Phase 7 needs explicit owner approval.
+**Autonomous development authorized after Phase 6.** Historical phase approval
+gates below are superseded. Read the latest entry for the next task.
 Work on `expansion-v2`. The last release was `c201bbe` on main, corresponding
 to `1bf5dc2` on this branch. Phase 1 code and tests are in `a7273e5`.
 The previous release approval does not apply to this cycle.
@@ -14,10 +15,12 @@ and the existing genetics, scoring and persistence systems. Use configurable
 profiles where a system can serve other species later.
 
 On resume, run `git status -sb` and `git log -6 --oneline`, inspect local
-changes and read this file. Check the owner's latest approval before
-starting. Complete one approved phase or subphase, test affected paths,
-fix regressions, leave the game playable, commit, update this log, report
-and stop. Split unexpectedly large phases at stable approval checkpoints.
+changes and read this file. Avoid overlapping sessions. Work in stable
+increments, test affected paths and playtest where possible. Fix regressions,
+commit and push only expansion-v2, update this log and continue while resources
+permit. Stop on unresolved critical issues. Conserve included usage. Never
+authorize credit purchases, auto-reload, paid services or monetization.
+Do not assume an allowance reset or schedule fixed-interval retries.
 Merging into main and deploying require separate approval.
 
 Keep land ownership, building, extensive property management, multiplayer,
@@ -37,7 +40,7 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | 4 | Small licensed, optimized GLB and material sample for deer, vegetation, terrain, equipment and firearms. Reuse loaders, preserve fallbacks and document redistribution rights. | Moderate | Complete · sample |
 | 5 | Improve Ohio firearm models, handling, optics, feedback, shared animations and sound. Keep equipment ownership and tier benefits. | Moderate | Complete · audio deferred by owner |
 | 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Complete |
-| 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Awaiting approval |
+| 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Complete |
 | 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Unstarted |
 | 9 | Blend skeletal movement and terrain contact. Improve fictional impact reactions, persistent injuries, tracking, varied falls and accurate reports using lightweight physics. | High | Unstarted |
 | 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | Unstarted |
@@ -325,3 +328,30 @@ first-person controls and mobile performance.
 **Stop.** Phase 7 needs explicit approval. Moderate–high complexity.
 Reuse the habitat profiles for functional feeding and water, equipment and
 optics. Keep the new site ranges and saved gear compatible.
+
+## Phase 7 · equipment and feeding
+
+- Ohio uses the existing Free Hunt wallet, shop, loadout and stock defaults.
+  New permanent 4–6× and 4–12× scopes and a scoped tripod join the rangefinders
+  and Survey binoculars. Select a scope before deployment and tap the power
+  button while scoped. The upgraded binoculars reach 12×. Ohio range readings
+  are yards to the actual targeted mesh. Pro holds the last value for 1.2 s.
+  Fast uncovered sweeps alert nearby deer in clear sight. Stands reduce
+  detection range and blinds conceal sweeps. Gun statistics are unchanged.
+- farm.js connects front lanes to the same food coordinates used by
+  ohioWorld.js. Timed visits consume individual portions, including off
+  camera. A feeder dispenses again after 28 simulated seconds. Deer corn
+  replenishes the starting pile and boosts attraction. Lure boosts that
+  site temporarily. The map reports availability. The free initial pile is
+  finite and toggling cannot refill it. Water and bedding coordinates are
+  exposed for later behavior. No new assets, dependencies or wallet formats.
+- Node checks covered both wallets, old stock migration, XP gates, loadouts,
+  depletion, off-camera rations, feeder delay, movement and saves. In local
+  Chromium the first gear test exposed a lingering zoom button. Fixed the
+  hidden rule and moved the yard label off the crosshair. test/ohio.py
+  passed the standard 133-point harvest, impact review and offline reload.
+  test/gear.py passed the shop, 29.8 yd target, scanning, zoom, kit debit
+  and exit after correcting a case-sensitive assertion on styled text.
+  [Optic capture](docs/phase7/optics.jpg). No physical phone testing.
+- Next task is Phase 8. Expand the herd without rendering every resident.
+  Preserve old identities and test long-term replenishment and switch costs.

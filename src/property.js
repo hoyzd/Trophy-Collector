@@ -1,6 +1,6 @@
 import {habitats,parcel} from "./landscape.js";
 import {
-  locations,
+  locations, portions,
   conditions,
   configure,
   equipment,
@@ -32,6 +32,11 @@ export function property(host, w, save, travel) {
       <div class="parcel"><small>Ohio · ${acres} acres · 0${selected+1} / 04</small>
       <h3>${locations[selected]}</h3><div>${captions[selected]} · ${Math.round(habitats[selected].near/.9144)}–${Math.round(habitats[selected].far/.9144)} yd</div>
       <small>Field setup</small><div class="fixture">${equipment.map((k, i) => `<button data-gear="${k}" aria-pressed="${plot[k]}">${plot[k] ? "✓ " : "＋ "}${labels[i]}</button>`).join("")}</div>
+      ${plot.corn||plot.feeder||plot.scentUntil>w.seconds ? `<small class="feedStatus">${[
+        plot.corn && ("Corn · "+(portions(plot,"corn",w.seconds)||"empty")),
+        plot.feeder && (portions(plot,"feeder",w.seconds)?"Feeder ready":"Refill in "+Math.ceil(plot.dispenseAt-w.seconds)+"s"),
+        plot.scentUntil>w.seconds && "Scent active"
+      ].filter(Boolean).join(" · ")}</small>`:""}
       ${plot.camera ? `<div class="camlog">Trail camera · ${plot.log.map((v) => v.sex + " " + v.seed.slice(0, 8) + " · " + Math.floor(w.seconds - v.at) + "s ago").join("<br>") || "Awaiting movement"}</div>` : ""}
       <div class="farmActions"><button class="depart">${travel ? "Go here" : "Hunt here"}</button>
       ${travel ? '<button class="backFarm">Back</button>' : ""}<span>${conditions(w).label}</span></div>

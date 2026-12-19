@@ -80,12 +80,12 @@ export function farmPose(a, w, dt, trail, t, height=level) {
     (a.stride ?? a.phase) +
     dt * (speed ? Math.min(4, speed / (0.49 * 0.92 * a.genes.unit)) : 1);
   a.pose(a.stride, a.walking);
-  const plot = w.farm.plots[trip.site];
-  const eat = plot.corn || plot.feeder || trip.site === 0;
+  const eat=trip.ate && q.resting;
+  if(eat)a.mode="feeding";
   const feed =
     (1 - a.walking) *
-    smooth(Math.sin(t * 0.95 + a.phase), -0.26, 0.44) *
-    (eat ? 1 : 0.3);
+    (eat ? .96+.04*Math.sin(t*3+a.phase) :
+      smooth(Math.sin(t*.95+a.phase),-.26,.44)*(trip.site===0?1:.3));
   a.neck.rotation.z -= feed * 1.86;
   a.head.rotation.z -= feed * 0.22;
   if (a.hurt > 0) a.neck.rotation.z += a.hurt * 0.53;
