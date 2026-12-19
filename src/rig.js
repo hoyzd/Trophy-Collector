@@ -1,8 +1,36 @@
 import * as T from "../vendor/three.module.min.js";
 
-// Clone bones together with their skins. Textures and inverse bind matrices
-// remain shared. Material, pose and vertex edits belong to the new instance.
-export function rigInstance(template,bounds) {
+// Only opt in for read-only vertices. A scene owns its buffers so a Lodge
+// preview cannot keep field GPU resources alive or dispose a hunter’s herd.
+const buffers=new WeakMap(), owners=new WeakMap();
+function geometryFor(source,scene){
+  if(!scene)return source.clone();
+  let pool=buffers.get(scene);
+  if(!pool)buffers.set(scene,pool=new WeakMap());
+  let entry=pool.get(source);
+  if(!entry){
+    entry={geometry:source.clone(),count:0,source,pool};
+    pool.set(source,entry);
+    owners.set(entry.geometry,entry);
+  }
+  entry.count++;
+  return entry.geometry;
+}
+
+export function releaseSkin(mesh){
+  mesh.skeleton.dispose();
+  mesh.material.dispose();
+  const entry=owners.get(mesh.geometry);
+  if(entry){
+    if(--entry.count)return;
+    entry.pool.delete(entry.source);
+    owners.delete(mesh.geometry);
+  }
+  mesh.geometry.dispose();
+}
+
+// Material, pose, bone textures and bounding spheres stay individual.
+export function rigInstance(template,bounds,sharedScene) {
   const root = template.clone(),
     clones = new Map();
   function link(a, b) {
@@ -12,7 +40,7 @@ export function rigInstance(template,bounds) {
   link(template, root);
   for (const [original, copy] of clones) {
     if (!copy.isSkinnedMesh) continue;
-    copy.geometry = original.geometry.clone();
+    copy.geometry = geometryFor(original.geometry,sharedScene);
     copy.material = original.material.clone();
     const rig = original.skeleton;
     copy.bind(

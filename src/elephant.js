@@ -1,13 +1,13 @@
 // ELEPHANT by onderonvermez, CC BY 4.0. Rig and adaptations in assets/README.md.
 import * as T from "../vendor/three.module.min.js";
-import {groundRig,rollRig,rigInstance,limb} from "./rig.js";
+import {groundRig,rollRig,rigInstance,releaseSkin,limb} from "./rig.js";
 import {crown} from "./anatomy.js";
 
 const {damp,smoothstep,clamp}=T.MathUtils;
 const tau=2*Math.PI;
 
 export function elephant(asset,scene,spec,boss,g){
-  const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(.3,.75,0),1.8));
+  const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(.3,.75,0),1.8),scene);
   const width=.5+.5*g.chest,length=.55+.45*g.frame;
   body.scale.set(length,1,width);
   root.add(body);
@@ -111,11 +111,7 @@ export function elephant(asset,scene,spec,boss,g){
   }
   return {root,head,neck,torso,meshes,crownRoot,skinZone,fieldPose,collapse:rollRig,
     dispose(){
-      for(const o of meshes){
-        o.skeleton.dispose();
-        o.material.dispose();
-        o.geometry.dispose();
-      }
+      for(const o of meshes)releaseSkin(o);
       for(const o of crownRoot.children)o.geometry.dispose();
     }
   };

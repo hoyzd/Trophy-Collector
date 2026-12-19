@@ -2,7 +2,7 @@
 // Authoring units are centimeters after the FBX transform. The game uses
 // local metres before expression of the individual animal's unit scale.
 import * as T from "../vendor/three.module.min.js";
-import {groundRig,rollRig as collapse,rigInstance} from "./rig.js";
+import {groundRig,rollRig as collapse,rigInstance,releaseSkin} from "./rig.js";
 import {crown} from "./anatomy.js";
 
 const feet=["BFeet_l_05","FFeet_l_013","BFeet_r_08","FFeet_r_016"];
@@ -10,7 +10,7 @@ const v=new T.Vector3();
 const damp=T.MathUtils.damp;
 
 export function hippo(asset,scene,spec,boss,g){
-  const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,2.45,0),6));
+  const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,2.45,0),6),scene);
   const joint=name=>body.getObjectByName(name);
   const jaw=joint("HeadJaw_019"),head=joint("Head_018"),neck=joint("Neck_017");
   const width=.5+.5*g.chest, length=.55+.45*g.frame;
@@ -113,11 +113,7 @@ export function hippo(asset,scene,spec,boss,g){
     dispose(){
       mixer.stopAllAction();
       mixer.uncacheRoot(body);
-      for(const o of meshes){
-        o.skeleton.dispose();
-        o.material.dispose();
-        o.geometry.dispose();
-      }
+      for(const o of meshes)releaseSkin(o);
       for(const o of crownRoot.children)o.geometry.dispose();
     }
   };
