@@ -17,7 +17,9 @@ export function conditions(w, at = w.seconds) {
   const weather = ["Clear", "Mist", "Cloudy"][
     Math.floor(randomStream(w.key + "/sky/" + Math.floor(at / 60))() * 3)
   ];
+  const wind=Math.floor(randomStream(w.key+"/wind/"+Math.floor(at/60))()*8);
   return {
+    wind,
     hour,
     weather,
     label:
@@ -25,8 +27,36 @@ export function conditions(w, at = w.seconds) {
       ":" +
       String(Math.floor((hour % 1) * 60)).padStart(2, "0") +
       " · " +
-      weather,
+      weather+" · Wind "+"↑↗→↘↓↙←↖"[wind],
   };
+}
+// The wind arrow points downwind relative to the observation point.
+// Obstructions block visual detection, while scent builds over time.
+export function perception(a,plot,sky,x,z,at,seen){
+  const distance=Math.hypot(x,z);
+  const learned=a.memory?.site===a.trip.site && at-a.memory.at<240;
+  const caution=.8+.28*decode(a.dna).temper+(at/30-a.born>=48 ? .12:0)+(learned ? .12:0);
+  const angle=sky.wind*Math.PI/4;
+  const along=x*Math.sin(angle)-z*Math.cos(angle);
+  const scent=along>0 && along>distance*.9 && distance<42*caution;
+  const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1);
+  return {
+    spotted:seen && !plot.blind && distance<sight,
+    scent:scent ? caution*(plot.blind ? .26:plot.stand ? .46:1)*(1.4-distance/60) : 0
+  };
+}
+
+// Return the strongest compatible travel bond. Mature bucks tend to
+// travel alone. Younger bucks associate outside the autumn rut.
+export function bond(a,b,at){
+  if(a===b)return 0;
+  const age=r=>Math.floor(at/30)-r.born;
+  const follows=(child,dam)=>age(child)<9 && child.parents[0]===dam.seed;
+  if(follows(a,b)||follows(b,a))return 3;
+  if(a.herd!==b.herd || a.sex!==b.sex || Math.min(age(a),age(b))<9)return 0;
+  if(a.sex==="Female")return 2;
+  const month=Math.floor(at/30)%12;
+  return month<9 && Math.max(age(a),age(b))<48 ? 1:0;
 }
 export function configure(w, index, key) {
   if (!site(index) || !equipment.includes(key)) return;
@@ -82,7 +112,7 @@ export function remember(a,now){
 export const bank=x=>-creekCenter(x)-creekWidth(x)-.36;
 function feed(w,a,now){
   const r=a.trip;
-  if(!r.wait || r.ate || (!r.food && !r.water && r.site!==0))return;
+  if(r.alertUntil>now || !r.wait || r.ate || (!r.food && !r.water && r.site!==0))return;
   const arrival=r.start+((r.span??12)+r.stop)/r.speed;
   const p=w.farm.plots[r.site];
   if(now<arrival || now>=arrival+r.wait)return;
@@ -133,6 +163,10 @@ export function preference(w,a,at,counts) {
 }
 function destination(w,a,at,rng,counts) {
   const weights=preference(w,a,at,counts);
+  for(const b of w.regions[ohio].Whitetail){
+    const site=b.trip?.site;
+    if(weights[site] && b.trip.speed<=1)weights[site]*=1+.36*bond(a,b,at);
+  }
   let draw = rng() * weights.reduce((x, y) => x + y);
   const site=weights.findIndex(v=>(draw-=v)<0);
   const mother=w.regions[ohio].Whitetail.find(b=>b.seed===a.parents[0]);
@@ -140,10 +174,10 @@ function destination(w,a,at,rng,counts) {
     return mother.trip.site;
   return site;
 }
-function route(w,a,at,first,counts){
+function route(w,a,at,first,counts,leader){
   const rng=randomStream(a.seed+"/route/"+at);
   const temper=decode(a.dna).temper;
-  const site=first!==undefined ? first%4 :
+  const site=leader ? leader.site : first!==undefined ? first%4 :
     counts[a.trip.site]<crossings && rng()>=pressure(w.farm.plots[a.trip.site],at) ? a.trip.site : destination(w,a,at,rng,counts);
   if(site<0)return;
   if(first===undefined && rng()<pressure(w.farm.plots[site],at)*.88){
@@ -151,9 +185,9 @@ function route(w,a,at,first,counts){
     a.trip.until=at+8+12*rng();
     return;
   }
-  const speed = 0.61 + 0.37 * temper,
+  const speed = leader?.speed ?? (0.61 + 0.37 * temper),
     wait = site === 3 ? 3 : 7 + rng() * 10;
-  const dir = rng() < 0.5 ? 1 : -1;
+  const dir = leader?.dir ?? (rng() < 0.5 ? 1 : -1);
   // Enter beyond the normal lens, with separate lanes past the feeder.
   const span = [31, 16, 15, 17][site];
   const plot = w.farm.plots[site];
@@ -175,15 +209,25 @@ function route(w,a,at,first,counts){
     tries++
   )
     lane = rng();
+  if(leader){
+    // Search nearby unobstructed lanes in metres, since lane spacing is
+    // nonlinear and the terrain reserves strips for groves.
+    const range=rangeAt(site,leader.lane);
+    let best=Infinity;
+    for(let i=0;i<=60;i++){
+      const gap=Math.abs(rangeAt(site,i/60)-range);
+      if(gap>=1.8 && gap<best){lane=i/60;best=gap}
+    }
+  }
   const choices=["corn","feeder"].filter(k=>portions(plot,k,at)>0);
   const {hunger,thirst}=needs(a,at);
-  const food=choices.length && !occupied.some(b=>b.trip.lane<.06) &&
+  const food=!leader && choices.length && !occupied.some(b=>b.trip.lane<.06) &&
     (first!==undefined||rng()<.12+.85*hunger) ? choices[Math.floor(rng()*choices.length)] : null;
-  const water=site===1 && !food && !occupied.some(b=>b.trip.water) &&
+  const water=!leader && site===1 && !food && !occupied.some(b=>b.trip.water) &&
     (first===1 || rng()<thirst*.94);
   if(food)lane=0;
   const stop = food ? dir*resources(site)[food][0]-.69 : dir*(rng()-.5)*5.8;
-  const start =
+  const start = leader ? leader.start+1.2 :
     first === undefined
       ? at + 3 + rng() * 5
       : at - (span + stop) / speed + (first < 4 ? 0 : 6);
@@ -226,6 +270,7 @@ export function flush(a, now, speed) {
   const { x } = position(trip, now);
   trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;
   trip.wait = 0;
+  delete trip.alertUntil;
   trip.speed = speed;
 }
 export function updateFarm(w, now = w.seconds) {
@@ -277,10 +322,24 @@ export function updateFarm(w, now = w.seconds) {
     // another site's budget. New arrivals still have an approach delay.
     ready.sort((a,b)=>a.trip.until-b.trip.until);
     for(const a of ready){
+      if(a.trip.until===undefined)continue;
       if(counts.every(n=>n>=crossings))break;
       if(counts[a.trip.site]>=crossings && now-a.trip.until<90)continue;
       route(w,a,now,undefined,counts);
-      if(a.trip.until===undefined)counts[a.trip.site]++;
+      const r=a.trip;
+      if(r.until!==undefined)continue;
+      counts[r.site]++;
+      if(counts[r.site]>=crossings || r.water || r.start+1.2>now+9)continue;
+      let partner, best=0;
+      for(const b of ready){
+        if(b.trip.until===undefined || b.trip.site!==r.site)continue;
+        const strength=bond(a,b,now);
+        if(strength>best){partner=b;best=strength}
+      }
+      if(partner && randomStream(a.seed+"/pair/"+now)()<[0,.55,.72,1][best]){
+        route(w,partner,now,undefined,counts,r);
+        if(partner.trip.until===undefined)counts[r.site]++;
+      }
     }
   }
   for(const a of group){
@@ -332,6 +391,7 @@ export function validFarm(w) {
       return (
         r &&
         site(r.site) &&
+        (r.alertUntil===undefined || time(r.alertUntil)&&r.alertUntil<=w.seconds+6) &&
         (r.water===undefined || r.water===true&&r.site===1&&!r.food) &&
         (r.food===undefined||["corn","feeder"].includes(r.food)&&r.lane===0&&r.span!==undefined) &&
         (r.ate===undefined||r.ate===true&&!!r.food) &&

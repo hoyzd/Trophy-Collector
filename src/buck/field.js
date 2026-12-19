@@ -82,7 +82,9 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   const run=smooth(speed,1,2.8);
   a.running=T.MathUtils.damp(a.running??0,run,11,dt);
   a.pose(a.stride,a.walking,a.running,a.limp||0);
-  const sip=trip.water && q.resting;
+  const alert=trip.alertUntil>w.seconds;
+  a.watching=T.MathUtils.damp(a.watching??0,alert?1:0,7,dt);
+  const sip=trip.water && q.resting && !alert;
   if(trip.water){
     // Follow the bank tangent and turn toward the creek while stopped.
     const tangent=-Math.atan((bank(q.x+.1)-bank(q.x-.1))*5);
@@ -92,12 +94,15 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   const eat=trip.ate && q.resting;
   if(eat)a.mode="feeding";
   if(sip)a.mode="drinking";
-  const feed =
+  if(alert)a.mode="alert";
+  const feed = (1-a.watching)*
     (1 - a.walking) *
     (eat||sip ? .96+.04*Math.sin(t*3+a.phase) :
       smooth(Math.sin(t*.95+a.phase),-.26,.44)*(trip.site===0?1:.3));
   a.feeding=feed;
-  a.neck.rotation.z -= feed * 1.86;
+  a.neck.rotation.z += .23*a.watching-feed*1.86;
+  a.head.rotation.y -= a.watching*trip.dir*.57;
+  a.head.rotation.z -= .14*a.watching;
   a.head.rotation.z -= feed * 0.22;
   if(sip){
     a.neck.rotation.z-=.4*feed;

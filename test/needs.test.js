@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {fresh,restore,regions,species} from "../src/game.js";
 import {habitat,advance} from "../src/population.js";
-import {preference,needs,pressure,disturb,remember,position,flush,bed} from "../src/farm.js";
+import {preference,needs,pressure,disturb,remember,position,flush,bed,perception,bond,updateFarm} from "../src/farm.js";
 import {creekCenter,creekWidth} from "../src/landscape.js";
 
 function setup(){
@@ -53,4 +53,39 @@ test("disturbance and individual memory survive reload and decay with played tim
   assert.deepEqual(later,preference(w,a,at+245));
   a.memory={site:2,at:w.seconds+1};
   assert.throws(()=>restore(JSON.stringify(s)));
+});
+
+test("wind builds downwind only, sight needs clearance and concealment matters",()=>{
+  const {w,group:[buck]}=setup(),sky={weather:"Clear",wind:0};
+  const detect=(seen,plot={})=>perception(buck,plot,sky,0,-23,w.seconds,seen);
+  assert.ok(detect(true).spotted && detect(false).scent>0);
+  assert.ok(!detect(false).spotted && !detect(true,{blind:true}).spotted);
+  assert.ok(detect(false,{stand:true}).scent<detect(false).scent);
+  sky.wind=4;
+  assert.equal(detect(false).scent,0);
+  assert.equal(perception(buck,{},sky,0,-100,w.seconds,true).spotted,false);
+  buck.trip.alertUntil=w.seconds+2;
+  flush(buck,w.seconds,3);
+  assert.equal(buck.trip.alertUntil,undefined);
+});
+
+test("fawns follow mothers on offset crossings, mature bucks separate",()=>{
+  const {s,w,group}=setup();
+  const fawn=group.find(a=>a.parents.length);
+  const dam=group.find(a=>a.seed===fawn.parents[0]);
+  for(const a of group)a.trip={site:3,until:w.seconds+80};
+  dam.trip.until=w.seconds-1;
+  fawn.trip.until=w.seconds;
+  assert.equal(bond(fawn,dam,w.seconds),3);
+  updateFarm(w);
+  assert.equal(fawn.trip.dir,dam.trip.dir);
+  assert.equal(fawn.trip.speed,dam.trip.speed);
+  assert.ok(Math.abs(fawn.trip.start-dam.trip.start-1.2)<.001);
+  const z=a=>position(a.trip,fawn.trip.start).z;
+  assert.ok(Math.abs(z(dam)-z(fawn))>=1.8);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  const young={sex:"Male",herd:1,parents:[],born:-12};
+  assert.equal(bond(young,{...young},90),1);
+  assert.equal(bond(young,{...young},300),0);
+  assert.equal(bond(young,{...young},1200),0);
 });

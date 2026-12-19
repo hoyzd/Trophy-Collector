@@ -1,7 +1,7 @@
 import {rangeAt} from "./landscape.js";
 import {farmPose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
-import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remember} from "./farm.js";
+import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remember,perception} from "./farm.js";
 import {property} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {tracks} from "./tracks.js";
@@ -124,7 +124,7 @@ export function play(el, h, s, done, save, review) {
   const ranging = farm && equipment("range");
   const support = farm && equipment("support");
   let powerIndex=0, nextRange=0, lastRange=-Infinity;
-  let pan=0, lastYaw=0, lastPitch=0, nextFarm=0;
+  let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
   const equipped = h.free ? h.gun : account.gun;
   let nextVisit = h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el),
@@ -209,7 +209,7 @@ export function play(el, h, s, done, save, review) {
     yaw=0;
     pitch=Math.atan2(.76-camera.position.y,rangeAt(farm.site,.18));
     lastPitch=pitch;lastYaw=yaw;pan=0;
-    nextRange=0;lastRange=-Infinity;nextFarm=0;
+    nextRange=0;lastRange=-Infinity;nextFarm=0;nextSense=0;
     optics();
     el.querySelector(".hud h3").textContent=locations[farm.site];
     plotTrail();
@@ -402,9 +402,14 @@ export function play(el, h, s, done, save, review) {
     for (let a of herd) {
       if (a.mode === "down"||!visible(a)) continue;
       a.root.updateMatrixWorld(true);
-      alarm(a, gun.silent);
-      if(farm)remember(a.record,wildlife.seconds);
-      if(farm&&a.mode==="flee")flush(a.record,wildlife.seconds,3.2*(1-a.limp));
+      if(!farm)alarm(a,gun.silent);
+      else if(!gun.silent || a.root.position.length()<65){
+        const trip=a.record.trip;
+        remember(a.record,wildlife.seconds);
+        if(gun.silent && trip.speed<=1 && !(trip.alertUntil>wildlife.seconds))
+          trip.alertUntil=wildlife.seconds+4;
+        else flush(a.record,wildlife.seconds,3.2*(1-a.limp));
+      }
       let hit = ray
         .intersectObject(a.root, true)
         .find((hit) => hit.object.visible && hit.object.userData.zone);
@@ -837,24 +842,45 @@ export function play(el, h, s, done, save, review) {
     );
     camera.fov += ((glass ? 44/binocularPower : zoom ? 44/magnifications[powerIndex] : 43)-camera.fov)*Math.min(1,dt*13);
     if(farm){
-      // A fast uncovered sweep can spook close deer with a clear line of sight.
-      const plot=farm.plots[farm.site];
       pan=Math.max(0,pan-dt*.68)+Math.hypot(yaw-lastYaw,pitch-lastPitch);
       lastYaw=yaw;lastPitch=pitch;
-      if(pan>.58){
-        pan=0;
-        if(!plot.blind)for(const a of herd){
-          if(!visible(a)||a.mode==="down"||a.mode==="flee")continue;
-          const delta=a.root.position.clone().sub(camera.position);
-          delta.y+=.8;
-          const distance=delta.length();
-          if(distance>(plot.stand?25:37))continue;
-          ray.set(camera.position,delta.normalize());
-          if(!animate.blocked(ray,distance)){
-            flush(a.record,wildlife.seconds,3.2);
+      const sweep=pan>.58, sample=t>=nextSense;
+      if(sample||sweep){
+        const now=wildlife.seconds,plot=farm.plots[farm.site],sky=conditions(wildlife);
+        if(sample){
+          nextSense=t+.5;
+          el.querySelector(".hud small").textContent=sky.label;
+        }
+        if(sweep)pan=0;
+        for(const a of herd){
+          if(!visible(a)||a.mode==="down"||a.record.trip.speed>1)continue;
+          const p=a.root.position;
+          if(p.lengthSq()>60*60)continue;
+          let seen=false;
+          if(sweep && !plot.blind){
+            const delta=p.clone().sub(camera.position);
+            delta.y+=.8;
+            const distance=delta.length();
+            ray.set(camera.position,delta.normalize());
+            seen=!animate.blocked(ray,distance);
+          }
+          const cue=perception(a.record,plot,sky,p.x,p.z,now,seen);
+          const trip=a.record.trip;
+          if(sample){
+            const neighbor=herd.some(b=>b!==a && visible(b) && b.mode==="flee" &&
+              p.distanceToSquared(b.root.position)<14*14);
+            const suspicion=(cue.scent||-.5)+(neighbor?1.8:0);
+            a.concern=Math.max(0,(a.concern??0)+suspicion*.5);
+            if(a.concern>=2 && a.concern<7){
+              if(!(trip.alertUntil>now))notify(neighbor?"Herd alert":"Downwind · alert");
+              trip.alertUntil=now+1.6;
+            }
+          }
+          if(cue.spotted || a.concern>=7){
+            flush(a.record,now,3.2*(1-a.limp));
             disturb(wildlife,12);
-            remember(a.record,wildlife.seconds);
-            notify("Movement spotted");
+            remember(a.record,now);
+            notify(cue.spotted?"Movement spotted":"Deer spooked");
           }
         }
       }
@@ -882,7 +908,6 @@ export function play(el, h, s, done, save, review) {
     $("clock").textContent =
       h.free ? account.credits+" CR · M"+(calendar(wildlife).month+1) : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
     $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
-    if(farm)el.querySelector(".hud small").textContent=conditions(wildlife).label;
     let focus = herd.find((a) => visible(a)&&a.mode !== "down" && a.target);
     if (h.free && !farm && equipment("range")) {
       // The HUD tracks the animal closest to the sight line.

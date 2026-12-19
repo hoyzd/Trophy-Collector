@@ -430,3 +430,21 @@ optics. Keep the new site ranges and saved gear compatible.
 - Next task is Phase 10B. Add social travel, wind and alert responses,
   then profile the integrated hunt. All browser tests use emulated touch
   or headless Chromium. No physical iPhone results.
+
+## Phase 10B · social travel and senses
+
+- Phase 10A checkpoint `41bf78f`. On new crossings, mothers and fawns,
+  doe pairs and younger bucks outside the rut can leave cover together.
+  Shared direction and speed, separate open lanes and staggered starts
+  respect the two-rig limit. Mature bucks have no bachelor pairing bonus.
+- Wind direction on the HUD and map matches the simulated scent cone.
+  Twice per second, nearby deer assess scent, concealment and fleeing
+  neighbors. Alert deer look up and can settle or flee. Fast player sweeps
+  require line of sight. Suppressed shots have a smaller alarm radius.
+- test/needs.test.js passed wind, cover, obstruction cue, pairing, rut,
+  stagger, spacing and persistence checks. A Chromium hunt with TEST_WIND=1
+  showed a downwind warning, then flight, and saved the buck's location
+  memory without a shot. Targeted herd, gear and Ohio tests passed.
+- Next task is Phase 10C. Optimize the field and run integrated regression
+  tests. Social units are pairs, sight is constrained to clear crossings,
+  and animals in bedding cover still use scheduled state, not active rigs.
