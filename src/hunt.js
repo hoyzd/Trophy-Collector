@@ -1,5 +1,5 @@
 import {guides,objective,evidence,finalReport} from "./story.js";
-import {channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
+import {landing,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {survey,series,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
@@ -135,7 +135,7 @@ export function play(el, h, s, done, save, review) {
   const equipped = h.free ? h.gun : account.gun;
   let nextVisit = h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el,!!farm),
-    animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.survey&&h.entry.channel),
+    animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel),
     gun = stats(account,equipped);
   const trails=[];
   let trail;
@@ -327,8 +327,8 @@ export function play(el, h, s, done, save, review) {
       }else delete record.injury;
     }
     if(channel&&!target){
-      a.root.position.z=-14;
-      a.root.position.x*=.63;
+      a.root.position.z=h.survey?-14:-12;
+      if(h.survey)a.root.position.x*=.63;
       a.mode="graze";
       a.timer=h.time;
     }
@@ -342,9 +342,12 @@ export function play(el, h, s, done, save, review) {
   }
   if (!h.free) {
     for (let i = 0; i < (h.boss || h.regional ? 1 : 3); i++) spawn(h.animal, i, true);
-    if(h.survey&&h.entry.channel){
-      channel=channelWatch(scene,herd[0]);
-      pitch=Math.atan2(.095-camera.position.y,19.9);
+    if(h.entry?.channel){
+      const a=herd[0];
+      channel=channelWatch(scene,a,!h.survey);
+      pitch=h.survey?Math.atan2(.095-camera.position.y,19.9):
+        Math.atan2(a.y*.959*a.root.scale.x-camera.position.y,-landing.z);
+      if(!h.survey)say("There, on your left. Wait for him to clear the water.");
     }
     const others = hunts.filter((m) => m.c === h.c && m.id !== h.id && (!h.regional || m.animal!==h.animal));
     for (let i = 0; i < (h.c===6?0:2); i++) spawn(others[(h.i + i) % others.length].animal, i, false);
@@ -449,6 +452,7 @@ export function play(el, h, s, done, save, review) {
   function fire() {
     if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
     if(h.survey)return notify("Survey · Use binoculars");
+    if(channel&&!channel.ashore)return notify("Wait for dry ground");
     if(h.regional&&!h.confirmed)return notify("Confirm with binoculars first");
     if(hide&&!h.clear)return notify("Wait for the broadside signal");
     if(h.ghost && !h.identified)return notify("Identify the white buck with binoculars");
@@ -642,7 +646,8 @@ export function play(el, h, s, done, save, review) {
     if(!glass)return;
     const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
     if(channel&&!channel.identify(target)){
-      $("inspection").textContent=target?.target?"Hold steady":"Follow the wake";
+      $("inspection").textContent=h.survey?(target?.target?"Hold steady":"Follow the wake"):
+        channel.ashore?"Find him on the bank":"Wait for dry ground";
       return;
     }
     if(creek&&!finish){
@@ -835,7 +840,11 @@ export function play(el, h, s, done, save, review) {
     if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type);
   }
   function move(a, dt) {
-    if(channel&&a.target)return channel.move(dt);
+    if(channel&&a.target&&!channel.ashore){
+      channel.move(dt);
+      if(channel.ashore)say("That scar behind the eye. Check it through the glass.");
+      return;
+    }
     const p=a.root.position;
     a.hurt=Math.max(0,a.hurt-dt);
     if(a.mode!=="spar")a.partner=null;
@@ -1119,9 +1128,9 @@ export function play(el, h, s, done, save, review) {
       $("clock").textContent=hide.update(dt,ray,glass);
       if(!already&&h.confirmed)say(["That’s Ruth’s bird. Both beards.","I’d know that scar anywhere.","Look at that brush.","That’s him. Let him turn."][h.slot]);
       if(ended)return;
-    }else if(h.regional)$("clock").textContent=h.survey?"Survey":h.confirmed?"Confirmed":"Scan first";
+    }else if(h.regional)$("clock").textContent=h.survey?"Survey":channel&&!channel.ashore?"Approach":h.confirmed?"Confirmed":"Scan first";
     $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
-    let focus = creek||channel ? null : herd.find((a) => visible(a)&&a.mode !== "down" && a.target);
+    let focus = creek||channel&&!channel.ashore ? null : herd.find((a) => visible(a)&&a.mode !== "down" && a.target);
     if (h.free && !farm && equipment("range")) {
       // The HUD tracks the animal closest to the sight line.
       let best = Infinity;
