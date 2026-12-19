@@ -1,4 +1,4 @@
-import {cases,progress,file,finalReport,guides,names,order,briefing} from "./story.js";
+import {objective,hasEvidence,cases,progress,file,finalReport,guides,names,order,briefing} from "./story.js";
 import {ohio} from "./farm.js";
 import {permitCost,series,surveyMask} from "./series.js";
 import {rifles,species,hunts} from "./game.js";
@@ -62,7 +62,7 @@ export function board(state,c,selected){
     panel=`<small>Undiscovered</small><h3>Sealed entry</h3><p>Follow the open lead to discover this trophy.</p>${button("Current lead","plaque"+p.index,"gold")}`;
   }else{
     const stage=p.stage,final=c===ohio&&active===4;
-    let task=button(["Hear the story","Begin survey","Examine clues","Start hunt"][stage],"casePlay","gold");
+    let task=button(["Start mission","Resume survey",hasEvidence(e)?"Examine clues":"Follow lead","Start hunt"][stage],"casePlay","gold");
     if(stage===3&&final&&!a.field?.white){
       const credits=series(state,species).balance;
       task=credits>=permitCost?button("Unlock permit · "+permitCost+" TC","casePermit","gold"):button("Earn "+(permitCost-credits)+" more TC","page10","gold");
@@ -72,8 +72,8 @@ export function board(state,c,selected){
     }
     panel=`<div class="speaker"><img alt="" src="src/story/guide${e.guide}.webp"><div><small>${role}</small><h3>${name}</h3></div></div>
       <small>Case ${number(active+1)} / 05 · ${briefing(a,c)}</small><h3>${stage===3?e.name:e.title}</h3>
-      <p>${[e.intro,"Use binoculars to identify wildlife. Keep your finger off the trigger.",e.event,e.tactic][stage]}</p>
-      ${stage===3?`<small>${rifles[a.gun]} · Free retry${final?"":" · +1 TC"}</small>`:""}
+      <p>${stage<2?objective(e):e.event}</p>
+      ${stage===3?`<p>${e.tactic}</p><small>${rifles[a.gun]} · Free retry${final?"":" · +1 TC"}</small>`:""}
       ${task}${stage?button("Revisit briefing","caseTalk"):""}`;
   }
   return `<div class="chapterArt">
@@ -91,39 +91,20 @@ export function board(state,c,selected){
 export function dialogue(entry,kind,done){
   const d=document.createElement("dialog"),[name,job]=guides[entry.guide];
   d.className="talk";
-  const lines=kind==="intro"?[entry.intro,"Use your binoculars. Tell me what you find before we make a move."]:[entry.event,entry.clue];
-  let index=0;
+  const intro=kind==="intro";
   d.innerHTML=`<img alt="" src="src/story/guide${entry.guide}.webp"><div>
-    <small>${job}</small><h3>${name}</h3><p></p><div class="responses"></div></div>`;
-  function finish(value){
-    d.close();done(value);
+    <small>${job}</small><h3>${name}</h3><p>${intro?entry.intro:entry.event}</p>
+    <div class="responses"><button class="gold">Continue ›</button><button>Skip</button></div></div>`;
+  function finish(value){d.close();done(value)}
+  function advance(){
+    if(intro||!hasEvidence(entry))return finish();
+    d.onclick=null;
+    if(entry.camera)reviewFrames(d,entry,finish);
+    else reviewLedger(d,entry,finish);
   }
-  function show(){
-    d.querySelector("p").textContent=lines[index];
-    const choices=d.querySelector(".responses");
-    choices.replaceChildren();
-    function add(label,fn){
-      const b=document.createElement("button");
-      b.textContent=label;b.onclick=fn;
-      choices.append(b);
-    }
-    if(index===1&&kind==="clue"&&entry.ledger){
-      reviewLedger(d,entry,finish);
-    }else if(index===1&&kind==="clue"&&entry.camera){
-      reviewFrames(d,entry,finish);
-    }else if(index===1&&kind==="clue"){
-      entry.options.forEach((option,i)=>add(option,()=>{
-        if(i===entry.answer)finish(i);
-        else d.querySelector("p").textContent="Think back to the survey. "+entry.clue;
-      }));
-      add("Read again",()=>{index=0;show()});
-    }else{
-      add(index?"Got it":"Continue",()=>{if(index)finish();else{index=1;show()}});
-      if(!index)add("Skip",()=>{if(kind==="intro")finish();else{index=1;show()}});
-    }
-  }
+  d.onclick=advance;
   d.onclose=()=>d.remove();
-  document.body.append(d);show();d.showModal();
+  document.body.append(d);d.showModal();
 }
 
 // Photo decisions go through the same persisted investigation gate as

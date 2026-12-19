@@ -1,6 +1,6 @@
 import {canid,loadCanid} from "./canid.js";
 import {board,boardLink,dialogue} from "./board.js";
-import {beginCase,cases,progress,file,investigate,collectCase,lastPage,order} from "./story.js";
+import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order} from "./story.js";
 import {assignment,stakeoutArt} from "./episodes.js";
 import {repeater,repeaterCost,redeemRepeater,series,ghostReport,surveyMask,permitCost,license} from "./series.js";
 import {ready,pursuit} from "./whiteGhost.js";
@@ -419,19 +419,30 @@ async function start(h) {
       host.querySelector("#notice").textContent="Loading Big Buck Farm…";
       const {prepare}=await import("./buck/model.js");
       const {loadOhio}=await import("./assets.js");
-      [h.build,h.scenery,h.plate]=await Promise.all([h.hide?null:prepare(false),loadOhio(),h.hide?stakeoutArt(h):null]);
+      [h.build,h.scenery,h.plate]=await Promise.all([h.hide?null:prepare(false),loadOhio(),h.hide||h.survey&&h.entry.stalk?stakeoutArt(h):null]);
       if(!host.isConnected)return;
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
       if(h.regional){
         selected=h.slot;
         if(h.survey&&h.found){
-          render(11);readClue(h.entry);return;
+          if(hasEvidence(h.entry)){render(11);readClue(h.entry);return}
+          if(investigate(s.freeHunt,h.c))save();
+          return render(11);
         }
         const won=!error&&collectCase(s.freeHunt,h,kills[0]);
         if(won){
           save();sound("win");toast="Trophy secured · +1 TC";
-        }else if(error && error!=="Hunt abandoned")toast=error+" · Retry free";
+        }else if(error && error!=="Hunt abandoned"){
+          render(11);
+          const note=document.createElement("p");
+          const advice=h.hide?["One call, then let him come to you.","We still know his crossing. Wait for him to stop.","She’ll double back. Keep the glass up.","You know that bucket works. Wait for him to turn."][h.slot]:
+            h.survey?"We’ve still got daylight. Take another look.":"We know the trail now. I’ll stay back this time.";
+          note.textContent=guides[h.entry.guide][0]+" · "+advice;
+          main.querySelector(".caseNotes p").replaceWith(note);
+          note.prepend(error+" — ");
+          return;
+        }
         return render(11);
       }
       if(h.ghost){
@@ -551,9 +562,13 @@ main.onclick = async (e) => {
     if(a==="caseTalk")return dialogue(p.entry,"intro",()=>{});
     if(a==="casePlay"&&!p.complete){
       if(!p.stage)return dialogue(p.entry,"intro",()=>{
-        beginCase(wallet,boardId);save();render(11);
+        beginCase(wallet,boardId);save();return start(assignment(s,boardId));
       });
-      if(p.stage===2)return readClue(p.entry);
+      if(p.stage===2){
+        if(hasEvidence(p.entry))return readClue(p.entry);
+        if(investigate(wallet,boardId))save();
+        return render(11);
+      }
       return start(assignment(s,boardId));
     }
   }
