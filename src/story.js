@@ -15,9 +15,9 @@ const farmCases=[
    event:"There! Hear that double gobble? Ruth drew that bird with two beards. Nobody believed her. Something white just crossed the ditch behind him.",
    tactic:"Call once. Wait for the fan, then hold the binoculars steady on the copper breast. A second call spooks him.",
    after:"Two beards. Well, Ruth, you won that bet. Put his picture on the cover."},
-  {name:"Scragg",animal:"Coyote",art:"scragg",rig:"scragg-1",site:3,guide:1,weight:41,age:6,detail:"Split guard hairs · left shoulder scar",
-   title:"The missing lamb",intro:"Earl blames the dogs. The trail camera says otherwise. Glass the crossing at the south ridge. Watch which way the deer look.",
-   event:"All those ears just swung east. I pulled a tuft of gray fur off the wire. The same scarred dog has walked past that camera three nights running.",
+  {name:"Scragg",animal:"Coyote",art:"scragg",rig:"scragg-1",film:"ridge",site:3,guide:1,weight:41,age:6,detail:"Split guard hairs · left shoulder scar",
+   title:"The missing lamb",intro:"Earl lost a lamb last night. He’s ready to blame the neighbor’s dogs. Watch the deer on the south ridge while I pull the camera feed.",
+   event:"I owe those dogs an apology. A coyote snagged his shoulder on that wire last spring. Find the split scar and we’ve got our raider.",
    clue:"Three coyotes crossed that fence. Find the split scar on the left shoulder.",
    camera:[
      ["05:42","fence0","Dark coat, one front paw raised. The fur across the near shoulder is smooth."],
@@ -69,7 +69,7 @@ const ranges=[
  "Buffalo|The Tollkeeper|That bus I told you about is stranded. One buffalo has the whole road to himself. I need you back on the pass.|The road is empty again. Only one side of the dust has been kicked up. The prints stop in thick thorn on the right.|First bus through in two days. I think every passenger waved."],
  ["Lechwe|Floodmark|The ferry’s our lifeline this time of year. I use the lechwe to tell which islands still have a landing.|The water rose a foot overnight. Every trail ends under water except the one to the island with the termite hill.|Tomorrow the island will be gone. A week from now you won’t believe there was land here.",
  "Waterbuck|The Ferryman|That island’s nearly under. Follow the waterbuck across the channel. He knows another way through.|The ferry rope is wet on the far side. White hair clings to it where the buck hauled himself out.|The ferryman wants the rope. Says he’ll frame that bit of it over the till.",
- "Crocodile|Dead Water|Your crossing looked good yesterday. Today even the herons won’t touch that bank. Watch the water.|Those twin ripples aren’t moving with the current. They stopped under the lowest branch. All the herons lifted at once.|Five minutes. That’s how long it took the first heron to come back.",
+ "Crocodile|Dead Water|Your crossing looked good yesterday. Today even the herons won’t touch that bank. Watch the water.|That wake crossed the ferry line twice this morning. I’ve tied the boat up. Next time he comes ashore, I want you here.|Five minutes. That’s how long it took the first heron to come back.",
  "Hippo|Drumline|We cleared the landing and lost the damn boat. A hippo punched a hole right through the hull. My brother was aboard.|The hull was hit from below. The boatman heard a deep grunt, then a blow that knocked his teeth loose.|He’s naming the new boat for the bull. Says it’s cheaper than buying a new set of teeth.",
  "Elephant|The Delta Queen|My brother’s safe. He walked out on an old elephant trail. We need to find the matriarch who opened it.|The big tracks turn back for a calf that got stuck in the reeds. The calf’s on the far bank now, tucked into the herd.|The old route will stay open. Three generations learned it from her."],
  ["Oryx|Long Shadow|We’re down to half a tank. Look for twin lines in the salt. The oryx can lead us to the fence.|The first prints were filled in by last night’s wind. The pair on the lee side is sharp as a knife.|By sundown the wind will have taken those too.",
@@ -97,7 +97,7 @@ export function cases(c){
   if(c===ohio)return farmCases;
   return ranges[c].map((line,i)=>{
     const [animal,name,lead,event,after]=line.split("|");
-    return {animal,name,bound:animal==="Gazelle"||animal==="Impala",guide:c===6?3:2,title:["First sign","Out of sight","A broken trail","The crossing","Last light"][i],
+    return {animal,name,channel:animal==="Crocodile",bound:animal==="Gazelle"||animal==="Impala",guide:c===6?3:2,title:["First sign","Out of sight","A broken trail","The crossing","Last light"][i],
       intro:lead,event,
       tactic:"Confirm the marked "+animal.toLowerCase()+" through binoculars. Leave other wildlife untouched.",
       after};
@@ -129,6 +129,7 @@ export function evidence(a,c,slot,site){
 }
 export const hasEvidence=e=>!!(e.camera||e.ledger);
 export function objective(e){
+  if(e.channel)return "Follow the ripples. Hold binoculars on the surfacing crocodile.";
   return e.stalk?"Find the white-tipped tail on the far bank with binoculars.":
     e.site===undefined?"Identify the "+e.animal.toLowerCase()+" through binoculars.":
     ["Watch a feeding deer in the crop field.","Glass a deer at the creek.","Check the deer around the damaged corn.","Watch a deer on the ridge trail."][e.site];

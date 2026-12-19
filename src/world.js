@@ -6,7 +6,7 @@ export function light(scene) {
   sun.position.set(-6, 9, 4);
   scene.add(sun);
 }
-export function world(scene, c, mission) {
+export function world(scene, c, mission, clearChannel=false) {
   light(scene);
   let forest = c > 3,
     wet = c === 2 || forest,
@@ -190,7 +190,9 @@ export function world(scene, c, mission) {
     rand() * 0.78,
     0.76,
     0x68604e,
-  ];if(rock[4]>.33&&rock[2]>-26)obstacles.push({x:rock[0],z:rock[2],r:.76});return rock});
+  ];
+  if(clearChannel&&Math.abs(rock[0])<8&&rock[2]>-26)rock[2]-=12;
+  if(rock[4]>.33&&rock[2]>-26)obstacles.push({x:rock[0],z:rock[2],r:.76});return rock});
   let water = new T.Group();
   scene.add(water);
   const ripple = new T.MeshBasicMaterial({

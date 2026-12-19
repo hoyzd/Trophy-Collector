@@ -17,16 +17,24 @@ with sync_playwright() as p:
     # A registration can have an active worker before clients.claim() completes.
     # Wait for actual control before testing a disconnected navigation.
     page.wait_for_function("()=>navigator.serviceWorker.controller?.state==='activated'",timeout=60000)
-    page.evaluate("""async()=>{
+    ridge=os.getenv("RIDGE")
+    page.evaluate("""async ridge=>{
       const {fresh,restore}=await import('./src/game.js');
       const {cases,beginCase,evidence,investigate,collectCase}=await import('./src/story.js');
       const s=fresh(),a=s.freeHunt;
       beginCase(a,7);evidence(a,7,0,0);investigate(a,7,cases(7)[0].answer);
       collectCase(a,{regional:true,confirmed:true,c:7,slot:0,gun:0},{distance:16,zones:["Body"]});
-      beginCase(a,7);evidence(a,7,1,3);
+      beginCase(a,7);
+      if(ridge){
+        const {regions}=await import('./src/game.js');
+        const {habitat}=await import('./src/population.js');
+        const w=habitat(a,7,regions[7],"7".repeat(32));
+        const deer=w.regions[7].Whitetail.find(r=>r.trip.site===3);
+        Object.assign(deer.trip,{wait:24,dir:1,lane:.18,stop:0,start:w.seconds-deer.trip.span/deer.trip.speed});
+      }else evidence(a,7,1,3);
       localStorage["trophy.v2"]=JSON.stringify(restore(JSON.stringify(s)));
       localStorage.mute="1";
-    }""")
+    }""",ridge)
     tap=page.tap
     def save():return page.evaluate("JSON.parse(localStorage['trophy.v2']).freeHunt")
     def board():
@@ -41,6 +49,36 @@ with sync_playwright() as p:
         page.screenshot(path=out/(name+".png"),animations="disabled")
         assert not errors,errors
     board()
+    if ridge:
+        page.set_viewport_size(dict(width=844,height=390))
+        initial=save()
+        if ridge=="reduced":page.emulate_media(reduced_motion="reduce")
+        tap('[data-action=casePlay]')
+        page.wait_for_selector('.surveyRun[data-weapon]')
+        assert page.is_hidden("#fire")
+        tap("#binoculars")
+        page.wait_for_selector(".recording,.talk",timeout=60000)
+        if ridge!="reduced":
+            assert 'SOUTH RIDGE' in page.inner_text(".recording")
+            page.keyboard.press("Space")
+            assert save()["story"]["7"]["stage"]==2
+            if ridge=="skip":tap(".recording button")
+            elif ridge=="reload":
+                page.context.set_offline(True)
+                board()
+            else:
+                for t,name in [(1.45,"alert"),(4.2,"shoulder")]:
+                    page.wait_for_function("t=>parseFloat(document.querySelector('.recording time')?.textContent.slice(3))>=t",arg=t,timeout=60000)
+                    shot(name)
+        else:assert not page.locator(".recording").count()
+        if ridge!="reload":
+            page.wait_for_selector(".talk",timeout=60000)
+            tap(".responses button:first-child")
+            tap(".closeReel")
+        assert save()["story"]["7"]["stage"]==2 and save()["field"]["survey"]&8
+        assert save()["story"]["7"]["trophies"]==initial["story"]["7"]["trophies"]
+        assert not save()["harvests"]
+        print("Protected ridge survey passed",ridge)
     before=save()
     review()
     shot("evidence")
