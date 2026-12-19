@@ -1,3 +1,4 @@
+import {validContact} from "./impact.js";
 import {deer} from "./reserve.js";
 import {validWildlife} from "./population.js";
 import { value, validGenes } from "./genetics.js";
@@ -229,8 +230,7 @@ function validReport(r){
     (r.date!==undefined&&!nat(r.date)))return false;
   if(r.impacts===undefined)return true;
   return Array.isArray(r.impacts)&&r.impacts.length===r.zones?.length&&r.impacts.every((hit,i)=>
-    hit?.zone===r.zones[i]&&Array.isArray(hit.path)&&hit.path.length<=16&&hit.path.every(nat)&&
-    [hit.point,hit.direction,hit.contact,...(hit.inside===undefined?[]:[hit.inside])].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)));
+    hit?.zone===r.zones[i] && validContact(hit));
 }
 
 export function restore(raw) {

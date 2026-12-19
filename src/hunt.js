@@ -3,7 +3,7 @@ import {farmPose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
 import {locations,conditions,updateFarm,flush,provision,crossing} from "./farm.js";
 import {property} from "./property.js";
-import {traceTorso} from "./impact.js";
+import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {tracks} from "./tracks.js";
 import {pose,turn,collapse} from "./motion.js";
 import {decode} from "./dna.js";
@@ -282,6 +282,19 @@ export function play(el, h, s, done, save, review) {
       dir: h.free ? -Math.sign(x) : x < 0 ? -1 : 1,
     });
     if(record)a.hp*=.62+.38*record.health;
+    if(farm && record?.injury){
+      const injury=record.injury;
+      if(wildlife.seconds-injury.at<recoverySeconds){
+        a.lastDistance=injury.distance;
+        a.impacts=injury.impacts.slice();
+        a.zones=a.impacts.map(hit=>hit.zone);
+        for(const hit of a.impacts){
+          const bone=hit.path.reduce((node,i)=>node?.children[i],a.root);
+          if(bone?.isBone)markContact(bone,new T.Vector3(...hit.point));
+        }
+        Object.assign(a,condition(injury,wildlife.seconds,78));
+      }else delete record.injury;
+    }
     herd.push(a);
   }
   if (!h.free) {
@@ -311,7 +324,7 @@ export function play(el, h, s, done, save, review) {
         a.root.visible=a.shadow.visible=a.record.trip.site===farm.site;
         continue;
       }
-      if(!group.includes(a.record)||(!crossing(a.record.trip,farm.site,wildlife.seconds)&&!a.impacts.length))removeAnimal(a);
+      if(!group.includes(a.record)||(!crossing(a.record.trip,farm.site,wildlife.seconds)&&!a.bleed))removeAnimal(a);
     }
     for(const record of group)
       if(crossing(record.trip,farm.site,wildlife.seconds)&&!active.has(record.seed))
@@ -320,7 +333,8 @@ export function play(el, h, s, done, save, review) {
   function refreshVisitor(a){
     // Preserve the pose, transform and behavioral state through season changes.
     // Injured animals finish their encounter with their original contact mesh.
-    if(a.mode==="down"||a.impacts.length)return;
+    if(a.mode==="down"||a.record?.injury||(!farm&&a.impacts.length))return;
+    if(farm && a.impacts.length){a.impacts=[];a.zones=[];a.limp=0;a.hp=78;}
     const genes=express(wildlife,a.spec,a.record);
     const model=(h.build??animal)(scene,a.spec,false,genes);
     model.root.position.copy(a.root.position);
@@ -360,6 +374,13 @@ export function play(el, h, s, done, save, review) {
     const stability = glass && farm ? .28 : zoom && support ? .35 : 1;
     camera.rotation.set(pitch + y*stability, yaw + x*stability, 0);
     camera.updateMatrixWorld();
+  }
+  function markContact(part,point){
+    const mark=new T.Mesh(new T.SphereGeometry(.022,7,6),new T.MeshBasicMaterial({color:0x611c17}));
+    mark.position.copy(point);
+    mark.scale.set(1,1,1).divide(part.getWorldScale(new T.Vector3()));
+    mark.userData.mark=true;
+    part.add(mark);
   }
   function fire() {
     if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
@@ -417,12 +438,12 @@ export function play(el, h, s, done, save, review) {
     // Child path and local position follow animated joints in both views.
     for(let o=part;o!==a.root;o=o.parent)impact.path.unshift(o.parent.children.indexOf(o));
     a.impacts.push(impact);
-    const mark=new T.Mesh(new T.SphereGeometry(.022,7,6),new T.MeshBasicMaterial({color:0x611c17}));
-    mark.position.copy(point);
-    mark.scale.set(1,1,1).divide(part.getWorldScale(new T.Vector3()));
-    mark.userData.mark=true;
-    part.add(mark);
+    markContact(part,point);
     a.hurt=.42;
+    if(farm){
+      a.hitSide=Math.sign(dir.z)||1;
+      a.reaction=path.zone==="Body" ? .52 : path.zone==="Abdomen" ? .8 : 1;
+    }
     a.zones.push(z);
     const severity={Heart:1.65,Lungs:1,Neck:.86,Head:1,Horns:1,Abdomen:.64,Body:.41}[z];
     a.hp-=gun.power*severity;
@@ -432,7 +453,10 @@ export function play(el, h, s, done, save, review) {
     if(farm&&a.hp>0)flush(a.record,wildlife.seconds,3*(1-a.limp));
     if(a.record){
       a.record.health=Math.max(.22,a.record.health-severity*.29);
-      if(a.hp>0)save();
+      if(a.hp>0){
+        if(farm)recordInjury(a,wildlife.seconds);
+        save();
+      }
     }
     if(!a.target)return end("Protected wildlife hit");
     notify((z==="Horns"?"Head":z)+" · "+ratings[z]+"% / "+
@@ -517,9 +541,9 @@ export function play(el, h, s, done, save, review) {
     const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
     if(target?.record&&observe(wildlife,target.record,description))save();
     $("inspection").textContent = target ?
-      (target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
+      (target.record?.injury?"Wounded · ":"")+(target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
       (!target.target ? " · Protected" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
-      : "Center an animal to inspect";
+      : (farm && trail.read(camera,t)) || "Center an animal to inspect";
   }
   function scope() {
     if (glass) return;
@@ -650,7 +674,16 @@ export function play(el, h, s, done, save, review) {
       if(farm)return fall(a,dt,animate.height);
       collapse(a,dt,animate.height);
     }else{
-      if(a.bleed>0){
+      if(farm && a.record.injury){
+        const injury=a.record.injury;
+        Object.assign(a,condition(injury,wildlife.seconds,78));
+        if(a.hp<=0)return down(a,a.lastDistance);
+        if(wildlife.seconds-injury.at>=recoverySeconds){
+          delete a.record.injury;
+          a.impacts=[];a.zones=[];
+          refreshVisitor(a);
+        }
+      }else if(a.bleed>0){
         a.hp-=a.bleed*dt;
         a.bleed=Math.max(0,a.bleed-dt*1.2);
         if(a.hp<=0)return down(a,a.lastDistance);

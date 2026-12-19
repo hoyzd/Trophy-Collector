@@ -3,8 +3,7 @@
 import { MathUtils } from "../../vendor/three.module.min.js";
 const angle = ({ x, y }) => Math.atan2(x, -y);
 const tau = 2 * Math.PI;
-const stance = 0.62;
-const stride = 0.49;
+
 
 function legChain(bone, front, right) {
   const name = front ? "Front" : "Rear",
@@ -21,8 +20,11 @@ function legChain(bone, front, right) {
   const rest = offset.clone().add(lower.position).add(foot.position);
   const phase = (front ? 0 : 0.26) + (right ? 0.5 : 0);
   const neutral = (right ? 1 : -1) * (front ? 0.071 : -0.083);
-  return function plant(cycle, walk, drop) {
-    const u = (cycle + phase) % 1;
+  return function plant(cycle,walk,drop,run,limp) {
+    // Shorter stance and staggered pairs at a bound, preserving the
+    // direction of the planted foot through the gait transition.
+    const stance=.62-.28*run, stride=.49+.45*run;
+    const u=(cycle+phase+run*((front?0:.19)-(right ? .33 : 0)))%1;
     const swing = Math.max(0, (u - stance) / (1 - stance));
     // Constant rearward speed during stance. Ease forward in swing,
     // matching the planted velocity at both ends of the return arc.
@@ -34,7 +36,7 @@ function legChain(bone, front, right) {
       rest.y +
       drop +
       (front ? 0.001 : -0.0015) +
-      (front ? 0.085 : 0.077) * lift;
+      ((front ? .085 : .077)+run*.055+(front&&right?limp*.09:0))*lift;
     // Keep the carpus nearly straight under load. Fold the elbow to
     // meet the requested reach before solving the distal two links.
     let total = reach * 0.96 + 0.24 * lift;
@@ -83,12 +85,13 @@ export function strideRig(bone) {
     head = bone("Skull"),
     tail = bone("Tail");
   const ears = [bone("EarLeft"), bone("EarRight")];
-  return function pose(time, walk = 0) {
+  return function pose(time, walk=0, run=0, limp=0) {
     const cycle = time * 0.92;
     const wave = tau * cycle;
-    const drop = 0.003 + walk * (0.025 + 0.006 * Math.cos(2 * wave));
+    const drop=.003+walk*(.025+.006*Math.cos(2*wave)
+      +run*.022*(1+Math.sin(wave))+limp*.024*(1+Math.cos(wave)));
     spine.position.y = atRest - drop;
-    for (const plant of legs) plant(cycle, walk, drop);
+    for (const plant of legs) plant(cycle,walk,drop,run,limp);
     neck.rotation.y = (0.14 - 0.112 * walk) * Math.sin(time * 1.8);
     neck.rotation.z =
       -0.065 +
@@ -98,7 +101,7 @@ export function strideRig(bone) {
     head.rotation.z =
       0.048 * Math.cos(time * 1.45) +
       walk * (0.09 + 0.031 * Math.sin(2 * wave - 0.46));
-    tail.rotation.z = 1.24 - 0.13 * walk + 0.043 * Math.sin(2.74 * time);
+    tail.rotation.z = 1.24 - 0.13 * walk - 1.05*run*walk + 0.043 * Math.sin(2.74 * time);
     tail.rotation.y =
       0.12 * Math.sin(time * 2) +
       0.28 * Math.max(0, Math.sin(time * 3.7)) ** 11;

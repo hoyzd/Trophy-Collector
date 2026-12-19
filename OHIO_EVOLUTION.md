@@ -384,3 +384,23 @@ optics. Keep the new site ranges and saved gear compatible.
 - Next task is Phase 9. Preserve wound history after a player leaves,
   improve moving impact and collapse poses and help players read trails.
   Animals in cover are abstract. Full needs and pressure belong to Phase 10.
+
+## Phase 9 · Ohio movement, impacts and tracking
+
+- Phase 8 checkpoint `6225923`. The imported whitetail skeleton now blends
+  into a paired running gait with a raised tail and injury-dependent lift.
+  Contact direction and severity affect the jolt. Collapse blends from the
+  current gait and feeding posture, varying the lead joint and duration.
+  This uses procedural skeletal animation and terrain contact, no new assets.
+- Living Ohio deer retain up to four validated contacts, limp, distance and
+  bleed through re-entry. Simulated time drives deterioration and recovery.
+  Binoculars read direction and age of prints or blood under the reticle.
+  Pooled tracks are per location for this hunt only. Rest in cover is abstract.
+- npm test passed 16 files. Chromium test/ohio.py with TEST_WOUND=1 saved
+  an abdomen hit across quit and reload. Standard run saved a 133-point
+  lung harvest and reloaded offline. test/ohio_pose.py sampled four rigs,
+  including two running with a limp, verified tail movement and both
+  collapse orders. Final ground error <1 mm on flat lanes. No device test.
+- Next task is Phase 10A. Connect needs, drinking and disturbance memory
+  to existing habitat travel. Follow with senses, social decisions and
+  integrated performance and regression checks. No release authorized.

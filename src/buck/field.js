@@ -78,17 +78,24 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   a.walking = T.MathUtils.damp(walking, speed ? 1 : 0, 9, dt);
   a.stride =
     (a.stride ?? a.phase) +
-    dt * (speed ? Math.min(4, speed / (0.49 * 0.92 * a.genes.unit)) : 1);
-  a.pose(a.stride, a.walking);
+    dt * (speed ? Math.min(4, speed / ((.49+.45*smooth(speed,1,2.8)) * .92 * a.genes.unit)) : 1);
+  const run=smooth(speed,1,2.8);
+  a.running=T.MathUtils.damp(a.running??0,run,11,dt);
+  a.pose(a.stride,a.walking,a.running,a.limp||0);
   const eat=trip.ate && q.resting;
   if(eat)a.mode="feeding";
   const feed =
     (1 - a.walking) *
     (eat ? .96+.04*Math.sin(t*3+a.phase) :
       smooth(Math.sin(t*.95+a.phase),-.26,.44)*(trip.site===0?1:.3));
+  a.feeding=feed;
   a.neck.rotation.z -= feed * 1.86;
   a.head.rotation.z -= feed * 0.22;
-  if (a.hurt > 0) a.neck.rotation.z += a.hurt * 0.53;
+  if(a.hurt>0){
+    const jolt=Math.sin(Math.PI*a.hurt/.42)*(a.reaction??1);
+    a.neck.rotation.z+=jolt*.27;
+    a.head.rotation.y+=(a.hitSide??1)*jolt*.18;
+  }
   a.root.updateMatrixWorld(true);
   if (feed > 0.42 && a.genes.length) clearGround(a, feed * 1.86);
   const step = Math.floor(a.stride * 0.92 * 4);
@@ -110,14 +117,19 @@ function shadow(a) {
 export function fall(a, dt, height=level) {
   if (a.settled) return;
   a.fall = (a.fall || 0) + dt;
-  const bend = smooth(a.fall, 0, 0.62),
-    roll = smooth(a.fall, 0.19, 1.19);
-  a.pose(a.stride ?? 0, 0);
+  const last=a.impacts.at(-1);
+  const hindFirst=last.zone==="Abdomen" || last.contact?.[0]<-.15;
+  const duration=1.03+.16*(.5+.5*Math.sin(a.phase))+.08*(a.genes.unit-1);
+  const bend=smooth(a.fall,0,.62),roll=smooth(a.fall,.19,duration);
+  const front=smooth(a.fall,hindFirst ? .16 : 0,.62);
+  const rear=smooth(a.fall,hindFirst?0:.15,.68);
+  a.pose(a.stride??0,(a.walking??0)*(1-bend),a.running??0);
+  a.neck.rotation.z-=(a.feeding??0)*1.86*(1-bend);
   for (const side of ["Left", "Right"]) {
-    a.bone("FrontLower" + side).rotation.z -= bend * 1.6;
-    a.bone("FrontElbow" + side).rotation.z += bend * 0.67;
-    a.bone("RearLower" + side).rotation.z += bend * 1.12;
-    a.bone("RearStifle" + side).rotation.z -= bend * 0.59;
+    a.bone("FrontLower" + side).rotation.z -= front * 1.6;
+    a.bone("FrontElbow" + side).rotation.z += front * 0.67;
+    a.bone("RearLower" + side).rotation.z += rear * 1.12;
+    a.bone("RearStifle" + side).rotation.z -= rear * 0.59;
   }
   a.neck.rotation.z -= bend * 0.71;
   a.root.rotation.x =

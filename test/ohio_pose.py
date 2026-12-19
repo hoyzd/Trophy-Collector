@@ -19,7 +19,7 @@ with sync_playwright() as p:
         const genes=genetics(deer[0],seed,0,false,life);
         return {...create(scene,deer[0],false,genes),genes,phase:i,hurt:0,
           shadow:new T.Group(),record:{trip:{site:0,start:0,speed:1,dir:1,stop:0,lane:.3,wait:10}},
-          impacts:[{direction:[0,0,i%2?1:-1]}]};
+          impacts:[{zone:i%2?'Abdomen':'Body',direction:[0,0,i%2?1:-1]}]};
       });
       if(new Set(actors.map(a=>a.head)).size!==actors.length)throw Error('shared rig');
       const stats=[];
@@ -30,6 +30,17 @@ with sync_playwright() as p:
           farmPose(a,w,.08,{step(){}},k*.39);
           const floor=new T.Box3().setFromObject(a.root,true).min.y;
           min=Math.min(min,floor);max=Math.max(max,floor);
+        }
+        if(a.phase%2){
+          Object.assign(a.record.trip,{start:w.seconds,speed:3.2,wait:0});
+          a.limp=.3;
+          for(let k=0;k<25;k++){
+            w.seconds+=.045;
+            farmPose(a,w,.045,{step(){}},20+k*.045);
+            const floor=new T.Box3().setFromObject(a.root,true).min.y;
+            min=Math.min(min,floor);max=Math.max(max,floor);
+          }
+          if(a.running<.99||a.bone('Tail').rotation.z>.3)throw Error('failed gait transition');
         }
         for(let k=0;k<17;k++)fall(a,.08);
         const down=new T.Box3().setFromObject(a.root,true).min.y;

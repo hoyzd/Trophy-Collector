@@ -1,3 +1,4 @@
+import {validInjury,recoverySeconds} from "./impact.js";
 import {genome,randomStream,validDNA} from "./dna.js";
 import {genetics,seedId,traits,validGenes,validMetrics} from "./genetics.js";
 import {formation,measure} from "./trophy.js";
@@ -145,6 +146,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0){
           group.splice(i,1);
           continue;
         }
+        if(a.injury && !active.has(a.seed) && tick*monthSeconds-a.injury.at>=recoverySeconds)delete a.injury;
         a.health=Math.min(1,a.health+.14);
         a.nutrition=.78+.16*r()+.06*Math.sin((month-2)*Math.PI/6);
       }
@@ -188,6 +190,7 @@ export function validWildlife(w,regions){
       const group=region[spec.name];
       if(!Array.isArray(group)||group.length>populationLimit(c))return false;
       for(const a of group){
+        if(a?.injury!==undefined && (+c!==ohio || !validInjury(a.injury,w.seconds)))return false;
         if(!a||!validSightings(a)||(a.observed!==undefined&&(!nat(a.observed)||a.observed>tick||a.observed<a.born))||ids.has(a.seed)||!hex(a.seed)||!validDNA(a.dna)||!["Male","Female"].includes(a.sex)||
           ![0,1].includes(a.herd)||!Number.isSafeInteger(a.born)||a.born>tick||tick-a.born>traits[spec.name][1]*12+12||
           !Number.isInteger(a.seen)||a.seen>tick||!Number.isFinite(a.home)||Math.abs(a.home)>4||

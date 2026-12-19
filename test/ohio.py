@@ -16,7 +16,7 @@ with sync_playwright() as p:
     page.goto(os.getenv("GAME_URL","http://127.0.0.1:3000/"))
     page.evaluate("navigator.serviceWorker.ready")
     # Use the approved six-year-old at the start of a broadside stop.
-    seed=page.evaluate("""async()=>{
+    seed=page.evaluate("""async offset=>{
       const {fresh,restore,regions}=await import('./src/game.js');
       const {habitat}=await import('./src/population.js');
       const {genome}=await import('./src/dna.js');
@@ -24,10 +24,10 @@ with sync_playwright() as p:
       const buck=w.regions[7].Whitetail[0];
       buck.seed="ccccccccccccccccccccccccccccccaf";
       buck.dna=genome(buck.seed);buck.born=-63;buck.nutrition=.98;
-      Object.assign(buck.trip,{wait:24,dir:1,lane:.18,stop:0,start:w.seconds-buck.trip.span/buck.trip.speed});
+      Object.assign(buck.trip,{wait:24,dir:1,lane:.18,stop:offset,start:w.seconds-(buck.trip.span+offset)/buck.trip.speed});
       localStorage["trophy.v2"]=JSON.stringify(restore(JSON.stringify(s)));
       return buck.seed;
-    }""")
+    }""",.34 if os.getenv("TEST_WOUND") else 0)
     def tap(q):
         page.tap(q)
     def save():
@@ -42,6 +42,26 @@ with sync_playwright() as p:
     assert save()["wildlife"]["farm"]["plots"][0]["log"]
     tap(".depart")
     page.wait_for_function('document.querySelector("#ammo").textContent')
+    if os.getenv("TEST_WOUND"):
+        tap("#fire")
+        page.wait_for_function("JSON.parse(localStorage['trophy.v2']).freeHunt.wildlife.regions[7].Whitetail[0].injury",timeout=15000)
+        def injured():
+            return save()["wildlife"]["regions"]["7"]["Whitetail"][0]["injury"]
+        first=injured()
+        assert first["impacts"][0]["zone"] in ["Body","Abdomen"]
+        tap("#pause")
+        tap("#quit")
+        page.wait_for_selector("#farmPlan")
+        page.reload()
+        tap("[data-action=page9]")
+        tap("[data-action=farm]")
+        tap(".depart")
+        page.wait_for_function('document.querySelector("#ammo").textContent')
+        assert injured()==first and not save()["harvests"]
+        assert not errors,errors
+        print("Nonfatal hit and re-entry passed",first["impacts"][0]["zone"])
+        browser.close()
+        raise SystemExit
     tap("#binoculars")
     page.wait_for_function('document.querySelector("#inspection").textContent.includes("cccccccc")')
     shot("optics")
