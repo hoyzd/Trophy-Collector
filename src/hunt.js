@@ -11,6 +11,7 @@ import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remembe
 import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {tracks} from "./tracks.js";
+import {stalking,openLane} from "./predators.js";
 import {pose,turn,collapse} from "./motion.js";
 import {decode} from "./dna.js";
 import {habitat,visitor,advance,calendar,observe,express,monthSeconds} from "./population.js";
@@ -138,6 +139,8 @@ export function play(el, h, s, done, save, review) {
   const support = farm && equipment("support");
   let powerIndex=0, nextRange=0, lastRange=-Infinity;
   let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
+  const cats=h.free&&!farm&&h.species.some(s=>s.type==="cat"||s.type==="mane");
+  let nextStalk=0;
   let nextVisit = h.leads?.length ? 2 : h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el,!!farm),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel),
@@ -542,6 +545,7 @@ export function play(el, h, s, done, save, review) {
     for (let a of herd) {
       if (a.mode === "down"||!visible(a)) continue;
       a.root.updateMatrixWorld(true);
+      if(a.stalk){delete a.stalk;a.quietUntil=t+13}
       if(!farm)alarm(a,gun.silent || (model?.report==="rimfire" && a.root.position.length()>16));
       else if(!gun.silent || a.root.position.length()<65){
         const trip=a.record.trip;
@@ -937,7 +941,7 @@ export function play(el, h, s, done, save, review) {
     const predator=b=>["cat","mane","croc"].includes(b.spec.type);
     if(predator(a)&&a.mode==="graze")a.mode="watch";
     if(h.free){
-      const rival=herd.find(b=>b!==a&&b.mode!=="down"&&predator(b)&&b.root.position.distanceTo(p)<6);
+      const rival=herd.find(b=>b!==a&&b.mode!=="down"&&predator(b)&&!b.stalk&&b.root.position.distanceTo(p)<6&&openLane(a,b,animate.obstacles));
       if(!predator(a)&&rival&&a.spec.size<1.4){
         a.dir=p.x>rival.root.position.x?1:-1;
         a.mode="trot";a.timer=2.8;
@@ -1029,6 +1033,8 @@ export function play(el, h, s, done, save, review) {
           if((a.attack+=dt)>1.65&&!finish)return "Overrun by wildlife";
         }
       }else if(walking){
+        const pursuit=!fast&&a.stalk;
+        if(pursuit)speed=pursuit.pace;
         let lateral=a.mode==="flee"?-.37:0;
         const steer=(x,z,r)=>{
           const dx=(x-p.x)*a.dir,dz=p.z-z;
@@ -1037,7 +1043,10 @@ export function play(el, h, s, done, save, review) {
         };
         for(const o of animate.obstacles)steer(o.x,o.z,o.r);
         for(const b of herd)if(a!==b)steer(b.root.position.x,b.root.position.z,b.root.scale.x*.56);
-        if(!fast){
+        if(pursuit){
+          const goal=pursuit.prey.root.position;
+          lateral+=T.MathUtils.clamp((p.z-goal.z)/Math.max(.4,Math.abs(goal.x-p.x)),-1.5,1.5);
+        }else if(!fast){
           const thirsty=a.record&&a.temper>.54&&a.genes.nutrition<.91;
           lateral+=T.MathUtils.clamp(((thirsty?-20:-14)-p.z)*.18,-.72,.72);
         }
@@ -1152,7 +1161,13 @@ export function play(el, h, s, done, save, review) {
           if(buck && wildlife.seconds>=(buck.trip.start+2*buck.trip.span/buck.trip.speed+buck.trip.wait))
             return end("The buck slipped into cover");
         }else if(Math.floor(t/5)!==Math.floor((t-dt)/5))save();
-      }else visit();
+      }else{
+        visit();
+        if(cats&&t>=nextStalk){
+          stalking(herd,t,animate.obstacles);
+          nextStalk=t+.35;
+        }
+      }
     }
     for (let i=herd.length-1;i>=0;i--) {
       const a=herd[i];
