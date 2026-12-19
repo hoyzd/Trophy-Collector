@@ -7,34 +7,9 @@ import { GLTFLoader } from "./loaders/GLTFLoader.js";
 import { fusedCrown } from "../bone.js";
 import { profiles } from "../profiles.js";
 
-// Keep one immutable decoded template. Cloning an Object3D alone would
-// leave the clone bound to the original bones and share mutable vertices.
+import {rigInstance} from "../rig.js";
+
 let source;
-function instance(template) {
-  const root = template.clone(),
-    clones = new Map();
-  function link(a, b) {
-    clones.set(a, b);
-    a.children.forEach((child, i) => link(child, b.children[i]));
-  }
-  link(template, root);
-  for (const [original, copy] of clones) {
-    if (!copy.isSkinnedMesh) continue;
-    copy.geometry = original.geometry.clone();
-    copy.material = original.material.clone();
-    const rig = original.skeleton;
-    copy.bind(
-      new T.Skeleton(
-        rig.bones.map((b) => clones.get(b)),
-        rig.boneInverses,
-      ),
-      original.bindMatrix,
-    );
-    copy.boundingSphere = new T.Sphere(new T.Vector3(0, 0.75, 0), 1.45);
-    copy.userData.zone = "Skin";
-  }
-  return root;
-}
 export async function prepare(high = true) {
   source ??= new GLTFLoader()
     .loadAsync(new URL("buck.glb", import.meta.url).href)
@@ -44,7 +19,7 @@ export async function prepare(high = true) {
     });
   const glb = await source;
   return function create(scene, spec, boss, g) {
-    const root = instance(glb.scene),
+    const root = rigInstance(glb.scene,new T.Sphere(new T.Vector3(0,.75,0),1.45)),
       bone = (name) => root.getObjectByName(name);
     const head = bone("Skull"),
       neck = bone("Neck"),

@@ -20,8 +20,13 @@ const farmCases=[
   {name:"Scragg",animal:"Coyote",art:"scragg",site:3,guide:1,weight:41,age:6,detail:"Split guard hairs · left shoulder scar",
    title:"The missing lamb",intro:"Earl blames the dogs. The trail camera says otherwise. Glass the crossing at the south ridge. Watch which way the deer look.",
    event:"All those ears just swung east. I pulled a tuft of gray fur off the wire. The same scarred dog has walked past that camera three nights running.",
-   clue:"One frame shows a pale cut on the shoulder. The next shows two healthy coyotes. Which mark separates the raider from the pair?",
-   options:["Any gray coat","A break in the shoulder fur"],answer:1,
+   clue:"Three coyotes crossed that fence. Find the split scar on the left shoulder.",
+   camera:[
+     ["05:42","fence0","Dark coat, one front paw raised. The fur across the near shoulder is smooth."],
+     ["06:08","fence1","Mottled coat. Two pale lines cut across the near shoulder, one shorter than the other."],
+     ["06:31","fence2","Light brown coat. Sunlit legs and an unbroken patch of tan fur above the front leg."]
+   ],
+   options:["05:42","06:08","06:31"],answer:1,
    tactic:"Use the distress call. Glass the scar before the wind turns. He gives you one short window.",
    after:"I found the gap he used. Earl can blame the dog all he wants. A new latch costs six bucks."},
   {name:"Silver Streak",animal:"Silver-phase red fox",art:"streak",site:1,guide:1,weight:16,age:4,detail:"Silver guard hairs · white brush tip",

@@ -87,6 +87,8 @@ test("investigations have distinct clues and recoverable choices",()=>{
   assert.equal(new Set(entries.map(e=>e.clue)).size,entries.length);
   for(const e of entries){
     assert.ok(e.intro&&e.clue&&e.event&&e.after&&e.options[e.answer]);
-    assert.equal(new Set(e.options).size,2);
+    assert.ok(e.options.length>=2);
+    assert.equal(new Set(e.options).size,e.options.length);
+    if(e.camera)assert.deepEqual(e.options,e.camera.map(([time])=>time));
   }
 });

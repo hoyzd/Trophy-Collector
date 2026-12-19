@@ -1362,3 +1362,47 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 .recording span:first-letter {color:#ff835d}
 .recording time {right:var(--edge)}
 #field .recording button {position:absolute;right:var(--edge);bottom:6%;border-radius:5px;height:44px;width:86px;pointer-events:auto;padding:6px;white-space:nowrap}
+
+/* Field evidence */
+.frameReview {width:min(960px,96vw);max-height:95dvh;padding:0;background:#151e18;color:#f8eed8;
+ border:1px solid #ad925d;border-radius:14px;overscroll-behavior:contain}
+.frameReview::backdrop {background:#050a08dd}
+.frameReview[open] {display:grid;grid-template-columns:1.65fr 1fr;align-items:center}
+.frameReview figure {position:relative;margin:0;background:#09100d;overflow:hidden}
+.frameReview .magnify {padding:0;position:relative;width:100%;border:none;border-radius:0;overflow:hidden;aspect-ratio:16/9}
+.frameReview .magnify img {display:block;width:100%;height:100%;transform-origin:37% 45%}
+.frameReview .magnify[aria-pressed=true] img {transform:scale(2.05)}
+@media(prefers-reduced-motion:no-preference){.magnify img {transition:transform .18s ease-out}}
+.frameReview figcaption,.magnify span {position:absolute;background:#0c130ee6;top:9px;left:10px;
+ color:#f5e8cf;font:bold 12px monospace;text-transform:uppercase;padding:6px;pointer-events:none}
+.frameReview figcaption:first-letter {color:#df8649}
+.frameReview time {padding-left:8px}
+.magnify span {top:auto;bottom:8px;left:auto;right:9px;font-size:16px;border:1px solid #f1d18680}
+.reader {padding:clamp(12px,1.8vw,22px);display:grid;gap:9px;min-width:0}
+.reader small,.reader summary {color:#ebca88}
+.reader summary {cursor:pointer;padding:7px 0}
+.reader a {color:#b8bcae;font-size:11px}
+.reader p {margin:0;color:#e5dfce;font-size:15px;line-height:1.35}
+.reader h3 {font:28px/1 Barlow;margin:0;text-transform:uppercase}
+.cameraHead {display:flex;align-items:center;justify-content:space-between}
+.cameraHead button {width:44px;height:44px;padding:0;font:24px Arial}
+.reel {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.reel button {position:relative;display:block;border:2px solid #635e51;padding:0;overflow:hidden;min-height:44px}
+.reel img {width:100%;aspect-ratio:1.7;object-fit:cover;display:block}
+.reel span {font:bold 13px monospace;display:block;padding:4px}
+.reel button[aria-pressed=true] {border-color:#f1ca80;color:#161b14;background:#f1ca80}
+.reader .feedback {color:#ffcd86;font-size:14px}
+.feedback:empty {display:none}
+.reader .identify {min-height:46px;padding:9px}
+@media (orientation:portrait),(max-width:550px){
+ .frameReview[open] {grid-template-columns:1fr}
+ .frameReview figure {position:sticky;top:0;z-index:1}
+}
+@media (orientation:landscape) and (max-height:540px){
+ .frameReview[open] {grid-template-columns:1.36fr 1fr;align-items:start}
+ .frameReview figure {position:sticky;top:5vh}
+ .reader {gap:6px;padding:9px}
+ .reader h3 {display:none}
+ .reader p {font-size:14px}
+ .reel img {height:44px}
+}
