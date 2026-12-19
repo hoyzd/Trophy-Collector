@@ -1,6 +1,6 @@
 // CC BY 4.0 adaptations of assets by daniel.jibi, Bromzii and hendrikReyneke. See assets/README.md.
 import * as T from "../vendor/three.module.min.js";
-import {groundRig,rollRig,rigInstance,limb} from "./rig.js";
+import {groundRig,rollRig,rigInstance,releaseSkin,limb} from "./rig.js";
 
 const {smoothstep,damp,lerp}=T.MathUtils;
 function coat(mesh,g,maned){
@@ -50,7 +50,7 @@ export const lion=(male,female,scene,spec,boss,g)=>{
 };
 export const cheetah=(asset,scene,spec,boss,g)=>feline(asset,scene,g,false,true);
 function feline(asset,scene,g,maned,runner){
-  const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,.65,0),1.68));
+  const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,.65,0),1.68),maned?null:scene);
   const length=.45+.55*g.frame,width=.37+.63*g.chest;
   body.scale.set(length,1,width);
   // Young cats grow into their ears, head and paws.
@@ -115,8 +115,6 @@ function feline(asset,scene,g,maned,runner){
   }
   root.updateMatrixWorld(true);
   return {root,head,neck,meshes,torso,fieldPose,skinZone,collapse:rollRig,dispose(){
-    mesh.material.dispose();
-    mesh.skeleton.dispose();
-    mesh.geometry.dispose();
+    releaseSkin(mesh);
   }};
 }

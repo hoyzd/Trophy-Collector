@@ -1,6 +1,6 @@
 // CC BY 4.0 adaptation of hendrikReyneke's Zebra, Warthog and Wildebeest. See assets/README.md.
 import * as T from "../vendor/three.module.min.js";
-import {groundRig,rollRig,rigInstance,limb} from "./rig.js";
+import {groundRig,rollRig,rigInstance,releaseSkin,limb} from "./rig.js";
 import {crown} from "./anatomy.js";
 import {randomStream} from "./dna.js";
 
@@ -64,7 +64,7 @@ function bristles(material,g,boss){
 }
 export function hoofed(asset,scene,spec,boss,g){
   const hog=spec.name==="Warthog",bull=spec.name==="Wildebeest";
-  const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,.65,0),1.65));
+  const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,.65,0),1.65),scene);
   const length=.52+.48*g.frame,width=.44+.56*g.chest;
   body.scale.set(length,1,width);
   root.scale.setScalar(g.unit);
@@ -147,8 +147,6 @@ export function hoofed(asset,scene,spec,boss,g){
   root.updateMatrixWorld(true);
   return {root,head,neck,crownRoot,meshes,torso,fieldPose,skinZone,collapse:rollRig,dispose(){
     for(const o of crownRoot?.children??[])o.geometry.dispose();
-    mesh.material.dispose();
-    mesh.skeleton.dispose();
-    mesh.geometry.dispose();
+    releaseSkin(mesh);
   }};
 }
