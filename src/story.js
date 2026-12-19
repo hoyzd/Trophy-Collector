@@ -49,53 +49,52 @@ const farmCases=[
 // Distinct side stories keep the 66 original campaign missions and their
 // existing finales playable without introducing new mandatory gates.
 const ranges=[
- ["Gazelle|High Step|The short grass ripples against the wind.",
- "Warthog|Red Earth|There’s fresh clay rubbed high up the termite mound.",
- "Wildebeest|Dust Bell|An old bull has started sleeping outside the herd.",
- "Zebra|Ink River|A stripe like a fork of lightning runs down the bank.",
- "Lion|The Night Watch|Nobody has heard the camp bell since the pride moved in."],
- ["Impala|The Acrobat|A single set of tracks clears the wash in one leap.",
- "Kudu|Corkscrew|There’s bark twisted clean off the thorn tree.",
- "Eland|The Passenger|He walks beside the trucks all the way to the pass.",
- "Leopard|Sundown|The old lookout lost its dog last night.",
- "Buffalo|The Tollkeeper|A solitary bull has shut the only road out."],
- ["Lechwe|Floodmark|Only one island stayed dry in the rains.",
- "Waterbuck|The Ferryman|A buck swims the channel each evening.",
- "Crocodile|Dead Water|The herons won’t land on that bank anymore.",
- "Hippo|Drumline|A bull has split the hull of the last ferry.",
- "Elephant|The Delta Queen|The broken reed beds lead to an old matriarch."],
- ["Oryx|Long Shadow|A pair of grooves runs along the salt pan.",
- "Springbok|The Dancer|The herd jumps the same fence at noon.",
- "Ostrich|Dust Storm|I found a black feather in the engine grille.",
- "Cheetah|The Streak|The radio collar stopped moving at the waterhole.",
- "Rhino|Flint|Someone ploughed a trail straight through the thorn."],
- ["Duiker|The Whisper|Follow the fallen fruit where the birds go quiet.",
- "Bongo|Ember|The red dirt is still damp on the salt lick.",
- "Okapi|The Cartographer|One animal knows every lost logging track.",
- "Bushpig|Night Shift|The root cellar was dug out from underneath.",
- "Leopard|Canopy King|Something dragged a whole carcass up the silk cotton tree."],
- ["Sitatunga|Swamp Walker|A trail runs right into the reed wall.",
- "Bushpig|Red Lantern|Two red eyes in the cassava patch last night.",
- "Bongo|Copper Wire|Spiral marks are cut into the vines.",
- "Buffalo|Hard Rain|The old bridge is missing a rail and a gate.",
- "Elephant|Old Cathedral|His path opens a shaft of light in the canopy."],
- ["Whitetail|Thicket Prince|A sapling at the edge of camp has been rubbed raw.",
- "Mule|Switchback|His tracks double back at the bend in the trail.",
- "Elk|Last Echo|One bull answers after the herd falls silent.",
- "Moose|North Fork|There are willow tips broken higher than my head.",
- "Elk|Thunder Crown|My father left a broken tine at this pass. I found its match."]];
+ ["Gazelle|High Step|The short grass ripples against the wind.|A line of little hoofprints stops at a dry gully and starts again six feet beyond it. The little bastard jumped the lot.|Which animal did you identify before the jump?|Gazelle|Warthog|My daughter thought I made up the distance. She’s down there with a tape now.",
+ "Warthog|Red Earth|There’s fresh clay rubbed high up the termite mound.|The rain washed the clay off every animal but one. See those two deep cuts beside the wallow?|What made the cuts?|Tusks|Hooves|You could fit my whole hand in the gap between those tusks.",
+ "Wildebeest|Dust Bell|An old bull has started sleeping outside the herd.|A red bell strap lies in the solitary bull’s bed. We lost a bell from the lead cow last week.|What ties our wanderer to the missing bell?|Leather in the bedding|The herd’s hoofprints|It’s our strap. No bell, though. Something’s been past the fence since he left.",
+ "Zebra|Ink River|A stripe like a fork of lightning runs down the bank.|Look past the herd. The same forked stripe appears twice, once upside down. There’s open water behind that grass.|How many striped animals are at the water’s edge?|One and a reflection|Two walking side by side|A single animal. The tracks on the other bank belong to a cat.",
+ "Lion|The Night Watch|Nobody has heard the camp bell since the pride moved in.|I found our brass bell beside a set of round prints. A tuft of mane caught in its buckle kept it from ringing.|What silenced the bell?|A snag of hair|A missing clapper|We hung it over the kitchen door. Woke me twice last night. I was damn glad to hear it."],
+ ["Impala|The Acrobat|A single set of tracks clears the wash in one leap.|That cut in the bank is wider than the truck. Both banks have the same chipped hoof mark.|Which trail belongs to our jumper?|The broken hoofprint|The tire rut|I put a post at each print. Even the drivers stop to measure it.",
+ "Kudu|Corkscrew|There’s bark twisted clean off the thorn tree.|A twist of bark still hangs above my head. The scratches spiral up the trunk in pairs.|What was rubbing here?|A bull’s horns|A cat’s claws|I’ll take that strip of bark to school tomorrow. The kids will know the shape.",
+ "Eland|The Passenger|He walks beside the trucks all the way to the pass.|The trucks carry salt. At each bend, white crystals spill onto the verge and the tracks stop there.|Why does he follow the convoy?|The salt on the verge|The shade of the cab|The drivers finally agreed to cover the loads. Took a damn big antelope to get that done.",
+ "Leopard|Sundown|The old lookout lost its dog last night.|The camera below the lookout caught nothing. Above it a branch is sagging under a fresh kill.|Which camera needs moving?|The one at ground level|The one above the branch|The dog turned up three miles down the road. Wouldn’t come back up here. Can’t blame him.",
+ "Buffalo|The Tollkeeper|A solitary bull has shut the only road out.|The road is empty again. Only one side of the dust has been kicked up. The prints stop in thick thorn on the right.|Which side is still occupied?|The right shoulder|The left ditch|First bus through in two days. I think every passenger waved."],
+ ["Lechwe|Floodmark|Only one island stayed dry in the rains.|The water rose a foot overnight. Every trail ends under water except the one to the island with the termite hill.|Where is there still dry ground?|By the termite hill|Below the flood line|Tomorrow the island will be gone. A week from now you won’t believe there was land here.",
+ "Waterbuck|The Ferryman|A buck swims the channel each evening.|The ferry rope is wet on the far side. White hair clings to it where the buck hauled himself out.|Where did he leave the water?|The far landing|Under our boat|The ferryman wants the rope. Says he’ll frame that bit of it over the till.",
+ "Crocodile|Dead Water|The herons won’t land on that bank anymore.|Those twin ripples aren’t moving with the current. They stopped under the lowest branch. All the herons lifted at once.|What broke cover first?|The birds|A submerged log|Five minutes. That’s how long it took the first heron to come back.",
+ "Hippo|Drumline|A bull has split the hull of the last ferry.|The hull was hit from below. The boatman heard a deep grunt, then a blow that knocked his teeth loose.|What rules out a collision with the pier?|The damage underneath|The missing oar|He’s naming the new boat for the bull. Says it’s cheaper than buying a new set of teeth.",
+ "Elephant|The Delta Queen|The broken reed beds lead to an old matriarch.|The big tracks turn back for a calf that got stuck in the reeds. The calf’s on the far bank now, tucked into the herd.|Which trail should we leave alone?|The calves on the far bank|The lone adult’s return trail|The old route will stay open. Three generations learned it from her."],
+ ["Oryx|Long Shadow|A pair of grooves runs along the salt pan.|The first prints were filled in by last night’s wind. The pair on the lee side is sharp as a knife.|Which trail is fresher?|The sharp edges|The drifted prints|By sundown the wind will have taken those too.",
+ "Springbok|The Dancer|The herd jumps the same fence at noon.|The wire hasn’t bent. A trail of prints disappears before it and lands in a puff of sand well beyond.|How did he cross?|Over the wire|Through a broken strand|The fence man owes me a beer. Told him there wasn’t a hole.",
+ "Ostrich|Dust Storm|I found a black feather in the engine grille.|There’s a matching feather on the other side of the road beside two enormous toes stamped in the dust.|Which print goes with the feather?|Two toes|A cloven hoof|I got the engine running. Every fan belt in camp has a nickname now.",
+ "Cheetah|The Streak|The radio collar stopped moving at the waterhole.|The transmitter’s in my hand. No blood. The collar has split at the safety seam and the prints run on.|Why did the signal stop moving?|It slipped free|The animal stopped there|You found the runner. I’ll tell the team the release worked.",
+ "Rhino|Flint|Someone ploughed a trail straight through the thorn.|Two deep ruts end at a polished stump. White powder coats the bark and a broad three-toed print sits right beside it.|Which mark places the animal here?|The three toes|A narrow wheel rut|You can see that stump from miles away in the last light. I’ll miss the old brute."],
+ ["Duiker|The Whisper|Follow the fallen fruit where the birds go quiet.|Fresh fruit is rolling uphill. Something small under the leaves is nudging it against the slope.|Which movement gives it away?|Fruit moving uphill|Leaves falling straight down|The forest floor is loud when you know how to listen.",
+ "Bongo|Ember|The red dirt is still damp on the salt lick.|Rain’s wiped the old tracks clean. A new pair of grooves cuts straight through the fresh silt.|When did it visit?|After the rain|Before the storm|The rain starts up again. You got the only record we’ll have of those grooves.",
+ "Okapi|Cartographer|One animal knows every lost logging track.|At the fork, one logging track is blocked by a fallen tree. The striped legs in the camera frame are on its far side.|Which route is still passable to wildlife?|The blocked track|Only the truck road|We’ve marked that trail on the survey map. Funny who knows a place best.",
+ "Bushpig|Night Shift|The root cellar was dug out from underneath.|Inside the cellar the sacks are intact. Under the sill there’s a muddy snout print and an empty crate of roots.|How did the thief get in?|Dug under the sill|Tore through the sacks|We set the new floor in stone. I hope the bastard appreciated the sweet potatoes.",
+ "Leopard|Canopy King|Something dragged a whole carcass up the silk cotton tree.|There’s blood on the top of the fork. A spotted tail just dropped into view above us and vanished again.|Where was the kill taken?|Into the canopy|Down a burrow|We passed under that tree every morning for a month. I keep thinking about that."],
+ ["Sitatunga|Swamp Walker|A trail runs right into the reed wall.|The reed tops are still. Down at the waterline two stems spring back and a pair of splayed hoof marks fills with water.|Where did it enter the reeds?|At the split stems|Under the dry tree|Two minutes later the reeds have closed. I’d lose that crossing without your notes.",
+ "Bushpig|Red Lantern|Two red eyes in the cassava patch last night.|A trail of chewed cassava ends at the clay bank. The eyes vanish when the lamp swings away and glow again when it returns.|What made the red light?|Reflected lamplight|Fire in the field|The night watchman’s finally willing to walk that row again.",
+ "Bongo|Copper Wire|Spiral marks are cut into the vines.|The marks rise in pairs, with bark peeled away to the height of my chest. Copper hair is twisted through the vines.|What caught in the vines?|A pair of spiral horns|A single straight tusk|I took down the old wire. Would be a shame to lose another like him to a fence.",
+ "Buffalo|Hard Rain|The old bridge is missing a rail and a gate.|The river never reached the bridge deck. Black hair is wedged in the splintered rail on the approach.|What broke the rail?|A passing animal|Floodwater|The carpenter’s making a wider gate this time.",
+ "Elephant|Old Cathedral|His path opens a shaft of light in the canopy.|The canopy stays unbroken on both sides. The gap moves slowly as a great back bends the young trees down.|Why does the shaft of light move?|The trees bend and recover|A new logging road|The forest filled in behind him before we could even pack."],
+ ["Whitetail|Thicket Prince|A sapling at the edge of camp has been rubbed raw.|One antler tine left a deep score. Look below it. The bark is still damp and the shavings lie on top of last night’s frost.|When was the rub made?|After the frost|Before the frost|That was my father’s favorite stand. First good buck out of it in ten years.",
+ "Mule|Switchback|His tracks double back at the bend in the trail.|The prints cross themselves at the saddle. The sharp downhill track cuts clean through the uphill one.|Which way did he go last?|Down the saddle|Up the saddle|He had half the valley chasing him uphill. Dad would’ve liked that one.",
+ "Elk|Last Echo|One bull answers after the herd falls silent.|Count the voices. The second answer starts before the first call ends. There are two bulls in that bowl.|What did we hear?|A second bull|Only an echo|One voice left in the bowl. You can hear him carry all the way to camp.",
+ "Moose|North Fork|There are willow tips broken higher than my head.|The pond is still, but water’s dripping off those broken willows. The tracks lead out of the shallows.|Where was he just feeding?|In the shallows|On the dry ridge|I hung a willow tip above Dad’s old map. There’s one trail left.",
+ "Elk|Thunder Crown|My father left a broken tine at this pass. I found its match.|The broken tine and the piece I found fit together like torn paper. The date on Dad’s tag is six years ago today.|What proves we found the same antler?|The matching fracture|The color of the tips|I thought I came up here to see that rack. Mostly I wanted one more day on this trail with him."]];
 
 export function cases(c){
   if(c===ohio)return farmCases;
   return ranges[c].map((line,i)=>{
-    const [animal,name,lead]=line.split("|");
+    const [animal,name,lead,event,clue,correct,other,after]=line.split("|");
+    const options=[correct,other].sort();
     return {animal,name,guide:c===6?3:2,title:["First sign","Out of sight","A broken trail","The crossing","Last light"][i],
       intro:lead+" Take a look through the binoculars. Leave the rifle down.",
-      event:"There’s a second trail beyond the one you surveyed. Locals call its owner "+name+".",
-      clue:"Which animal did you identify on the survey?",
-      options:[animal,ranges[c][(i+1)%5].split("|")[0]].sort(),answer:Number(animal>ranges[c][(i+1)%5].split("|")[0]),
+      event,clue,options,answer:options.indexOf(correct),
       tactic:"Confirm the marked "+animal.toLowerCase()+" through binoculars. Leave other wildlife untouched.",
-      after:lead+" Now we know why."};
+      after};
   });
 }
 export const file=(a,c)=>a.story?.[c]??{stage:0,trophies:[]};

@@ -81,3 +81,12 @@ test("every campaign has a mystery board and classic legends mount without chang
     assert.equal(progress(state.freeHunt,h.c).index,0);
   }
 });
+
+test("investigations have distinct clues and recoverable choices",()=>{
+  const entries=order.flatMap(cases);
+  assert.equal(new Set(entries.map(e=>e.clue)).size,entries.length);
+  for(const e of entries){
+    assert.ok(e.intro&&e.clue&&e.event&&e.after&&e.options[e.answer]);
+    assert.equal(new Set(e.options).size,2);
+  }
+});
