@@ -22,7 +22,7 @@ and a mule deer adaptation. The latter modifies the ear shape, neck, torso,
 pigmentation and rack attachment in code. Both retain the original skin
 weights and use their own measured antlers.
 
-Impala, gazelle, springbok, lechwe, waterbuck, oryx, kudu, bongo and sitatunga also adapt the CC BY 4.0
+Impala, gazelle, springbok, lechwe, waterbuck, oryx, kudu, bongo, sitatunga, eland and duiker also adapt the CC BY 4.0
 Little Buck 2.0 body. Trophy Collector reshapes the torso, throat, ears,
 tail and muzzle, adds species markings and attaches paired procedural
 horns in place of the original antlers. These are shared-rig adaptations.

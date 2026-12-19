@@ -29,9 +29,12 @@ export function assignment(s,c){
     const animal=regions[c].find(r=>r.name===entry.animal);
     // Frame the whole trophy for identification, including long horn tips.
     const framing=animal.type==="elephant"?{distance:26,glass:2}:
-      antelopes[animal.name]&&["twist","spear"].includes(animal.type)?{distance:24,glass:2}:
+      antelopes[animal.name]&&(animal.name==="Eland"||["twist","spear"].includes(animal.type))?{distance:24,glass:2}:
+      animal.name==="Duiker"?{distance:15,glass:3}:
       antelopes[animal.name]?{distance:20,glass:3}:undefined;
-    const sighting=animal.type==="elephant"?(c===2?
+    const sighting=animal.name==="Duiker"?"There’s the fruit thief. Watch that black tuft disappear into the leaves.":
+      animal.name==="Eland"?"Black from nose to tail. That old bull knows every stop on the salt run.":
+      animal.type==="elephant"?(c===2?
       "She's testing the wind. My brother followed her tracks out of that flood.":
       "See him reach? My mother used to stop right here and wait for him to pass."):undefined;
     return {...base,animal,framing,sighting,i:[0,4,8,3,10][slot],boss:!survey,

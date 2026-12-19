@@ -16,7 +16,8 @@ Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new anima
 | Wildebeest, giraffe, cheetah, leopard and lion | Legacy bodies. Some candidate rigs exist. See below. |
 | Gazelle, impala, lechwe, waterbuck and springbok | [Little Buck adaptations](../../src/buck/CREDITS.md) using shared motion and measured horn pairs. [The Acrobat in the Rift Valley](acrobat.png). Further check rear markings, head shape and gait against species references on hardware. |
 | Kudu, oryx, bongo and sitatunga | [Matched studio comparison](spirals.png) using the [licensed adaptation](../../src/buck/CREDITS.md). Shared gait and face details need further review. Run `EXTRA_HERD=1 python dev/wildlife_review.py` for this sheet. |
-| Zebra, eland, warthog, buffalo, ostrich, okapi, duiker and bushpig | Legacy bodies. No approved replacement yet. |
+| Eland and duiker | [Matched comparison](forest.png) and [front and rear quarter](forest-angles.png). CC BY 4.0 [Little Buck adaptations](../../src/buck/CREDITS.md). Searches found a detached eland horn set and noncommercial duikers without motion. Shared skin still gives the animals similar lower legs and eyes. |
+| Zebra, warthog, buffalo, ostrich, okapi and bushpig | Legacy bodies. No approved replacement yet. |
 
 ## Matched in-game previews
 
