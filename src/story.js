@@ -17,19 +17,24 @@ const farmCases=[
    options:["Call once and wait","Keep him answering"],answer:0,
    tactic:"Call once. Wait for the fan, then hold the binoculars steady on the copper breast. A second call spooks him.",
    after:"Two beards. Well, Ruth, you won that bet. Put his picture on the cover."},
-  {name:"Scragg",animal:"Coyote",art:"scragg",site:3,guide:1,weight:41,age:6,detail:"Split guard hairs · left shoulder scar",
+  {name:"Scragg",animal:"Coyote",art:"scragg",rig:"scragg-1",site:3,guide:1,weight:41,age:6,detail:"Split guard hairs · left shoulder scar",
    title:"The missing lamb",intro:"Earl blames the dogs. The trail camera says otherwise. Glass the crossing at the south ridge. Watch which way the deer look.",
    event:"All those ears just swung east. I pulled a tuft of gray fur off the wire. The same scarred dog has walked past that camera three nights running.",
-   clue:"One frame shows a pale cut on the shoulder. The next shows two healthy coyotes. Which mark separates the raider from the pair?",
-   options:["Any gray coat","A break in the shoulder fur"],answer:1,
+   clue:"Three coyotes crossed that fence. Find the split scar on the left shoulder.",
+   camera:[
+     ["05:42","fence0","Dark coat, one front paw raised. The fur across the near shoulder is smooth."],
+     ["06:08","fence1","Mottled coat. Two pale lines cut across the near shoulder, one shorter than the other."],
+     ["06:31","fence2","Light brown coat. Sunlit legs and an unbroken patch of tan fur above the front leg."]
+   ],
+   options:["05:42","06:08","06:31"],answer:1,
    tactic:"Use the distress call. Glass the scar before the wind turns. He gives you one short window.",
    after:"I found the gap he used. Earl can blame the dog all he wants. A new latch costs six bucks."},
-  {name:"Silver Streak",animal:"Silver-phase red fox",art:"streak",site:1,guide:1,weight:16,age:4,detail:"Silver guard hairs · white brush tip",
+  {name:"Silver Streak",animal:"Silver-phase red fox",art:"streak",rig:"streak-1",site:1,guide:1,weight:16,age:4,detail:"Silver guard hairs · white brush tip",
    title:"A second shadow",intro:"Two sets of tracks on the creek bank. One heavy, one light. Earl thinks his white buck has a calf. Please don’t tell him I laughed.",
    event:"That silver reflection under the roots came back after the deer left. I can see a white tip on the brush. The big tracks keep going upstream.",
    clue:"We can only get one clean look. Where do you put the blind?",
    options:["Over the heavy hoofprints","By the small prints under the roots"],answer:1,
-   tactic:"No call. Glass the silver coat without breaking focus for two seconds. Watch the creek bank.",
+   tactic:"No call. Watch low on the far bank. Let her stand, then hold the binoculars on the silver coat for two seconds.",
    after:"The silver’s in the tips of the hairs. Turn the pelt and it goes black as creek mud. Those deep prints still bother me."},
   {name:"The Plow",animal:"Feral hog",art:"plow",site:2,guide:0,weight:638,age:9,detail:"Left tusk · 9.8 in · notched ear",
    title:"Lot number nine",intro:"A flood took my boar pen seven years ago. My prize breeder went down the creek with half the damn fence. Check what’s left of the corn.",
@@ -144,11 +149,20 @@ export function collectCase(a,h,hit,now=Date.now()){
   if(c!==ohio && hit.genes?.seed!==identity(c,slot))return;
   const r={date:now,gun:h.gun,distance:Math.round(hit.distance),zones:hit.zones,
     reward:[320,440,570,760,1200][slot],xp:[80,100,120,160,220][slot]};
+  if(hit.rig){
+    if(hit.rig!==p.entry.rig||!validPatch(hit.contact))return;
+    Object.assign(r,{rig:hit.rig,contact:hit.contact});
+  }
   if(c!==ohio)Object.assign(r,{c,genes:hit.genes,impacts:hit.impacts});
   const f=file(a,c);
   f.trophies.push(r);f.stage=0;
   a.credits+=r.reward;a.xp+=r.xp;
   return r;
+}
+// Both v1 canids share 7,352 indexed coat triangles.
+function validPatch(p){
+  return Array.isArray(p)&&p.length===4&&Number.isInteger(p[0])&&p[0]>=0&&p[0]<7352&&
+    p.slice(1).every(n=>Number.isFinite(n)&&n>=-.001&&n<=1.001)&&Math.abs(p[1]+p[2]+p[3]-1)<.001;
 }
 export function validStory(a){
   if(a.story===undefined)return true;
@@ -159,6 +173,7 @@ export function validStory(a){
       ![0,1,2,3].includes(f.stage)||f.trophies.length>(c===ohio?4:5)||
       (f.stage && (f.trophies.length===5||c===ohio&&f.trophies.length===4&&finalReport(a))))return false;
     return f.trophies.every((r,i)=>r && [r.gun,r.date,r.reward,r.xp,r.distance].every(n=>Number.isSafeInteger(n)&&n>=0)
+      && (r.rig===undefined?r.contact===undefined:c===ohio&&!!farmCases[i].rig&&r.rig===farmCases[i].rig&&validPatch(r.contact))
       && a.gear[r.gun] && Array.isArray(r.zones)&&r.zones.length>0&&r.zones.every(z=>["Head","Body","Heart","Lungs","Abdomen","Neck","Horns"].includes(z))
       && (c===ohio ? !r.genes : r.c===c&&validGenes(r.genes)&&r.genes.seed===identity(c,i)));
   });

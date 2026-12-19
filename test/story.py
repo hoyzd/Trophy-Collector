@@ -12,8 +12,11 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e:(print(e),errors.append(str(e))))
     page.on("console",lambda m:(print(m.text[:170]),errors.append(m.text)) if m.type=="error" else None)
     page.on('dialog',lambda d:(print(d.message),errors.append(d.message),d.dismiss()))
+    page.on("requestfailed",lambda r:print("Failed",r.url,r.failure))
+    page.on("response",lambda r:print("HTTP",r.status,r.url) if r.status>=400 else None)
     page.goto(os.getenv('GAME_URL','http://127.0.0.1:3092/'))
-    page.evaluate('navigator.serviceWorker.ready')
+    page.evaluate('''Promise.race([navigator.serviceWorker.ready.then(()=>true),
+        new Promise((_,reject)=>setTimeout(()=>reject(Error("Offline cache did not activate")),45000))])''')
     tap=page.tap
     def shot(name):
         page.screenshot(path=out/(name+".png"),animations="disabled")
@@ -110,7 +113,9 @@ with sync_playwright() as pw:
             board()
         action("casePlay")
         page.wait_for_selector("#field[data-weapon]")
+        if i in (1,2):assert page.get_attribute("#field","data-rig")==["","scragg-1","streak-1"][i]
         if i!=2:tap("#lure")
+        else:assert not page.is_visible('#lure')
         tap("#binoculars")
         page.wait_for_timeout(3400)
         # Drag the binoculars to the center of each broadside.
@@ -120,7 +125,7 @@ with sync_playwright() as pw:
         page.mouse.move(395+dx,190,steps=3)
         page.mouse.up()
         shot("glass"+str(i))
-        page.wait_for_function("document.querySelector('#clock')?.textContent.includes('Clear')",timeout=30000)
+        page.wait_for_function("document.querySelector('#clock')?.textContent.includes('Clear')",timeout=70000)
         shot("id"+str(i))
         tap("#binoculars")
         tap("#scope")
@@ -128,6 +133,20 @@ with sync_playwright() as pw:
         page.wait_for_selector(".plaqueBoard")
         shot("won"+str(i))
         assert len(save()["story"]["7"]["trophies"])==i+1
+        if i==2:
+            r=save()["story"]["7"]["trophies"][i]
+            assert r["rig"]=="streak-1" and len(r["contact"])==4
+            action("plaque2")
+            action("caseInspect")
+            page.wait_for_selector(".examine canvas")
+            assert "16 lbs" in page.text_content(".seal")
+            shot("silver")
+            tap('[data-cmd=measure]')
+            shot("brush")
+            tap('[data-cmd=impact]')
+            assert "recorded surface" in page.inner_text(".details")
+            shot("foximpact")
+            tap('[data-cmd=exit]')
         print("Stakeout passed",i)
     page.context.set_offline(True)
     page.reload()

@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-ohio25";
+const cacheName = "trophy-v2-ohio28";
 const files = [
   "./",
   "index.html",
@@ -8,6 +8,7 @@ const files = [
   "src/farm.js",
   "src/series.js",
   "src/story.js","src/board.js","src/episodes.js","src/story/contours.svg",
+  "src/rig.js","src/canid.js","src/story/README.md","src/story/fence0.webp","src/story/fence1.webp","src/story/fence2.webp",
   "src/story/guide0.webp","src/story/guide1.webp","src/story/guide2.webp","src/story/guide3.webp",
   "src/story/king.webp","src/story/scragg.webp","src/story/streak.webp","src/story/plow.webp","src/story/plates.webp",
   "src/whiteGhost.js",
@@ -72,8 +73,8 @@ self.addEventListener("install", (event) =>
     caches.open(cacheName).then(async (cache) => {
       await cache.addAll(files.map((file) => new Request(file, { cache: "reload" })));
       // Missing artwork must never prevent offline play.
-      await Promise.allSettled(optional.map(file =>
-        cache.add(new Request("src/assets/" + file, {cache:"reload"}))));
+      await Promise.allSettled(["src/story/canis.glb",...optional.map(file=>"src/assets/"+file)].map(file =>
+        cache.add(new Request(file, {cache:"reload"}))));
     }),
   ),
 );

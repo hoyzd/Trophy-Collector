@@ -49,14 +49,14 @@ export function board(state,c,selected){
       ${r.genes?button("Inspect 3D","inspectc"+state.reports.indexOf(r),"gold"):""}
       ${button("Return to regional story","board"+c)}`;
   }else if(prize){
-    const photo=art(c,active,e);
+    const photo=prize.rig&&e.camera?'<img src="src/story/fence1.webp" alt="Scragg on the ridge camera">':art(c,active,e);
     panel=`<small>✓ Trophy secured · ${e.animal}</small><h3>${e.name}</h3>
       <div class="mounted">${photo}</div>
       <strong>${prize.genes?prize.genes.score+" pts · "+prize.genes.coat:e.weight+" lbs · "+e.age+" yr · "+e.detail}</strong>
       <p>${rifles[prize.gun]} · ${Math.round(prize.distance/.9144)} yd · ${prize.zones.join(" → ")}</p>
       <b>+${prize.reward} CR · +${prize.xp} XP · ${prize.legend?"Frost Birch":"+1 TC"}</b>
       <p>“${e.after}” — ${name}</p>
-      ${prize.genes?button("Inspect 3D",prize.legend?"inspectf"+a.harvests.indexOf(prize):"caseInspect","gold"):""}
+      ${prize.genes||prize.rig?button("Inspect 3D",prize.legend?"inspectf"+a.harvests.indexOf(prize):"caseInspect","gold"):""}
       ${!p.complete?button("Next lead","plaque"+p.index):button("Free Hunt","visit"+c)}`;
   }else if(active!==p.index){
     panel=`<small>Undiscovered</small><h3>Sealed entry</h3><p>Follow the open lead to discover this trophy.</p>${button("Current lead","plaque"+p.index,"gold")}`;
@@ -107,7 +107,9 @@ export function dialogue(entry,kind,done){
       b.textContent=label;b.onclick=fn;
       choices.append(b);
     }
-    if(index===1&&kind==="clue"){
+    if(index===1&&kind==="clue"&&entry.camera){
+      reviewFrames(d,entry,finish);
+    }else if(index===1&&kind==="clue"){
       entry.options.forEach((option,i)=>add(option,()=>{
         if(i===entry.answer)finish(i);
         else d.querySelector("p").textContent="Think back to the survey. "+entry.clue;
@@ -120,4 +122,58 @@ export function dialogue(entry,kind,done){
   }
   d.onclose=()=>d.remove();
   document.body.append(d);show();d.showModal();
+}
+
+// Photo decisions go through the same persisted investigation gate as
+// dialogue. Leaving the reader never submits a guess.
+function reviewFrames(d,entry,finish){
+  d.className="frameReview";
+  d.setAttribute("aria-label","Review trail camera evidence");
+  d.innerHTML=`<figure>
+    <button class="magnify" aria-label="Enlarge shoulder" aria-pressed="false">
+      <img alt=""><span>2×</span>
+    </button>
+    <figcaption>● Ridge camera <time></time></figcaption>
+  </figure>
+  <div class="reader">
+    <div class="cameraHead"><small>${guides[entry.guide][0]} · Evidence</small><button class="closeReel" aria-label="Close evidence">×</button></div>
+    <h3>Pick the raider</h3><p>${entry.clue}</p>
+    <div class="reel"></div>
+    <div class="feedback" role="status"></div>
+    <button class="gold identify">Identify this coyote</button>
+    <details><summary>Frame description</summary><p></p></details>
+    <a href="src/story/README.md" target="_blank" rel="noopener">Adapted from Roo’s Animated Wolf Scene · CC BY 4.0</a>
+  </div>`;
+  const get=q=>d.querySelector(q),reel=get(".reel"),zoom=get(".magnify");
+  const feedback=get(".feedback"),image=get("figure img");
+  let active=0;
+  function select(i){
+    active=i;
+    const [time,id,description]=entry.camera[i];
+    image.alt=description;
+    image.src="src/story/"+id+".webp";
+    get("time").textContent=time;
+    get("details p").textContent=description;
+    feedback.textContent="";
+    for(const [k,b] of Array.from(reel.children).entries())b.setAttribute("aria-pressed",String(i===k));
+  }
+  entry.camera.forEach(([time,id],i)=>{
+    const b=document.createElement("button");
+    b.innerHTML=`<img alt="" src="src/story/${id}.webp"><span>${time}</span>`;
+    b.onclick=()=>select(i);
+    reel.append(b);
+  });
+  zoom.onclick=()=>{
+    const on=zoom.getAttribute("aria-pressed")==="false";
+    zoom.setAttribute("aria-pressed",String(on));
+    zoom.setAttribute("aria-label",on?"Show full frame":"Enlarge shoulder");
+    get(".magnify span").textContent=on?"1×":"2×";
+  };
+  get(".closeReel").onclick=()=>d.close();
+  get(".identify").onclick=()=>{
+    if(active===entry.answer)return finish(active);
+    feedback.textContent="Clear shoulder. Try another frame.";
+  };
+  select(0);
+  get(".identify").focus({preventScroll:true});
 }

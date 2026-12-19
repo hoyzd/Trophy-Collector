@@ -87,6 +87,27 @@ test("investigations have distinct clues and recoverable choices",()=>{
   assert.equal(new Set(entries.map(e=>e.clue)).size,entries.length);
   for(const e of entries){
     assert.ok(e.intro&&e.clue&&e.event&&e.after&&e.options[e.answer]);
-    assert.equal(new Set(e.options).size,2);
+    assert.ok(e.options.length>=2);
+    assert.equal(new Set(e.options).size,e.options.length);
+    if(e.camera)assert.deepEqual(e.options,e.camera.map(([time])=>time));
+  }
+});
+
+test("versioned canid contacts survive restore while original illustrations remain unchanged",()=>{
+  const state=fresh(),a=state.freeHunt;
+  finishOhio(a);
+  const old=JSON.stringify(state);
+  assert.equal(JSON.stringify(restore(old)),old);
+  const [,r,fox]=a.story[7].trophies;
+  Object.assign(fox,{rig:"streak-1",contact:[7351,.2,.5,.3]});
+  Object.assign(r,{rig:"scragg-1",contact:[120,.5,.4,.1]});
+  assert.deepEqual(restore(JSON.stringify(state)),state);
+  fox.rig=r.rig;
+  assert.throws(()=>restore(JSON.stringify(state)));
+  fox.rig="streak-1";
+  assert.deepEqual(restore(JSON.stringify(state)),state);
+  for(const bad of [[7352,.5,.4,.1],[.5,0,1,0],[0,1,1,1],[4,'0',1,0],null]){
+    r.contact=bad;
+    assert.throws(()=>restore(JSON.stringify(state)));
   }
 });

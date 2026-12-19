@@ -1,3 +1,4 @@
+import {canid,loadCanid} from "./canid.js";
 import {board,boardLink,dialogue} from "./board.js";
 import {beginCase,cases,progress,file,investigate,collectCase,lastPage,order} from "./story.js";
 import {assignment,stakeoutArt} from "./episodes.js";
@@ -381,6 +382,7 @@ function slider() {
 }
 function settings() {
   return `${slider()} ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
+<p><a href="src/story/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Canid rig adapted from Animated Wolf Scene by Roo · CC BY 4.0</a></p>
 <h2>Local save</h2>${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
 <h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap 4× for the scope or 8× for binoculars (B). Gold eligibility text marks qualifying targets. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
 <p>Only shoot the named species. A suppressor buys one warning shot. Targets may flee or charge after that. Finish before they escape or reach you.</p>
@@ -525,6 +527,24 @@ main.onclick = async (e) => {
     if(a==="caseInspect"){
       const slot=selected??4;
       const r=file(wallet,boardId).trophies[slot],entry=cases(boardId)[slot];
+      if(r.rig){
+        const b=e.target.closest("button");
+        b.disabled=true;
+        try{
+          const asset=await loadCanid();
+          if(!b.isConnected)return;
+          return openTrophy({r,spec:{name:entry.animal},boss:true,g:{seed:r.rig},
+            caseName:entry.name,profile:entry,mode:"Ohio"},save,scene=>{
+              const actor=canid(asset,r.rig);
+              actor.root.rotation.y=-Math.PI/2;
+              scene.add(actor.root);
+              return actor;
+            });
+        }catch{
+          alert("Connect to load the 3D model. Your trophy is saved.");
+        }finally{b.disabled=false}
+        return;
+      }
       const spec=allSpecies.find(s=>s.name===entry.animal);
       return openTrophy({r,g:r.genes,spec,boss:true,score:r.genes.score,mode:entry.name,caseName:entry.name},save);
     }

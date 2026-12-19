@@ -395,7 +395,7 @@ export function play(el, h, s, done, save, review) {
     if(farm)for(const a of [...herd])removeAnimal(a);
     window.onkeydown = window.onkeyup = document.onvisibilitychange = null;
     stop();
-    done(reason, kills);
+    done(h.hide&&kills.length?"":reason, kills);
   }
   function aim() {
     let [x, y] = sway(t, h.boss&&!h.regional, gun.accuracy);
@@ -443,7 +443,13 @@ export function play(el, h, s, done, save, review) {
     if(hide){
       const hit=hide.contact(ray);
       if(!hit)return end("Missed · The animal bolted");
-      kills.push({distance:hit.distance,zones:["Body"]});
+      if(h.plate.asset&&!hit.record)return end("Glancing hit · The trail went quiet");
+      kills.push({distance:hit.distance,zones:[hit.record?.zone??"Body"],...hit.record});
+      if(hit.record&&!reduced){
+        hide.down();
+        finish=1.12;
+        return;
+      }
       return end("");
     }
     let nearest, who;
