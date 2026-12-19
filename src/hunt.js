@@ -1,5 +1,5 @@
 import {guides,objective,evidence,finalReport} from "./story.js";
-import {landing,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
+import {landing,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {groupContacts,shellEffect,shells} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
@@ -235,7 +235,7 @@ export function play(el, h, s, done, save, review) {
     $("power").textContent=magnifications[powerIndex]+"×";
     $("rangeRead").hidden=!ranging;
   }
-  let channel,hide,film,radio,until=0;
+  let channel,sign,hide,film,radio,until=0,observedAt;
   const creek=h.survey&&h.entry.stalk&&h.plate?.asset?creekWatch(h.plate.asset,scene,animate):null;
   function say(line){
     if(!h.regional)return;
@@ -383,6 +383,17 @@ export function play(el, h, s, done, save, review) {
   }
   if (!h.free) {
     for (let i = 0; i < (h.boss || h.regional ? 1 : 3); i++) spawn(h.animal, i, true);
+    if(h.survey&&h.entry.sign&&herd[0].bone){
+      const actor=herd[0];
+      actor.timer=h.time;
+      actor.velocity=0;
+      actor.feeding=1;
+      actor.mode="graze";
+      reservePose(actor,0,trail,t,animate.height);
+      sign=feedingSign(scene,actor,h.entry.sign,animate.height);
+      actor.mode="watch";
+      actor.feeding=0;
+    }
     if(h.entry?.channel){
       const a=herd[0];
       channel=channelWatch(scene,a,!h.survey);
@@ -461,6 +472,7 @@ export function play(el, h, s, done, save, review) {
     ended = true;
     if(h.free)save();
     channel?.dispose();
+    sign?.dispose();
     creek?.dispose();
     hide?.dispose();
     film?.dispose();
@@ -713,6 +725,16 @@ export function play(el, h, s, done, save, review) {
       const count=creek.watch(ray,nearest);
       $("inspection").textContent=count?"Silver coat · Hold steady":"Check the far bank";
       if(count<4)return;
+    }
+    if(sign){
+      if(!target?.target)observedAt=undefined;
+      else{
+        observedAt??=t;
+        if(t-observedAt<.55){
+          $("inspection").textContent="Hold steady · "+h.entry.animal;
+          return;
+        }
+      }
     }
     if(h.trial&&!finish){
       const e=h.entry;
@@ -1099,6 +1121,8 @@ export function play(el, h, s, done, save, review) {
     if(radio&&t>until)radio.hidden=true;
     creek?.move(dt,h.found);
     if(creek&&!glass)creek.reset();
+    if(!glass)observedAt=undefined;
+    if(sign&&h.found)sign.update(dt,reduced);
     animate(t,herd);
     if(film){
       if(film.draw(dt))return end("");

@@ -99,7 +99,8 @@ export function cases(c){
   if(c===ohio)return farmCases;
   return ranges[c].map((line,i)=>{
     const [animal,name,lead,event,after]=line.split("|");
-    return {animal,name,channel:animal==="Crocodile",bound:["Gazelle","Impala","Springbok"].includes(animal),guide:c===6?3:2,title:["First sign","Out of sight","A broken trail","The crossing","Last light"][i],
+    const sign=animal==="Duiker"?"fruit":animal==="Eland"?"salt":undefined;
+    return {animal,name,sign,channel:animal==="Crocodile",bound:["Gazelle","Impala","Springbok"].includes(animal),guide:c===6?3:2,title:["First sign","Out of sight","A broken trail","The crossing","Last light"][i],
       intro:lead,event,
       tactic:animal==="Crocodile"?"Follow him onto the bank. Confirm with binoculars once he is clear of the water.":"Confirm the marked "+animal.toLowerCase()+" through binoculars. Leave other wildlife untouched.",
       after};
@@ -131,6 +132,8 @@ export function evidence(a,c,slot,site){
 }
 export const hasEvidence=e=>!!(e.camera||e.ledger);
 export function objective(e){
+  if(e.sign==="fruit")return "Glass the duiker beside the fallen fruit. Stay on him for a moment.";
+  if(e.sign==="salt")return "Hold your binoculars on the eland at the white salt spill.";
   if(e.channel)return "Follow the ripples. Hold binoculars on the surfacing crocodile.";
   return e.stalk?"Find the white-tipped tail on the far bank with binoculars.":
     e.site===undefined?"Identify the "+e.animal.toLowerCase()+" through binoculars.":

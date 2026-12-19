@@ -55,7 +55,11 @@ with sync_playwright() as pw:
         page.wait_for_selector('.fieldRadio:not([hidden])')
         assert not page.is_visible('#fire')
         page.keyboard.press('Space')
-        page.wait_for_timeout(700)
+        if case in ("eland","duiker"):
+            page.wait_for_function("document.querySelector('#notice')?.textContent==='Sighting recorded'")
+            page.wait_for_function("document.querySelector('#notice')?.textContent!=='Sighting recorded'")
+        else:
+            page.wait_for_timeout(700)
         shot('sighting')
         page.wait_for_selector('[data-action=casePlay]')
         page.context.set_offline(True)
