@@ -74,3 +74,29 @@ test("two predators do not lock onto the same animal and leaving cancels the sta
   stalking([one,two],2,[]);
   assert.equal(one.stalk,undefined);
 });
+
+test("a small immature antelope is eligible until it outgrows the cat's reach",()=>{
+  const cat=actor("Leopard",-8),young=actor("Bongo",0);
+  young.genes={maturity:.42,unit:.92};
+  stalking([cat,young],1,[]);
+  assert.equal(cat.stalk.prey,young);
+  const approach=cat.stalk.pace;
+  cat.root.position.x=-4.4;
+  stalking([cat,young],2,[]);
+  assert.ok(cat.stalk.pace<approach);
+  young.genes.unit=1.33;
+  const another=actor("Leopard",-8);
+  stalking([another,young],3,[]);
+  assert.equal(another.stalk,undefined);
+});
+
+test("approach from the front alerts walking prey sooner than approach from behind",()=>{
+  const prey=actor("Impala",0),cat=actor("Leopard",-5);
+  prey.root.rotation={y:0};
+  stalking([prey,cat],0,[]);
+  assert.equal(prey.mode,"walk");
+  prey.root.rotation.y=Math.PI;
+  stalking([prey,cat],.35,[]);
+  assert.equal(prey.mode,"trot");
+  assert.ok(cat.stalk.rush);
+});
