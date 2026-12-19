@@ -1,5 +1,6 @@
 // Contracts are a view of permanent records. A second scan, a restore or
 // replaying a boss cannot pay twice. Keep published awards stable.
+import {validStory,storyCredits} from "./story.js";
 import {ohio,locations} from "./farm.js";
 import {deer,reserve} from "./reserve.js";
 
@@ -54,7 +55,7 @@ export function series(state,species){
   task(null,"King of Embers","Complete the first campaign finale.",Number(state.next>=11),1,2);
   task(ohio,"Field of gold","Earn Epic or Legendary in any standard Free Hunt.",has(reports,r=>r.genes.tier>=3),1,3);
   task(ohio,"Once in a lifetime","Collect a naturally occurring rare coat in Free Hunt.",has(reports,r=>!["Natural","Pale"].includes(r.genes.coat)),1,4);
-  const earned=tasks.reduce((sum,t)=>sum+(t.done?t.award:0),0);
+  const earned=storyCredits(a)+tasks.reduce((sum,t)=>sum+(t.done?t.award:0),0);
   return {tasks,earned,balance:earned-(a.field?.white?permitCost:0)-(a.gear[repeater]?repeaterCost:0)};
 }
 export function license(state,species){
@@ -69,6 +70,7 @@ export function validSeries(state,species){
     (f.survey!==undefined && (!Number.isInteger(f.survey)||f.survey<0||f.survey>15)) ||
     (f.white!==undefined && f.white!==true) ||
     (f.frost!==undefined && typeof f.frost!=="boolean")))return false;
+  if(!validStory(a))return false;
   const special=a.harvests.filter(r=>r.legend!==undefined);
   if(!special.length && f?.frost)return false;
   if(special.length && (special.length!==1 || !f?.white || special[0].legend!=="white" ||

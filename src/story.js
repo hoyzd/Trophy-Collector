@@ -145,7 +145,7 @@ export function collectCase(a,h,hit,now=Date.now()){
   if(c!==ohio && hit.genes?.seed!==identity(c,slot))return;
   const r={date:now,gun:h.gun,distance:Math.round(hit.distance),zones:hit.zones,
     reward:[320,440,570,760,1200][slot],xp:[80,100,120,160,220][slot]};
-  if(c!==ohio)Object.assign(r,{genes:hit.genes,impacts:hit.impacts});
+  if(c!==ohio)Object.assign(r,{c,genes:hit.genes,impacts:hit.impacts});
   const f=file(a,c);
   f.trophies.push(r);f.stage=0;
   a.credits+=r.reward;a.xp+=r.xp;
@@ -161,7 +161,7 @@ export function validStory(a){
       (f.stage && (f.trophies.length===5||c===ohio&&f.trophies.length===4&&finalReport(a))))return false;
     return f.trophies.every((r,i)=>r && [r.gun,r.date,r.reward,r.xp,r.distance].every(n=>Number.isSafeInteger(n)&&n>=0)
       && a.gear[r.gun] && Array.isArray(r.zones)&&r.zones.length>0&&r.zones.every(z=>["Head","Body","Heart","Lungs","Abdomen","Neck","Horns"].includes(z))
-      && (c===ohio ? !r.genes : validGenes(r.genes)&&r.genes.seed===identity(c,i)));
+      && (c===ohio ? !r.genes : r.c===c&&validGenes(r.genes)&&r.genes.seed===identity(c,i)));
   });
 }
 export function briefing(a,c){

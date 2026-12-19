@@ -1,3 +1,4 @@
+import {lastPage,file} from "./story.js";
 import {ghostSeed,ghostReport,surveyMask} from "./series.js";
 import {ohio,cameraTrail} from "./farm.js";
 import {reserve} from "./reserve.js";
@@ -52,7 +53,7 @@ export function waitTime(h) {
 }
 export function harvest(account,h,a,distance) {
   if ("next" in account || !h.started || !h.species.includes(a.spec) || a.paid) return;
-  if(h.ghost && (!account.field?.white || (surveyMask(account)&10)!==10 || !h.identified ||
+  if(h.ghost && (!lastPage(account) || !account.field?.white || (surveyMask(account)&10)!==10 || !h.identified ||
     !a.target || a.genes.seed!==ghostSeed || ghostReport(account)))return;
   const trail=h.ohio && !h.ghost && account.wildlife.farm.watch===a.record.seed
     ? cameraTrail(account.wildlife).map(v=>v.site).reverse() : [];
@@ -69,6 +70,7 @@ export function harvest(account,h,a,distance) {
     report.legend="white";
     report.nickname="White Ghost";
     account.field.frost=true;
+    file(account,ohio).stage=0;
   }
   account.harvests.push(report);
   return report;

@@ -1,5 +1,7 @@
 # Ohio Living Wildlife · development log
 
+**Current handoff** — Read [V3.md](V3.md) first for the worldwide campaigns, board standard, release and next playable milestones.
+
 **Ongoing studio directive supersedes the Ohio pilot scope.** Historical phase approval
 gates below are superseded. Read the latest entry for the next task.
 Work on `expansion-v2`. The Ohio pilot shipped as `dac80be` on main, corresponding

@@ -1339,3 +1339,18 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
  .speaker {padding-bottom:6px}
  .caseSide label {font-size:0}
 }
+#field #lure {top:6%;right:calc(var(--right) + var(--size) + 8px);border-radius:6px;height:44px;width:auto;padding:8px 12px;color:var(--gold);font:bold 14px Arial;background:#141a12ed}
+#field #lure[hidden],#field.surveyRun #fire,#field.surveyRun #reload,#field.surveyRun .weapon {display:none}
+.ghost.unclaimed {background:#14211d;padding:14px}
+.ghost.unclaimed p {width:auto}
+.welcome .atlasLink {display:flex;max-width:535px;margin:16px 0 0;min-height:44px}
+.welcome .atlasLink small:before {display:none}
+.welcome .departures {margin-top:9px}
+@media(max-height:510px) and (orientation:landscape) {
+ .welcome .atlasLink {margin-top:7px;max-width:430px;width:56vw;padding:4px;font-size:16px}
+ .welcome .atlasLink small {font-size:10px}
+}
+@media(max-width:400px){.welcome .atlasLink {padding:6px;font-size:16px}}
+/* A small focus ring gives the survey and stakeout a precise center. */
+#field.regional.glassing #reticle {display:block;width:12px;height:12px;border:1.5px solid #fff6d9;border-radius:50%;background:none;filter:drop-shadow(0 0 2px black)}
+.crown.won .engraving {font:3.1cqw/1 Barlow}

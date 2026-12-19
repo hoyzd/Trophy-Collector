@@ -1,3 +1,6 @@
+import {board,boardLink,dialogue} from "./board.js";
+import {beginCase,cases,progress,file,evidence,investigate,collectCase,lastPage,order} from "./story.js";
+import {assignment,stakeoutArt} from "./episodes.js";
 import {repeater,repeaterCost,redeemRepeater,series,ghostReport,surveyMask,permitCost,license} from "./series.js";
 import {ready,pursuit} from "./whiteGhost.js";
 import {ohio,locations} from "./farm.js";
@@ -70,6 +73,17 @@ let freeMode=false, region=0, category="essentials";
 const account=()=>freeMode?s.freeHunt:s;
 titles[9]="Free Hunt";
 titles[10]="Field series";
+titles[11]="Regional Trophy Board";
+let boardId=ohio,selected;
+function boardPage(){return board(s,boardId,selected)}
+function readClue(entry){
+  dialogue(entry,"clue",choice=>{
+    if(investigate(s.freeHunt,boardId,choice)){
+      save();sound("win");toast="Encounter unlocked";
+    }
+    render(11);
+  });
+}
 function sightings(w,c){
   if(!w?.regions[c])return "";
   const {year,month,tick}=calendar(w);
@@ -88,7 +102,7 @@ const fieldIcon=()=>icon("Trophies");
 function seriesLink(){
   const {tasks,balance}=series(s,allSpecies);
   return btn(fieldIcon()+'<span>Field series<em>'+tasks.filter(t=>t.done).length+' / '+tasks.length+
-    ' contracts · White Ghost permit</em></span><b>'+balance+' TC</b>'+icon("arrow"),"page10","fieldLink");
+    ' contracts · Field rewards</em></span><b>'+balance+' TC</b>'+icon("arrow"),"page10","fieldLink");
 }
 let filterSeries=0;
 function fieldBook(){
@@ -107,10 +121,11 @@ function fieldBook(){
   const filtered=tasks.filter(t=>[true,t.region===ohio,t.region!==null&&t.region!==ohio,t.region===null,t.done][filterSeries]);
   return `<div class="seriesIntro"><strong>${fieldIcon()} ${balance} TC</strong>
     <span>Trophy Credits · ${done} / ${tasks.length} complete<br>Each contract pays once. Existing records count.</span></div>
-    <div class="ghost"><small>${prize?"Collected":owned?"Permit owned":"Special permit · "+permitCost+" TC"} &nbsp; / &nbsp; Ohio</small>
+    ${boardLink(ohio)}
+    ${prize||lastPage(a)?`<div class="ghost ${prize?"":"unclaimed"}"><small>${prize?"Collected":owned?"Permit owned":"Special permit · "+permitCost+" TC"} &nbsp; / &nbsp; Ohio</small>
     <h3>White Ghost</h3><p>${message}</p>
     <small>2,000 CR · 300 XP · Frost Birch finish</small>
-    <div class="ghostActions">${controls}</div></div>
+    <div class="ghostActions">${controls}</div></div>`:""}
     ${btn(icon("Armory")+'<span>Timber Repeater<em>Lever action · Fast cycling · Free Hunt</em></span><b>'+(a.gear[repeater]?"Owned":repeaterCost+' TC')+'</b>'+icon("arrow"),"previewLever","fieldLink")}
     <div class="seriesTabs">${groups.map((name,i)=>`<button data-action="group${i}" aria-pressed="${i===filterSeries}">${name}</button>`).join("")}</div>
     <div class="seriesGrid">${filtered.sort((a,b)=>a.done-b.done).map(t=>`
@@ -142,7 +157,7 @@ function preparation() {
   <p>Adapted from <a style="color:var(--gold)" href="src/buck/CREDITS.md" target="_blank" rel="noopener">Little Buck 2.0 by TheCaitasaurus · CC BY 4.0</a></p></details>`:
     `<p>${species.map(i=>i.name).join(" · ")}</p>`}
   <div class="choices">${region===ohio?btn("Deploy","deploy","gold"):""}${btn("Supply shop","page6")}${btn("Armory","page2")}${btn("Inventory","page7")}</div>
-  ${nextRifle(a)}<p>Free Hunt uses a separate wallet and equipment.</p>
+  ${boardLink(region)}${nextRifle(a)}<p>Free Hunt uses a separate wallet and equipment.</p>
   ${sightings(a.wildlife,region)}
   <p>Residents age one month per 30 seconds in the field. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
   <h2>Harvests · ${a.harvests.length}</h2><div class="grid">${a.harvests.slice(-30).reverse().map(r=>
@@ -156,6 +171,7 @@ function hub() {
       <small>${chapters[current.c]} · Chapter ${pad(current.c+1)}</small>
       <h1>Trophy <b>Collector</b></h1>
       <div class="season"><progress max="66" value="${s.next}" aria-label="Campaign"></progress>${s.next} / 66 hunts</div>
+      ${boardLink(ohio)}
       <div class="departures">
       ${btn(icon("Campaign")+`<span>Campaign<em>${s.next===66?"Replay finale":chapters[current.c]}</em></span>`+icon("arrow"),"page0","gold")}
       ${btn(icon("aim")+'<span>Free Hunt<em>Ohio &amp; reserves</em></span>'+icon("arrow"),"page9","free-route")}
@@ -199,7 +215,7 @@ function equipment(shop = false) {
 
 function render(page = 8) {
   stop();
-  if (page===9 || page===10) freeMode=true;
+  if (page===9 || page===10 || page===11) freeMode=true;
   else if (![2,6,7].includes(page)) freeMode=false;
   const wallet=account();
   tab = page;
@@ -213,7 +229,7 @@ function render(page = 8) {
     `<button data-action="page${id}" ${page === id ? 'aria-current="page"' : ""}>${icon(symbol)}${title}</button>`;
   main.innerHTML = `<header><strong>${icon("logo")} ${page===8?"Hunting camp":"TROPHY <b>COLLECTOR</b>"}</strong>
  <div class="wallet">${icon("rank")} <span>Rank ${pad(rank)}</span><i></i>${icon("coin")} ${money(wallet.credits)} <button data-action="page5" class="settings" aria-label="Settings">${icon("settings")}</button></div></header>
- <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article class="page${page}"><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; Rank ${pad(rank)}</small><h2>${titles[page]}</h2>${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation, fieldBook][page]()}</article>`}</section>
+ <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article class="page${page}"><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; Rank ${pad(rank)}</small><h2>${titles[page]}</h2>${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation, fieldBook, boardPage][page]()}</article>`}</section>
  ${page === 8 ? "" : `<nav>${navItem([8, "Camp", "logo"])}${navigation.map(navItem).join("")}</nav>`}`;
   if (tab === 9 && region !== 0 && region !== ohio) {
     const strip=main.querySelector(".destinations");
@@ -227,7 +243,7 @@ function render(page = 8) {
     map.scrollIntoView({block:"center"});
     save();
   }
-  if (tab === 10) main.querySelector("section").scrollTop=0;
+  if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
   if (tab === 2)
     preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost);
   if (toast) {
@@ -252,7 +268,7 @@ ${btn((s.next === 66 ? "Replay finale" : "Start hunt") + icon("arrow"), "hunt" +
 }
 function contracts() {
   return (
-    seriesLink()+continents.map(({name, missions}, index) => {
+    boardLink(current.c)+seriesLink()+continents.map(({name, missions}, index) => {
       const gate = access(s.next, index);
       const status = !gate.campaign ? "Complete Africa to unlock" :
         gate.start >= hunts.length ? "Unlocked · missions in development" :
@@ -329,7 +345,7 @@ function trophies(){
     (!filters.species||spec.name===filters.species)&&(!filters.coat||g?.coat===filters.coat)&&
     (!filters.tier||rarities[g?.tier]===filters.tier)&&(!filters.form||g?.form===filters.form)&&
     (!filters.mode||mode===filters.mode))).sort((a,b)=>by(b)-by(a));
-  return `${ghostReport(s.freeHunt)?seriesLink():""}<p>${stats.harvests} harvests · ${stats.sheds} sheds · ${stats.matches} pairs · ${stats.broken} dated record improvements</p>
+  return `${boardLink(ohio)}${ghostReport(s.freeHunt)?seriesLink():""}<p>${stats.harvests} harvests · ${stats.sheds} sheds · ${stats.matches} pairs · ${stats.broken} dated record improvements</p>
   <details><summary>Personal bests & lifetime totals</summary>
   <p>${[...stats.counts].map(([k,v])=>k+" "+v).join(" · ")}</p><div class="grid">
   ${[...stats.best].map(([k,{value,unit,entry}])=>btn(k+" · "+(unit===null?entry.g.coat+" "+rarities[entry.g.tier]:displayMeasure(value,unit)),"inspect"+entry.key)).join("")}</div></details>
@@ -381,11 +397,11 @@ function openTrophy(entry,saveName,build,summary) {
 }
 
 async function start(h) {
-  if (!h || h.free && !freeMode || !h.free && !canPlay(s.next,h.n,hunts.length)) return;
+  if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
   document.body.className = "playing";
-  main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+  main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="power" aria-label="Change magnification" hidden></button><output id="rangeRead" hidden></output><button id="farmButton">Map</button><div id="farmMap" hidden></div>':""}
- <button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
+ <button hidden id="lure"></button><button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free||h.regional?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
  <div id="stick"><i></i></div><button id="scope">4×</button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
  <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;
@@ -401,11 +417,27 @@ async function start(h) {
       host.querySelector("#notice").textContent="Loading Big Buck Farm…";
       const {prepare}=await import("./buck/model.js");
       const {loadOhio}=await import("./assets.js");
-      [h.build,h.scenery]=await Promise.all([prepare(false),loadOhio()]);
+      [h.build,h.scenery,h.plate]=await Promise.all([h.hide?null:prepare(false),loadOhio(),h.hide?stakeoutArt(h):null]);
       if(!host.isConnected)return;
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
+      if(h.regional){
+        selected=h.slot;
+        if(h.survey&&h.found&&evidence(s.freeHunt,h.c,h.slot,h.entry.site)){
+          save();render(11);readClue(h.entry);return;
+        }
+        const won=!error&&collectCase(s.freeHunt,h,kills[0]);
+        if(won){
+          save();sound("win");toast="Trophy secured · +1 TC";
+        }else if(error && error!=="Hunt abandoned")toast=error+" · Retry free";
+        return render(11);
+      }
       if(h.ghost){
+        if(h.fromBoard){
+          selected=4;
+          if(error && error!=="Hunt abandoned")toast=error+" · Retry free";
+          return render(11);
+        }
         if(error && error!=="Hunt abandoned")toast=error+" · Retry free";
         return render(10);
       }
@@ -424,6 +456,7 @@ async function start(h) {
       main.innerHTML = `<article class="summary"><small>${chapters[h.c]} / ${h.title}</small><h2>${error || "Hunt complete"}</h2>
  ${result ? `<h3>+${result.credits} CR &nbsp; +${result.xp} XP</h3>${badges(s).filter((a) => a[1]).length > earned ? "<p>★ Achievement unlocked</p>" : ""}${result.reports.some(r=>r.genes?.score>previous)?"<p>★ New best score</p>":""}${rifles.map((name,i)=>beforeXP<rifleXP[i]&&rifleXP[i]<=s.xp?`<p>★ ${name} unlocked in Armory</p>`:"").join("")}
  ${result.reports.map(r=>report(r,"c"+s.reports.indexOf(r))).join("")}` : btn("Retry", "hunt" + h.n, "gold")}
+ ${result&&h.boss?btn("View regional plaque","classic"+h.c):""}
  ${btn("Return to camp", "page8", result ? "gold" : "")}</article>`;
       if(result){
         const best=result.reports.reduce((a,b)=>a.genes.score>=b.genes.score?a:b);
@@ -444,6 +477,10 @@ main.oninput = (e) => {
   }
 };
 main.onchange = async (e) => {
+  if(e.target.id==="boardRegion"){
+    boardId=Number(e.target.value);selected=undefined;
+    return render(11);
+  }
   if(e.target.dataset.filter){
     filters[e.target.dataset.filter]=e.target.value;
     limit=24;
@@ -469,6 +506,37 @@ main.onclick = async (e) => {
   if (!a) return;
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
+  if(a.startsWith("classic")&&order.includes(n)){
+    boardId=n;selected="classic";return render(11);
+  }
+  if(a.startsWith("board")&&order.includes(n)){
+    boardId=n;selected=undefined;
+    return render(11);
+  }
+  if(tab===11){
+    const wallet=s.freeHunt,p=progress(wallet,boardId);
+    if(a.startsWith("plaque")){
+      selected=n;return render(11);
+    }
+    if(a==="casePermit"&&lastPage(wallet)){
+      if(license(s,allSpecies)){save();sound("win");toast="Permanent permit earned"}
+      return render(11);
+    }
+    if(a==="caseInspect"){
+      const slot=selected??4;
+      const r=file(wallet,boardId).trophies[slot],entry=cases(boardId)[slot];
+      const spec=allSpecies.find(s=>s.name===entry.animal);
+      return openTrophy({r,g:r.genes,spec,boss:true,score:r.genes.score,mode:entry.name,caseName:entry.name},save);
+    }
+    if(a==="caseTalk")return dialogue(p.entry,"intro",()=>{});
+    if(a==="casePlay"&&!p.complete){
+      if(!p.stage)return dialogue(p.entry,"intro",()=>{
+        beginCase(wallet,boardId);save();render(11);
+      });
+      if(p.stage===2)return readClue(p.entry);
+      return start(assignment(s,boardId));
+    }
+  }
   if(a.startsWith("group") && tab===10){
     const top=main.querySelector("section").scrollTop;
     filterSeries=n;render(10);
@@ -498,7 +566,7 @@ main.onclick = async (e) => {
     w.farm.site=n;
     return render(9);
   }
-  if(a.startsWith("visit") && tab===10){
+  if(a.startsWith("visit") && (tab===10||tab===11)){
     region=n;
     return render(9);
   }

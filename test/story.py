@@ -1,0 +1,113 @@
+"""Mobile campaign and trophy board. Uses a throwaway browser profile."""
+from playwright.sync_api import sync_playwright
+import os
+from pathlib import Path
+out=Path(os.getenv("STORY_SHOTS","/tmp/v3story"))
+out.mkdir(exist_ok=True,parents=True)
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
+    page=browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=True,device_scale_factor=1)
+    page.set_default_timeout(35000)
+    errors=[]
+    page.on('pageerror',lambda e:(print(e),errors.append(str(e))))
+    page.on("console",lambda m:(print(m.text[:170]),errors.append(m.text)) if m.type=="error" else None)
+    page.on('dialog',lambda d:(print(d.message),errors.append(d.message),d.dismiss()))
+    page.goto(os.getenv('GAME_URL','http://127.0.0.1:3092/'))
+    page.evaluate('navigator.serviceWorker.ready')
+    tap=page.tap
+    def shot(name):
+        page.screenshot(path=out/(name+".png"),animations="disabled")
+        assert not errors,errors
+    def board():
+        tap('.routes [data-action=page3]')
+        tap('[data-action=board7]')
+    def action(key):tap('[data-action='+key+']')
+    def save():
+        return page.evaluate("JSON.parse(localStorage['trophy.v2']).freeHunt")
+    def view(w,h):
+        page.set_viewport_size(dict(width=w,height=h))
+        page.wait_for_timeout(130)
+        assert page.eval_on_selector("section","e=>e.scrollWidth<=innerWidth+1")
+    board()
+    page.evaluate("document.fonts.ready")
+    shot("new")
+    assert "White Ghost" not in page.inner_text("main")
+    for c in range(8):
+        page.select_option('#boardRegion',str(c))
+        assert page.locator('.plaque').count()==5 and page.locator('.medal').all_text_contents()==['?']*5
+    view(844,390)
+    shot("landscape")
+    action('plaque4')
+    assert not page.locator('[data-action=casePlay]').count()
+    action('plaque0')
+    action('casePlay')
+    shot("intro")
+    tap(".responses button:last-child")
+    assert save()["story"]["7"]["stage"]==1
+    # Pick an established deer on a reachable crossing. Keep actual scope, input and ray tests.
+    page.evaluate("""async()=>{
+      const {regions,restore}=await import('./src/game.js'),{habitat}=await import('./src/population.js');
+      const s=JSON.parse(localStorage['trophy.v2']),w=habitat(s.freeHunt,7,regions[7],"7".repeat(32));
+      const buck=w.regions[7].Whitetail[0];
+      buck.born=-63;
+      Object.assign(buck.trip,{wait:24,dir:1,lane:.18,stop:0,start:w.seconds-buck.trip.span/buck.trip.speed});
+      localStorage["trophy.v2"]=JSON.stringify(restore(JSON.stringify(s)));
+    }""")
+    page.reload()
+    board()
+    action("casePlay")
+    page.wait_for_selector(".surveyRun")
+    assert page.is_hidden("#fire")
+    page.keyboard.press('Space')
+    assert not save()["harvests"]
+    tap("#binoculars")
+    page.wait_for_selector(".talk",timeout=47000)
+    shot("interruption")
+    assert save()["story"]["7"]["stage"]==2
+    tap(".responses button:first-child")
+    tap(".responses button:nth-child(2)")
+    assert save()["story"]["7"]["stage"]==2
+    tap(".responses button:first-child")
+    assert save()["story"]["7"]["stage"]==3
+    print("All boards, fresh save, interruption, wrong choice and first investigation passed")
+    for i in range(4):
+        if i:
+            # Test each stakeout independently of resident movement.
+            page.evaluate("""async i=>{
+              const {beginCase,evidence,investigate,cases}=await import('./src/story.js');
+              const s=JSON.parse(localStorage['trophy.v2']),a=s.freeHunt,e=cases(7)[i];
+              beginCase(a,7);evidence(a,7,i,e.site);investigate(a,7,e.answer);
+              localStorage['trophy.v2']=JSON.stringify(s);
+            }""",i)
+            page.reload()
+            board()
+        action("casePlay")
+        page.wait_for_selector("#field[data-weapon]")
+        if i!=2:tap("#lure")
+        tap("#binoculars")
+        page.wait_for_timeout(3400)
+        # Drag the binoculars to the center of each broadside.
+        dx=[-63,89,-86,142][i]
+        page.mouse.move(395,190)
+        page.mouse.down()
+        page.mouse.move(395+dx,190,steps=3)
+        page.mouse.up()
+        shot("glass"+str(i))
+        page.wait_for_function("document.querySelector('#clock')?.textContent.includes('Clear')",timeout=30000)
+        shot("id"+str(i))
+        tap("#binoculars")
+        tap("#scope")
+        tap("#fire")
+        page.wait_for_selector(".plaqueBoard")
+        shot("won"+str(i))
+        assert len(save()["story"]["7"]["trophies"])==i+1
+        print("Stakeout passed",i)
+    page.context.set_offline(True)
+    page.reload()
+    board()
+    assert page.locator(".plaque.won").count()==4
+    assert not page.locator("[data-action=pursuit]").count()
+    assert save()["credits"]==2090
+    shot("restored")
+    print("Offline route, permanent rewards and final lock passed")
+    browser.close()

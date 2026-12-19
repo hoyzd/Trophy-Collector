@@ -112,6 +112,11 @@ with sync_playwright() as p:
     page.wait_for_selector('.summary')
     assert page.evaluate("JSON.parse(localStorage['trophy.v2']).next") == 11
     print('Legendary completion passed')
+    tap("[data-cmd=exit]")
+    tap("[data-action=classic0]")
+    assert page.locator(".plaque").count()==5 and "King of Embers" in page.text_content(".crown")
+    tap("[data-action=board0]")
+    assert page.locator(".plaque.won").count()==0
     page.context.set_offline(True)
     page.reload()
     page.wait_for_selector('h1')

@@ -59,7 +59,7 @@ export function examine(entry,save,build,summary){
   document.body.append(dialog);
   dialog.showModal();
   const $=selector=>dialog.querySelector(selector);
-  const title=()=>{$("h2").textContent=r.nickname||spec.name};
+  const title=()=>{$("h2").textContent=r.nickname||entry.caseName||spec.name};
   title();
   $(".subtitle").textContent=[spec.name,g.sex,g.coat,r.side?"Shed":g.form].filter(Boolean).join(" · ");
   $("input").value=r.nickname??"";
@@ -139,7 +139,7 @@ export function examine(entry,save,build,summary){
     },
     name:()=>{r.nickname=$("input").value.trim().slice(0,40);save();title()},
     photo:()=>view.photo($(".caption input").checked?
-      (r.nickname||spec.name)+" · "+entry.score+" pts · "+(r.side?"Shed":g.coat):"")
+      (r.nickname||entry.caseName||spec.name)+" · "+entry.score+" pts · "+(r.side?"Shed":g.coat):"")
   };
   for(const b of dialog.querySelectorAll("button")){
     b.onclick=()=>{

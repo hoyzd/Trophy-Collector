@@ -1,7 +1,7 @@
 import {cases,progress,file,finalReport,guides,names,order,briefing} from "./story.js";
 import {ohio} from "./farm.js";
-import {permitCost,series} from "./series.js";
-import {rifles,species} from "./game.js";
+import {permitCost,series,surveyMask} from "./series.js";
+import {rifles,species,hunts} from "./game.js";
 
 const number=n=>String(n).padStart(2,"0");
 const button=(text,action,cls="")=>`<button data-action="${action}" class="${cls}">${text}</button>`;
@@ -9,25 +9,46 @@ export function boardLink(c){
   return button(`<span class="hexIcon">?</span> Regional Trophy Board <small>${names[c]} ›</small>`,"board"+c,"atlasLink");
 }
 function art(c,i,e){
+  i=e.print??i;
   if(c===ohio)return i===4?'<span class="ghostPrint"></span>':`<img src="src/story/${e.art}.webp" alt="">`;
   return `<span class="platePrint" style="background-position:${i*25}% ${c*100/6}%"></span>`;
 }
 export function board(state,c,selected){
   const a=state.freeHunt,p=progress(a,c),entries=cases(c),won=file(a,c).trophies.slice();
   if(c===ohio&&finalReport(a))won[4]=finalReport(a);
+  // The original campaign is a separate route. Its earned legend can be
+  // mounted in the same gold socket without advancing the new storyline.
+  const finale=hunts.find(h=>h.c===c&&h.boss);
+  const history=finale&&state.reports.find(r=>r.n===finale.n);
+  const classic=history&&selected==="classic";
+  if(!classic&&selected==="classic")selected=undefined;
+  if(classic){
+    const animal=finale.animal.name;
+    entries[4]={...entries[4],name:finale.title,animal,print:entries.findIndex(e=>e.animal===animal)};
+    won[4]=history;
+    selected=4;
+  }
   const count=won.filter(Boolean).length;
   const active=selected??(p.complete?4:p.index),e=entries[active],prize=won[active];
   function plaque(i){
     const item=entries[i],earned=!!won[i],stage=i===p.index?p.stage:0;
     const status=earned?item.name:["Unknown","Rumored","Investigating","Unlocked"][stage];
-    return `<button class="plaque ${i===4?"crown":""} ${earned?"won":""}" data-action="plaque${i}"
+    return `<button class="plaque ${i===4?"crown":""} ${earned?"won":""}" data-action="${classic&&i===4?"classic"+c:"plaque"+i}"
       aria-label="${i===4?"Regional legend":"Trophy "+(i+1)} · ${status}" aria-pressed="${active===i}">
       <span class="medal"><span>${earned?art(c,i,item):"?"}</span></span>
       <span class="engraving">${earned?"✓ ":""}${!earned&&!stage&&i===4?"Regional legend":status}</span></button>`;
   }
   const [name,role]=guides[e.guide];
   let panel="";
-  if(prize){
+  if(classic){
+    const r=history;
+    panel=`<small>✓ Classic campaign · ${e.animal}</small><h3>${e.name}</h3>
+      <div class="mounted">${art(c,4,e)}</div>
+      <strong>${r.genes?r.genes.score+" pts · ":""}+${r.reward} CR</strong>
+      <p>${r.zones.join(" → ")} · First harvest</p>
+      ${r.genes?button("Inspect 3D","inspectc"+state.reports.indexOf(r),"gold"):""}
+      ${button("Return to regional story","board"+c)}`;
+  }else if(prize){
     const photo=art(c,active,e);
     panel=`<small>✓ Trophy secured · ${e.animal}</small><h3>${e.name}</h3>
       <div class="mounted">${photo}</div>
@@ -46,6 +67,9 @@ export function board(state,c,selected){
       const credits=series(state,species).balance;
       task=credits>=permitCost?button("Unlock permit · "+permitCost+" TC","casePermit","gold"):button("Earn "+(permitCost-credits)+" more TC","page10","gold");
     }
+    if(stage===3&&final&&a.field?.white&&(surveyMask(a)&10)!==10){
+      task=button("Finish both surveys","page10","gold");
+    }
     panel=`<div class="speaker"><img alt="" src="src/story/guide${e.guide}.webp"><div><small>${role}</small><h3>${name}</h3></div></div>
       <small>Case ${number(active+1)} / 05 · ${briefing(a,c)}</small><h3>${stage===3?e.name:e.title}</h3>
       <p>${[e.intro,"Use binoculars to identify wildlife. Keep your finger off the trigger.",e.event,e.tactic][stage]}</p>
@@ -57,10 +81,10 @@ export function board(state,c,selected){
       <div class="boardTop">Region ${number(order.indexOf(c)+1)} — ${names[c]}<span>${count}/5</span></div>
       ${plaque(4)}
       <div class="plaques">${[0,1,2,3].map(plaque).join("")}</div>
-      <div class="boardFoot">${count===5?"All five legends of "+names[c]+" collected.":"Discover the five legends of "+names[c]+"."}</div>
+      <div class="boardFoot">${classic?"Classic campaign · "+finale.title:count===5?"All five legends of "+names[c]+" collected.":"Discover the five legends of "+names[c]+"."}</div>
     </div></div>
     <div class="caseSide"><label>Regional campaigns<select id="boardRegion">${order.map((id,j)=>`<option value="${id}" ${id===c?"selected":""}>${number(j+1)} · ${names[id]}</option>`).join("")}</select></label>
-    <div class="caseNotes">${panel}</div></div>`;
+    <div class="caseNotes">${panel}${history&&!classic?button("View classic legend","classic"+c):""}</div></div>`;
 }
 
 // Only this dialog owns its controls. Escape or closing never grants evidence.
