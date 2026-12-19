@@ -1,6 +1,6 @@
 # Ohio Living Wildlife · development log
 
-**Phase 3 complete at `1ab99b9`. Stop here.** Phase 4 needs explicit owner approval.
+**Phase 3B complete at `9d74e02`. Stop here.** Phase 4 needs explicit owner approval.
 Work on `expansion-v2`. The last release was `c201bbe` on main, corresponding
 to `1bf5dc2` on this branch. Phase 1 code and tests are in `a7273e5`.
 The previous release approval does not apply to this cycle.
@@ -33,6 +33,7 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | 1 | Quick menu polish, compatibility audit and development log | Very low | Complete |
 | 2 | Starter, Intermediate, Advanced and Endgame equipment tiers. Balance cash and XP against hunts, milestones and trophy quality. Show next unlocks, prices and comparisons. Preserve both wallets and all owned gear. | Low | Complete |
 | 3 | Full menu, Ohio map, shop, inventory, progression and HUD presentation. Organize harvest details, rewards and interactive Lodge inspection around the animal. Show only functional controls. | Low–moderate | Complete |
+| 3B | Mobile interface refinement, illustrated destinations and equipment feedback | Low–moderate | Complete |
 | 4 | Small licensed, optimized GLB and material sample for deer, vegetation, terrain, equipment and firearms. Reuse loaders, preserve fallbacks and document redistribution rights. | Moderate | Awaiting approval |
 | 5 | Improve Ohio firearm models, handling, optics, feedback, shared animations and sound. Keep equipment ownership and tier benefits. | Moderate | Unstarted |
 | 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Unstarted |
@@ -160,6 +161,34 @@ profiles. No deployment, new game assets, libraries or model changes.
   screens scroll for details. Physical iPhone, Safari and sustained
   frame rates remain unverified. The paused field stays in memory during
   live inspection, which warrants future device profiling.
+
+## Phase 3B checkpoint · 9d74e02
+
+[Phone captures](docs/phase3b/README.md) · [Prior Phase 3 gallery](docs/phase3/README.md)
+
+- Studied the [Deer Hunter Classic Android listing screenshots](https://ws75.aptoide.com/api/7/app/get/package_name=com.glu.deerhunt2)
+  for wildlife-led selection, angled framing and edge controls. All game
+  artwork comes from Trophy Collector. No third-party screenshot assets.
+- Camp now leads with the game title, chapter and paired hunt actions.
+  Free Hunt offers a swipeable eight-region strip, keeps the region
+  dropdown and puts deployment near loadout selection. Each scene in
+  `src/destinations.jpg` was rendered from the existing game models and
+  scenery. [Buck attribution](src/buck/CREDITS.md). The single 139,937-byte
+  sheet is cached in ohio9. No live 3D rendering needed for region cards.
+- The Armory uses a fitted orthographic preview and segmented stat
+  comparisons. Green indicates an increase and red a loss. Added original
+  equipment icons, retained shop scroll after purchase, and made feedback
+  reflect the resulting stat or quantity. Adjusted HUD ammo, fire feedback
+  and the animated credit and XP breakdown. No reward, save or rule changes.
+- Five Node suites passed (game, expansion, free, ohio and records).
+  Chromium touch checks passed at five sizes, including all eight region
+  selections at 844 × 390. Free Hunt purchase, deployment, harvest review
+  and resume passed. Separate checks covered XP gates, comparisons before
+  and after buying, upgrades, rifle rotation, wallet separation, reloading
+  and offline access to the image sheet. Inspected the gallery locally.
+- No critical regression observed. Preview scenes illustrate representative
+  species, not current sightings. Physical iPhone, Safari and sustained FPS
+  are unverified. No new dependency, production change or Phase 4 work.
 
 **Next, only after approval** — Phase 4, moderate complexity. Verify
 redistribution and modification rights for a small free 3D sample, keep
