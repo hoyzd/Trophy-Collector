@@ -1,6 +1,7 @@
-// CC BY 4.0 adaptation of hendrikReyneke's Zebra. See assets/README.md.
+// CC BY 4.0 adaptation of hendrikReyneke's Zebra and Warthog. See assets/README.md.
 import * as T from "../vendor/three.module.min.js";
 import {groundRig,rollRig,rigInstance,limb} from "./rig.js";
+import {crown} from "./anatomy.js";
 import {randomStream} from "./dna.js";
 
 const {smoothstep,damp,lerp}=T.MathUtils;
@@ -38,7 +39,31 @@ function stripes(material,g,boss){
     `);
   };
 }
-export function zebra(asset,scene,spec,boss,g){
+// Red Earth carries clay on both shoulders from the bank above the wallow.
+function bristles(material,g,boss){
+  const rare=["Natural","Pale","Leucistic","Albino","Melanistic"].indexOf(g.coat);
+  const tint=[0xffffff,0xdfcdb1,0xb2a28d,0xe7dacf,0x191715][rare]??0xffffff;
+  material.color.set(tint).multiplyScalar(1.31+.1*g.shade);
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.hide={value:new T.Vector3(rare,boss?1:0,randomStream(g.seed+"/mud")()*6)};
+    shader.vertexShader="varying vec3 rest;\n"+shader.vertexShader.replace("#include <begin_vertex>",
+      "#include <begin_vertex>\nrest=position;");
+    shader.fragmentShader="varying vec3 rest; uniform vec3 hide;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+      #include <map_fragment>
+      float hair=smoothstep(.09,.16,rest.y)*(1.-smoothstep(1.06,1.14,rest.x));
+      float lum=dot(diffuseColor.rgb,vec3(.333));
+      if(hide.x==1.)diffuseColor.rgb+=.092*hair;
+      if(hide.x==2.||hide.x==3.)diffuseColor.rgb+=hair*(.13+.27*smoothstep(.013,.16,lum));
+      if(hide.x==3.)diffuseColor.rgb+=vec3(.23,.08,.06)*(1.-hair)*smoothstep(.9,1.02,rest.x);
+      float bank=.032*sin(19.*rest.x+hide.z)+.028*sin(34.*rest.z)+.009*sin(86.*rest.x);
+      float clay=1.-smoothstep(.31,.39,rest.y+bank);
+      if(hide.y>0.)clay+=1.-smoothstep(.22,.39,length(rest.xy-vec2(.36,.49))+bank-.76*lum);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.066,.019)*(.26+lum*3.),clamp(clay,0.,1.)*(.25+.58*hide.y));
+    `);
+  };
+}
+export function hoofed(asset,scene,spec,boss,g){
+  const hog=spec.name==="Warthog";
   const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,.65,0),1.65));
   const length=.52+.48*g.frame,width=.44+.56*g.chest;
   body.scale.set(length,1,width);
@@ -48,11 +73,22 @@ export function zebra(asset,scene,spec,boss,g){
   const joint=name=>body.getObjectByName(name);
   const mesh=joint("Coat"),meshes=[mesh];
   mesh.castShadow=mesh.receiveShadow=true;
-  stripes(mesh.material,g,boss);
+  (hog?bristles:stripes)(mesh.material,g,boss);
   const spine=joint("Spine"),head=joint("Head"),neck=joint("Neck");
   const tail=joint("Tail"),brush=joint("Brush"),ears=[joint("EarL"),joint("EarR")];
   const legs=["HindL","ForeL","HindR","ForeR"].map(name=>limb(joint,name));
-  const torso={position:new T.Vector3(.027*length,.735,0),scale:new T.Vector3(.49*length,.242,.22*width)};
+  let crownRoot;
+  if(hog){
+    // Bind in rest space, cancelling body scale so arc lengths stay in cm.
+    body.updateMatrixWorld(true);
+    crownRoot=crown(head,spec,g,boss);
+    crownRoot.scale.setScalar(.01/g.unit);
+    crownRoot.position.set(1.018*length-.45*.72,.49+.19*.68*(1+.22*(1-g.maturity)),0);
+    crownRoot.updateMatrix();
+    crownRoot.matrix.premultiply(head.matrixWorld.clone().invert());
+    crownRoot.matrixAutoUpdate=false;
+  }
+  const torso=hog?{position:new T.Vector3(-.008*length,.65,0),scale:new T.Vector3(.48*length,.256,.228*width)}:{position:new T.Vector3(.027*length,.735,0),scale:new T.Vector3(.49*length,.242,.22*width)};
   function skinZone(part,p){
     if(part===head||ears.includes(part))return "Head";
     if(part===neck)return "Neck";
@@ -62,7 +98,7 @@ export function zebra(asset,scene,spec,boss,g){
   let cycle=0,motion=0,feeding=0,alert=0;
   function fieldPose(a,dt,trail,t,height){
     const speed=a.velocity/g.unit,run=smoothstep(speed,.89,2.3);
-    const stride=.76+.55*run,stance=.62-.22*run;
+    const stride=hog?.64+.45*run:.76+.55*run,stance=.62-.22*run;
     motion=damp(motion,speed>0?1:0,10,dt);
     feeding=damp(feeding,a.mode==="graze"||a.mode==="drink"?1:0,4,dt);
     alert=damp(alert,a.mode==="alert"||a.mode==="flee"?1:0,6,dt);
@@ -77,18 +113,19 @@ export function zebra(asset,scene,spec,boss,g){
       if(Math.floor(cycle-delay)!==Math.floor(prior-delay))trail.step(a,leg.foot.getWorldPosition(point),t);
     }
     const attention=a.scentAt===undefined?0:Math.sin(Math.PI*Math.min(1,(t-a.scentAt)/1.45));
-    neck.rotation.z=.023*Math.sin(clock*1.7)+.052*motion*Math.sin(2*wave)-1.26*feeding+.093*alert+.16*attention;
-    head.rotation.z=.74*feeding+.027*Math.cos(clock*2.1)-.075*alert;
+    neck.rotation.z=(hog?.012:.023)*Math.sin(clock*1.7)+.052*motion*Math.sin(2*wave)-(hog?.61:1.26)*feeding+.093*alert+.16*attention;
+    head.rotation.z=(hog?-.03:.74)*feeding+.027*Math.cos(clock*2.1)-.075*alert;
     head.rotation.y=.21*Math.sin(clock*.88)*(1-motion)*(1-feeding)+.57*attention;
-    tail.rotation.z=.43+.18*Math.sin(clock*2.7)-.41*motion;
+    tail.rotation.z=hog?.15*Math.sin(5*clock)-2.24*run-.15*alert:.43+.18*Math.sin(clock*2.7)-.41*motion;
     tail.rotation.x=.25*Math.sin(clock*3.6);
     brush.rotation.x=.34*Math.sin(clock*3.6-1.1);
     for(const [i,ear] of ears.entries())ear.rotation.y=(i?1:-1)*(.37*Math.max(0,Math.sin(2.8*clock+i))**10+.22*alert+.76*attention);
     groundRig(a,height);
   }
-  tail.rotation.z=.49;
+  tail.rotation.z=hog?0:.49;
   root.updateMatrixWorld(true);
-  return {root,head,neck,meshes,torso,fieldPose,skinZone,collapse:rollRig,dispose(){
+  return {root,head,neck,crownRoot,meshes,torso,fieldPose,skinZone,collapse:rollRig,dispose(){
+    for(const o of crownRoot?.children??[])o.geometry.dispose();
     mesh.material.dispose();
     mesh.skeleton.dispose();
     mesh.geometry.dispose();

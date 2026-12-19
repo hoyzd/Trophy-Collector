@@ -20,7 +20,8 @@ Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new anima
 | Kudu, oryx, bongo and sitatunga | [Matched studio comparison](spirals.png) using the [licensed adaptation](../../src/buck/CREDITS.md). Shared gait and face details need further review. Run `EXTRA_HERD=1 python dev/wildlife_review.py` for this sheet. |
 | Eland and duiker | [Matched comparison](forest.png) and [front and rear quarter](forest-angles.png). CC BY 4.0 [Little Buck adaptations](../../src/buck/CREDITS.md). Searches found a detached eland horn set and noncommercial duikers without motion. Shared skin still gives the animals similar lower legs and eyes. |
 | Plains zebra | [Matched Free Hunt and Ink River bodies](ink-river.png) from [hendrikReyneke, CC BY 4.0](../../src/assets/README.md). New 19-joint rig, shared leg solver, seeded pigment, forked side stripe on Ink River. Uses a shared stripe layout. Review the gallop and muzzle on steeper terrain. |
-| Warthog, buffalo, ostrich, okapi and bushpig | Legacy bodies. No approved replacement yet. |
+| Warthog | [Matched bodies](red-earth.png) · [CC BY source](../../src/assets/README.md). Smaller teeth retained. Both measured tusks replace the static upper ivory. Recheck tail lift and hind stride in long hunts. |
+| Buffalo, ostrich, okapi and bushpig | Legacy bodies. No approved replacement yet. |
 
 ## Matched in-game previews
 

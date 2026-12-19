@@ -71,7 +71,9 @@ with sync_playwright() as pw:
             cat.root.removeFromParent();cat.dispose();
           }
         }
-        if(name==='Zebra'){
+        if(name==='Zebra'||name==='Warthog'){
+          const hog=name==='Warthog';
+          if(hog&&(other.crownRoot.parent!==other.head||other.crownRoot.children.length!==2))throw Error('tusk sockets');
           const foot=other.root.getObjectByName('ForeLFoot'),v=new T.Vector3();
           const mesh=other.meshes[0],rest=mesh.geometry.attributes.position;
           let low=Infinity,high=-Infinity,steps=0;
@@ -82,11 +84,11 @@ with sync_playwright() as pw:
             const y=foot.getWorldPosition(v).y/g.unit;
             low=Math.min(low,y);high=Math.max(high,y);
           }
-          if(steps<10||steps>16||low<.068||high<.15)throw Error(JSON.stringify({steps,low,high}));
+          if(steps<(hog?12:10)||steps>(hog?18:16)||low<.068||high<.15)throw Error(JSON.stringify({steps,low,high}));
           Object.assign(other,{velocity:0,mode:'graze'});
           let mouth=Infinity,peak=0;
           const nose=[];
-          for(let i=0;i<rest.count;i++)if(rest.getX(i)>.98)nose.push(i);
+          for(let i=0;i<rest.count;i++)if(rest.getX(i)>(hog?1.08:.98))nose.push(i);
           for(let frame=0;frame<150;frame++){
             other.fieldPose(other,.04,trail,2.5+frame*.04,()=>0);
             if(frame<45)continue;
@@ -95,7 +97,7 @@ with sync_playwright() as pw:
             mouth=Math.min(mouth,y);peak=Math.max(peak,y);
           }
           if(mouth<0||peak>.069)throw Error(JSON.stringify({mouth,peak}));
-          log.push(['Zebra steps, foot range, muzzle range',steps,low,high,mouth,peak]);
+          log.push([name+' steps, foot range, muzzle range',steps,low,high,mouth,peak]);
         }
         if(name==='Elephant'){
           const trunk=other.root.getObjectByName('Trunk5');
