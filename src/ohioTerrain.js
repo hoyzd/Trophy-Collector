@@ -1,8 +1,8 @@
 import * as T from "../vendor/three.module.min.js";
-import {habitats, elevation, trailCenter, creekCenter, creekWidth} from "./landscape.js";
+import {isField,isCreek,habitats, elevation, trailCenter, creekCenter, creekWidth} from "./landscape.js";
 import {randomStream} from "./dna.js";
 
-// One photographic hemisphere shared by the four stationary views.
+// One photographic hemisphere shared by all stationary views.
 export function atmosphere(scene,map) {
   if(!map)return;
   const dome=new T.Mesh(new T.SphereGeometry(780,48,18,0,2*Math.PI,0,Math.PI*.516),
@@ -17,7 +17,7 @@ export function atmosphere(scene,map) {
 // the valley carries the horizon without tessellating the whole farm.
 function samples(stop,extra) {
   const points=new Set([0,...extra]);
-  for(let n=1;n<stop;n+=n<20?1:n<80?5:n<200?13:30) points.add(n);
+  for(let n=1;n<stop;n+=n<20?1:n<80?5:n<200?11:19) points.add(n);
   return [...points].sort((a,b)=>a-b);
 }
 function tile(field,assets) {
@@ -47,8 +47,8 @@ function tile(field,assets) {
 }
 export function terrain(parent,i,assets,tiles) {
   const {far,half,cover,groves}=habitats[i];
-  const field=i===0;
-  const xs=samples(530,[half]), ds=samples(540,[21,30,far,far+6]);
+  const field=isField(i);
+  const xs=samples(530,[half]), ds=samples(638,[21,30,far,far+6]);
   xs.unshift(...xs.slice(1).reverse().map(n=>-n));
   ds.unshift(...samples(410,[]).slice(1).reverse().map(n=>-n));
   const geom=new T.PlaneGeometry(1,1,xs.length-1,ds.length-1);
@@ -69,7 +69,7 @@ export function terrain(parent,i,assets,tiles) {
       if(i===3 && path<2.2 || i===2 && (glade || path<1.5))color.setHex(0xe2b87a);
       const shade=groves.some(([gx,gd])=>Math.hypot(x-gx,d-gd)<7);
       if(shade || Math.abs(x)>half-3+4*Math.sin(d*.11))color.setHex(0x586637);
-      if(i===1 && Math.abs(d-creekCenter(x))<creekWidth(x)+1.5)color.setHex(0xc0aa7d);
+      if(isCreek(i) && Math.abs(d-creekCenter(x))<creekWidth(x)+1.5)color.setHex(0xc0aa7d);
     }
     const patch=Math.sin(x*.33+d*.12)*Math.cos(d*.38)+.6*Math.cos(x*.16-d*.24);
     color.multiplyScalar((field?1.12:1.48)*(.93+.17*patch+random()*.21));

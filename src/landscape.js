@@ -1,12 +1,16 @@
 // Distances in metres in the local frame of each observation point.
-// The 1,350 × 720 m map uses the same proportions as the illustrated parcel.
-export const parcel = {width:1350, depth:720};
+// The 1,760 × 940 m map uses the same proportions as the illustrated parcel.
+export const parcel = {width:1760, depth:940};
 export const habitats = [
-  {map:[26,39], near:23, far:336, half:34, rise:14, cover:98, bedding:[-88,-227], groves:[]},
-  {map:[78,42], near:23, far:108, half:19, rise:4, cover:26, bedding:[31,-67], groves:[[10,44],[-8,74]]},
-  {map:[27,76], near:23, far:79, half:18, rise:2, cover:22, bedding:[-24,-46], groves:[[-9,51],[10,64]]},
-  {map:[66,80], near:24, far:178, half:20, rise:8, cover:25, bedding:[27,-110], groves:[[-8,39],[8,67],[-10,101],[9,131]]},
+  {map:[21,39], near:23, far:390, half:34, rise:14, cover:98, bedding:[-88,-227], groves:[]},
+  {map:[77,36], near:23, far:134, half:19, rise:4, cover:26, bedding:[31,-67], groves:[[10,44],[-8,74]]},
+  {map:[21,73], near:23, far:97, half:18, rise:2, cover:22, bedding:[-24,-46], groves:[[-9,51],[10,64]]},
+  {map:[58,84], near:24, far:214, half:20, rise:8, cover:25, bedding:[27,-110], groves:[[-8,39],[8,67],[-10,101],[9,131]]},
+  {map:[47,17], near:24, far:475, half:51, rise:18, cover:119, bedding:[64,-336], groves:[]},
+  {map:[81,61], near:23, far:71, half:17, rise:5, cover:20, bedding:[-18,-39], groves:[[-7,32],[9,47],[-10,59]]},
 ];
+export const isCreek=site=>site===1||site===5;
+export const isField=site=>site===0||site===4;
 
 // Bias trips toward the near and middle distances. A saved trip retains
 // its normalized lane, start time, direction and speed across the expansion.
@@ -14,7 +18,7 @@ export function rangeAt(site,lane) {
   const {near,far,groves}=habitats[site];
   // Reserve an eight-metre strip for each island of cover. The normalized
   // lane never moves during a visit, so skipping an island cannot cause jumps.
-  let d=near+(far-near-8*groves.length)*Math.pow(lane,site===0 ? 2.5 : 1.75);
+  let d=near+(far-near-8*groves.length)*Math.pow(lane,site===4 ? 1.15 : site===0 ? 2.5 : 1.75);
   for(const [,center] of groves)if(d>=center-4)d+=8;
   return d;
 }
@@ -27,9 +31,9 @@ export function elevation(site,x,z) {
   // Contours run across the property. A shallow bowl keeps
   // distant crossings visible above the foreground, including from a blind.
   const valley=rise*progress*progress;
-  const bank=site===0 ? Math.max(0,1-Math.abs(d)/21)*2.1 : 0;
+  const bank=site===4 ? 14*Math.max(0,1-Math.abs(d)/21) : site===0 ? Math.max(0,1-Math.abs(d)/21)*2.1 : 0;
   const edge=Math.max(0,Math.abs(x)-half,d-far-6,-d-12);
-  const relief=Math.min(1,edge/(site===0?115:58));
+  const relief=Math.min(1,edge/(isField(site)?115:58));
   const hills=10+5*Math.sin(.032*x+.016*z)+4*Math.cos(.038*z-.02*x)
     +Math.min(1,edge/240)*(24+17*Math.cos(.014*x+.009*z));
   return valley+bank+relief*relief*hills;

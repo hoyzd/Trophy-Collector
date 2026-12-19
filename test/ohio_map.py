@@ -39,8 +39,16 @@ with sync_playwright() as p:
     page.set_viewport_size({"width":375,"height":812})
     assert page.evaluate("document.querySelector('section').scrollWidth<=innerWidth")
     assert page.locator(".watchTrail").is_visible()
+    def markers():
+        assert page.evaluate("""()=>{
+          const boxes=Array.from(document.querySelectorAll('[data-place]'),e=>e.getBoundingClientRect());
+          return boxes.length===6 && boxes.every((a,i)=>boxes.slice(i+1).every(b=>
+            a.bottom<=b.top||a.top>=b.bottom||a.right<=b.left||a.left>=b.right));
+        }""")
+    markers()
     capture("watch-mobile")
     page.set_viewport_size({"width":844,"height":390})
+    markers()
     start=perf_counter()
     page.tap(".depart")
     page.wait_for_function('document.querySelector("#ammo").textContent')
@@ -60,12 +68,12 @@ with sync_playwright() as p:
         capture("scoped-profile")
         browser.close()
         sys.exit(0)
-    for i,name in [(1,"creek"),(2,"feeding"),(3,"trail"),(0,"crop")]:
+    for i,name in [(1,"creek"),(2,"feeding"),(3,"trail"),(4,"ridge"),(5,"ford"),(0,"crop")]:
         page.tap("#farmButton")
         assert farm()["farm"]["watch"]==pin
         page.tap(".watchTrail [data-route='0']")
         page.tap(f'[data-place="{i}"]')
-        for key in [["corn"],["stand"],["feeder"],["blind"]][i]:
+        for key in [["corn"],["stand"],["feeder"],["blind"],["stand"],["camera"]][i]:
             page.tap(f'[data-gear="{key}"]')
         if i==1:
             capture("map")

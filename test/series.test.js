@@ -43,7 +43,7 @@ test("past reports count once without changing money, progression or legacy save
   assert.equal(series(s,species).balance,oldBalance+4);
   empty.freeHunt.field={white:true};
   assert.throws(()=>restore(JSON.stringify(empty)));
-  a.field.survey=16;
+  a.field.survey=64;
   assert.throws(()=>restore(JSON.stringify(s)));
 });
 

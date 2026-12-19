@@ -34,13 +34,34 @@ test("legacy herd expands once, keeps the old routes and never refills on reload
   assert.throws(()=>restore(JSON.stringify({ ...migrated,freeHunt:{...migrated.freeHunt,wildlife:reloaded} })));
 });
 
+test("four-plot farms keep their residents and cameras across the second census",()=>{
+  const s=fresh(),w=farm(s);
+  w.farm.census=1;
+  w.farm.plots.length=4;
+  cohort(w).length=44;
+  for(const a of cohort(w))if(a.trip.site>=4)a.trip={site:3,until:w.seconds+20};
+  w.farm.plots[3].camera=true;
+  const old=structuredClone(cohort(w));
+  const saved=restore(JSON.stringify(s)),expanded=farm(saved);
+  assert.deepEqual(cohort(expanded).slice(0,44),old);
+  assert.equal(expanded.farm.plots.length,6);
+  assert.equal(expanded.farm.plots[3].camera,true);
+  expanded.farm.site=5;
+  const seed=old[3].seed;
+  retire(expanded,7,spec,seed);
+  const resumed=farm(restore(JSON.stringify(saved)));
+  assert.equal(resumed.farm.site,5);
+  assert.equal(cohort(resumed).length,herdTarget-1);
+  assert.ok(!cohort(resumed).some(a=>a.seed===seed));
+});
+
 test("twenty Ohio years stay bounded with a small visible herd and inherited replacements",()=>{
   const s=fresh(),w=farm(s),seeds=new Set(cohort(w).map(a=>a.seed));
   const group=cohort(w);
   for(let i=0;i<7200;i++){
     advance(w,1,species);
     assert.ok(group.length>=35 && group.length<=populationLimit(7));
-    for(let site=0;site<4;site++){
+    for(let site=0;site<6;site++){
       const visible=group.filter(a=>crossing(a.trip,site,w.seconds));
       assert.ok(visible.length<=crossings);
     }

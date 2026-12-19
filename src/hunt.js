@@ -270,7 +270,7 @@ export function play(el, h, s, done, save, review) {
     camera.near=.12;
     camera.position.y=animate.height(0,0)+(plot.stand?3.3:plot.blind?1.15:1.46);
     yaw=0;
-    const distance=creek?18.5:hide?.distance??rangeAt(farm.site,h.ghost ? .48 : .18);
+    const distance=creek?18.5:hide?.distance??rangeAt(farm.site,h.ghost ? .48 : farm.site===4?.59:.18);
     const aimHeight=creek?animate.height(0,-18.5)+.3575:hide?.aim??(h.ghost?animate.height(0,-distance)+.94:.76);
     pitch=Math.atan2(aimHeight-camera.position.y,distance);
     lastPitch=pitch;lastYaw=yaw;pan=0;
@@ -1060,7 +1060,7 @@ export function play(el, h, s, done, save, review) {
         // solves only for distant healthy deer outside magnified views.
         if(!zoom && !glass && !a.record.injury && a.root.visible &&
           a.record.trip.site===farm.site && a.record.trip.until===undefined &&
-          p.z< -65 && a.elapsed<.066)return;
+          p.z< -65 && a.elapsed<(p.z< -180?.1:.066))return;
         farmPose(a,wildlife,a.elapsed,trail,t,animate.height);
         a.elapsed=0;
         return;
@@ -1200,7 +1200,7 @@ export function play(el, h, s, done, save, review) {
       renderer.render(scene,camera);
       return;
     }
-    if(farm && Math.floor(t/.72)!==Math.floor((t-dt)/.72))outdoors(farm.site===1,t);
+    if(farm && Math.floor(t/.72)!==Math.floor((t-dt)/.72))outdoors(farm.site===1||farm.site===5,t);
     if (finish) {
       finish -= dt;
       if (finish <= 0) return end("");

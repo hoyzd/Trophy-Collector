@@ -23,14 +23,14 @@ with sync_playwright() as p:
       const a={...create(scene,deer[0],false,genes),genes,phase:0,hurt:0,
         shadow:new T.Group(),record:{trip},impacts:[{direction:[0,0,1]}]};
       const origin=new T.Vector3(),ray=new T.Raycaster(),stats=[];
-      for(const site of [1,2,3,0]){
+      for(const site of [1,2,3,4,5,0]){
         trip.site=w.farm.site=site;env.switchTo(site);env();
         const plots=scene.children.filter(node=>node.isGroup && node.visible &&
           node.children.some(m=>m.isInstancedMesh));
         if(plots.length!==1)throw Error('Unexpected active plot count '+plots.length);
         const ground=plots[0].children[0];
         origin.set(0,env.height(0,0)+1.46,0);
-        if(site===1){
+        if(site===1||site===5){
           trip.water=true;
           for(let j=0;j<28;j++)farmPose(a,w,.06,{step(){}},0,env.height);
           const muzzle=a.head.localToWorld(new T.Vector3(a.jaw,-.08,0));

@@ -2,12 +2,12 @@ import {validInjury,recoverySeconds} from "./impact.js";
 import {genome,randomStream,validDNA} from "./dna.js";
 import {genetics,seedId,traits,validGenes,validMetrics} from "./genetics.js";
 import {formation,measure} from "./trophy.js";
-import {ohio,updateFarm,validFarm,bed} from "./farm.js";
+import {locations,ohio,updateFarm,validFarm,bed} from "./farm.js";
 import {reserve} from "./reserve.js";
 
 export const monthSeconds=30, capacity=9;
-export const herdTarget=44;
-export const populationLimit=c=>+c===ohio ? 52 : capacity;
+export const herdTarget=76;
+export const populationLimit=c=>+c===ohio ? 88 : capacity;
 export const seasonName=month=>["Winter","Spring","Summer","Autumn"][Math.floor(((month+1)%12)/3)];
 const pick=(a,r)=>a[Math.floor(r()*a.length)];
 const hex=s=>typeof s==="string" && /^[a-f0-9]{32}$/.test(s);
@@ -45,7 +45,7 @@ export function habitat(account,c,species,key=seedId()){
     const group=w.regions[c].Whitetail;
     // First preserve every legacy resident and active route. Only expand
     // the census once, including after a harvest or an empty-herd reload.
-    if(!w.farm?.census){
+    if(w.farm?.census!==2){
       updateFarm(w);
       while(group.length<herdTarget){
         const i=group.length, young=i>=herdTarget-6;
@@ -59,7 +59,7 @@ export function habitat(account,c,species,key=seedId()){
         bed(a,w.seconds,true);
         group.push(a);
       }
-      w.farm.census=1;
+      w.farm.census=2;
     }else updateFarm(w);
   }
   return w;
@@ -169,7 +169,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0){
       }
       // Low numbers admit a migrant at month boundaries. Never fill
       // vacancies on travel or grant the genetics of a harvested deer.
-      if(group.length<(+c===ohio?36:4) || (group.length<limit-1 && r()<.085))
+      if(group.length<(+c===ohio?65:4) || (group.length<limit-1 && r()<.085))
         group.push(resident(w,spec,r()<.5?0:1,null,effort(+c,spec)));
     }
     w.ground=w.ground.slice(-32);
@@ -200,7 +200,7 @@ export function validWildlife(w,regions){
       }
     }
   }
-  return w.sheds.every(x=>nat(x.date)) && [...w.ground,...w.sheds].every(x=>x&&(x.c===undefined||x.c===ohio&&[0,1,2,3].includes(x.site))&&regions[reserve].some(s=>s.name===x.species)&&
+  return w.sheds.every(x=>nat(x.date)) && [...w.ground,...w.sheds].every(x=>x&&(x.c===undefined||x.c===ohio&&Object.hasOwn(locations,x.site)&&Number.isInteger(x.site))&&regions[reserve].some(s=>s.name===x.species)&&
     [-1,1].includes(x.side)&&nat(x.season)&&nat(x.tick)&&nat(x.score)&&[x.x,x.z].every(Number.isFinite)&&
     validGenes(x.genes)&&x.genes.version===2&&x.genes.feature==="Antler"&&x.genes.length>0&&
     validMetrics(x.metrics)&&(!x.nickname||typeof x.nickname==="string"));

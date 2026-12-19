@@ -1,7 +1,7 @@
 import * as T from "../vendor/three.module.min.js";
 import { randomStream } from "./dna.js";
 import { conditions, portions, resources } from "./farm.js";
-import {habitats,elevation,creekCenter,creekWidth,trailCenter} from "./landscape.js";
+import {isField,isCreek,habitats,elevation,creekCenter,creekWidth,trailCenter} from "./landscape.js";
 import {atmosphere,terrain,stream} from "./ohioTerrain.js";
 import { light } from "./world.js";
 
@@ -35,8 +35,8 @@ export function ohioWorld(scene, w, assets = {}) {
       rng = randomStream("Ohio/" + i),
       batches = new Map(),
       blocks = [];
-    const field = i === 0,
-      creek = i === 1,
+    const field = isField(i),
+      creek = isCreek(i),
       trail = i === 3;
     const {cover,far,half,bedding,groves}=habitats[i];
     const ground=(x,z)=>elevation(i,x,z);
@@ -142,7 +142,7 @@ export function ohioWorld(scene, w, assets = {}) {
       if(!field){
         for(let n=0;n<9;n++){
           const x=side*rand(7,16),d=rand(1,19);
-          if(!creek || Math.abs(d-creekCenter(x))>creekWidth(x)+1.6)tree(x,-d,rand(9,17));
+          if(!creek || d<creekCenter(x)-creekWidth(x)-1.6)tree(x,-d,rand(9,17));
         }
       }
     }
@@ -155,7 +155,7 @@ export function ohioWorld(scene, w, assets = {}) {
     for(let n=0;n<36;n++)tree(rand(-45,45),-far-rand(6,20),rand(8,18));
     if(field){
       // Gabled barn, silo and pasture fence across the stubble.
-      const bx=-52,bz=-89;
+      const bx=i===4?92:-52,bz=i===4?-248:-89;
       const yard=(type,color,x,y,z,...rest)=>add(type,color,bx+x,
         y+ground(bx,bz)-ground(bx+x,bz+z),bz+z,...rest);
       yard("box",0x912f1e,0,3,0,14,6,12);
@@ -168,7 +168,7 @@ export function ohioWorld(scene, w, assets = {}) {
       yard("log",0xaaa59a,10,6,-4,5,12,5);
       yard("leaf",0x777572,10,12,-4,4.7,3.6,4.7);
       for(const side of [-1,1])for(let j=0;j<24;j++){
-        const x=side*33,d=22+4*j;
+        const x=side*(half-1),d=22+4*j;
         box(0x60432d,x,.69,-d,.14,1.4,.14);
         for(const y of [.52,1.03])box(0x906443,x,y,-d-2,.09,.11,4);
       }
@@ -185,6 +185,14 @@ export function ohioWorld(scene, w, assets = {}) {
             0.05,
             rand(-0.34, 0.34),
           );
+    }
+    if(i===5){
+      // A pair of willow screens leave a gap over the shallow crossing.
+      for(const side of [-1,1])for(let j=0;j<13;j++){
+        const x=side*rand(5,12),z=-rand(4,9);
+        if(assets.shrub)add("shrub",0x95ae68,x,.63,z,2.1,1.6,2.6,0,j);
+        if(j%4===0)tree(x,z,rand(11,20));
+      }
     }
     if (creek) {
       for(let n=0;n<40;n++){
@@ -305,7 +313,7 @@ export function ohioWorld(scene, w, assets = {}) {
   function animate(t=0) {
     breeze.value=t*1.75;
     if(current.water)current.water.offset.x=-t*.062;
-    const tick=Math.floor(w.seconds*3)*4+w.farm.site;
+    const tick=Math.floor(w.seconds*3)*habitats.length+w.farm.site;
     if(lastSky===tick)return;
     for(const obj of current.parent.children){
       const tag=obj.userData.tag;
@@ -316,7 +324,7 @@ export function ohioWorld(scene, w, assets = {}) {
     const {hour,weather}=conditions(w);
     const noon=Math.sin((hour-6)*Math.PI/12);
     const mist=weather==="Mist", clear=weather==="Clear";
-    scene.fog.density=(mist ? .0036 : .00195)+(1-noon)*.00045;
+    scene.fog.density=((mist ? .0036 : .00195)+(1-noon)*.00045)*(w.farm.site===4?.69:w.farm.site===5?2.15:1);
     scene.fog.color.copy(warm).lerp(daylight,clear?noon:.72);
     if(dome){
       dome.material.color.copy(scene.fog.color).multiplyScalar(clear?1.32:1.08);
@@ -329,7 +337,7 @@ export function ohioWorld(scene, w, assets = {}) {
   switchTo(w.farm.site);
   return Object.assign(animate, {
     height: (x,z) => current.ground(x,z),
-    water: (x, z) => w.farm.site === 1 && Math.abs(x)<24 && Math.abs(z+creekCenter(x))<creekWidth(x),
+    water: (x, z) => isCreek(w.farm.site) && Math.abs(x)<24 && Math.abs(z+creekCenter(x))<creekWidth(x),
     switchTo,
     blocked({ ray }, distance) {
       const { x, y, z } = ray.direction;

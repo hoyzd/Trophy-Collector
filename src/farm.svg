@@ -12,6 +12,8 @@
  </defs>
  <rect width="700" height="374" fill="url(#grove)"/>
  <path d="M-11 23L296 -9 318 25 275 134 202 183 12 207Z" fill="url(#rows)" stroke="#d3b976" stroke-width="6"/>
+ <path d="M263 17L362 22 334 108 254 145Z" fill="url(#rows)" stroke="#d6b676" stroke-width="5"/>
+ <path d="M245 83Q300 41 368 73M249 92Q305 50 363 84M252 102Q308 57 357 96" fill="none" stroke="#5d4825" stroke-opacity=".52" stroke-width="2"/>
  <path d="M126 232Q196 184 244 204T307 296Q267 359 148 335T126 232" fill="#95a161" stroke="#6e854e" stroke-width="13"/>
  <path d="M360-3Q312 98 402 201T514 383" fill="none" stroke="#97a060" stroke-width="66"/>
  <path d="M511 -5C421 68 678 59 556 156S520 224 581 269S551 351 646 396" fill="none" stroke="#b6b27e" stroke-width="36"/>
@@ -40,8 +42,9 @@
  </g>
  <g fill="#142e26" transform="translate(26 316)">
    <rect width="107" height="25" rx="5"/><path d="M10 7v5h87V7" fill="none" stroke="#fff1cb" stroke-width="2"/>
-   <text x="53" y="23" text-anchor="middle" font-size="11" font-family="Arial" fill="#fff1cb">180 yd</text>
+   <text x="53" y="23" text-anchor="middle" font-size="11" font-family="Arial" fill="#fff1cb">235 yd</text>
  </g>
+ <path d="M540 298Q574 271 628 248" fill="none" stroke="#dfcb96" stroke-width="9" stroke-dasharray="7 4"/>
  <rect width="700" height="374" filter="url(#paper)" opacity=".16"/>
  <path d="M16 35L303 13 686 34 677 339 401 363 20 342Z" fill="none" stroke="#efe7b3" stroke-width="2" stroke-dasharray="16 6"/>
  <g transform="translate(637 55)" fill="#fff4ca"><circle r="32" fill="#192f28" opacity=".9"/><text y="-13" font-size="14" text-anchor="middle">N</text><path d="M0-10L-11 18 0 12 11 18Z"/><path d="M0-10V12L11 18Z" fill="#c19247"/></g>
