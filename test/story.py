@@ -12,8 +12,11 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e:(print(e),errors.append(str(e))))
     page.on("console",lambda m:(print(m.text[:170]),errors.append(m.text)) if m.type=="error" else None)
     page.on('dialog',lambda d:(print(d.message),errors.append(d.message),d.dismiss()))
+    page.on("requestfailed",lambda r:print("Failed",r.url,r.failure))
+    page.on("response",lambda r:print("HTTP",r.status,r.url) if r.status>=400 else None)
     page.goto(os.getenv('GAME_URL','http://127.0.0.1:3092/'))
-    page.evaluate('navigator.serviceWorker.ready')
+    page.evaluate('''Promise.race([navigator.serviceWorker.ready.then(()=>true),
+        new Promise((_,reject)=>setTimeout(()=>reject(Error("Offline cache did not activate")),45000))])''')
     tap=page.tap
     def shot(name):
         page.screenshot(path=out/(name+".png"),animations="disabled")
