@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-ohio10";
+const cacheName = "trophy-v2-ohio11";
 const files = [
   "./",
   "index.html",
@@ -9,6 +9,7 @@ const files = [
   "src/property.js",
   "src/ohioWorld.js",
   "src/assets.js",
+  "src/firearm.js",
   "src/farm.svg",
   "src/destinations.jpg",
   "src/buck/stride.js",

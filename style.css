@@ -1180,3 +1180,14 @@ aside {
   .examine .earnings:not(:empty),.scale {animation:reveal .28s ease-out}
   @keyframes reveal {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
 }
+
+/* Ohio eye relief during the short shoulder transition. */
+#field[data-weapon].scoped:not(.glassing) .lens {
+  border-color:#15191b;
+  box-shadow:0 0 0 120vw #050707eb, inset 0 0 0 2px #a9bdc869,
+    inset 0 0 0 6px #091216c9, inset 0 0 44px 7px #020911de;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #field[data-weapon].scoped:not(.glassing) .lens {animation:eye-relief .19s ease-out}
+  @keyframes eye-relief {from {scale:.78;opacity:.25}}
+}

@@ -16,6 +16,7 @@ import * as T from "../vendor/three.module.min.js";
 import { animal, rifle } from "./models.js";
 import { world, shadow, light } from "./world.js";
 import { fauna, hunts, stats, sway, ratings, rate, alarm } from "./game.js";
+import {firearm,poseGun,rimLight} from "./firearm.js";
 import { sound } from "./audio.js";
 let renderer, frame;
 export function stop() {
@@ -57,40 +58,43 @@ export function preview(el, g, q) {
   display.position.z=5;
   let model = rifle(scene, g, q),
     angle = 0,
-    prev;
-  // One Armory sample. The field rig and suppressor variants stay intact.
-  if (g === 0 && !q) {
-    const active = renderer;
-    import("./assets.js").then(({displayRifle})=>displayRifle()).then(sample=>{
-      if (renderer !== active || !el.isConnected) return;
-      model.visible=false;
-      model=new T.Group();
-      model.add(sample);
-      scene.add(model);
-      el.dataset.asset="rifle";
-    }).catch(error=>console.warn("Using original rifle preview",error));
-  }
-  el.onpointerdown = (e) => {
+    tilt=-.14, magnify=false, startX, startY, prev, prevY;
+  const active=renderer;
+  firearm(g,q,true).then(({root})=>{
+    if(renderer!==active || !el.isConnected)return;
+    rimLight(scene);
+    scene.remove(model);
+    model=root;
+    scene.add(model);
+    el.dataset.asset="rifle";
+    el.dataset.rifle=g;
+  }).catch(error=>console.warn("Using original rifle preview",error));
+  el.onpointerdown = e => {
     el.setPointerCapture(e.pointerId);
-    prev = e.clientX;
+    startX=prev=e.clientX;
+    startY=prevY=e.clientY;
   };
-  el.onpointermove = (e) => {
-    if (el.hasPointerCapture(e.pointerId)) {
-      angle += (e.clientX - prev) * 0.012;
-      prev = e.clientX;
-    }
+  el.onpointermove = e => {
+    if(!el.hasPointerCapture(e.pointerId))return;
+    angle+=(e.clientX-prev)*.012;
+    tilt=T.MathUtils.clamp(tilt+(e.clientY-prevY)*.012,-1.4,1.4);
+    prev=e.clientX;
+    prevY=e.clientY;
+  };
+  el.onpointerup=e=>{
+    if(Math.hypot(e.clientX-startX,e.clientY-startY)<6) magnify=!magnify;
   };
   function loop(t) {
     frame = requestAnimationFrame(loop);
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
     // Keep the whole barrel in frame even on wide phones and during rotation.
-    const half=Math.max(q?2.12:1.78,.61*camera.aspect);
+    const half=Math.max(q?2.12:1.78,.61*camera.aspect)/(magnify?1.85:1);
     if(display.right!==half || display.top!==half/camera.aspect){
       display.right=half; display.left=-half;
       display.top=half/camera.aspect; display.bottom=-display.top;
       display.updateProjectionMatrix();
     }
-    model.rotation.set(-0.14, angle + (motion ? 0.14 * Math.sin(t * 0.0007) : 0), 0.045);
+    model.rotation.set(tilt, angle + (motion ? 0.14 * Math.sin(t * 0.0007) : 0), 0.045);
     renderer.clear();
     renderer.render(scene, display);
   }
@@ -137,6 +141,17 @@ export function play(el, h, s, done, save, review) {
   light(hands);
   let weapon = rifle(hands, equipped, gun.silent);
   weapon.rotation.order = "YXZ";
+  let mounted, shoulder=0;
+  const activeRenderer=renderer;
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(farm) firearm(equipped,gun.silent).then(rig=>{
+    if(renderer!==activeRenderer || !el.isConnected)return;
+    rimLight(hands);
+    hands.remove(weapon);
+    mounted=rig;
+    hands.add(rig.root);
+    el.dataset.weapon=equipped;
+  }).catch(error=>console.warn("Using original field rifle",error));
   if (cover) el.classList.add(cover);
   camera.position.y = cover==="stand" ? 3.3 : 1.46;
   camera.rotation.order = "YXZ";
@@ -327,6 +342,11 @@ export function play(el, h, s, done, save, review) {
     ammo--;
     cool = 0.51;
     sound(gun.silent ? "quiet" : "fire");
+    if(mounted && zoom && !reduced){
+      const target=el.querySelector(".lens");
+      target?.animate?.([{filter:gun.silent?"brightness(1.06)":"brightness(1.42)",transform:"translateY(1.2%)"},
+        {filter:"brightness(1)",transform:"none"}],{duration:165});
+    }
     ray.setFromCamera(zero, camera);
     let nearest, who;
     for (let a of herd) {
@@ -789,17 +809,24 @@ export function play(el, h, s, done, save, review) {
     }
     renderer.clear();
     renderer.render(scene, camera);
-    if (!glass && (!zoom || reload)) {
-      let k = Math.sin((reload / reloadDuration) * Math.PI),
-        kick = cool ** 5 * 24;
+    const target=zoom && !reload ? 1 : 0;
+    shoulder=reduced ? target : T.MathUtils.clamp(shoulder+Math.sign(target-shoulder)*dt*5.8,0,1);
+    if (!glass && (mounted ? shoulder<1 : (!zoom || reload))) {
       eye.aspect = camera.aspect;
       eye.updateProjectionMatrix();
-      weapon.rotation.set(
-        -0.08 - k * 0.6,
-        1.23 - k * 0.59,
-        0.074 + kick * 0.12,
-      );
-      weapon.position.set(0.62, -0.72 - k * 0.18, -2.27 + kick * 0.21);
+      if(mounted) {
+        poseGun(mounted,equipped,t,1-cool/.51,reload/reloadDuration,
+          T.MathUtils.smoothstep(shoulder,0,1),eye.aspect,reduced);
+      } else {
+        const k = Math.sin((reload / reloadDuration) * Math.PI),
+          kick = cool ** 5 * 24;
+        weapon.rotation.set(
+          -0.08 - k * 0.6,
+          1.23 - k * 0.59,
+          0.074 + kick * 0.12,
+        );
+        weapon.position.set(0.62, -0.72 - k * 0.18, -2.27 + kick * 0.21);
+      }
       renderer.clearDepth();
       renderer.render(hands, eye);
     }

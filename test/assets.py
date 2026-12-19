@@ -54,7 +54,7 @@ with sync_playwright() as p:
         if os.getenv("ARMORY_SHOT"):
             page.screenshot(path=os.environ["ARMORY_SHOT"])
         page.tap("[data-action=next]")
-        page.wait_for_selector("#preview:not([data-asset]) canvas")
+        page.wait_for_selector('#preview[data-rifle="1"] canvas')
         page.tap("[data-action=prev]")
         page.wait_for_selector("#preview[data-asset=rifle]")
         page.context.close()

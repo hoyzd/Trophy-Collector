@@ -12,7 +12,7 @@ All nine source assets below are [Poly Haven assets](https://polyhaven.com/licen
 | timber.glb | [Dead Tree Trunk](https://polyhaven.com/a/dead_tree_trunk) | Rob Tuytel | 914 triangles |
 | tree.webp | [Tree Small 02](https://polyhaven.com/a/tree_small_02) | Rico Cilliers | Orthographic render from the textured glTF, 512² alpha card for fixed observation sites |
 | litter.jpg | [Forest Floor](https://polyhaven.com/a/forest_floor) | eye-candy.xyz | 512² grayscale diffuse used to shade the existing ground paint |
-| rifle.glb | [Bolt Action Rifle 7.62](https://polyhaven.com/a/bolt_action_rifle_7_62) | Mateusz Sadek | 11,227 triangles, scoped Armory sample, loose round removed |
+| rifle.glb | [Bolt Action Rifle 7.62](https://polyhaven.com/a/bolt_action_rifle_7_62) | Mateusz Sadek | 11,223 triangles, named scope, wrap, bolt halves and trigger, loose round removed |
 
 Source files came from the 1K glTF and texture entries at
 `https://api.polyhaven.com/files/{id}`. Download checks used the publisher's
@@ -32,3 +32,13 @@ Treat cached templates as immutable. Clone before attaching to a scene and
 use skeleton-aware cloning for rigs. Only single textured static meshes
 belong in the unit-box scenery batches. Register optional files in sw.js,
 bump its cache version and check offline play with test/assets.py.
+
+### Phase 5 rifle revision
+
+The original Poly Haven mesh and optic are shared across all five visual
+profiles. The author's CC0 license above also covers the three additional
+1K JPG maps (arm, accesories_arm and nor_gl). Verified against the source
+manifest, resized to 512 px and embedded the roughness/metallic channels
+and receiver normal map. Repacked with gltfpack using -kn to retain node
+names for the animation pivots. The existing game suppressor shape remains
+a separate attachment. No new runtime dependency or external requests.

@@ -86,13 +86,3 @@ export async function loadOhio() {
   clearTimeout(timer);
   return {...assets};
 }
-
-export async function displayRifle() {
-  const {scene} = await loadAsset("rifle.glb");
-  const model = scene.clone();
-  const box = new T.Box3().setFromObject(model,true);
-  const scale = 3.26 / box.getSize(new T.Vector3()).x;
-  model.scale.setScalar(scale);
-  model.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-scale);
-  return model;
-}

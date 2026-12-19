@@ -240,7 +240,7 @@ function armory() {
   return `<div class="shop"><div><div class="line"><button aria-label="Previous rifle" data-action="prev">‹</button>
   <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(rifles.length)}</small><h3>${rifles[g]}</h3></div>
   <button aria-label="Next rifle" data-action="next">›</button></div>
-  <div id="preview"></div><center>Drag to rotate</center></div><div class="specs">
+  <div id="preview"></div><center>Drag to rotate · Tap to magnify</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
   .map((k, i) => {
     let p = cost(s, g, i),
