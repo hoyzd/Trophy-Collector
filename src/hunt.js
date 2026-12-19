@@ -1,7 +1,9 @@
+import {whiteBuck} from "./whiteGhost.js";
+import {survey,series,ghostSeed} from "./series.js";
 import {rangeAt} from "./landscape.js";
 import {farmPose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
-import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remember,perception} from "./farm.js";
+import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remember,perception,alertDeer} from "./farm.js";
 import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {tracks} from "./tracks.js";
@@ -53,7 +55,7 @@ function setup(el,field=false) {
   resize();
   return { scene, camera, resize };
 }
-export function preview(el, g, q) {
+export function preview(el, g, q, frost=false) {
   let { scene, camera, resize } = setup(el);
   light(scene);
   const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -63,7 +65,7 @@ export function preview(el, g, q) {
     angle = 0,
     tilt=-.14, magnify=false, startX, startY, prev, prevY;
   const active=renderer;
-  firearm(g,q,true).then(({root})=>{
+  firearm(g,q,true,frost).then(({root})=>{
     if(renderer!==active || !el.isConnected)return;
     rimLight(scene);
     scene.remove(model);
@@ -117,7 +119,8 @@ export function classify(hit, s) {
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free ? s.freeHunt : s;
-  const wildlife=h.free?habitat(account,h.c,h.species):null;
+  const wildlife=h.ghost??(h.free?habitat(account,h.c,h.species):null);
+  let earned=h.free?series(s,species).earned:0;
   const farm=h.ohio?wildlife.farm:null;
   const equipment = slot => h.kit?.find(item=>item.slot===slot);
   const cover = equipment("cover")?.base;
@@ -153,7 +156,7 @@ export function play(el, h, s, done, save, review) {
   let mounted, shoulder=0;
   const activeRenderer=renderer;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(farm) firearm(equipped,gun.silent).then(rig=>{
+  if(farm) firearm(equipped,gun.silent,false,account.field?.frost).then(rig=>{
     if(renderer!==activeRenderer || !el.isConnected)return;
     rimLight(hands);
     hands.remove(weapon);
@@ -209,17 +212,19 @@ export function play(el, h, s, done, save, review) {
     camera.near=.12;
     camera.position.y=animate.height(0,0)+(plot.stand?3.3:plot.blind?1.15:1.46);
     yaw=0;
-    pitch=Math.atan2(.76-camera.position.y,rangeAt(farm.site,.18));
+    const distance=rangeAt(farm.site,h.ghost ? .48 : .18);
+    const aimHeight=h.ghost?animate.height(0,-distance)+.94:.76;
+    pitch=Math.atan2(aimHeight-camera.position.y,distance);
     lastPitch=pitch;lastYaw=yaw;pan=0;
     nextRange=0;lastRange=-Infinity;nextFarm=0;nextSense=0;
     optics();
-    el.querySelector(".hud h3").textContent=locations[farm.site];
+    el.querySelector(".hud h3").textContent=h.ghost?"White Ghost":locations[farm.site];
     plotTrail();
     sheds.sync();
   }
   let mapping=false,travelling=false;
   function openMap(){
-    if(paused||ended||travelling)return;
+    if(h.ghost||paused||ended||travelling)return;
     mapping=paused=true;keys={};reset();drag=null;
     const map=$("farmMap");
     map.hidden=false;
@@ -242,6 +247,7 @@ export function play(el, h, s, done, save, review) {
   if(farm){
     el.classList.add("ohio");
     viewpoint();
+    $("farmButton").hidden=!!h.ghost;
     $("farmButton").onclick=openMap;
     $("power").onclick=()=>{
       if(!zoom || glass || paused)return;
@@ -250,7 +256,7 @@ export function play(el, h, s, done, save, review) {
     };
   }
   function spawn(spec, index, target,record) {
-    let genes = record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
+    let genes = h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
     if (target && index === 0 && h.minimum)
       while (genes.score < h.minimum) genes = genetics(spec);
     let a = (h.build??animal)(scene, spec, target && h.boss, genes);
@@ -319,7 +325,11 @@ export function play(el, h, s, done, save, review) {
   function syncFarm(){
     if(wildlife.seconds<nextFarm)return;
     nextFarm=wildlife.seconds+.25;
-    updateFarm(wildlife);
+    if(!h.ghost){
+      const site=updateFarm(wildlife);
+      if(site!==undefined && site!==farm.site && message<=0)
+        notify("Camera · "+farm.watch.slice(0,8)+" · "+locations[site]);
+    }
     const group=wildlife.regions[h.c].Whitetail;
     for(const a of [...herd]){
       if(a.mode==="down"){
@@ -330,7 +340,7 @@ export function play(el, h, s, done, save, review) {
     }
     for(const record of group)
       if(crossing(record.trip,farm.site,wildlife.seconds)&&!active.has(record.seed))
-        spawn(h.species[0],0,true,record);
+        spawn(h.species[0],0,!h.ghost || record.seed===ghostSeed,record);
   }
   function refreshVisitor(a){
     // Preserve the pose, transform and behavioral state through season changes.
@@ -395,6 +405,8 @@ export function play(el, h, s, done, save, review) {
   }
   function fire() {
     if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
+    if(h.ghost && !h.identified)return notify("Identify the white buck with binoculars");
+    if(h.ghost && h.collected)return;
     if (!ammo) {
       load();
       return;
@@ -418,7 +430,7 @@ export function play(el, h, s, done, save, review) {
         const trip=a.record.trip;
         remember(a.record,wildlife.seconds);
         if(gun.silent && trip.speed<=1 && !(trip.alertUntil>wildlife.seconds))
-          trip.alertUntil=wildlife.seconds+4;
+          alertDeer(trip,wildlife.seconds,4);
         else flush(a.record,wildlife.seconds,3.2*(1-a.limp));
       }
       if(!nearSightLine(a))continue;
@@ -435,6 +447,7 @@ export function play(el, h, s, done, save, review) {
       return;
     }
     const a=who;
+    if(h.ghost && !a.target)return end("The doe was protected");
     let part=nearest.object;
     // A rack hit can alarm an animal but cannot by itself drain health.
     if(part.userData.part){
@@ -490,10 +503,10 @@ export function play(el, h, s, done, save, review) {
       if(!report)return;
       save();
       sound("win");
-      const record=account.harvests.every(r=>r===report||r.id!==report.id||r.genes.score<report.genes.score)
+      const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
         &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));
       const receipt=$("receipt");
-      receipt.innerHTML=`<small>${record?"★ Personal best":rarities[a.genes.tier]} · ${a.spec.name}</small>
+      receipt.innerHTML=`<small>${h.ghost?"★ White Ghost":record?"★ Personal best":rarities[a.genes.tier]} · ${a.spec.name}</small>
         ${a.genes.score} pts · +${report.reward} CR · +${report.xp} XP <b>Review ›</b>`;
       receipt.hidden=false;
       $("review").hidden=false;
@@ -501,11 +514,21 @@ export function play(el, h, s, done, save, review) {
         const wasPaused=paused;
         pause(true);
         const view=review(report,record);
-        const resume=()=>{if(!wasPaused&&!document.hidden)pause(false)};
+        const resume=()=>{
+          if(h.ghost)return end("");
+          if(!wasPaused&&!document.hidden)pause(false);
+        };
         if(view)view.dialog.addEventListener("close",resume,{once:true});
         else resume();
       };
-      notify(record?"★ New "+a.spec.name+" best":"Harvest saved");
+      const total=series(s,species).earned;
+      if(h.ghost){
+        h.collected=true;
+        left=Infinity;
+        notify("White Ghost · Frost Birch unlocked");
+      }else if(total>earned)notify("Contract complete · +"+(total-earned)+" TC");
+      else notify(record?"★ New "+a.spec.name+" best":"Harvest saved");
+      earned=total;
       message=4;
       return;
     }
@@ -558,9 +581,27 @@ export function play(el, h, s, done, save, review) {
     }
     if(!glass)return;
     const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
-    if(target?.record&&observe(wildlife,target.record,description))save();
+    if(target && h.ghost){
+      if(target.target && !h.identified){
+        h.identified=true;
+        notify("White Ghost confirmed");
+      }
+      $("inspection").textContent=target.target?`White Ghost · Albino · ${target.genes.metrics.points} points · Confirmed`:"Doe · Protected";
+      return;
+    }
+    if(target?.record){
+      const logged=observe(wildlife,target.record,description);
+      const marked=farm && survey(account,farm.site);
+      if(marked){
+        const total=series(s,species).earned;
+        notify(locations[farm.site]+" surveyed"+(total>earned?" · +"+(total-earned)+" TC":""));
+        earned=total;
+      }
+      if(marked||logged)save();
+    }
     $("inspection").textContent = target ?
-      (target.record?.injury?"Wounded · ":"")+(target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
+      (farm?.watch && farm.watch===target.record?.seed?"★ Watched · ":"")+
+      (target.record?.injury?"Wounded · ":farm && target.mode==="bedded"?"Bedded · ":"")+(target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
       (!target.target ? " · Protected" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
       : (farm && trail.read(camera,t)) || "Center an animal to inspect";
   }
@@ -812,10 +853,10 @@ export function play(el, h, s, done, save, review) {
     if (finish) {
       finish -= dt;
       if (finish <= 0) return end("");
-    } else if ((left -= dt) <= 0) return end("Time expired");
+    } else if ((left -= dt) <= 0) return end(h.ghost?"The buck slipped into cover":"Time expired");
     if (Math.floor(t / 5) !== Math.floor((t - dt) / 5)) sound("bird");
     if (h.free) {
-      if(wildlife.seconds%monthSeconds+dt>=monthSeconds){
+      if(!h.ghost && wildlife.seconds%monthSeconds+dt>=monthSeconds){
         advance(wildlife,dt,species,farm?new Set(herd.filter(a=>a.bleed>0).map(a=>a.genes.seed)):active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
         nextFarm=0;
         for(const a of herd)if(!farm||wildlife.regions[h.c].Whitetail.includes(a.record))refreshVisitor(a);
@@ -824,7 +865,11 @@ export function play(el, h, s, done, save, review) {
       }else wildlife.seconds+=dt;
       if(farm){
         syncFarm();
-        if(Math.floor(t/5)!==Math.floor((t-dt)/5))save();
+        if(h.ghost){
+          const buck=wildlife.regions[h.c].Whitetail.find(r=>r.seed===ghostSeed);
+          if(buck && wildlife.seconds>=(buck.trip.start+2*buck.trip.span/buck.trip.speed+buck.trip.wait))
+            return end("The buck slipped into cover");
+        }else if(Math.floor(t/5)!==Math.floor((t-dt)/5))save();
       }else visit();
     }
     for (let i=herd.length-1;i>=0;i--) {
@@ -895,7 +940,7 @@ export function play(el, h, s, done, save, review) {
             a.concern=Math.max(0,(a.concern??0)+suspicion*.5);
             if(a.concern>=2 && a.concern<7){
               if(!(trip.alertUntil>now))notify(neighbor?"Herd alert":"Downwind · alert");
-              trip.alertUntil=now+1.6;
+              alertDeer(trip,now,1.6);
             }
           }
           if(cue.spotted || a.concern>=7){
@@ -920,7 +965,7 @@ export function play(el, h, s, done, save, review) {
       if (!reload) ammo = gun.mag;
     }
     message -= dt;
-    if (message<0 && h.free) $("receipt").hidden=true;
+    if (message<0 && h.free && !h.collected) $("receipt").hidden=true;
     if (message < 0)
       $("notice").textContent = herd.some((a) => a.mode === "charge")
         ? "CHARGING"
@@ -928,7 +973,7 @@ export function play(el, h, s, done, save, review) {
           ? "FLEEING"
           : "";
     $("clock").textContent =
-      h.free ? account.credits+" CR · M"+(calendar(wildlife).month+1) : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
+      h.ghost ? (h.collected?"★":h.identified?"Confirmed":"Scan buck") : h.free ? account.credits+" CR · M"+(calendar(wildlife).month+1) : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
     $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
     let focus = herd.find((a) => visible(a)&&a.mode !== "down" && a.target);
     if (h.free && !farm && equipment("range")) {
@@ -989,6 +1034,6 @@ export function play(el, h, s, done, save, review) {
     if (!deploy(account,h)) return end("Invalid setup");
     if(farm)provision(wildlife,h.kit);
     save();
-    notify(farm?"Big Buck Farm · Map to change location":"Watch the tree line");
+    notify(h.ghost?"Scan the white buck · Protect the doe":farm?"Big Buck Farm · Map to change location":"Watch the tree line");
   }
 }

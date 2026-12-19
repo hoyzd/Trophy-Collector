@@ -10,6 +10,7 @@ with sync_playwright() as p:
       const T=await import('./vendor/three.module.min.js');
       const {prepare}=await import('./src/buck/model.js');
       const {farmPose,fall}=await import('./src/buck/field.js');
+      const {flush,alertDeer}=await import('./src/farm.js');
       const {deer}=await import('./src/reserve.js');
       const {genetics}=await import('./src/genetics.js');
       const create=await prepare(false);
@@ -30,6 +31,27 @@ with sync_playwright() as p:
           farmPose(a,w,.08,{step(){}},k*.39);
           const floor=new T.Box3().setFromObject(a.root,true).min.y;
           min=Math.min(min,floor);max=Math.max(max,floor);
+        }
+        const r=a.record.trip;
+        Object.assign(r,{span:15,rest:true});
+        for(let i=0;i<50;i++){
+          w.seconds=15+i*.06;
+          farmPose(a,w,.06,{step(){}},w.seconds);
+          const y=new T.Box3().setFromObject(a.root,true).min.y;
+          if(Math.abs(y)>.009)throw Error('rest floor '+[a.phase,i,y]);
+        }
+        if(a.fold!==1||a.mode!=='bedded')throw Error('rest');
+        if(a.genes.length && new T.Box3().setFromObject(a.crownRoot,true).min.y<.08)
+          throw Error('rack');
+        if(a.phase!==2){
+          if(a.phase===0)alertDeer(r,w.seconds,4);
+          else flush(a.record,w.seconds,3.2);
+          for(let k=0;k<16;k++){
+            w.seconds+=.06;
+            farmPose(a,w,.06,{step(){}},w.seconds);
+            if(k<12&&Math.abs(a.root.position.x)>.001)throw Error('sliding while rising');
+          }
+          if(a.fold!==0)throw Error('rise');
         }
         if(a.phase%2){
           Object.assign(a.record.trip,{start:w.seconds,speed:3.2,wait:0});

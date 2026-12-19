@@ -36,7 +36,7 @@ export function rimLight(scene) {
   scene.add(rim);
 }
 
-export async function firearm(index, silent, preview=false) {
+export async function firearm(index, silent, preview=false, frost=false) {
   const [stock,wrapped,length,metal] = profiles[index];
   const template = await loadAsset("rifle.glb");
   const body = template.scene.clone();
@@ -52,8 +52,26 @@ export async function firearm(index, silent, preview=false) {
     });
   }
   finish(receiver,stock);
-  finish(handle,metal);
-  finish(scope,metal);
+  if(frost){
+    // Preserve the original wood grain and hardware maps. Frost Birch is
+    // cosmetic and only affects this cloned instance of the receiver.
+    receiver.traverse(child=>{
+      if(!child.isMesh)return;
+      child.material.onBeforeCompile=shader=>{
+        shader.vertexShader="varying vec3 timber;\n"+shader.vertexShader.replace("#include <begin_vertex>",
+          "#include <begin_vertex>\n timber=position;");
+        shader.fragmentShader="varying vec3 timber;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+          #include <map_fragment>
+          float grain = dot(diffuseColor.rgb,vec3(.299,.587,.114));
+          float knot = sin(dot(timber,vec3(107.,24.,31.))+1.7*sin(timber.y*131.)+sin(timber.x*39.));
+          vec3 birch=mix(vec3(.12,.22,.28),vec3(.81,.87,.86),smoothstep(-.95,-.72,knot));
+          diffuseColor.rgb=mix(diffuseColor.rgb,birch*(.58+grain),smoothstep(.017,.11,grain));
+        `);
+      };
+    });
+  }
+  finish(handle,frost?0xc89047:metal);
+  finish(scope,frost?0x80919a:metal);
   wrap.visible=wrapped;
   scope.scale.y=length; // scope has a rotated local axis
   const muzzle = .596;

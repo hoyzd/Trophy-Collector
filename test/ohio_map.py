@@ -34,6 +34,13 @@ with sync_playwright() as p:
     page.select_option("#region","7")
     initial=herd()
     page.tap("[data-gear=camera]")
+    page.tap(".camlog button:first-child")
+    pin=farm()["farm"]["watch"]
+    page.set_viewport_size({"width":375,"height":812})
+    assert page.evaluate("document.querySelector('section').scrollWidth<=innerWidth")
+    assert page.locator(".watchTrail").is_visible()
+    capture("watch-mobile")
+    page.set_viewport_size({"width":844,"height":390})
     start=perf_counter()
     page.tap(".depart")
     page.wait_for_function('document.querySelector("#ammo").textContent')
@@ -55,6 +62,8 @@ with sync_playwright() as p:
         sys.exit(0)
     for i,name in [(1,"creek"),(2,"feeding"),(3,"trail"),(0,"crop")]:
         page.tap("#farmButton")
+        assert farm()["farm"]["watch"]==pin
+        page.tap(".watchTrail [data-route='0']")
         page.tap(f'[data-place="{i}"]')
         for key in [["corn"],["stand"],["feeder"],["blind"]][i]:
             page.tap(f'[data-gear="{key}"]')

@@ -59,3 +59,45 @@ test("routes advance off camera, reload identically, never resurrect harvests", 
   assert.deepEqual(w, other);
   assert.deepEqual(restore(JSON.stringify(s)), s);
 });
+
+test("a watched deer's trail uses only recorded visits, persists and retires with the trophy", async()=>{
+  const {watch,cameraTrail}=await import("../src/farm.js");
+  const {series}=await import("../src/series.js");
+  const {s,w,group}=fixture(),a=group[0],farm=w.farm;
+  watch(w,a.seed);
+  assert.equal(farm.watch,undefined);
+  for(let i=0;i<4;i++)configure(w,i,"camera");
+  updateFarm(w);
+  watch(w,a.seed);
+  assert.equal(farm.watch,a.seed);
+  const route=()=>cameraTrail(w).map(v=>v.site);
+  assert.deepEqual(route(),[0]);
+  const original=structuredClone(a.trip);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  assert.deepEqual(a.trip,original);
+  watch(w,a.seed);
+  assert.equal(farm.watch,undefined);
+  watch(w,a.seed);
+  // Simulate two subsequent recorded crossings and the same site revisited.
+  for(const site of [3,1,3]){
+    w.seconds+=1;
+    Object.assign(a.trip,{site,start:w.seconds});
+    assert.equal(updateFarm(w),site);
+    assert.equal(updateFarm(w),undefined);
+  }
+  assert.deepEqual(route(),[3,1,0]);
+  configure(w,2,"camera");
+  Object.assign(a.trip,{site:2,start:++w.seconds});
+  assert.equal(updateFarm(w),undefined);
+  assert.deepEqual(route(),[3,1,0]);
+  const h=plan(s,"ohio",[],0),spec=h.species[0];
+  deploy(s.freeHunt,h);
+  const report=harvest(s.freeHunt,h,{spec,record:a,genes:express(w,spec,a),zones:["Lungs"]},35);
+  assert.deepEqual(report.cameraSites,[0,1,3]);
+  assert.equal(farm.watch,undefined);
+  watch(w,a.seed);
+  assert.equal(farm.watch,undefined);
+  assert.ok(series(restore(JSON.stringify(s)),species).tasks.find(t=>t.title==="On the trail").done);
+  report.cameraSites=[1,1];
+  assert.throws(()=>restore(JSON.stringify(s)));
+});

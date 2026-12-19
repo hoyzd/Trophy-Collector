@@ -38,6 +38,9 @@ export function records(entries){
     harvests++;
     count(spec.name);
     if(boss)count("Campaign bosses");
+    // Authored permit trophies belong in the Lodge without displacing
+    // a hunter's records for naturally occurring animals.
+    if(r.legend){count("Permit legends");continue}
     if(!g)continue;
     count(rarities[g.tier]);
     if(g.coat!=="Natural")count(g.coat);

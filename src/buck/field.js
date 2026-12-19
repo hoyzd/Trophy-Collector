@@ -1,4 +1,5 @@
 import * as T from "../../vendor/three.module.min.js";
+import { tuck,restHeight } from "./stride.js";
 import { traceTorso } from "../impact.js";
 import { position,bank } from "../farm.js";
 
@@ -86,6 +87,12 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   const run=smooth(speed,1,2.8);
   a.running=T.MathUtils.damp(a.running??0,run,11,dt);
   a.pose(a.stride,a.walking,a.running,a.limp||0);
+  a.fold=q.fold;
+  if(q.fold>0){
+    tuck(a,q.fold);
+    p.y-=restHeight(q.fold)*a.genes.unit;
+    a.mode="bedded";
+  }
   const alert=trip.alertUntil>w.seconds;
   a.watching=T.MathUtils.damp(a.watching??0,alert?1:0,7,dt);
   const sip=trip.water && q.resting && !alert;
@@ -99,7 +106,7 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   if(eat)a.mode="feeding";
   if(sip)a.mode="drinking";
   if(alert)a.mode="alert";
-  const feed = (1-a.watching)*
+  const feed = (trip.rest||trip.rise?0:1-a.watching)*
     (1 - a.walking) *
     (eat||sip ? .96+.04*Math.sin(t*3+a.phase) :
       smooth(Math.sin(t*.95+a.phase),-.26,.44)*(trip.site===0?1:.3));
@@ -146,12 +153,15 @@ export function fall(a, dt, height=level) {
   const front=smooth(a.fall,hindFirst ? .16 : 0,.62);
   const rear=smooth(a.fall,hindFirst?0:.15,.68);
   a.pose(a.stride??0,(a.walking??0)*(1-bend),a.running??0);
+  // A resting deer already has folded limbs. Keep the roll low.
+  const folded=a.fold||0;
+  tuck(a,folded);
   a.neck.rotation.z-=(a.feeding??0)*1.86*(1-bend);
   for (const side of ["Left", "Right"]) {
-    a.bone("FrontLower" + side).rotation.z -= front * 1.6;
-    a.bone("FrontElbow" + side).rotation.z += front * 0.67;
-    a.bone("RearLower" + side).rotation.z += rear * 1.12;
-    a.bone("RearStifle" + side).rotation.z -= rear * 0.59;
+    a.bone("FrontLower" + side).rotation.z -= (1-folded)*front * 1.6;
+    a.bone("FrontElbow" + side).rotation.z += (1-folded)*front * 0.67;
+    a.bone("RearLower" + side).rotation.z += (1-folded)*rear * 1.12;
+    a.bone("RearStifle" + side).rotation.z -= (1-folded)*rear * 0.59;
   }
   a.neck.rotation.z -= bend * 0.71;
   a.root.rotation.x =

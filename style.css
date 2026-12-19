@@ -882,7 +882,7 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
 .atlas {display:grid;grid-template-columns:1.8fr 1fr;background:#182420;border:1px solid #566452;
  border-radius:12px;overflow:hidden;color:#d8ddcd;font:14px/1.35 Arial,sans-serif}
 .propertyMap {position:relative;min-height:248px;background:#465b39 url(src/farm.svg) center/100% 100%}
-.atlas .parcel {padding:16px;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.atlas .parcel {min-width:0;padding:16px;display:flex;flex-direction:column;gap:6px;justify-content:center}
 .parcel h3 {font-size:clamp(24px,4vh,38px);line-height:1;color:#fff4dc}
 .atlas small {font-size:10px;letter-spacing:.14em}
 .atlas .fixture,.farmActions {display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;align-items:center}
@@ -892,7 +892,15 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
 .atlas button[aria-pressed=true],#field .atlas button[aria-pressed=true],.atlas .farmActions .depart,#field .atlas .depart {background:#f8cd7c;color:#211b0f;border-color:#ffe3ae}
 .propertyMap [aria-pressed=true] span {background:#292f23;color:#ffdf96}
 .atlas .farmActions .depart,#field .atlas .depart {font:20px Barlow;text-transform:uppercase;padding:8px 18px}
-.camlog {max-height:60px;overflow:auto;color:#d4dabe;font-size:12px;touch-action:pan-y}
+.camlog,.watchTrail {display:flex;gap:4px;overflow:auto;min-width:0;color:#d4dabe;font-size:12px}
+.camlog {flex-direction:column;max-height:84px;touch-action:pan-y}
+.watchTrail {grid-column:1/-1;align-items:center;padding:6px;background:#0f1c17;touch-action:pan-x pan-y}
+.atlas .camlog button,#field .camlog button,.atlas .watchTrail button,#field .watchTrail button {
+  flex:none;min-height:39px;padding:6px 9px;font-size:12px;white-space:normal}
+.atlas .camlog button,#field .camlog button {justify-content:space-between;gap:6px}
+.atlas .camlog [aria-pressed=true] b {color:inherit}
+.atlas .watchTrail [data-watch],#field .watchTrail [data-watch] {color:var(--gold);border-color:#c99b52}
+.atlas .propertyMap .lastCamera span,#field .propertyMap .lastCamera span {outline:3px solid #ffcb6a;outline-offset:2px}
 .farmActions span {font-size:12px}
 #field #farmMap {inset:0;background:#08140fd9;z-index:12;overflow:auto;padding:4vh 4vw;touch-action:pan-y}
 #farmMap .atlas {max-width:1120px;margin:auto;grid-template-columns:1.65fr 1fr;min-height: min(92vh,530px)}
@@ -1208,3 +1216,51 @@ aside {
 .atlas .feedStatus {color:#f5cd90;letter-spacing:.04em}
 #field #power[hidden],#field #rangeRead[hidden] {display:none}
 #field.scoped #rangeRead {left:calc(50% + 47px)}
+
+/* Field series and the permanent permit. */
+.fieldLink,.seriesIntro,.ghostActions,.seriesTabs,.assignment small,.assignment div {
+  display:flex;align-items:center;gap:10px
+}
+.fieldLink {
+  width:100%;justify-content:flex-start;padding:8px 14px;text-align:left;
+  background:linear-gradient(105deg,#2f473b,#15241f);border:1px solid #ad935678;
+  font:20px Barlow,sans-serif;margin:8px 0 14px
+}
+.fieldLink em,.seriesIntro span,.assignment span,.assignment div {
+  font:13px/1.35 var(--body);text-transform:none;letter-spacing:0;color:#d0d6c8
+}
+.fieldLink em {margin-left:12px}
+.fieldLink b {margin-left:auto;white-space:nowrap}
+.fieldLink svg,.fieldLink b,.seriesIntro strong,.assignment small b {color:var(--gold)}
+.seriesIntro {margin:12px 0}
+.seriesIntro strong {display:flex;align-items:center;gap:7px;font:24px Barlow,sans-serif;white-space:nowrap}
+.seriesIntro strong svg {width:23px}
+.ghost {
+  background:linear-gradient(90deg,#091411 1%,#11241df5 32%,#12271fbb 48%,transparent 69%),
+    url(src/ghost.webp) right center/auto 100% no-repeat,#14211d;
+  padding:18px 22px;min-height:208px;border-radius:7px;border:1px solid #beae8166
+}
+.ghost h3 {font:clamp(32px,4vw,46px)/1.05 Barlow,sans-serif;color:#fff7e2;text-transform:uppercase;margin:4px 0}
+.ghost p {width:51%;color:#eee7d5;font:14px/1.35 var(--body);margin:5px 0}
+.ghostActions {margin-top:10px;flex-wrap:wrap}
+.ghostActions button,.seriesTabs button,.finishChoice {padding:8px 12px;min-height:42px;font-size:15px}
+.seriesTabs {overflow:auto;gap:5px;padding:12px 0}
+.seriesTabs button {flex:none}
+.seriesTabs [aria-pressed=true] {background:var(--gold);color:#181a15}
+.seriesGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px}
+.assignment {display:flex;flex-direction:column;align-items:stretch;text-align:left;justify-content:flex-start;gap:7px;padding:15px;background:linear-gradient(135deg,#23332d,#15201f)}
+.assignment small {justify-content:space-between;font-size:11px}
+.assignment small b {font:18px Barlow,sans-serif;white-space:nowrap}
+.assignment.paid {border-color:#8cad77}
+.assignment.paid small {color:#b0da9e}
+.assignment h3 {margin:0;font:23px Barlow,sans-serif;color:#f9efd9}
+.assignment div {margin-top:auto;padding-top:5px}
+.assignment progress {flex:1;min-width:0;height:5px}
+@media(max-width:620px){
+  .ghost {padding:14px;background:linear-gradient(0deg,#101e19 0%,#101e19 43%,transparent 100%),
+     url(src/ghost.webp) center top/100% auto no-repeat,#14211d;padding-top:33vw}
+  .ghost p {width:100%}
+  .fieldLink em {display:block;margin:0;font-size:11px}
+  .seriesTabs button {font-size:13px;padding:7px}
+}
+#field #farmButton[hidden] {display:none}

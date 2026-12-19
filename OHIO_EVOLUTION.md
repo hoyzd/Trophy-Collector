@@ -1,15 +1,14 @@
 # Ohio Living Wildlife · development log
 
-**Autonomous development authorized after Phase 6.** Historical phase approval
+**Ongoing studio directive supersedes the Ohio pilot scope.** Historical phase approval
 gates below are superseded. Read the latest entry for the next task.
-Work on `expansion-v2`. The last release was `c201bbe` on main, corresponding
-to `1bf5dc2` on this branch. Phase 1 code and tests are in `a7273e5`.
-The previous release approval does not apply to this cycle.
+Work on `expansion-v2`. The Ohio pilot shipped as `dac80be` on main, corresponding
+to `db35e2f` on this branch. Phase 1 code and tests are in `a7273e5`.
+Use the latest entry for subsequent milestones.
 
 ## Scope and handoff
 
-Build on the playable Big Buck Farm in Free Hunt. Keep new hunting gameplay
-and environment work in Ohio. Preserve campaign, other reserves, equipment,
+Build on the playable Big Buck Farm in Free Hunt. Use its shared hunting systems for new standard regions. Preserve campaign, other reserves, equipment,
 balances, unlocks, trophy history and saves. Retain the approved whitetail
 and the existing genetics, scoring and persistence systems. Use configurable
 profiles where a system can serve other species later.
@@ -17,15 +16,15 @@ profiles where a system can serve other species later.
 On resume, run `git status -sb` and `git log -6 --oneline`, inspect local
 changes and read this file. Avoid overlapping sessions. Work in stable
 increments, test affected paths and playtest where possible. Fix regressions,
-commit and push only expansion-v2, update this log and continue while resources
+checkpoint on expansion-v2, update this log and continue while resources
 permit. Stop on unresolved critical issues. Conserve included usage. Never
 authorize credit purchases, auto-reload, paid services or monetization.
 Do not assume an allowance reset or schedule fixed-interval retries.
-Merging into main and deploying require separate approval.
+The current directive authorizes tested releases through the existing
+main merge and GitHub Pages workflow. Verify the deployed revision.
 
-Keep land ownership, building, extensive property management, multiplayer,
-complex breeding, extensive seasons, full weather, other reserve or species
-conversions, Blender, paid assets and engine replacement out of this cycle.
+New species, regions and gameplay-earned permits are in scope. Keep paid
+assets, Blender, monetization and engine replacement out of scope.
 [Earlier expansion](ROADMAP.md) and [wildlife history](WILDLIFE.md) retain
 the wider backlog, prior measurements, completed simulations and asset work.
 
@@ -43,7 +42,7 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Complete |
 | 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Complete |
 | 9 | Blend skeletal movement and terrain contact. Improve fictional impact reactions, persistent injuries, tracking, varied falls and accurate reports using lightweight physics. | High | Complete · animated falls, rest in cover abstract |
-| 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | 10A–D tested · resting poses and device validation remain |
+| 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | 10A–E tested · physical device validation remains |
 
 ## Phase 1 audit
 
@@ -498,3 +497,89 @@ optics. Keep the new site ranges and saved gear compatible.
   Only then connect occasional restful stops to the current two visible
   slots. Retain abstract sleep for the rest of the herd, unchanged saves
   and no new dependencies. Follow with sustained mobile profiling.
+
+## Phase 10E · quiet cover
+
+- Ohio woodland crossings may pause to bed in quiet cover, especially
+  around midday. Feeding, drinking, wounded visitors and followers retain
+  their existing behavior. No extra active rigs or change to old paths.
+- stride.js and field.js fold the existing skeleton, lower it using measured
+  skin clearance and keep the torso and attached rack together. farm.js
+  saves the transition on the simulation clock. A disturbance reverses
+  even a partial kneel. The first test found a premature slide. Calculating
+  the fold before changing escape speed fixed it.
+- Chromium test/ohio_pose.py passed the adult, doe, fawn and non-typical
+  rigs, ground tolerance 9 mm, antler clearance, interrupted rise and fall.
+  Reviewed a rendered resting buck. Node herd, Ohio, needs and gear tests
+  passed including reload during rest and escape. No physical phone test.
+- Next milestone pairs a multi-region contract book with earned Trophy
+  Credits and an optional Ohio legend. Future work includes weapon variety,
+  region-specific animal rigs, new Ohio-style maps and separate expeditions.
+
+## Field series · first special permit
+
+- Previous checkpoint `4f7549b` added the bedding and recovery poses. This
+  cycle adds 18 contracts in src/series.js. Each pays once from existing
+  permanent records (including past achievements) or a four-bit binocular
+  survey. Free Hunt and campaign share Trophy Credits, keeping the original
+  wallets independent. Leave published awards and conditions stable. There
+  is one 4 TC permit today. Surplus TC remains for future encounters.
+- Field series opens from Free Hunt or Contracts. Scout Creek bottom and
+  Travel corridor and identify White Ghost in a separate encounter. The
+  protected doe and fleeing buck use the existing Ohio renderer and shot
+  system. No wildlife, equipped consumables or in-progress visits on the
+  real farm are spent. Retry for free until collected. The 245-point
+  albino, 2,000 CR, 300 XP and toggleable Frost Birch finish are one-time
+  rewards. The finish shows in the Free Hunt armory and Ohio. Permit
+  trophies count in the Lodge separately from natural personal bests and
+  rarity contracts. Original GLB and coat assets reused, portrait credit
+  in src/buck/CREDITS.md. No new dependencies. Optional v2 field data.
+- npm test passed 18 files. Chromium touch test/series.py verified initial
+  and returning accounts, portrait width, permit purchase, scouting link,
+  trigger lock, identification, scoped shot, intact population, full rewards,
+  finish and offline reinspection. It seeds earlier surveys. test/ohio.py
+  verified a real binocular survey, harvest, inspection and offline reload.
+  test/ohio_map.py passed all locations (1.11–1.37 s travel, field 5.75 FPS
+  and ~39 MB JS heap in software Chromium, not a device benchmark).
+  First campaign run missed a fixed-input kill and the impala escaped.
+  Replayed with a binocular screenshot and hit diagnostics, passed first
+  harvest, v1 migration, purchase, touch stick, scope, boss and offline
+  reload. Fixed-screen aim remains timing-sensitive. No physical iPhone.
+- Next connect trail-camera records across sites so a player can follow
+  one recognizable deer without seeing private simulator locations.
+  Then prioritize new weapon families, authentic licensed wildlife assets,
+  other properties, additional permits and separately themed expeditions.
+
+## Camera routes · release candidate ohio22
+
+- Builds on `f66f24f`. Tap Watch on a live trail-camera record to pin one
+  animal by its full saved seed. The map shows its last recorded visit
+  per camera, most recent first. Select a sighting to plan travel. New
+  off-site camera reports can alert the hunter. Binoculars identify the
+  watched deer. No hidden location, schedule or lure is granted.
+- Evidence uses the existing nine events per camera. Older visits rotate
+  out. The pin clears on harvest or departure. Harvest records optionally
+  store the route as up to four unique site IDs. Trophy inspection shows
+  those cameras. The 19th contract, On the trail, awards 2 TC once for
+  harvesting a watched animal logged by at least two cameras. No other
+  prices, unlocks or balances change. No new asset or dependency.
+- npm test passed 18 files, including save validation, recorded versus
+  unrecorded visits and repeated sightings, archive handling and actual
+  species rosters in all six African locations and the Cervid Reserve.
+  Built the Pages package and verified all 69 cache paths locally.
+  Chromium touch tests passed Ohio pin, restore, scan, impact, trophy,
+  offline reload, permit and campaign paths. The mobile campaign rerun
+  showed the impala shot registered, then passed migration and the boss.
+  test/ohio_map.py kept the pin and the same herd through all four
+  locations and reload. Checked 375px portrait and 844px landscape.
+  Travel 1.22–1.40 s. The short software-rendered sample with a second
+  browser test active returned 3.76 FPS, 41.7 MB JS heap. These runs are
+  unsuitable for judging native GPU performance. No physical iPhone.
+- Next task after release verification is a weapon variety checkpoint.
+  Identify a freely redistributable textured sporting model with usable
+  pivots. Design a distinct play style, test equip and restore with the
+  existing five-slot saves before changing sales or unlocks. If no asset
+  qualifies, keep the current collection intact and pursue the next
+  earned permit or a shared property profile. Remaining backlog includes
+  new species, properties, campaigns, uncommon expeditions, more natural
+  movement and sustained device profiling.

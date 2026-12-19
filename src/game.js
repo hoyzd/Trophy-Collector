@@ -1,3 +1,4 @@
+import {validSeries} from "./series.js";
 import {validContact} from "./impact.js";
 import {deer} from "./reserve.js";
 import {validWildlife} from "./population.js";
@@ -228,6 +229,10 @@ function validAccount(s) {
 function validReport(r){
   if(!r || (r.xp!==undefined&&!nat(r.xp)) || (r.gun!==undefined&&(!nat(r.gun)||!rifles[r.gun])) || r.side!==undefined || (r.nickname!==undefined&&typeof r.nickname!=="string")||
     (r.date!==undefined&&!nat(r.date)))return false;
+  const sites=r.cameraSites;
+  if(sites!==undefined && (r.c!==7 || r.legend || !Array.isArray(sites) ||
+    !sites.length || sites.length>4 || new Set(sites).size!==sites.length ||
+    !sites.every(site=>[0,1,2,3].includes(site))))return false;
   if(r.impacts===undefined)return true;
   return Array.isArray(r.impacts)&&r.impacts.length===r.zones?.length&&r.impacts.every((hit,i)=>
     hit?.zone===r.zones[i] && validContact(hit));
@@ -272,7 +277,7 @@ export function restore(raw) {
           (z) => typeof z === "string" && Object.hasOwn(ratings, z),
         ),
     ) ||
-    new Set(s.reports.map((r) => r.n)).size !== s.next
+    new Set(s.reports.map((r) => r.n)).size !== s.next || !validSeries(s,species)
   )
     throw Error("Invalid save");
   return s;
