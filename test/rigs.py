@@ -1,0 +1,62 @@
+"""Exercise the real GLBs, classifiers and contact paths without touching a save."""
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
+    page=b.new_page(service_workers='block')
+    page.goto(os.getenv('GAME_URL','http://127.0.0.1:3092/')+'style.css')
+    print(page.evaluate("""async()=>{
+      const T=await import('./vendor/three.module.min.js');
+      const {species}=await import('./src/game.js');
+      const {fieldBuilder,savedBuilder}=await import('./src/wildlife.js');
+      const {skinHit,reservePose,fall}=await import('./src/buck/field.js');
+      const {validContact}=await import('./src/impact.js');
+      const {genetics}=await import('./src/genetics.js');
+      const build=await fieldBuilder(species), scene=new T.Scene();
+      const log=[];
+      for(const name of ['Whitetail','Mule','Hippo']){
+        const spec=species.find(s=>s.name===name);
+        const g=genetics(spec,'d'.repeat(32));
+        const a=build(scene,spec,false,g);
+        if(!a.bodyVersion)throw Error('fallback '+name);
+        const other=build(scene,spec,false,g);
+        if(a.head===other.head||a.meshes[0].material===other.meshes[0].material)throw Error('shared pose');
+        const trail={step(){}};const ground=(x,z)=>x*.035;
+        Object.assign(a,{shadow:new T.Group(),phase:1,dir:1,genes:g,velocity:0,impacts:[],hurt:0});
+        for(const mode of ['watch','walk','alert','graze','drink','rest','flee']){
+          a.mode=mode;a.velocity=mode==='walk'?.7:mode==='flee'?2.6:0;
+          for(let i=0;i<25;i++)(a.fieldPose??reservePose)(a,.05,trail,i*.05,ground);
+          if(a.mode!==mode)throw Error('state changed');
+          a.root.traverse(o=>{if(o.matrixWorld.elements.some(x=>!isFinite(x)))throw Error('bad transform '+o.name)});
+        }
+        const target=a.root.localToWorld(a.torso.position.clone());
+        const ray=new T.Raycaster(target.clone().add(new T.Vector3(0,0,8)),new T.Vector3(0,0,-1));
+        const hit=ray.intersectObjects(a.meshes)[0];
+        if(!hit)throw Error('miss '+name);
+        const {part,point,path}=skinHit(a,hit,ray.ray.direction);
+        const impact={...path,path:[],point:point.toArray(),direction:[0,0,-1],contact:a.root.worldToLocal(hit.point.clone()).toArray()};
+        for(let o=part;o!==a.root;o=o.parent)impact.path.unshift(o.parent.children.indexOf(o));
+        if(!validContact(impact)||!path.inside)throw Error(JSON.stringify(impact));
+        a.impacts.push(impact);
+        for(let i=0;i<30&&!a.settled;i++)(a.collapse??fall)(a,.05,ground);
+        if(!a.settled||!isFinite(a.root.position.y))throw Error('fall '+name);
+        const preview=(await savedBuilder(spec,a.bodyVersion,false))(scene,spec,false,g);
+        preview.display?.();
+        const bone=impact.path.reduce((m,i)=>m.children[i],preview.root);
+        if(!bone.isBone||bone.name!==part.name)throw Error('impact mismatch');
+        log.push([name,path.zone,bone.name,impact.path.length]);
+        for(const actor of [a,other,preview]){actor.root.removeFromParent();actor.dispose()}
+      }
+      return log;
+    }"""))
+    page.route('**/hippo.glb',lambda r:r.abort())
+    page.reload()
+    assert page.evaluate("""async()=>{
+        const {regions}=await import('./src/game.js'),T=await import('./vendor/three.module.min.js');
+        const {genetics}=await import('./src/genetics.js'),{fieldBuilder}=await import('./src/wildlife.js');
+        const spec=regions[2].find(s=>s.name==='Hippo');
+        const model=(await fieldBuilder([spec]))(new T.Scene(),spec,false,genetics(spec));
+        return !model.bodyVersion&&!!model.legs;
+    }""")
+    print('Unavailable hippo GLB retained classic fallback')
+    b.close()

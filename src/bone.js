@@ -4,7 +4,7 @@
 import * as T from "../vendor/three.module.min.js";
 import { formation, boneRadius } from "./trophy.js";
 
-function skin(parts, velvet, high) {
+function skin(parts, velvet, high, mule) {
   const bounds = new T.Box3();
   for (const p of parts)
     for (const v of p.path) bounds.expandByPoint(new T.Vector3(...v));
@@ -31,6 +31,13 @@ function skin(parts, velvet, high) {
       new T.Vector3(...v).sub(origin).divideScalar(step),
     );
     const last = path.length - 1;
+    // Paired mule forks crowd each other. Preserve the scored beam base
+    // and all centerlines but taper sooner above the pedicle.
+    function radius(t) {
+      const width = mule ? (p.kind === "Beam" ?
+        1 - .28 * T.MathUtils.smoothstep(t,.04,.47) : .69) : 1;
+      return Math.max(step * .77, boneRadius(p,t) * width);
+    }
     let u = new T.Vector3(1, 0, 0);
     for (let k = 0; k < last; k++) {
       const a = path[k],
@@ -41,8 +48,8 @@ function skin(parts, velvet, high) {
       const v = axis.clone().cross(u).normalize();
       u = v.clone().cross(axis).normalize();
       // Keep the end cap connected to the final cell, even at grazing angles.
-      const R = Math.max(step * 0.77, boneRadius(p, k / last)),
-        dr = Math.max(step * 0.77, boneRadius(p, (k + 1) / last)) - R;
+      const R = radius(k / last),
+        dr = radius((k + 1) / last) - R;
       const wide = p.palm ? 1 + 2 * Math.sin((Math.PI * k) / last) ** 2 : 1;
       const m = ((R + Math.max(0, dr)) * wide + 1.6) / step;
       const sid = all.push({ a, delta, q, u, v, p, k, last }) - 1;
@@ -80,7 +87,7 @@ function skin(parts, velvet, high) {
     for (const i of cells) {
       const a = field[i],
         b = sweep[i];
-      const smooth = p.radius * 0.84;
+      const smooth = p.radius * (mule ? .44 : .84);
       const h = Math.max(0, smooth - Math.abs(a - b));
       field[i] = Math.min(a, b) - (0.25 * h * h) / smooth;
       if (b < a) closest[i] = segment[i];
@@ -217,7 +224,7 @@ export function fusedCrown(parent, spec, g, sideOnly, high = false) {
     const parts = paths.filter((p) => p.side === side);
     if (!parts.length) continue;
     const velvet = g.stage === "Velvet";
-    const geo = skin(parts, velvet, high);
+    const geo = skin(parts, velvet, high, spec.name === "Mule");
     const mesh = new T.Mesh(
       geo,
       new T.MeshStandardMaterial({

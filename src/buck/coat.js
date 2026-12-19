@@ -66,6 +66,15 @@ float bib=gaussian((p-vec3(.49,.816,0.))/vec3(.074,.118,.096));
 pigment*=1.-.32*bib;
 
 pigment=mix(pigment,pearl,.53*throat);
+// Mule deer have a pale rump patch with a narrow dark-tipped tail.
+// Apply these markings beneath the individual depigmentation masks.
+if(mule){
+  float rump=gaussian((p-vec3(-.556,.735,0.))/vec3(.161,.195,.255));
+  float tip=(1.-smoothstep(-.626,-.59,p.x))*(1.-smoothstep(.72,.78,p.y));
+  pigment=mix(pigment,vec3(value*.91),.34*body);
+  pigment=mix(pigment,pearl,.88*smoothstep(.42,.66,rump+curl));
+  pigment*=1.-.79*tip-.32*crest;
+}
 float white=0.;
 if(morph==1||morph==2)white=1.;
 if(morph==3)white=smoothstep(.48,.57,noise3(rest*6.1+offset)+.16*(mottling-.5));
@@ -80,7 +89,7 @@ float nostril=gaussian(vec3((p.x-.894)/.013,(p.y-1.192+.31*(p.x-.894))/.006,(p.z
 pigment*=1.-.95*smoothstep(.16,.56,nostril);
 diffuseColor.rgb=pigment*grain;
 `;
-export function pelage(mat, g) {
+export function pelage(mat, g, mule=false) {
   mat.onBeforeCompile = (shader) => {
     const coat = [
       "Natural",
@@ -91,6 +100,7 @@ export function pelage(mat, g) {
       "Pale",
     ].indexOf(g.coat);
     Object.assign(shader.uniforms, {
+      mule: { value: mule },
       morph: { value: coat },
       tone: { value: g.shade * 0.25 },
       winter: { value: g.month < 3 || g.month === 11 ? 1 : 0 },
@@ -104,7 +114,7 @@ export function pelage(mat, g) {
       );
     shader.fragmentShader =
       noise +
-      "uniform float tone, winter, offset;uniform int morph;\n" +
+      "uniform bool mule;uniform float tone, winter, offset;uniform int morph;\n" +
       shader.fragmentShader
         .replace("#include <map_fragment>", diffuse)
         .replace(

@@ -1,3 +1,4 @@
+import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
 import {canid,loadCanid} from "./canid.js";
 import {board,boardLink,dialogue} from "./board.js";
 import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order} from "./story.js";
@@ -17,7 +18,7 @@ import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
 import { supplies, purchase, canPurchase } from "./inventory.js";
 import {
-  fauna,species as allSpecies,
+  fauna,species as allSpecies,regions,
   hunts,
   chapters,
   legends,
@@ -160,6 +161,7 @@ function preparation() {
   <div class="choices">${region===ohio?btn("Deploy","deploy","gold"):""}${btn("Supply shop","page6")}${btn("Armory","page2")}${btn("Inventory","page7")}</div>
   ${boardLink(region)}${nextRifle(a)}<p>Free Hunt uses a separate wallet and equipment.</p>
   ${sightings(a.wildlife,region)}
+  ${species.some(s=>s.name==="Hippo")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Hippopotamus by Mateus Schwaab · adapted under CC BY 4.0</a></p>':""}
   <p>Residents age one month per 30 seconds in the field. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
   <h2>Harvests · ${a.harvests.length}</h2><div class="grid">${a.harvests.slice(-30).reverse().map(r=>
     `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
@@ -421,6 +423,11 @@ async function start(h) {
       const {loadOhio}=await import("./assets.js");
       [h.build,h.scenery,h.plate]=await Promise.all([h.hide?null:prepare(false),loadOhio(),h.hide||h.survey&&h.entry.rig?stakeoutArt(h):null]);
       if(!host.isConnected)return;
+    }else if(regions[h.c].some(supported)){
+      const host=document.querySelector("#field");
+      host.querySelector("#notice").textContent="Loading wildlife…";
+      h.build=await fieldBuilder(regions[h.c]);
+      if(!host.isConnected)return;
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
       if(h.regional){
@@ -474,7 +481,7 @@ async function start(h) {
       if(result){
         const best=result.reports.reduce((a,b)=>a.genes.score>=b.genes.score?a:b);
         const entry=catalogue(s).find(e=>e.r===best);
-        openTrophy(entry,save,null,{xp:result.xp,total:result.credits,count:result.reports.length,record:best.genes.score>previous});
+        openTrophy(entry,save,best.bodyVersion?h.build:null,{xp:result.xp,total:result.credits,count:result.reports.length,record:best.genes.score>previous});
       }
     }, save, (r,record)=>openTrophy({r,g:r.genes,spec:allSpecies[r.id],mode:"Free Hunt",score:r.genes.score},save,h.build,{record}));
   } catch (err) {
@@ -557,7 +564,16 @@ main.onclick = async (e) => {
         return;
       }
       const spec=allSpecies.find(s=>s.name===entry.animal);
-      return openTrophy({r,g:r.genes,spec,boss:true,score:r.genes.score,mode:entry.name,caseName:entry.name},save);
+      let build;
+      if(r.bodyVersion){
+        const b=e.target.closest("button");
+        b.disabled=true;
+        try{build=await savedBuilder(spec,r.bodyVersion,innerHeight>=600&&innerWidth>=850)}
+        catch{alert("Connect to load the saved wildlife model.");return}
+        finally{b.disabled=false}
+        if(!b.isConnected)return;
+      }
+      return openTrophy({r,g:r.genes,spec,boss:true,score:r.genes.score,mode:entry.name,caseName:entry.name},save,build);
     }
     if(a==="caseTalk")return dialogue(p.entry,"intro",()=>{});
     if(a==="casePlay"&&!p.complete){
@@ -620,12 +636,11 @@ main.onclick = async (e) => {
   if(a.startsWith("inspect")){
     const entry=catalogue(s).find(e=>e.key===a.slice(7));
     let build;
-    if(entry?.r.c===ohio&&!entry.r.side){
+    if(entry&&!entry.r.side&&(entry.r.c===ohio||entry.r.bodyVersion)){
       e.target.closest("button").disabled=true;
       try{
-        const {prepare}=await import("./buck/model.js");
-        build=await prepare(innerHeight>=600&&innerWidth>=850);
-      }catch(err){alert("Could not load the whitetail. "+err.message);return}
+        build=await savedBuilder(entry.spec,entry.r.bodyVersion??"buck-1",innerHeight>=600&&innerWidth>=850);
+      }catch(err){alert("Could not load the saved model. "+err.message);return}
       finally{e.target.closest("button").disabled=false}
       if(!e.target.isConnected)return;
     }

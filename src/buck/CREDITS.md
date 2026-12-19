@@ -16,3 +16,8 @@ above. The other seven panels use the game's own procedural wildlife.
 The White Ghost permit portrait in `../ghost.webp` is a game render using
 this adapted whitetail, an original rack and pigmentation, and the Ohio
 [scenery](../assets/README.md). The same CC BY 4.0 attribution applies.
+
+Cervid Reserve uses this same licensed asset for new whitetail harvests
+and a mule deer adaptation. The latter modifies the ear shape, neck, torso,
+pigmentation and rack attachment in code. Both retain the original skin
+weights and use their own measured antlers.

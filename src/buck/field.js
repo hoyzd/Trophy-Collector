@@ -11,17 +11,22 @@ export function skinHit(a, hit, ray) {
   let k = 0;
   for (let l = 1; l < 4; l++)
     if (w.getComponent(index, l) > w.getComponent(index, k)) k = l;
-  const part = hit.object.skeleton.bones[j.getComponent(index, k)];
+  let part = hit.object.skeleton.bones[j.getComponent(index, k)];
+  // Small facial and tongue bones on deep imported hierarchies follow
+  // their jaw or skull for the compact saved contact path.
+  if(a.skinZone && /Tongue|Eye|HeadTop/.test(part.name))part=a.head;
   const local = (v) => a.root.worldToLocal(v.clone());
   const anchor = (v) => part.worldToLocal(a.root.localToWorld(v));
   const { position: center, scale } = a.torso;
   const p = local(hit.point),
     point = part.worldToLocal(hit.point.clone());
   let path = { zone: "Body" };
-  if (/Skull|Ear/.test(part.name))
+  if(a.skinZone)path.zone=a.skinZone(part,p);
+  else if (/Skull|Ear/.test(part.name))
     path.zone = a.genes.length ? "Horns" : "Head";
   else if (part.name === "Neck" && p.y > 0.88) path.zone = "Neck";
-  else if (p.y > 0.515 && p.y < 1.025 && p.x < 0.51 && p.x > -0.52) {
+  else if (p.y > 0.515 && p.y < 1.025 && p.x < 0.51 && p.x > -0.52) path.zone="Torso";
+  if(path.zone==="Torso"){
     const dir = local(hit.point.clone().add(ray)).sub(p).divide(scale);
     path = traceTorso(p.sub(center).divide(scale), dir);
     if (path.inside)
@@ -76,9 +81,30 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   const gradient=height(q.x,q.z+.5)-height(q.x,q.z-.5);
   a.root.rotation.z=-Math.atan(gradient*Math.sin(a.root.rotation.y));
   a.root.rotation.x=-Math.atan(gradient*Math.cos(a.root.rotation.y));
+  articulate(a,dt,trail,t,q,trip,trip.alertUntil>w.seconds);
+}
+
+// The reserve AI owns movement and transitions. Reuse the farm skeleton
+// without creating farm trips or changing the reserve's behavior state.
+export function reservePose(a,dt,trail,t,height){
+  const {root,mode,velocity:speed}=a;
+  const {x,z}=root.position;
+  root.position.y=a.ground=height(x,z);
+  root.rotation.order="YXZ";
+  const yaw=root.rotation.y, cos=Math.cos(yaw), sin=Math.sin(yaw);
+  const dx=height(x+.5,z)-height(x-.5,z), dz=height(x,z+.5)-height(x,z-.5);
+  root.rotation.z=Math.atan(dx*cos-dz*sin);
+  root.rotation.x=-Math.atan(dx*sin+dz*cos);
+  const fold=T.MathUtils.damp(a.fold||0,mode==="rest"?1:0,5,dt);
+  const trip={dir:a.dir,rest:fold>.04,ate:mode==="graze"};
+  articulate(a,dt,trail,t,{speed,fold,yaw:0,resting:!speed},trip,mode==="alert",mode);
+}
+
+function articulate(a,dt,trail,t,q,trip,alert,mode){
+  const p=a.root.position;
   const speed = q.speed;
   a.velocity = speed;
-  a.mode = speed > 1 ? "flee" : speed ? "walk" : "watch";
+  if(!mode)a.mode = speed > 1 ? "flee" : speed ? "walk" : "watch";
   const walking = a.walking ?? (speed ? 1 : 0);
   a.walking = T.MathUtils.damp(walking, speed ? 1 : 0, 9, dt);
   a.stride =
@@ -91,11 +117,10 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   if(q.fold>0){
     tuck(a,q.fold);
     p.y-=restHeight(q.fold)*a.genes.unit;
-    a.mode="bedded";
+    if(!mode)a.mode="bedded";
   }
-  const alert=trip.alertUntil>w.seconds;
   a.watching=T.MathUtils.damp(a.watching??0,alert?1:0,7,dt);
-  const sip=trip.water && q.resting && !alert;
+  const sip=mode==="drink"||trip.water && q.resting && !alert;
   if(trip.water){
     // Follow the bank tangent and turn toward the creek while stopped.
     const tangent=-Math.atan((bank(q.x+.1)-bank(q.x-.1))*5);
@@ -103,13 +128,21 @@ export function farmPose(a, w, dt, trail, t, height=level) {
     a.root.rotation.y+=T.MathUtils.lerp(tangent,-trip.dir*1.22,a.bankTurn);
   }
   const eat=trip.ate && q.resting;
-  if(eat)a.mode="feeding";
-  if(sip)a.mode="drinking";
-  if(alert)a.mode="alert";
-  const feed = (trip.rest||trip.rise?0:1-a.watching)*
+  if(!mode){
+    if(eat)a.mode="feeding";
+    if(sip)a.mode="drinking";
+    if(alert)a.mode="alert";
+  }
+  let feed = (trip.rest||trip.rise?0:1-a.watching)*
     (1 - a.walking) *
     (eat||sip ? .96+.04*Math.sin(t*3+a.phase) :
       smooth(Math.sin(t*.95+a.phase),-.26,.44)*(trip.site===0?1:.3));
+  if(mode){
+    const rut=mode==="rub"||mode==="spar";
+    const target=rut?.43+.09*Math.sin(6*t):eat||sip?feed:0;
+    feed=T.MathUtils.damp(a.feeding||0,target,7,dt);
+    if(mode==="rub")a.head.rotation.y+=.4*Math.sin(5*t);
+  }
   a.feeding=feed;
   a.neck.rotation.z += .23*a.watching-feed*1.86;
   a.head.rotation.y -= a.watching*trip.dir*.57;

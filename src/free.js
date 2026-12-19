@@ -65,6 +65,7 @@ export function harvest(account,h,a,distance) {
   account.xp+=xp;
   const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun:account.gun,date:Date.now(),reward,xp};
+  if(a.bodyVersion)report.bodyVersion=a.bodyVersion;
   if(trail.length)report.cameraSites=trail;
   if(h.ghost){
     report.legend="white";

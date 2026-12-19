@@ -163,6 +163,7 @@ export function collectCase(a,h,hit,now=Date.now()){
     Object.assign(r,{rig:hit.rig,contact:hit.contact});
   }
   if(c!==ohio)Object.assign(r,{c,genes:hit.genes,impacts:hit.impacts});
+  if(hit.bodyVersion)r.bodyVersion=hit.bodyVersion;
   const f=file(a,c);
   f.trophies.push(r);f.stage=0;
   a.credits+=r.reward;a.xp+=r.xp;
