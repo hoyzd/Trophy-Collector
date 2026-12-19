@@ -43,6 +43,15 @@ with sync_playwright() as p:
         assert page.get_attribute(".farmActions svg","aria-label")=="ahead"
         shot("wind-map")
     assert save()["wildlife"]["farm"]["plots"][0]["log"]
+    if not (os.getenv("TEST_WIND") or os.getenv("TEST_WOUND")):
+        tap('[data-watch="'+seed+'"]')
+        assert save()["wildlife"]["farm"]["watch"]==seed
+        assert "Latest · Crop field" in page.inner_text(".watchTrail")
+        shot("watch")
+        page.reload()
+        tap("[data-action=page9]")
+        tap("[data-action=farm]")
+        tap(".watchTrail [data-route='0']")
     tap(".depart")
     page.wait_for_function('document.querySelector("#ammo").textContent')
     if os.getenv("TEST_WIND"):
@@ -84,6 +93,7 @@ with sync_playwright() as p:
         raise SystemExit
     tap("#binoculars")
     page.wait_for_function('document.querySelector("#inspection").textContent.includes("cccccccc")')
+    assert "Watched" in page.text_content("#inspection")
     shot("optics")
     tap("#binoculars")
     tap("#scope")
@@ -94,6 +104,7 @@ with sync_playwright() as p:
     a=save()
     record=a["harvests"][0]
     print("Shot",record["zones"],record["reward"],record["genes"]["score"])
+    assert "watch" not in a["wildlife"]["farm"] and record["cameraSites"]==[0]
     assert a["field"]["survey"]&1
     assert record["genes"]["seed"]==seed and record["c"]==7 and record["site"]==0
     assert record["genes"]["score"]==133 and record["genes"]["metrics"]["spread"]==60.3
@@ -113,6 +124,7 @@ with sync_playwright() as p:
     tap("[data-action=inspectf0]")
     page.wait_for_selector("dialog canvas")
     facts=page.inner_text("dialog .facts")
+    assert "Crop field" in facts
     assert "220.5 lbs" in facts and "28.9 in" in facts
     shot("inspect")
     tap("[data-cmd=impact]")

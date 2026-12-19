@@ -26,7 +26,7 @@ with sync_playwright() as p:
         assert not errors,errors
     book()
     assert page.is_disabled("[data-action=license]")
-    assert page.locator(".assignment").count()==18
+    assert page.locator(".assignment").count()==19
     shot("new")
     page.set_viewport_size({"width":390,"height":844})
     shot("portrait")

@@ -549,3 +549,37 @@ optics. Keep the new site ranges and saved gear compatible.
   one recognizable deer without seeing private simulator locations.
   Then prioritize new weapon families, authentic licensed wildlife assets,
   other properties, additional permits and separately themed expeditions.
+
+## Camera routes · release candidate ohio22
+
+- Builds on `f66f24f`. Tap Watch on a live trail-camera record to pin one
+  animal by its full saved seed. The map shows its last recorded visit
+  per camera, most recent first. Select a sighting to plan travel. New
+  off-site camera reports can alert the hunter. Binoculars identify the
+  watched deer. No hidden location, schedule or lure is granted.
+- Evidence uses the existing nine events per camera. Older visits rotate
+  out. The pin clears on harvest or departure. Harvest records optionally
+  store the route as up to four unique site IDs. Trophy inspection shows
+  those cameras. The 19th contract, On the trail, awards 2 TC once for
+  harvesting a watched animal logged by at least two cameras. No other
+  prices, unlocks or balances change. No new asset or dependency.
+- npm test passed 18 files, including save validation, recorded versus
+  unrecorded visits and repeated sightings, archive handling and actual
+  species rosters in all six African locations and the Cervid Reserve.
+  Built the Pages package and verified all 69 cache paths locally.
+  Chromium touch tests passed Ohio pin, restore, scan, impact, trophy,
+  offline reload, permit and campaign paths. The mobile campaign rerun
+  showed the impala shot registered, then passed migration and the boss.
+  test/ohio_map.py kept the pin and the same herd through all four
+  locations and reload. Checked 375px portrait and 844px landscape.
+  Travel 1.22–1.40 s. The short software-rendered sample with a second
+  browser test active returned 3.76 FPS, 41.7 MB JS heap. These runs are
+  unsuitable for judging native GPU performance. No physical iPhone.
+- Next task after release verification is a weapon variety checkpoint.
+  Identify a freely redistributable textured sporting model with usable
+  pivots. Design a distinct play style, test equip and restore with the
+  existing five-slot saves before changing sales or unlocks. If no asset
+  qualifies, keep the current collection intact and pursue the next
+  earned permit or a shared property profile. Remaining backlog includes
+  new species, properties, campaigns, uncommon expeditions, more natural
+  movement and sustained device profiling.

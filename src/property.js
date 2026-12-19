@@ -4,7 +4,7 @@ import {
   conditions,
   configure,
   equipment,
-  updateFarm,
+  updateFarm, ohio, cameraTrail, watch,
 } from "./farm.js";
 const labels = [
   "Ground blind",
@@ -33,9 +33,18 @@ export function property(host, w, save, travel) {
   function show() {
     const plot = w.farm.plots[selected];
     const risk=pressure(plot,w.seconds);
+    const trail=cameraTrail(w),pin=w.farm.watch;
+    const elapsed=at=>Math.max(0,Math.floor(w.seconds-at))+"s ago";
+    const log=plot.camera?plot.log.map(v=>{
+      const active=w.regions[ohio].Whitetail.some(a=>a.seed===v.seed);
+      const watching=v.seed===pin;
+      return `<button data-watch="${v.seed}" aria-pressed="${watching}" ${active?"":"disabled"}>
+        <b>${active?(watching?"★ Unpin":"Watch"):"Archive"}</b>
+        ${v.sex} · ${v.seed.slice(0,8)} · ${elapsed(v.at)}</button>`;
+    }).join(""):"";
     host.innerHTML = `<div class="atlas">
       <div class="propertyMap" role="group" aria-label="Big Buck Farm hunting locations">
-        ${locations.map((name, i) => `<button type="button" data-place="${i}" style="left:${coordinates[i][0]}%;top:${coordinates[i][1]}%" aria-pressed="${i === selected}"><span>${i + 1}</span>${name}</button>`).join("")}
+        ${locations.map((name, i) => `<button type="button" data-place="${i}" class="${i===trail[0]?.site?"lastCamera":""}" style="left:${coordinates[i][0]}%;top:${coordinates[i][1]}%" aria-pressed="${i === selected}"><span>${i + 1}</span>${name}</button>`).join("")}
       </div>
       <div class="parcel"><small>Ohio · ${acres} acres · 0${selected+1} / 04</small>
       <h3>${locations[selected]}</h3><div>${captions[selected]} · ${Math.round((selected===1?11:habitats[selected].near)/.9144)}–${Math.round(habitats[selected].far/.9144)} yd</div>
@@ -45,13 +54,22 @@ export function property(host, w, save, travel) {
         plot.feeder && (portions(plot,"feeder",w.seconds)?"Feeder ready":"Refill in "+Math.ceil(plot.dispenseAt-w.seconds)+"s"),
         plot.scentUntil>w.seconds && "Scent active"
       ].filter(Boolean).join(" · ")}</small>`:""}
-      ${plot.camera ? `<div class="camlog">Trail camera · ${plot.log.map((v) => v.sex + " " + v.seed.slice(0, 8) + " · " + Math.floor(w.seconds - v.at) + "s ago").join("<br>") || "Awaiting movement"}</div>` : ""}
+      ${plot.camera ? `<div class="camlog">${log || "Trail camera · Awaiting movement"}</div>` : ""}
       <div class="farmActions"><button class="depart">${travel ? "Go here" : "Hunt here"}</button>
       ${travel ? '<button class="backFarm">Back</button>' : ""}<span>${weatherLabel(conditions(w))}</span></div>
-      </div></div>`;
-    for (const b of host.querySelectorAll("[data-place]"))
+      </div>
+      ${pin?`<div class="watchTrail"><button data-watch="">★ ${pin.slice(0,8)} · Unpin</button>
+        ${trail.map(({site,at},i)=>`<button data-route="${site}">${i===0?"Latest · ":""}${locations[site]} · ${elapsed(at)}</button>`).join("")||"Awaiting new camera sightings"}</div>`:""}
+      </div>`;
+    for(const b of host.querySelectorAll("[data-watch]"))
+      b.onclick=()=>{
+        watch(w,b.dataset.watch);
+        save();
+        show();
+      };
+    for (const b of host.querySelectorAll("[data-place],[data-route]"))
       b.onclick = () => {
-        selected = Number(b.dataset.place);
+        selected = Number(b.dataset.place??b.dataset.route);
         if (!travel) {
           w.farm.site = selected;
           save();

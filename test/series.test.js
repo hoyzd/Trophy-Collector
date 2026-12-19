@@ -77,3 +77,28 @@ test("a permit hunt is separate and cannot pay twice or unlock natural rarities"
   a.harvests.push(trophy);
   assert.throws(()=>restore(JSON.stringify(s)));
 });
+
+test("real safari and reserve rosters can complete the multi-species and starter contracts",async()=>{
+  const {genetics}=await import("../src/genetics.js");
+  const s=fresh(),a=s.freeHunt;
+  const missions=()=>series(restore(JSON.stringify(s)),species).tasks;
+  const done=name=>missions().find(t=>t.title===name)?.done;
+  for(const region of [0,1,2,3,4,5,"reserve"]){
+    const h=plan(s,region,[],0);
+    assert.ok(deploy(a,h));
+    for(const spec of h.species){
+      const genes=genetics(spec,"8".repeat(32),0,false,{month:9,months:96});
+      const collect=()=>harvest(a,h,{spec,genes,zones:["Lungs"]},42);
+      assert.ok(collect());
+      if(region===2 && spec.name==="Crocodile"){
+        assert.ok(collect());
+        assert.equal(done("River giants"),false);
+      }
+    }
+  }
+  for(const title of ["Plains sampler","Spiral country","River giants","Desert sprint","Under the canopy","Northern quartet","Crown of palms"])
+    assert.ok(done(title),title);
+  assert.equal(done("First light"),false);
+  assert.ok(license(s,species));
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+});

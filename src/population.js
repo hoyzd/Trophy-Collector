@@ -106,6 +106,7 @@ export function retire(w,c,spec,seed){
   const group=w.regions[c][spec.name],i=group.findIndex(a=>a.seed===seed);
   if(i<0)return false;
   group.splice(i,1);
+  if(c===ohio && w.farm.watch===seed)delete w.farm.watch;
   return true;
 }
 function shed(w,spec,a,tick){

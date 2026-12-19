@@ -326,6 +326,22 @@ export function flush(a, now, speed) {
   delete trip.alertUntil;
   trip.speed = speed;
 }
+// A watched route is evidence only. Look up the last recorded visit per
+// camera, never a resident's current or future trip. Logs are newest first.
+export function cameraTrail(w,seed=w.farm.watch){
+  if(!seed)return [];
+  const visits=[];
+  w.farm.plots.forEach((plot,site)=>{
+    const last=plot.log.find(v=>v.seed===seed);
+    if(last)visits.push({site,at:last.at});
+  });
+  return visits.sort((a,b)=>b.at-a.at);
+}
+export function watch(w,seed){
+  if(!seed || seed===w.farm.watch)delete w.farm.watch;
+  else if(cameraTrail(w,seed).length && w.regions[ohio].Whitetail.some(a=>a.seed===seed))
+    w.farm.watch=seed;
+}
 export function updateFarm(w, now = w.seconds) {
   const group = w.regions[ohio]?.Whitetail;
   if (!group) return;
@@ -342,6 +358,8 @@ export function updateFarm(w, now = w.seconds) {
       log: [],
     })),
   });
+  let sighting;
+  if(farm.watch && !group.some(a=>a.seed===farm.watch))delete farm.watch;
   const counts=locations.map(()=>0), ready=[];
   for(const a of group){
     if(!a.trip){
@@ -404,10 +422,12 @@ export function updateFarm(w, now = w.seconds) {
       now >= a.trip.start &&
       !p.log.some((v) => v.seed === a.seed && v.at >= a.trip.start)
     ) {
+      if(farm.watch===a.seed)sighting=a.trip.site;
       p.log.unshift({ seed: a.seed, at: now, sex: a.sex });
       p.log.length = Math.min(9, p.log.length);
     }
   }
+  return sighting;
 }
 export function validFarm(w) {
   const f = w.farm,
@@ -415,7 +435,7 @@ export function validFarm(w) {
   if (!group) return f === undefined;
   return (
     f?.version === 1 && (f.census===undefined || f.census===1) &&
-    site(f.site) &&
+    site(f.site) && (f.watch===undefined || hex(f.watch)) &&
     Array.isArray(f.plots) &&
     f.plots.length === 4 &&
     f.plots.every(

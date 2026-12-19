@@ -325,7 +325,11 @@ export function play(el, h, s, done, save, review) {
   function syncFarm(){
     if(wildlife.seconds<nextFarm)return;
     nextFarm=wildlife.seconds+.25;
-    if(!h.ghost)updateFarm(wildlife);
+    if(!h.ghost){
+      const site=updateFarm(wildlife);
+      if(site!==undefined && site!==farm.site && message<=0)
+        notify("Camera · "+farm.watch.slice(0,8)+" · "+locations[site]);
+    }
     const group=wildlife.regions[h.c].Whitetail;
     for(const a of [...herd]){
       if(a.mode==="down"){
@@ -596,6 +600,7 @@ export function play(el, h, s, done, save, review) {
       if(marked||logged)save();
     }
     $("inspection").textContent = target ?
+      (farm?.watch && farm.watch===target.record?.seed?"★ Watched · ":"")+
       (target.record?.injury?"Wounded · ":farm && target.mode==="bedded"?"Bedded · ":"")+(target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
       (!target.target ? " · Protected" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
       : (farm && trail.read(camera,t)) || "Center an animal to inspect";

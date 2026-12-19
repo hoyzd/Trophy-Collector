@@ -882,7 +882,7 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
 .atlas {display:grid;grid-template-columns:1.8fr 1fr;background:#182420;border:1px solid #566452;
  border-radius:12px;overflow:hidden;color:#d8ddcd;font:14px/1.35 Arial,sans-serif}
 .propertyMap {position:relative;min-height:248px;background:#465b39 url(src/farm.svg) center/100% 100%}
-.atlas .parcel {padding:16px;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.atlas .parcel {min-width:0;padding:16px;display:flex;flex-direction:column;gap:6px;justify-content:center}
 .parcel h3 {font-size:clamp(24px,4vh,38px);line-height:1;color:#fff4dc}
 .atlas small {font-size:10px;letter-spacing:.14em}
 .atlas .fixture,.farmActions {display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;align-items:center}
@@ -892,7 +892,15 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
 .atlas button[aria-pressed=true],#field .atlas button[aria-pressed=true],.atlas .farmActions .depart,#field .atlas .depart {background:#f8cd7c;color:#211b0f;border-color:#ffe3ae}
 .propertyMap [aria-pressed=true] span {background:#292f23;color:#ffdf96}
 .atlas .farmActions .depart,#field .atlas .depart {font:20px Barlow;text-transform:uppercase;padding:8px 18px}
-.camlog {max-height:60px;overflow:auto;color:#d4dabe;font-size:12px;touch-action:pan-y}
+.camlog,.watchTrail {display:flex;gap:4px;overflow:auto;min-width:0;color:#d4dabe;font-size:12px}
+.camlog {flex-direction:column;max-height:84px;touch-action:pan-y}
+.watchTrail {grid-column:1/-1;align-items:center;padding:6px;background:#0f1c17;touch-action:pan-x pan-y}
+.atlas .camlog button,#field .camlog button,.atlas .watchTrail button,#field .watchTrail button {
+  flex:none;min-height:39px;padding:6px 9px;font-size:12px;white-space:normal}
+.atlas .camlog button,#field .camlog button {justify-content:space-between;gap:6px}
+.atlas .camlog [aria-pressed=true] b {color:inherit}
+.atlas .watchTrail [data-watch],#field .watchTrail [data-watch] {color:var(--gold);border-color:#c99b52}
+.atlas .propertyMap .lastCamera span,#field .propertyMap .lastCamera span {outline:3px solid #ffcb6a;outline-offset:2px}
 .farmActions span {font-size:12px}
 #field #farmMap {inset:0;background:#08140fd9;z-index:12;overflow:auto;padding:4vh 4vw;touch-action:pan-y}
 #farmMap .atlas {max-width:1120px;margin:auto;grid-template-columns:1.65fr 1fr;min-height: min(92vh,530px)}

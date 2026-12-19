@@ -92,6 +92,7 @@ export function examine(entry,save,build,summary){
     if(g.length)fact(g.feature,displayMeasure(g.length," cm"));
     if(g.metrics&&g.feature==="Antler")fact("Spread",displayMeasure(g.metrics.spread," cm")+" · "+g.metrics.points+" points");
     if(g.mane)fact("Mane",Math.round(g.mane*100)+"%");
+    if(r.cameraSites)fact("Trail cameras",r.cameraSites.map(site=>locations[site]).join(" → "));
     fact("Weapon",rifles[r.gun]);
     fact("Shot",r.distance+" m · "+r.zones.join(" → "));
   }
