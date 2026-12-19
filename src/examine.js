@@ -1,3 +1,4 @@
+import {contactPoint} from "./canid.js";
 import * as T from "../vendor/three.module.min.js";
 import {volumes} from "./impact.js";
 import {studio} from "./studio.js";
@@ -34,15 +35,16 @@ function analysis(view,hits){
   return group;
 }
 export function examine(entry,save,build,summary){
-  const {r,g,spec,boss}=entry;
+  const {r,g,spec,boss,profile}=entry;
   const dialog=document.createElement("dialog");
   const exceptional=boss||g.tier>=3;
-  const place=r.c===7 ? locations[r.site] : chapters[r.c??hunts[r.n]?.c??6];
+  const place=profile?locations[profile.site]:r.c===7 ? locations[r.site] : chapters[r.c??hunts[r.n]?.c??6];
   const label=r.side?"Shed antler":r.legend?"Permit legend":boss?"Legendary hunt":rarities[g.tier];
+  const badge=profile?profile.weight+" lbs":entry.score+" pts";
   dialog.className="examine"+(exceptional?" exceptional":"");
   dialog.setAttribute("aria-label","Trophy inspection");
   dialog.innerHTML=`<div class="showcase">
-    <div class="seal">${icon("Trophies")}<span>${label}</span><strong>${entry.score} pts</strong></div>
+    <div class="seal">${icon("Trophies")}<span>${label}</span><strong>${badge}</strong></div>
     <div class="stage"></div>
     <div class="origin"><small>${place}</small><span>Drag to rotate · Pinch to zoom</span></div>
     </div><div class="notes">
@@ -50,10 +52,10 @@ export function examine(entry,save,build,summary){
     <h2></h2><div class="subtitle"></div>
     <div class="earnings"></div>
     <div class="tools"><button data-cmd="fit">Full view</button>
-    <button data-cmd="measure">Measure</button><button data-cmd="impact">Impact</button></div>
+    <button data-cmd="measure">${profile?"Scar":"Measure"}</button><button data-cmd="impact">Impact</button></div>
     <div class="details"></div><dl class="facts"></dl>
     <label>Trophy name<input maxlength="40" placeholder="Name this find"></label>
-    <label class="caption"><input type="checkbox"> Include name and score in photo</label>
+    <label class="caption"><input type="checkbox"> Include name and ${profile?"weight":"score"} in photo</label>
     <div class="tools"><button data-cmd="name">Save name</button><button class="gold" data-cmd="photo">Save PNG</button></div>
     <p>Drag to orbit · pinch or scroll to zoom · double-click a detail to focus.</p></div>`;
   document.body.append(dialog);
@@ -86,6 +88,10 @@ export function examine(entry,save,build,summary){
     fact("Side",r.side<0?"Left":"Right");
     fact("Season",r.season+1);
     fact("Found",r.x+", "+r.z+" m");
+  }else if(profile){
+    fact("Age / weight",profile.age+" yr · "+badge);
+    fact("Weapon",rifles[r.gun]);
+    fact("Shot",Math.round(r.distance/.9144)+" yd · "+r.zones.join(" → "));
   }else{
     fact("Age / weight",g.age+" yr · "+displayMeasure(g.kg," kg"));
     fact("Rarity",rarities[g.tier]);
@@ -99,16 +105,27 @@ export function examine(entry,save,build,summary){
   if(r.date)fact("Date",new Date(r.date).toLocaleDateString());
   const view=studio($(".stage"),spec,g,boss,r.side,build);
   const model=view.model;
-  const overlay=r.impacts?.length?analysis(view,r.impacts):null;
+  const overlay=profile?new T.Mesh(new T.SphereGeometry(.018,12,10),
+    new T.MeshBasicMaterial({color:0xffca4a})):r.impacts?.length?analysis(view,r.impacts):null;
+  if(profile){
+    overlay.position.copy(contactPoint(model.body,r.contact));
+    overlay.visible=false;
+    view.scene.add(overlay);
+  }
   const details=$(".details");
   const metric=r.side?r.metrics:g.metrics;
   function showFacts(){
-    details.textContent=g.version===2?
+    details.textContent=profile?profile.detail:g.version===2?
       "ID "+g.seed.slice(0,8)+" · "+Math.round(g.maturity*100)+"% mature · "+rarities[g.potential]+" potential":
       "Legacy report · original saved traits";
   }
   function measure(){
     if(overlay)overlay.visible=false;
+    if(profile){
+      view.frame(.1,.035,new T.Vector3(-.30,.52,.09),3.2);
+      showFacts();
+      return;
+    }
     if(!metric){
       view.draw();
       details.textContent=g.length?g.feature+" · "+displayMeasure(g.length," cm"):"No recorded feature measurements";
@@ -133,13 +150,19 @@ export function examine(entry,save,build,summary){
     measure,
     impact:()=>{
       view.reset();
+      if(profile){
+        overlay.visible=true;
+        view.frame(0,.05,overlay.position,1.65);
+        details.textContent=r.zones[0]+" · Gold marker shows the recorded surface contact.";
+        return;
+      }
       if(overlay){overlay.visible=true;view.draw()}
       details.textContent=(r.gun!==undefined?rifles[r.gun]+" · ":"")+r.zones.join(" → ")+
         (overlay?" · Gold marks show contacts and simulated directions. Blue and orange show fictional lung and heart zones.":" · No contact coordinates recorded");
     },
     name:()=>{r.nickname=$("input").value.trim().slice(0,40);save();title()},
     photo:()=>view.photo($(".caption input").checked?
-      (r.nickname||entry.caseName||spec.name)+" · "+entry.score+" pts · "+(r.side?"Shed":g.coat):"")
+      (r.nickname||entry.caseName||spec.name)+" · "+badge+(profile?"":" · "+(r.side?"Shed":g.coat)):"")
   };
   for(const b of dialog.querySelectorAll("button")){
     b.onclick=()=>{

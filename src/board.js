@@ -49,14 +49,14 @@ export function board(state,c,selected){
       ${r.genes?button("Inspect 3D","inspectc"+state.reports.indexOf(r),"gold"):""}
       ${button("Return to regional story","board"+c)}`;
   }else if(prize){
-    const photo=art(c,active,e);
+    const photo=prize.rig?'<img src="src/story/fence1.webp" alt="Scragg on the ridge camera">':art(c,active,e);
     panel=`<small>✓ Trophy secured · ${e.animal}</small><h3>${e.name}</h3>
       <div class="mounted">${photo}</div>
       <strong>${prize.genes?prize.genes.score+" pts · "+prize.genes.coat:e.weight+" lbs · "+e.age+" yr · "+e.detail}</strong>
       <p>${rifles[prize.gun]} · ${Math.round(prize.distance/.9144)} yd · ${prize.zones.join(" → ")}</p>
       <b>+${prize.reward} CR · +${prize.xp} XP · ${prize.legend?"Frost Birch":"+1 TC"}</b>
       <p>“${e.after}” — ${name}</p>
-      ${prize.genes?button("Inspect 3D",prize.legend?"inspectf"+a.harvests.indexOf(prize):"caseInspect","gold"):""}
+      ${prize.genes||prize.rig?button("Inspect 3D",prize.legend?"inspectf"+a.harvests.indexOf(prize):"caseInspect","gold"):""}
       ${!p.complete?button("Next lead","plaque"+p.index):button("Free Hunt","visit"+c)}`;
   }else if(active!==p.index){
     panel=`<small>Undiscovered</small><h3>Sealed entry</h3><p>Follow the open lead to discover this trophy.</p>${button("Current lead","plaque"+p.index,"gold")}`;

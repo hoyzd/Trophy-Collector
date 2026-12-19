@@ -33,3 +33,18 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
   }
   assert.ok(total > 0 && total <= 1.5 * 1024 * 1024);
 });
+
+test("Scragg's optional rig keeps its license, budget, animations and saved triangle indices",()=>{
+  const read=file=>readFileSync(new URL("../"+file,import.meta.url));
+  const bytes=read("src/story/canis.glb");
+  const doc=JSON.parse(bytes.toString("utf8",20,20+bytes.readUInt32LE(12)));
+  assert.equal(bytes.length,bytes.readUInt32LE(8));
+  assert.ok(bytes.length<1250000);
+  assert.match(doc.asset.extras.license,/CC-BY-4/);
+  assert.ok(read('src/story/README.md').toString().includes(doc.asset.extras.source));
+  assert.ok(read("sw.js").toString().includes("src/story/canis.glb"));
+  assert.ok(doc.images.every(i=>!i.uri)&&doc.buffers.every(i=>!i.uri));
+  for(const name of ['Walk','Run','creep','Idle'])assert.ok(doc.animations.some(a=>a.name.includes(name)));
+  assert.equal(doc.materials[0].name,"Wolf_Body");
+  assert.equal(doc.accessors[doc.meshes[0].primitives[0].indices].count,7352*3);
+});

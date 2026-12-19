@@ -1,4 +1,5 @@
 import * as T from "../vendor/three.module.min.js";
+import {loadCanid,onTrail,scragg} from "./canid.js";
 import {regions} from "./game.js";
 import {progress,champion} from "./story.js";
 import {habitat} from "./population.js";
@@ -44,6 +45,14 @@ export function assignment(s,c){
 // Fixed blind illustrations occupy a single sight line. A transparency
 // mask rejects rays through gaps in the fan, legs and background.
 export async function stakeoutArt(h){
+  if(h.entry.rig===scragg){
+    let timer;
+    try{
+      const asset=await Promise.race([loadCanid(),new Promise(resolve=>{timer=setTimeout(resolve,4500)})]);
+      if(asset)return {asset};
+    }catch(error){console.warn("Using illustrated stakeout",error)}
+    finally{clearTimeout(timer)}
+  }
   const map=await loadAsset("../story/"+h.entry.art+".webp");
   map.colorSpace=T.SRGBColorSpace;
   const {width,height}=map.image;
@@ -60,11 +69,13 @@ export async function stakeoutArt(h){
 export function stakeout(h,scene,camera,terrain,el,notify,end){
   const i=h.slot,{map,solid}=h.plate;
   const distance=[16,21,16,20][i],x=[-.25,.46,-.34,.7][i],height=[1.13,.97,.65,1.4][i];
-  const width=height*map.image.width/map.image.height;
+  const actor=h.plate.asset?onTrail(h.plate.asset,x,-distance,terrain.height):null;
+  const width=actor?1.44:height*map.image.width/map.image.height;
   const base=terrain.height(x,-distance);
-  const shape=new T.PlaneGeometry(width,height);
-  const plate=new T.Mesh(shape,new T.MeshBasicMaterial({map,alphaTest:.43,color:0xe1d9ca}));
-  plate.position.set(x,base+height*.5,-distance);
+  const plate=actor?.root??new T.Mesh(new T.PlaneGeometry(width,height),
+    new T.MeshBasicMaterial({map,alphaTest:.43,color:0xe1d9ca}));
+  if(!actor)plate.position.set(x,base+height*.5,-distance);
+  if(actor)el.dataset.rig=scragg;
   const shadow=new T.Mesh(new T.CircleGeometry(1,16),new T.MeshBasicMaterial({color:0x251f16,transparent:true,opacity:.42}));
   shadow.rotation.x=-Math.PI/2;
   shadow.scale.set(width*.44,.15,1);
@@ -84,11 +95,17 @@ export function stakeout(h,scene,camera,terrain,el,notify,end){
   }
   function contact(ray){
     if(!plate.visible)return;
-    const hit=ray.intersectObject(plate)[0];
-    if(hit && solid(hit.uv.x,hit.uv.y)&&!terrain.blocked(ray,hit.distance))return hit;
+    const hit=actor?actor.hit(ray):ray.intersectObject(plate)[0];
+    if(hit && (actor||solid(hit.uv.x,hit.uv.y))&&!terrain.blocked(ray,hit.distance))return hit;
   }
+  let fallTime;
   return {lure,distance,aim:base+height*.55,contact,
+    down(){fallTime=0;call.hidden=true},
     update(dt,ray,glass){
+      if(fallTime!==undefined){
+        actor.settle(fallTime+=dt,dt);
+        return "Recovered";
+      }
       if(wait===null)return "Call once";
       if(wait>0){
         wait-=dt;
@@ -98,9 +115,13 @@ export function stakeout(h,scene,camera,terrain,el,notify,end){
         notify(["Double gobble","A distant yip","A sharp bark","Grunting"][i]+" · Glass the clearing");
       }
       elapsed+=dt;
-      const remaining=[28,17,26,26][i]-elapsed;
+      if(actor){
+        actor.move(elapsed,dt);
+        shadow.position.set(plate.position.x,plate.position.y+.01,plate.position.z);
+      }
+      const remaining=(actor?19:[28,17,26,26][i])-elapsed;
       if(remaining<=0){end("The trail went quiet");return ""}
-      const hit=contact(ray);
+      const hit=glass&&contact(ray);
       if(!h.confirmed){
         still=glass&&hit?still+dt:0;
         if(still>=hold){
@@ -116,7 +137,8 @@ export function stakeout(h,scene,camera,terrain,el,notify,end){
       return status+" · "+Math.ceil(remaining)+"s";
     },
     dispose(){
-      for(const item of [plate,shadow]){
+      if(actor){scene.remove(plate);actor.dispose()}
+      for(const item of actor?[shadow]:[plate,shadow]){
         scene.remove(item);item.geometry.dispose();item.material.dispose();
       }
     }

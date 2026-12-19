@@ -92,3 +92,18 @@ test("investigations have distinct clues and recoverable choices",()=>{
     if(e.camera)assert.deepEqual(e.options,e.camera.map(([time])=>time));
   }
 });
+
+test("versioned canid contacts survive restore while original illustrations remain unchanged",()=>{
+  const state=fresh(),a=state.freeHunt;
+  finishOhio(a);
+  const old=JSON.stringify(state);
+  assert.equal(JSON.stringify(restore(old)),old);
+  const r=a.story[7].trophies[1];
+  r.rig=cases(7)[1].rig;
+  r.contact=[120,.5,.4,.1];
+  assert.deepEqual(restore(JSON.stringify(state)),state);
+  for(const bad of [[7352,.5,.4,.1],[.5,0,1,0],[0,1,1,1],[4,'0',1,0],null]){
+    r.contact=bad;
+    assert.throws(()=>restore(JSON.stringify(state)));
+  }
+});

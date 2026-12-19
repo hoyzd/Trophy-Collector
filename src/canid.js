@@ -49,10 +49,12 @@ export function canid(asset,variant=scragg){
   root.add(skin);
   // Narrower torso and more pronounced ears than the source wolf.
   skin.scale.set(1.25,1.47,1.64);
+  let body;
   skin.traverse(o=>{
     if(!o.isSkinnedMesh)return;
     o.material.side=T.FrontSide;
     if(o.material.name!=="Wolf_Body")return;
+    body=o;
     coat(o.material,variant);
     const pos=o.geometry.attributes.position;
     for(let i=0;i<pos.count;i++){
@@ -84,10 +86,70 @@ export function canid(asset,variant=scragg){
     root.updateMatrixWorld(true);
   }
   pose("Idle",1.9);
-  return {root,pose,dispose(){
+  return {root,body,pose,dispose(){
     mixer.stopAllAction();mixer.uncacheRoot(skin);
     skin.traverse(o=>{
       if(o.isSkinnedMesh){o.skeleton.dispose();o.geometry.dispose();o.material.dispose()}
     });
+  }};
+}
+
+// Store the triangle and its barycentric coordinates instead of a world
+// position. An impact stays on the same patch of coat in the studio pose.
+function face(mesh,index){
+  const tri=new T.Triangle();
+  [tri.a,tri.b,tri.c].forEach((p,i)=>mesh.getVertexPosition(mesh.geometry.index.getX(index*3+i),p));
+  return tri;
+}
+function report(hit){
+  const mesh=hit.object,tri=face(mesh,hit.faceIndex);
+  const point=mesh.worldToLocal(hit.point.clone());
+  const weights=tri.getBarycoord(point,new T.Vector3());
+  if(!weights||weights.x<-.001)return;
+  const bind=new T.Vector3(),pos=mesh.geometry.attributes.position;
+  for(const [i,w] of weights.toArray().entries()){
+    const v=mesh.geometry.index.getX(hit.faceIndex*3+i);
+    bind.addScaledVector(new T.Vector3().fromBufferAttribute(pos,v),w);
+  }
+  // Fictional in-game contact regions in this asset's bind coordinates.
+  if(bind.y>.295 || bind.z<.217)return;
+  const zone=bind.y<-.327?"Head":bind.y<-.245?"Neck":bind.y>.025?"Abdomen":"Body";
+  return {rig:scragg,zone,contact:[hit.faceIndex,...weights.toArray()]};
+}
+export function contactPoint(mesh,[index,a,b,c]){
+  const t=face(mesh,index);
+  return mesh.localToWorld(t.a.multiplyScalar(a).addScaledVector(t.b,b).addScaledVector(t.c,c));
+}
+export function onTrail(asset,x,z,height){
+  const actor=canid(asset),{root,body}=actor;
+  root.rotation.order="YXZ";
+  root.rotation.y=-Math.PI/2;
+  // Preselect skin samples for the short ground contact solve.
+  const p=new T.Vector3();
+  function move(elapsed,dt){
+    const approach=Math.max(0,4-elapsed),leave=Math.max(0,elapsed-17);
+    const at=x+approach*.85-leave*2.04;
+    const rise=height(at+.3,z)-height(at-.3,z);
+    root.position.set(at,height(at,z),z);
+    root.rotation.x=Math.atan(rise/.6);
+    actor.pose(approach?"Walk":leave?"Run":"Idle",dt);
+  }
+  function settle(time,dt){
+    const roll=T.MathUtils.smoothstep(time,.15,.88);
+    root.rotation.z=-roll*1.44;
+    actor.pose("creep",Math.min(dt,Math.max(0,.48-time)));
+    let bottom=Infinity;
+    for(let i=0;i<body.geometry.attributes.position.count;i+=9){
+      body.getVertexPosition(i,p).applyMatrix4(body.matrixWorld);
+      bottom=Math.min(bottom,p.y);
+    }
+    root.position.y+=height(root.position.x,z)+.004-bottom;
+    root.updateMatrixWorld(true);
+  }
+  return {...actor,move,settle,hit(ray){
+    if(ray.ray.distanceSqToPoint(root.position)>2.25)return;
+    const hit=ray.intersectObject(body,false)[0];
+    if(hit)hit.record=report(hit);
+    return hit;
   }};
 }

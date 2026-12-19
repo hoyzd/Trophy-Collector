@@ -17,7 +17,7 @@ const farmCases=[
    options:["Call once and wait","Keep him answering"],answer:0,
    tactic:"Call once. Wait for the fan, then hold the binoculars steady on the copper breast. A second call spooks him.",
    after:"Two beards. Well, Ruth, you won that bet. Put his picture on the cover."},
-  {name:"Scragg",animal:"Coyote",art:"scragg",site:3,guide:1,weight:41,age:6,detail:"Split guard hairs · left shoulder scar",
+  {name:"Scragg",animal:"Coyote",art:"scragg",rig:"scragg-1",site:3,guide:1,weight:41,age:6,detail:"Split guard hairs · left shoulder scar",
    title:"The missing lamb",intro:"Earl blames the dogs. The trail camera says otherwise. Glass the crossing at the south ridge. Watch which way the deer look.",
    event:"All those ears just swung east. I pulled a tuft of gray fur off the wire. The same scarred dog has walked past that camera three nights running.",
    clue:"Three coyotes crossed that fence. Find the split scar on the left shoulder.",
@@ -149,11 +149,20 @@ export function collectCase(a,h,hit,now=Date.now()){
   if(c!==ohio && hit.genes?.seed!==identity(c,slot))return;
   const r={date:now,gun:h.gun,distance:Math.round(hit.distance),zones:hit.zones,
     reward:[320,440,570,760,1200][slot],xp:[80,100,120,160,220][slot]};
+  if(hit.rig){
+    if(hit.rig!==p.entry.rig||!validPatch(hit.contact))return;
+    Object.assign(r,{rig:hit.rig,contact:hit.contact});
+  }
   if(c!==ohio)Object.assign(r,{c,genes:hit.genes,impacts:hit.impacts});
   const f=file(a,c);
   f.trophies.push(r);f.stage=0;
   a.credits+=r.reward;a.xp+=r.xp;
   return r;
+}
+// Scragg v1 has 7,352 indexed coat triangles.
+function validPatch(p){
+  return Array.isArray(p)&&p.length===4&&Number.isInteger(p[0])&&p[0]>=0&&p[0]<7352&&
+    p.slice(1).every(n=>Number.isFinite(n)&&n>=-.001&&n<=1.001)&&Math.abs(p[1]+p[2]+p[3]-1)<.001;
 }
 export function validStory(a){
   if(a.story===undefined)return true;
@@ -164,6 +173,7 @@ export function validStory(a){
       ![0,1,2,3].includes(f.stage)||f.trophies.length>(c===ohio?4:5)||
       (f.stage && (f.trophies.length===5||c===ohio&&f.trophies.length===4&&finalReport(a))))return false;
     return f.trophies.every((r,i)=>r && [r.gun,r.date,r.reward,r.xp,r.distance].every(n=>Number.isSafeInteger(n)&&n>=0)
+      && (r.rig===undefined?r.contact===undefined:c===ohio&&i===1&&r.rig===farmCases[i].rig&&validPatch(r.contact))
       && a.gear[r.gun] && Array.isArray(r.zones)&&r.zones.length>0&&r.zones.every(z=>["Head","Body","Heart","Lungs","Abdomen","Neck","Horns"].includes(z))
       && (c===ohio ? !r.genes : r.c===c&&validGenes(r.genes)&&r.genes.seed===identity(c,i)));
   });

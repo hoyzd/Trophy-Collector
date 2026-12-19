@@ -9,8 +9,9 @@ with sync_playwright() as p:
     page=b.new_page(viewport=dict(width=390,height=844),has_touch=True,is_mobile=True)
     page.set_default_timeout(40000)
     errors=[]
+    fallback=os.getenv('TEST_PLATE')
     page.on('pageerror',lambda e:(print(e),errors.append(str(e))))
-    page.on('console',lambda m:errors.append(m.text) if m.type=="error" else None)
+    page.on('console',lambda m:errors.append(m.text) if m.type=="error" and not (fallback and m.location["url"].endswith("/src/story/canis.glb") and "404" in m.text) else None)
     page.on("dialog",lambda d:(errors.append(d.message),d.dismiss()))
     page.goto(os.getenv("GAME_URL","http://127.0.0.1:3092/"))
     page.wait_for_function("async()=>!!(await navigator.serviceWorker.getRegistration())?.active",timeout=60000)
@@ -45,6 +46,16 @@ with sync_playwright() as p:
     assert page.inner_text('.feedback')
     tap(".closeReel")
     assert before==save()
+    if fallback:
+        # Simulate a missing optional file even if the HTTP cache is warm.
+        assert page.evaluate("""async()=>{
+          const url="./src/story/canis.glb";
+          for(const key of await caches.keys()){
+            const cache=await caches.open(key);
+            if(await cache.match(url))await cache.put(url,new Response("",{status:404}));
+          }
+          return (await fetch(url)).status===404;
+        }""")
     page.context.set_offline(True)
     board()
     review()
@@ -65,3 +76,59 @@ with sync_playwright() as p:
     if os.getenv("ONLY_CLUE"):
         b.close()
         raise SystemExit
+    tap('[data-action=casePlay]')
+    page.wait_for_selector('#field[data-weapon]')
+    assert (page.get_attribute('#field','data-rig')=='scragg-1')!=bool(fallback)
+    tap("#fire")
+    assert "Confirm" in page.text_content("#notice")
+    tap("#lure")
+    tap("#binoculars")
+    page.wait_for_function("document.querySelector('#clock')?.textContent.includes('Scan')")
+    page.mouse.move(396,190)
+    page.mouse.down()
+    page.mouse.move(485,190,steps=3)
+    page.mouse.up()
+    page.wait_for_function("document.querySelector('#clock')?.textContent.includes('Clear')",timeout=65000)
+    shot('target')
+    tap('#binoculars')
+    tap('#scope')
+    tap('#fire')
+    page.wait_for_selector('.plaqueBoard')
+    shot('award')
+    record=save()['story']['7']['trophies'][1]
+    assert save()['credits']==before['credits']+440
+    if fallback:
+        assert "rig" not in record
+        print('Illustrated fallback passed')
+        b.close()
+        raise SystemExit
+    assert record['rig']=='scragg-1' and len(record["contact"])==4
+    board()
+    tap('[data-action=plaque1]')
+    assert save()['story']['7']['trophies'][1]==record
+    print('Actual animated contact, one award and offline restore passed',record['zones'])
+    tap('[data-action=caseInspect]')
+    page.wait_for_selector('.examine canvas')
+    assert "41 lbs" in page.text_content(".seal")
+    assert "Scragg" in page.text_content(".examine h2")
+    shot("studio")
+    tap('[data-cmd=measure]')
+    shot('scar')
+    tap('[data-cmd=impact]')
+    shot('impact')
+    assert 'recorded surface' in page.inner_text('.details')
+    tap('[data-cmd=fit]')
+    page.fill('.notes input[maxlength]',"Fence Runner")
+    tap('[data-cmd=name]')
+    with page.expect_download() as dl:
+        tap('[data-cmd=photo]')
+    assert dl.value.suggested_filename.endswith(".png")
+    tap('[data-cmd=exit]')
+    board()
+    tap('[data-action=plaque1]')
+    tap('[data-action=caseInspect]')
+    page.wait_for_selector('.examine canvas')
+    assert page.text_content('.notes h2')=="Fence Runner"
+    assert not errors,errors
+    print("Scragg studio, impact, scar view, photo export and persistent name passed")
+    b.close()

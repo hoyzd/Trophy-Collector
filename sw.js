@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-ohio26";
+const cacheName = "trophy-v2-ohio27";
 const files = [
   "./",
   "index.html",
@@ -73,8 +73,8 @@ self.addEventListener("install", (event) =>
     caches.open(cacheName).then(async (cache) => {
       await cache.addAll(files.map((file) => new Request(file, { cache: "reload" })));
       // Missing artwork must never prevent offline play.
-      await Promise.allSettled(optional.map(file =>
-        cache.add(new Request("src/assets/" + file, {cache:"reload"}))));
+      await Promise.allSettled(["src/story/canis.glb",...optional.map(file=>"src/assets/"+file)].map(file =>
+        cache.add(new Request(file, {cache:"reload"}))));
     }),
   ),
 );
