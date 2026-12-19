@@ -108,7 +108,7 @@ function hub() {
   return `<div class="camp"><small>Africa &nbsp; / &nbsp; ${s.next} of 66 hunts</small>
     <h1>Hunting camp</h1><div class="routes">
     ${links.map(([id, symbol]) => btn(icon(symbol) + titles[id], "page" + id,
-      id === 0 ? "gold" : "")).join("")}
+      id === 0 ? "gold" : id === 9 ? "free-route" : "")).join("")}
     </div></div>`;
 }
 
@@ -139,10 +139,15 @@ function render(page = 8) {
   document.body.className = page === 0 || page === 8 ? "home" : "";
   current = hunts[Math.min(s.next, 65)];
   let rank = Math.floor(Math.sqrt(wallet.xp / 125)) + 1;
+  const navigation = freeMode
+    ? [[9, "Free Hunt", "aim"], [2, "Armory"], [6, "Shop", "shop"], [7, "Inventory", "pack"]]
+    : tabs.map((title, i) => [i, title]);
+  const navItem = ([id, title, symbol = title]) =>
+    `<button data-action="page${id}" ${page === id ? 'aria-current="page"' : ""}>${icon(symbol)}${title}</button>`;
   main.innerHTML = `<header><strong>${icon("logo")} TROPHY <b>COLLECTOR</b></strong>
- <div class="wallet">${icon("rank")} <span>Rank ${pad(rank)}</span><i></i>${icon("coin")} ${money(wallet.credits)} ${btn(icon("settings"), "page5", "settings")}</div></header>
+ <div class="wallet">${icon("rank")} <span>Rank ${pad(rank)}</span><i></i>${icon("coin")} ${money(wallet.credits)} <button data-action="page5" class="settings" aria-label="Settings">${icon("settings")}</button></div></header>
  <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; ${pad(page)}</small><h2>${titles[page]}</h2>${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation][page]()}</article>`}</section>
- ${page === 8 ? "" : `<nav>${btn(icon("logo")+"Camp", "page8")}${freeMode ? btn("Free Hunt","page9")+btn("Armory","page2")+btn("Shop","page6")+btn("Inventory","page7") : tabs.map((t, i) => btn(icon(t) + t, "page" + i, page === i ? "active" : "")).join("")}</nav>`}`;
+ ${page === 8 ? "" : `<nav>${navItem([8, "Camp", "logo"])}${navigation.map(navItem).join("")}</nav>`}`;
   if(tab===9&&region===ohio){
     const w=habitat(wallet,ohio,localSpecies(ohio));
     property(document.querySelector("#farmPlan"),w,save);
