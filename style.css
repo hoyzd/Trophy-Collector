@@ -1216,7 +1216,7 @@ aside {
 }
 .atlas .feedStatus {color:#f5cd90;letter-spacing:.04em}
 #field #power[hidden],#field #rangeRead[hidden] {display:none}
-#field.scoped #rangeRead {left:calc(50% + 47px)}
+#field.scoped #rangeRead {top:76%;left:50%}
 
 /* Field series and the permanent permit. */
 .fieldLink,.seriesIntro,.ghostActions,.seriesTabs,.assignment small,.assignment div {
@@ -1502,3 +1502,18 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 #loadChoice select { width:100%;text-overflow:ellipsis }
 .specs #loadChoice { display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gold);white-space:nowrap }
 .specs #loadChoice select { min-width:0;font-size:14px;flex:1 }
+
+#field #lessPower {
+  right:calc(var(--right) + var(--size)*2.55 + 6px);
+  bottom:calc(32% + var(--size) + 6px);
+  font-size:24px;
+}
+#field #lessPower[hidden] {display:none}
+#field.fineScope.scoped #reticle {
+  background:
+    radial-gradient(#e84426 1px,transparent 1.6px),
+    linear-gradient(#151515,#151515) center/1px 100% no-repeat,
+    linear-gradient(#151515,#151515) center/100% 1px no-repeat,
+    linear-gradient(90deg,#151515 34%,transparent 34% 66%,#151515 66%) center/100% 3px no-repeat,
+    linear-gradient(0deg,#151515 34%,transparent 34% 66%,#151515 66%) center/3px 100% no-repeat;
+}

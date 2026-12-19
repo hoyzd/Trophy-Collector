@@ -194,7 +194,11 @@ export function validWildlife(w,regions){
       const group=region[spec.name];
       if(!Array.isArray(group)||group.length>populationLimit(c))return false;
       for(const a of group){
-        if(a?.injury!==undefined && (+c!==ohio || !validInjury(a.injury,w.seconds)))return false;
+        if(a?.injury!==undefined){
+          if(+c!==ohio || !validInjury(a.injury,w.seconds))return false;
+          const g=a.injury.genes;
+          if(g!==undefined && (!validGenes(g) || g.farmRack!==1 || g.seed!==a.seed || g.dna!==a.dna))return false;
+        }
         if(!a||!validSightings(a)||(a.observed!==undefined&&(!nat(a.observed)||a.observed>tick||a.observed<a.born))||ids.has(a.seed)||!hex(a.seed)||!validDNA(a.dna)||!["Male","Female"].includes(a.sex)||
           ![0,1].includes(a.herd)||!Number.isSafeInteger(a.born)||a.born>tick||tick-a.born>traits[spec.name][1]*12+12||
           !Number.isInteger(a.seen)||a.seen>tick||!Number.isFinite(a.home)||Math.abs(a.home)>4||

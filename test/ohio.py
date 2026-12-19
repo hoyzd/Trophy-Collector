@@ -74,6 +74,7 @@ with sync_playwright() as p:
         def injured():
             return save()["wildlife"]["regions"]["7"]["Whitetail"][0]["injury"]
         first=injured()
+        assert first["genes"]["seed"]==seed and first["genes"]["score"]==172
         assert first["impacts"][0]["zone"] in ["Body","Abdomen"]
         tap("#pause")
         tap("#quit")

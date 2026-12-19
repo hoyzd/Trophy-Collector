@@ -114,13 +114,13 @@ export function remember(a,now){
 export const bank=x=>-creekCenter(x)-creekWidth(x)-.36;
 function feed(w,a,now){
   const r=a.trip;
-  if(r.alertUntil>now || !r.wait || r.ate || (!r.food && !r.water && !isField(r.site)))return;
+  if(r.alertUntil>now || !r.wait || r.ate || (!r.food && !r.water && !isField(r.site) && r.decision!=="graze"))return;
   const arrival=r.start+((r.span??12)+r.stop)/r.speed;
   const p=w.farm.plots[r.site];
   if(now<arrival || now>=arrival+r.wait)return;
   if(!r.food){
     if(r.water && now>=arrival+2)a.drank=arrival+2;
-    if(isField(r.site) && now>=arrival+4)a.fed=arrival+4;
+    if((isField(r.site)||r.decision==="graze") && now>=arrival+4)a.fed=arrival+4;
     return;
   }
   if(!portions(p,r.food,now))return;
@@ -311,6 +311,23 @@ function decide(w,a,now){
   if(forage)r.wait=Math.min(26,r.wait+4+6*rng());
   if(alarm)r.wait=now-arrived(r)+1.5;
   if(r.entry!==undefined && rng()<.14+.24*cautious+.45*risk)r.turn=true;
+  if(!r.turn && r.exit!==undefined){
+    // Replan the outbound curve from rest. Neighboring lanes may have
+    // cleared or filled while this animal was approaching the opening.
+    const others=w.regions[ohio].Whitetail.filter(b=>b!==a && b.trip?.site===r.site && b.trip.until===undefined);
+    const bounds=clearance(r.site,others)(r.lane);
+    if(bounds){
+      const [low,high]=bounds;
+      const depth=rangeAt(r.site,r.lane),reach=.145*r.span;
+      const water=needs(a,now).thirst;
+      const bedding=-habitats[r.site].bedding[1];
+      const scent=attraction(w.farm.plots[r.site],now);
+      const seek=alarm ? depth+reach : (isCreek(r.site)&&water>.5 || scent && forage) ?
+        habitats[r.site].near : cautious>.49 ? bedding : depth+r.exit;
+      const shift=Math.max(-reach,Math.min(reach,seek-depth));
+      r.exit=Math.max(low,Math.min(high,.26*r.exit+.74*shift));
+    }
+  }
   if(!alarm && rng()<.44+.34*cautious){
     r.pause={distance:3+rng()*(r.span-7)*.75,duration:2+5*rng()};
   }

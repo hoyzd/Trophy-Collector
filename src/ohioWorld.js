@@ -284,7 +284,7 @@ export function ohioWorld(scene, w, assets = {}) {
     for (const { tag, list, type } of batches.values()) {
       const asset=assets[type];
       if(type==="tree"){
-        // All four observation points are fixed at local XZ zero.
+        // All observation points are fixed at local XZ zero.
         const depth=([m])=>m.elements[12]**2+m.elements[14]**2;
         list.sort((a,b)=>depth(a)-depth(b));
       }
@@ -310,10 +310,10 @@ export function ohioWorld(scene, w, assets = {}) {
   }
   const daylight=new T.Color(0xd1e0e8), warm=new T.Color(0xffce95);
   let lastSky=-1;
-  function animate(t=0) {
+  function animate(t=0,herd,magnifying=false) {
     breeze.value=t*1.75;
     if(current.water)current.water.offset.x=-t*.062;
-    const tick=Math.floor(w.seconds*3)*habitats.length+w.farm.site;
+    const tick=(Math.floor(w.seconds*3)*habitats.length+w.farm.site)*2+Number(magnifying);
     if(lastSky===tick)return;
     for(const obj of current.parent.children){
       const tag=obj.userData.tag;
@@ -325,6 +325,7 @@ export function ohioWorld(scene, w, assets = {}) {
     const noon=Math.sin((hour-6)*Math.PI/12);
     const mist=weather==="Mist", clear=weather==="Clear";
     scene.fog.density=((mist ? .0036 : .00195)+(1-noon)*.00045)*(w.farm.site===4?.69:w.farm.site===5?2.15:1);
+    if(magnifying && isField(w.farm.site))scene.fog.density*=.72;
     scene.fog.color.copy(warm).lerp(daylight,clear?noon:.72);
     if(dome){
       dome.material.color.copy(scene.fog.color).multiplyScalar(clear?1.32:1.08);

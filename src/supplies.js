@@ -27,12 +27,28 @@ export const fieldSupplies = [
 // Append to keep existing catalogue indices and stock identifiers intact.
 fieldSupplies.push(
   {id:"scope1",base:"scope",slot:"scope",name:"Ridge variable scope",price:600,xp:250,
-    tier:1,detail:"Ohio · cycle 4× and 6× while aiming",permanent:true,freeOnly:true},
+    tier:1,powers:[3,4,6,9],detail:"Ohio · 3–9× · wide view and field reach",permanent:true,freeOnly:true},
   {id:"scope2",base:"scope",slot:"scope",name:"Summit variable scope",price:2800,xp:1000,
-    tier:2,detail:"Ohio · 4× / 6× / 8× / 12× with fine aim control",permanent:true,freeOnly:true},
+    tier:2,powers:[4,6,8,12],detail:"Ohio · 4× / 6× / 8× / 12× with fine aim control",permanent:true,freeOnly:true},
   {id:"tripod1",base:"tripod",slot:"support",name:"Hunting tripod",price:1450,xp:500,
     tier:1,detail:"Ohio · 65% less aim drift while scoped",permanent:true,freeOnly:true}
 );
+for(const [tier,name,price,xp,powers] of [
+  [3,"Ridgeline 4–16×",4400,1600,[4,6,8,12,16]],
+  [4,"Overlook 6–24×",7200,2400,[6,8,12,16,20,24]],
+  [5,"Horizon 8–32×",10800,3400,[8,12,16,20,24,28,32]]
+]){
+  fieldSupplies.push({id:"scope"+tier,base:"scope",slot:"scope",permanent:true,freeOnly:true,
+    tier,name,price,xp,powers,detail:"Ohio · fine reticle · "+powers.join("× / ")+"×"});
+}
+export function selectedScope(account,gun){
+  return account.mounts?.[gun] ?? fieldSupplies.filter(i=>i.slot==="scope" && account.stock[i.id]).at(-1)?.id ?? "";
+}
+export function validMounts(a){
+  return a.mounts===undefined || (!!a.mounts && typeof a.mounts==="object" && !Array.isArray(a.mounts) &&
+    Object.entries(a.mounts).every(([gun,id])=>Number.isSafeInteger(+gun) && String(+gun)===gun &&
+      a.gear[gun] && (id==="" || fieldSupplies.some(i=>i.id===id && i.slot==="scope" && a.stock[id]))));
+}
 export const wooded = c => [1,2,4,5,6].includes(c);
 export function matches(item,c,spec) {
   const {base,slot}=item;

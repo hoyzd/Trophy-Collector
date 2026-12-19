@@ -31,6 +31,7 @@ export const recoverySeconds=90;
 export function recordInjury(a,now) {
   a.record.injury={
     at:now, hp:a.hp, bleed:a.bleed, limp:a.limp, distance:a.lastDistance,
+    ...(a.genes?.farmRack ? {genes:a.genes}:{}),
     impacts:a.impacts.slice(-4)
   };
 }

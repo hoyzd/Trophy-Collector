@@ -77,7 +77,11 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   a.ground=height(q.x,q.z);
   p.set(q.x, a.ground, q.z);
   a.root.rotation.order = "YXZ";
-  a.root.rotation.y = (trip.dir < 0 ? Math.PI : 0)+q.yaw+Math.PI*q.turn;
+  const heading=(trip.dir<0?Math.PI:0)+q.yaw+Math.PI*q.turn;
+  // A spooked deer may bolt back toward its entry cover.
+  const delta=heading-(a.heading??heading);
+  a.heading=heading-Math.atan2(Math.sin(delta),Math.cos(delta))*Math.exp(-13*dt);
+  a.root.rotation.y=a.heading;
   const alert=trip.alertUntil>w.seconds || q.scanning || trip.decision==="cover";
   let facing=0;
   if(q.resting && trip.peer && !alert){
@@ -177,6 +181,18 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
     const jolt=Math.sin(Math.PI*a.hurt/.42)*(a.reaction??1);
     a.neck.rotation.z+=jolt*.27;
     a.head.rotation.y+=(a.hitSide??1)*jolt*.18;
+    if(a.genes.farmRack && speed>1 && !q.fold){
+      // Short bound or a foreleg check, blended back into the escape stride.
+      const reflex=parseInt(a.genes.seed.slice(-2),16)%3;
+      if(reflex===1){
+        p.y+=.14*jolt;
+        a.root.rotation.z+=.075*jolt*Math.cos(Math.PI*a.hurt/.42);
+      }else if(reflex===2){
+        tuck(a,jolt*.24);
+        p.y-=restHeight(jolt*.24)*a.genes.unit;
+        a.neck.rotation.z-=.42*jolt;
+      }
+    }
   }
   a.root.updateMatrixWorld(true);
   if (feed > 0.42 && a.genes.length) clearGround(a, feed * 1.86);

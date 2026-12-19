@@ -1,3 +1,4 @@
+import {validMounts} from "./supplies.js";
 import {locations} from "./farm.js";
 import {validTrials} from "./trials.js";
 import {shells,validShell} from "./shells.js";
@@ -236,7 +237,7 @@ function validAccount(s,free=false) {
   return !!s && !(
     !validStock(s.stock) ||
     ![s.credits, s.xp, s.gun].every(nat) ||
-    !Array.isArray(s.gear) ||
+    !Array.isArray(s.gear) || !validMounts(s) ||
     s.gun >= s.gear.length ||
     !s.gear[s.gun] ||
     !s.gear[0] ||
