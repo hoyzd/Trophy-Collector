@@ -41,7 +41,7 @@ function clearGround(a, bend) {
       if (!side.isMesh) continue;
       const p = side.geometry.attributes.position.array;
       for (let i = 0; i < p.length; i += 3)
-        if (e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13] < 0.009)
+        if (e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13] < a.ground + 0.009)
           return false;
     }
     return true;
@@ -60,13 +60,15 @@ function clearGround(a, bend) {
 }
 
 const smooth = T.MathUtils.smoothstep;
-export function farmPose(a, w, dt, trail, t) {
+const level=()=>0;
+export function farmPose(a, w, dt, trail, t, height=level) {
   const { trip } = a.record;
   const q = position(trip, w.seconds);
   a.root.visible = a.shadow.visible = trip.site === w.farm.site && q.here;
   if (!a.root.visible) return;
   const p = a.root.position;
-  p.set(q.x, 0, q.z);
+  a.ground=height(q.x,q.z);
+  p.set(q.x, a.ground, q.z);
   a.root.rotation.order = "YXZ";
   a.root.rotation.y = trip.dir < 0 ? Math.PI : 0;
   const speed = q.speed;
@@ -100,12 +102,12 @@ export function farmPose(a, w, dt, trail, t) {
 }
 function shadow(a) {
   a.shadow.position.copy(a.root.position);
-  a.shadow.position.y = 0.009;
+  a.shadow.position.y = a.ground + 0.009;
   a.shadow.scale.set(a.genes.unit * 0.81, a.genes.unit * 0.24, 1);
 }
 // Fold the chains, roll about the ribcage, and stop at the lowest
 // skinned vertex or rack point. Ohio's shooting lanes are level.
-export function fall(a, dt) {
+export function fall(a, dt, height=level) {
   if (a.settled) return;
   a.fall = (a.fall || 0) + dt;
   const bend = smooth(a.fall, 0, 0.62),
@@ -136,7 +138,8 @@ export function fall(a, dt) {
       bottom = Math.min(bottom, v.y);
     }
   }
-  a.root.position.y = -bottom;
+  a.ground=height(a.root.position.x,a.root.position.z);
+  a.root.position.y = a.ground-bottom;
   a.settled = roll === 1;
   shadow(a);
 }

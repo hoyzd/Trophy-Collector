@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 374" preserveAspectRatio="none">
  <defs>
- <pattern id="rows" width="11" height="37" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+ <pattern id="rows" width="11" height="37" patternUnits="userSpaceOnUse" patternTransform="rotate(5)">
  <rect width="11" height="37" fill="#b8a265"/><path d="M2 0v37M6 0v37" stroke="#e1c781" stroke-width="2"/><path d="M0 0v37" stroke="#836634"/>
  </pattern>
  <g id="oak"><circle r="13" cy="3" fill="#213e32"/><path d="M-11 1Q-17-7-7-10Q-2-17 5-11Q16-12 12-2Q17 7 6 8Q-6 15-11 1" fill="#648151" stroke="#3d593d"/><path d="M-9-3Q-7-13 4-9" stroke="#99a568" stroke-width="3" fill="none"/></g>
@@ -19,7 +19,29 @@
  <path d="M511 -5C421 68 678 59 556 156S520 224 581 269S551 351 646 396" fill="none" stroke="#8fc6bb" stroke-width="14"/>
  <path d="M0 233Q126 203 184 265T348 258Q438 221 572 264M334 9Q311 101 398 200T500 374M170 94Q323 80 377 155T546 145" fill="none" stroke="#604d32" stroke-width="10"/>
  <path d="M0 233Q126 203 184 265T348 258Q438 221 572 264M334 9Q311 101 398 200T500 374M170 94Q323 80 377 155T546 145" fill="none" stroke="#e6cd93" stroke-width="6" stroke-dasharray="10 4"/>
- <g transform="translate(70 190) rotate(-10)"><rect x="-6" y="-8" width="54" height="35" fill="#6b502f"/><path d="M0 0H42V20H0" fill="#9d4631" stroke="#ffdb9f" stroke-width="3"/><path d="M0 0H42V10H0" fill="#da7451"/><circle cx="53" cy="5" r="9" fill="#e3d7ae" stroke="#876e55"/></g>
+ <g transform="translate(114 91) scale(.72) rotate(-5)"><rect x="-6" y="-8" width="54" height="35" fill="#6b502f"/><path d="M0 0H42V20H0" fill="#9d4631" stroke="#ffdb9f" stroke-width="3"/><path d="M0 0H42V10H0" fill="#da7451"/><circle cx="53" cy="5" r="9" fill="#e3d7ae" stroke="#876e55"/></g>
+ <!-- Contours, field margins, bedding thickets and four viewing lanes -->
+ <g fill="none" stroke="#edd298" opacity=".48" stroke-width="1.6">
+   <path id="contour" d="M-5 138Q69 127 56 92T143 -3M248 -3Q204 40 238 73T215 161M406 -6Q452 49 430 107T473 195Q510 240 468 285T444 389M700 132Q606 151 625 211T599 321"/>
+   <use href="#contour" x="10"/><use href="#contour" x="20"/><use href="#contour" x="30"/>
+ </g>
+ <path d="M10 171L124 156 142 120M213 20L227 101 284 104" fill="none" stroke="#52643a" stroke-width="8" stroke-dasharray="12 4"/>
+ <g fill="#bfb568" stroke="#776a35" stroke-width="2">
+   <ellipse cx="127" cy="46" rx="23" ry="10"/>
+   <ellipse cx="572" cy="110" rx="18" ry="11"/>
+   <ellipse cx="150" cy="245" rx="21" ry="12"/>
+   <ellipse cx="467" cy="227" rx="24" ry="12"/>
+ </g>
+ <g fill="#fff3ad" fill-opacity=".29" stroke="#fff0be" stroke-width="2" stroke-dasharray="5 3">
+   <path d="M182 146L152 14Q187 6 219 13Z"/>
+   <path d="M546 157L520 106Q537 92 558 98Z"/>
+   <path d="M189 284L161 248Q186 231 207 245Z"/>
+   <path d="M462 299L401 227Q414 209 438 206Z"/>
+ </g>
+ <g fill="#142e26" transform="translate(26 316)">
+   <rect width="107" height="25" rx="5"/><path d="M10 7v5h87V7" fill="none" stroke="#fff1cb" stroke-width="2"/>
+   <text x="53" y="23" text-anchor="middle" font-size="11" font-family="Arial" fill="#fff1cb">180 yd</text>
+ </g>
  <rect width="700" height="374" filter="url(#paper)" opacity=".16"/>
  <path d="M16 35L303 13 686 34 677 339 401 363 20 342Z" fill="none" stroke="#efe7b3" stroke-width="2" stroke-dasharray="16 6"/>
  <g transform="translate(637 55)" fill="#fff4ca"><circle r="32" fill="#192f28" opacity=".9"/><text y="-13" font-size="14" text-anchor="middle">N</text><path d="M0-10L-11 18 0 12 11 18Z"/><path d="M0-10V12L11 18Z" fill="#c19247"/></g>

@@ -1,9 +1,11 @@
 # Local model and material manifest
 
-All nine source assets below are [Poly Haven assets](https://polyhaven.com/license) released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Modification, embedding and redistribution are permitted, including commercial use. Credits are voluntary. The files here are game derivatives, not catalog thumbnails. The separate [whitetail license and credits](../../dev/buck/README.md) still apply.
+All eleven source assets below are [Poly Haven assets](https://polyhaven.com/license) released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Modification, embedding and redistribution are permitted, including commercial use. Credits are voluntary. The files here are game derivatives, not catalog thumbnails. The separate [whitetail license and credits](../../dev/buck/README.md) still apply.
 
 | Local file | Source | Creator | Game derivative |
 |---|---|---|---|
+| sky.webp | [Kloofendal 38d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky) | Greg Zaal and Jarod Guest | Tonemapped panorama, upper hemisphere cropped at 2048 × 528 |
+| straw.webp | [Withered Grass](https://polyhaven.com/a/withered_grass) | Charlotte Baglioni | Diffuse map reduced from 1K to 448 px |
 | grass.glb | [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel and Rico Cilliers | Tiny B clump, 16 triangles |
 | shrub.glb | [Shrub 01](https://polyhaven.com/a/shrub_01) | Rico Cilliers | Single plant, 415 triangles |
 | fern.glb | [Fern 02](https://polyhaven.com/a/fern_02) | Rob Tuytel and Rico Cilliers | Single plant, 376 triangles |
@@ -14,7 +16,7 @@ All nine source assets below are [Poly Haven assets](https://polyhaven.com/licen
 | litter.jpg | [Forest Floor](https://polyhaven.com/a/forest_floor) | eye-candy.xyz | 512² grayscale diffuse used to shade the existing ground paint |
 | rifle.glb | [Bolt Action Rifle 7.62](https://polyhaven.com/a/bolt_action_rifle_7_62) | Mateusz Sadek | 11,223 triangles, named scope, wrap, bolt halves and trigger, loose round removed |
 
-Source files came from the 1K glTF and texture entries at
+Source files came from the tonemapped JPG, 1K glTF and texture entries at
 `https://api.polyhaven.com/files/{id}`. Download checks used the publisher's
 MD5 values for transport integrity. ImageMagick combined vegetation opacity
 and color, resized foliage and rock maps to 256 px and wood and rifle maps

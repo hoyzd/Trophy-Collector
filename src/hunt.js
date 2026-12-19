@@ -1,3 +1,4 @@
+import {rangeAt} from "./landscape.js";
 import {farmPose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
 import {locations,conditions,updateFarm,flush} from "./farm.js";
@@ -17,7 +18,7 @@ import { animal, rifle } from "./models.js";
 import { world, shadow, light } from "./world.js";
 import { fauna, hunts, stats, sway, ratings, rate, alarm } from "./game.js";
 import {firearm,poseGun,rimLight} from "./firearm.js";
-import { sound } from "./audio.js";
+import { sound, outdoors } from "./audio.js";
 let renderer, frame;
 export function stop() {
   cancelAnimationFrame(frame);
@@ -187,11 +188,13 @@ export function play(el, h, s, done, save, review) {
     const plot=farm.plots[farm.site];
     el.classList.toggle("stand",plot.stand);
     el.classList.toggle("blind",plot.blind);
-    camera.position.y=plot.stand?3.3:plot.blind?1.15:1.46;
-    yaw=0;
-    pitch=Math.atan2(.76-camera.position.y,[18,12,11,13][farm.site]);
-    el.querySelector(".hud h3").textContent=locations[farm.site];
     animate.switchTo(farm.site);
+    camera.far=900;
+    camera.near=.12;
+    camera.position.y=animate.height(0,0)+(plot.stand?3.3:plot.blind?1.15:1.46);
+    yaw=0;
+    pitch=Math.atan2(.76-camera.position.y,rangeAt(farm.site,.18));
+    el.querySelector(".hud h3").textContent=locations[farm.site];
     plotTrail();
     sheds.sync();
   }
@@ -606,7 +609,7 @@ export function play(el, h, s, done, save, review) {
     if(a.mode!=="spar")a.partner=null;
     if(a.mode==="down"){
       if(a.settled)return;
-      if(farm)return fall(a,dt);
+      if(farm)return fall(a,dt,animate.height);
       collapse(a,dt,animate.height);
     }else{
       if(a.bleed>0){
@@ -614,7 +617,7 @@ export function play(el, h, s, done, save, review) {
         a.bleed=Math.max(0,a.bleed-dt*1.2);
         if(a.hp<=0)return down(a,a.lastDistance);
       }
-      if(farm)return farmPose(a,wildlife,dt,trail,t);
+      if(farm)return farmPose(a,wildlife,dt,trail,t,animate.height);
       const fast=["charge","flee"].includes(a.mode);
       if((a.timer-=dt)<0&&!fast)chooseActivity(a);
       const walking=fast||a.mode==="walk"||a.mode==="trot";
@@ -704,6 +707,7 @@ export function play(el, h, s, done, save, review) {
     }
     t += dt;
     animate(t,herd);
+    if(farm && Math.floor(t/.72)!==Math.floor((t-dt)/.72))outdoors(farm.site===1,t);
     if (finish) {
       finish -= dt;
       if (finish <= 0) return end("");
@@ -794,7 +798,7 @@ export function play(el, h, s, done, save, review) {
         Math.round(focus.root.position.distanceTo(camera.position)*(equipment("range")?.tier===2?10:1))/
         (equipment("range")?.tier===2?10:1)+" m";
       let v = focus.root.position.clone();
-      v.y = focus.root.scale.x * 0.88;
+      v.y = (farm?focus.root.position.y:0)+focus.root.scale.x * 0.88;
       v.project(camera);
       $("bearing").textContent =
         Math.abs(v.x) > 0.94 || v.z > 1

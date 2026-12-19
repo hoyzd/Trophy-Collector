@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-ohio11";
+const cacheName = "trophy-v2-ohio12";
 const files = [
   "./",
   "index.html",
@@ -6,6 +6,8 @@ const files = [
   "vendor/title.woff2",
   "vendor/three.module.min.js",
   "src/farm.js",
+  "src/landscape.js",
+  "src/ohioTerrain.js",
   "src/property.js",
   "src/ohioWorld.js",
   "src/assets.js",
@@ -55,7 +57,7 @@ const files = [
   "small.png",
 ];
 const optional = [
-  "tree.webp", "litter.jpg", "grass.glb", "shrub.glb", "fern.glb",
+  "tree.webp", "sky.webp", "straw.webp", "litter.jpg", "grass.glb", "shrub.glb", "fern.glb",
   "stone.glb", "timber.glb", "stump.glb", "rifle.glb",
 ];
 self.addEventListener("install", (event) =>

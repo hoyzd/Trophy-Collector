@@ -1,3 +1,4 @@
+import {habitats,parcel} from "./landscape.js";
 import {
   locations,
   conditions,
@@ -12,17 +13,13 @@ const labels = [
   "Feeder",
   "Trail camera",
 ];
-const coordinates = [
-  [22, 24],
-  [77, 40],
-  [25, 73],
-  [69, 78],
-];
+const coordinates = habitats.map(site=>site.map);
+const acres = Math.round(parcel.width*parcel.depth/4046.86);
 const captions = [
-  "Harvest rows · long sightlines",
-  "Wooded banks · shallow crossing",
-  "Oak clearing · feed site",
-  "Timber trail · passing deer",
+  "North ridge · harvest rows",
+  "Willow bend · creek crossing",
+  "Oak hollow · meadow edge",
+  "South ridge · bedding trail",
 ];
 export function property(host, w, save, travel) {
   let selected = w.farm.site;
@@ -32,8 +29,8 @@ export function property(host, w, save, travel) {
       <div class="propertyMap" role="group" aria-label="Big Buck Farm hunting locations">
         ${locations.map((name, i) => `<button type="button" data-place="${i}" style="left:${coordinates[i][0]}%;top:${coordinates[i][1]}%" aria-pressed="${i === selected}"><span>${i + 1}</span>${name}</button>`).join("")}
       </div>
-      <div class="parcel"><small>Ohio · Site 0${selected+1} / 04</small>
-      <h3>${locations[selected]}</h3><div>${captions[selected]}</div>
+      <div class="parcel"><small>Ohio · ${acres} acres · 0${selected+1} / 04</small>
+      <h3>${locations[selected]}</h3><div>${captions[selected]} · ${Math.round(habitats[selected].near/.9144)}–${Math.round(habitats[selected].far/.9144)} yd</div>
       <small>Field setup</small><div class="fixture">${equipment.map((k, i) => `<button data-gear="${k}" aria-pressed="${plot[k]}">${plot[k] ? "✓ " : "＋ "}${labels[i]}</button>`).join("")}</div>
       ${plot.camera ? `<div class="camlog">Trail camera · ${plot.log.map((v) => v.sex + " " + v.seed.slice(0, 8) + " · " + Math.floor(w.seconds - v.at) + "s ago").join("<br>") || "Awaiting movement"}</div>` : ""}
       <div class="farmActions"><button class="depart">${travel ? "Go here" : "Hunt here"}</button>

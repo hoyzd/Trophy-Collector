@@ -1,3 +1,4 @@
+import {rangeAt} from "./landscape.js";
 import { decode, randomStream } from "./dna.js";
 export const ohio = 7;
 export const locations = [
@@ -70,7 +71,6 @@ function route(w, a, at, first) {
       : first < 4
         ? 0.12 + 0.21 * rng()
         : 0.65 + 0.27 * rng();
-  if (plot.feeder && Math.abs(lane - 0.53) < 0.07 && site === 0) lane = 0.41;
   const occupied = w.regions[ohio].Whitetail.filter(
     (b) => b !== a && b.trip?.site === site,
   );
@@ -110,7 +110,7 @@ export function position(trip, now) {
       speed * (elapsed - Math.max(0, Math.min(wait, elapsed - approach))));
   return {
     x,
-    z: -[15, 11, 10, 12][site] - lane * (site === 0 ? 17 : 7),
+    z: -rangeAt(site,lane),
     resting,
     here: elapsed >= 0,
     speed: resting ? 0 : speed,

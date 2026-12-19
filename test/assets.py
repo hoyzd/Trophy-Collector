@@ -47,7 +47,7 @@ with sync_playwright() as p:
                             throw Error('Changed blocker at '+[i,j,distance]);
                 }
             }
-            return Object.keys(a).length===8 && Object.keys(a).every(k=>a[k]===b[k]);
+            return Object.keys(a).length===10 && Object.keys(a).every(k=>a[k]===b[k]);
         }""")
         page.tap(".routes [data-action=page2]")
         page.wait_for_selector("#preview[data-asset=rifle]")

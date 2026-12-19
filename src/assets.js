@@ -56,6 +56,11 @@ async function prepare(file) {
         geometry,
         material:new T.MeshBasicMaterial({map:source, alphaTest:.32})
       };
+    } else if(file==="sky.webp" || file==="straw.webp") {
+      source.colorSpace=T.SRGBColorSpace;
+      source.wrapS=T.RepeatWrapping;
+      if(file==="straw.webp")source.wrapT=T.RepeatWrapping;
+      asset=source;
     } else if (file === "litter.jpg") {
       source.wrapS = source.wrapT = T.RepeatWrapping;
       source.repeat.set(22,22);
@@ -69,7 +74,7 @@ async function prepare(file) {
 
 export async function loadOhio() {
   const assets = {};
-  const files = ["tree.webp","litter.jpg","grass.glb","shrub.glb","fern.glb",
+  const files = ["tree.webp","sky.webp","straw.webp","litter.jpg","grass.glb","shrub.glb","fern.glb",
     "stone.glb","timber.glb","stump.glb"];
   const jobs = files.map(async file => {
     try {
