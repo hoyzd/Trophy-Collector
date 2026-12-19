@@ -249,18 +249,41 @@ function route(w,a,at,first,counts,leader){
     const min=Math.max(low,-limit),max=Math.min(high,limit);
     return min+(max-min)*rng();
   };
+  const hour=conditions(w,at).hour;
+  const rest=!food && !water && !leader && !a.injury && site>=2 &&
+    pressure(plot,at)<.18 && rng()<(hour>9 && hour<15 ? .47 : .14);
   a.trip = {
+    ...(rest?{rest:true}:{}),
     ...(water?{}:{entry:offset(),exit:offset()}),
     site,
     start,
     dir,
     speed,
     lane,
-    wait:food ? 10+12*rng() : wait,
+    wait:rest ? 12+13*rng() : food ? 10+12*rng() : wait,
     ...(food?{food}:water?{water}:{}),
     stop,
     span,
   };
+}
+// Absolute times keep bedding consistent while viewing a different plot.
+// Interrupting a partial kneel starts from its actual degree of flexion.
+function folded(r,now){
+  if(r.rise)return r.rise.from*unit(1-(now-r.rise.at)/.82);
+  if(!r.rest)return 0;
+  const elapsed=now-r.start-(r.span+r.stop)/r.speed;
+  const t=unit(Math.min((elapsed-.7)/1.7,(r.wait-elapsed)/1.35));
+  return t*t*(3-2*t);
+}
+function wake(r,now){
+  if(!r.rest)return;
+  const from=folded(r,now);
+  if(from>0)r.rise={at:now,from};
+  delete r.rest;
+}
+export function alertDeer(r,now,duration){
+  wake(r,now);
+  r.alertUntil=now+duration;
 }
 export function position(trip, now) {
   if(trip.until!==undefined){
@@ -287,6 +310,7 @@ export function position(trip, now) {
     x,
     z: trip.water ? bank(x) : -depth,
     yaw:Math.atan(slope),
+    fold:folded(trip,now),
     resting,
     here: elapsed >= 0,
     speed: resting ? 0 : speed,
@@ -296,8 +320,9 @@ export function flush(a, now, speed) {
   const trip = a.trip;
   if(trip.until!==undefined)return;
   const { x } = position(trip, now);
+  wake(trip,now);
   trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;
-  trip.wait = 0;
+  trip.wait = trip.rise ? Math.max(0,trip.rise.at+.82-now) : 0;
   delete trip.alertUntil;
   trip.speed = speed;
 }
@@ -421,6 +446,8 @@ export function validFarm(w) {
         site(r.site) &&
         ([r.entry,r.exit].every(n=>n===undefined) ||
           (!r.water && [r.entry,r.exit].every(n=>Number.isFinite(n)&&Math.abs(n)<=r.span*.145))) &&
+        (r.rest===undefined || r.rest===true && !r.food && !r.water && !r.rise && r.span!==undefined) &&
+        (r.rise===undefined || past(r.rise?.at) && Number.isFinite(r.rise.from) && r.rise.from>0 && r.rise.from<=1) &&
         (r.alertUntil===undefined || time(r.alertUntil)&&r.alertUntil<=w.seconds+6) &&
         (r.water===undefined || r.water===true&&r.site===1&&!r.food) &&
         (r.food===undefined||["corn","feeder"].includes(r.food)&&r.lane===0&&r.span!==undefined) &&

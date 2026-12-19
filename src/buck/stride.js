@@ -114,3 +114,33 @@ export function strideRig(bone) {
     });
   };
 }
+
+// Fold the carpi back under the chest and the hocks forward under the
+// pelvis. Angles are relative to the standing leg solve on this frame.
+export function tuck(a,amount){
+  if(amount<=0)return;
+  for(const side of ["Left","Right"]){
+    const fold=(joint,target)=>{
+      const r=a.bone(joint+side).rotation;
+      r.z=MathUtils.lerp(r.z,target,amount);
+    };
+    fold("FrontUpper",-.38);
+    fold("FrontElbow",1.78);
+    fold("FrontLower",-3.13);
+    fold("FrontFoot",-.13);
+    fold("RearUpper",.89);
+    fold("RearStifle",-1.66);
+    fold("RearLower",1.97);
+    fold("RearFoot",-.22);
+  }
+  a.neck.rotation.z-=.18*amount;
+}
+
+// Lowest skin vertex (rig metres) sampled every 5% through the fold.
+// Interpolate rather than skinning the entire mesh on the CPU per frame.
+const lift=[0,-.0027,-.0026,.001,.0081,.0189,.0331,.0506,.0716,.0958,.1231,
+  .1533,.1861,.2215,.2593,.2991,.3407,.3839,.4284,.4739,.52];
+export function restHeight(fold){
+  const p=fold*(lift.length-1), i=Math.min(lift.length-2,Math.floor(p));
+  return MathUtils.lerp(lift[i],lift[i+1],p-i);
+}

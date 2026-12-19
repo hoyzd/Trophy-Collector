@@ -1,7 +1,7 @@
 import {rangeAt} from "./landscape.js";
 import {farmPose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
-import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remember,perception} from "./farm.js";
+import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remember,perception,alertDeer} from "./farm.js";
 import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {tracks} from "./tracks.js";
@@ -418,7 +418,7 @@ export function play(el, h, s, done, save, review) {
         const trip=a.record.trip;
         remember(a.record,wildlife.seconds);
         if(gun.silent && trip.speed<=1 && !(trip.alertUntil>wildlife.seconds))
-          trip.alertUntil=wildlife.seconds+4;
+          alertDeer(trip,wildlife.seconds,4);
         else flush(a.record,wildlife.seconds,3.2*(1-a.limp));
       }
       if(!nearSightLine(a))continue;
@@ -560,7 +560,7 @@ export function play(el, h, s, done, save, review) {
     const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
     if(target?.record&&observe(wildlife,target.record,description))save();
     $("inspection").textContent = target ?
-      (target.record?.injury?"Wounded · ":"")+(target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
+      (target.record?.injury?"Wounded · ":farm && target.mode==="bedded"?"Bedded · ":"")+(target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
       (!target.target ? " · Protected" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
       : (farm && trail.read(camera,t)) || "Center an animal to inspect";
   }
@@ -895,7 +895,7 @@ export function play(el, h, s, done, save, review) {
             a.concern=Math.max(0,(a.concern??0)+suspicion*.5);
             if(a.concern>=2 && a.concern<7){
               if(!(trip.alertUntil>now))notify(neighbor?"Herd alert":"Downwind · alert");
-              trip.alertUntil=now+1.6;
+              alertDeer(trip,now,1.6);
             }
           }
           if(cue.spotted || a.concern>=7){

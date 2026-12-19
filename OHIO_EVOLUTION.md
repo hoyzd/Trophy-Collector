@@ -1,15 +1,14 @@
 # Ohio Living Wildlife · development log
 
-**Autonomous development authorized after Phase 6.** Historical phase approval
+**Ongoing studio directive supersedes the Ohio pilot scope.** Historical phase approval
 gates below are superseded. Read the latest entry for the next task.
-Work on `expansion-v2`. The last release was `c201bbe` on main, corresponding
-to `1bf5dc2` on this branch. Phase 1 code and tests are in `a7273e5`.
-The previous release approval does not apply to this cycle.
+Work on `expansion-v2`. The Ohio pilot shipped as `dac80be` on main, corresponding
+to `db35e2f` on this branch. Phase 1 code and tests are in `a7273e5`.
+Use the latest entry for subsequent milestones.
 
 ## Scope and handoff
 
-Build on the playable Big Buck Farm in Free Hunt. Keep new hunting gameplay
-and environment work in Ohio. Preserve campaign, other reserves, equipment,
+Build on the playable Big Buck Farm in Free Hunt. Use its shared hunting systems for new standard regions. Preserve campaign, other reserves, equipment,
 balances, unlocks, trophy history and saves. Retain the approved whitetail
 and the existing genetics, scoring and persistence systems. Use configurable
 profiles where a system can serve other species later.
@@ -17,15 +16,15 @@ profiles where a system can serve other species later.
 On resume, run `git status -sb` and `git log -6 --oneline`, inspect local
 changes and read this file. Avoid overlapping sessions. Work in stable
 increments, test affected paths and playtest where possible. Fix regressions,
-commit and push only expansion-v2, update this log and continue while resources
+checkpoint on expansion-v2, update this log and continue while resources
 permit. Stop on unresolved critical issues. Conserve included usage. Never
 authorize credit purchases, auto-reload, paid services or monetization.
 Do not assume an allowance reset or schedule fixed-interval retries.
-Merging into main and deploying require separate approval.
+The current directive authorizes tested releases through the existing
+main merge and GitHub Pages workflow. Verify the deployed revision.
 
-Keep land ownership, building, extensive property management, multiplayer,
-complex breeding, extensive seasons, full weather, other reserve or species
-conversions, Blender, paid assets and engine replacement out of this cycle.
+New species, regions and gameplay-earned permits are in scope. Keep paid
+assets, Blender, monetization and engine replacement out of scope.
 [Earlier expansion](ROADMAP.md) and [wildlife history](WILDLIFE.md) retain
 the wider backlog, prior measurements, completed simulations and asset work.
 
@@ -43,7 +42,7 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Complete |
 | 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Complete |
 | 9 | Blend skeletal movement and terrain contact. Improve fictional impact reactions, persistent injuries, tracking, varied falls and accurate reports using lightweight physics. | High | Complete · animated falls, rest in cover abstract |
-| 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | 10A–D tested · resting poses and device validation remain |
+| 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | 10A–E tested · physical device validation remains |
 
 ## Phase 1 audit
 
@@ -498,3 +497,21 @@ optics. Keep the new site ranges and saved gear compatible.
   Only then connect occasional restful stops to the current two visible
   slots. Retain abstract sleep for the rest of the herd, unchanged saves
   and no new dependencies. Follow with sustained mobile profiling.
+
+## Phase 10E · quiet cover
+
+- Ohio woodland crossings may pause to bed in quiet cover, especially
+  around midday. Feeding, drinking, wounded visitors and followers retain
+  their existing behavior. No extra active rigs or change to old paths.
+- stride.js and field.js fold the existing skeleton, lower it using measured
+  skin clearance and keep the torso and attached rack together. farm.js
+  saves the transition on the simulation clock. A disturbance reverses
+  even a partial kneel. The first test found a premature slide. Calculating
+  the fold before changing escape speed fixed it.
+- Chromium test/ohio_pose.py passed the adult, doe, fawn and non-typical
+  rigs, ground tolerance 9 mm, antler clearance, interrupted rise and fall.
+  Reviewed a rendered resting buck. Node herd, Ohio, needs and gear tests
+  passed including reload during rest and escape. No physical phone test.
+- Next milestone pairs a multi-region contract book with earned Trophy
+  Credits and an optional Ohio legend. Future work includes weapon variety,
+  region-specific animal rigs, new Ohio-style maps and separate expeditions.

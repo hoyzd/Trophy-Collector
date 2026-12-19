@@ -125,3 +125,23 @@ test("curved paths avoid cover, preserve food stops and stay continuous on flush
   const old={site:0,span:31,lane:.2,dir:-1,speed:.8,start:0,wait:6,stop:0};
   assert.equal(position(old,4).z,-rangeAt(0,.2));
 });
+
+test("quiet woodland beds survive reload and a frightened deer rises before flight",()=>{
+  const {s,w,group}=setup();
+  let buck;
+  for(let i=0;i<600&&!buck;i++){
+    advance(w,1,species);
+    buck=group.find(a=>position(a.trip,w.seconds).fold===1);
+  }
+  assert.ok(buck && buck.trip.site>=2 && !buck.trip.food);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  const before=position(buck.trip,w.seconds);
+  flush(buck,w.seconds,3);
+  const rising=position(buck.trip,w.seconds+.4);
+  assert.ok(rising.fold>0&&rising.fold<1 && !rising.speed);
+  assert.ok(Math.abs(before.x-rising.x)<.001);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  assert.equal(position(buck.trip,w.seconds+1).speed,3);
+  buck.trip.rise.from=2;
+  assert.throws(()=>restore(JSON.stringify(s)));
+});
