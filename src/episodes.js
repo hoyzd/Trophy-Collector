@@ -154,6 +154,64 @@ export function stakeout(h,scene,camera,terrain,el,notify,end){
   };
 }
 
+function recording(el,finish,label){
+  const view=document.createElement("div");
+  view.className="recording";
+  view.innerHTML=`<span>● ${label}</span><time></time><button>Skip ›</button>`;
+  el.classList.remove("glassing","scoped");
+  el.classList.add("cutaway");
+  el.append(view);
+  view.querySelector("button").onclick=finish;
+  const time=view.querySelector("time");
+  return {view,time};
+}
+
+// Reuse the sighted deer's live rig on the ridge camera. Only the local
+// playback clock and route advance. The hunt still owns and disposes it.
+export function ridgeFilm(h,target,scene,camera,height,el,finish){
+  const site=h.entry.site,depth=rangeAt(site,0);
+  const trip={site,dir:-1,lane:0,span:8,stop:1.24,start:(1.24-8)/3.3,
+    speed:3.3,wait:2.15,ate:true};
+  const deer={...target,record:{trip},walking:0,running:0,watching:0};
+  const clock={seconds:0,farm:{site}},silent={step(){}};
+  const dog=onTrail(h.plate.asset,.06,1-depth,height,scragg);
+  const shade=shadow(scene);
+  shade.scale.set(.68,.18,1);
+  scene.add(dog.root);
+  const {view,time}=recording(el,finish,"CAM 02 · SOUTH RIDGE");
+  const range=10;
+  camera.position.set(0,height(0,-depth)+1.16,range-depth);
+  let alerted=false;
+  return {
+    draw(dt){
+      const t=clock.seconds+=dt;
+      time.textContent="00:0"+t.toFixed(1);
+      if(t>.93&&!alerted){
+        alerted=true;
+        trip.ate=false;
+        trip.alertUntil=2.2;
+        sound("call",.58,1,"coyote");
+      }
+      farmPose(deer,clock,dt,silent,t,height);
+      dog.move(t<5.5?t:17+t-5.5,dt);
+      shade.position.copy(dog.root.position);
+      shade.position.y+=.012;
+      const close=T.MathUtils.smoothstep(t,2.5,4.4);
+      camera.lookAt(-.43+.49*close,.92-.37*close,-depth+close);
+      const width=6.5-3.35*close;
+      camera.fov=2*Math.atan(Math.max(width/camera.aspect,2.8-1.12*close)/(2*(range-close)))*180/Math.PI;
+      camera.updateProjectionMatrix();
+      return t>=6.7;
+    },
+    dispose(){
+      scene.remove(dog.root,shade);
+      dog.dispose();
+      shade.geometry.dispose();shade.material.dispose();
+      view.remove();
+    }
+  };
+}
+
 // A short trail-camera recording after a successful survey. This actor
 // lives only in the render scene, outside the herd, ray targets and save.
 export function crossingFilm(h,scene,camera,height,el,finish){
@@ -161,14 +219,7 @@ export function crossingFilm(h,scene,camera,height,el,finish){
   const trip={site:h.entry.site,dir:-1,span:6,lane:.4,stop:0,start:0,speed:3.2,wait:.85,alertUntil:5};
   const actor={...h.build(scene,h.species[0],false,genes),genes,shadow:shadow(scene),phase:0,record:{trip}};
   const clock={seconds:0,farm:{site:trip.site}},silent={step(){}};
-  const view=document.createElement("div");
-  view.className="recording";
-  view.innerHTML='<span>● CAM 01 &nbsp; / &nbsp; SOUTH DITCH</span><time></time><button>Skip ›</button>';
-  el.classList.remove("glassing","scoped");
-  el.classList.add("cutaway");
-  el.append(view);
-  view.querySelector("button").onclick=finish;
-  const time=view.querySelector("time");
+  const {view,time}=recording(el,finish,"CAM 01 · SOUTH DITCH");
   // Place the trail camera beyond the cut corn on the low edge of the bank.
   camera.position.set(0,height(0,-distance)+1.12,-23);
   const depth=distance+camera.position.z;

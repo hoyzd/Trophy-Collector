@@ -419,7 +419,7 @@ async function start(h) {
       host.querySelector("#notice").textContent="Loading Big Buck Farm…";
       const {prepare}=await import("./buck/model.js");
       const {loadOhio}=await import("./assets.js");
-      [h.build,h.scenery,h.plate]=await Promise.all([h.hide?null:prepare(false),loadOhio(),h.hide||h.survey&&h.entry.stalk?stakeoutArt(h):null]);
+      [h.build,h.scenery,h.plate]=await Promise.all([h.hide?null:prepare(false),loadOhio(),h.hide||h.survey&&h.entry.rig?stakeoutArt(h):null]);
       if(!host.isConnected)return;
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {

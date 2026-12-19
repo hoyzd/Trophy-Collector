@@ -15,9 +15,9 @@ const farmCases=[
    event:"There! Hear that double gobble? Ruth drew that bird with two beards. Nobody believed her. Something white just crossed the ditch behind him.",
    tactic:"Call once. Wait for the fan, then hold the binoculars steady on the copper breast. A second call spooks him.",
    after:"Two beards. Well, Ruth, you won that bet. Put his picture on the cover."},
-  {name:"Scragg",animal:"Coyote",art:"scragg",rig:"scragg-1",site:3,guide:1,weight:41,age:6,detail:"Split guard hairs · left shoulder scar",
-   title:"The missing lamb",intro:"Earl blames the dogs. The trail camera says otherwise. Glass the crossing at the south ridge. Watch which way the deer look.",
-   event:"All those ears just swung east. I pulled a tuft of gray fur off the wire. The same scarred dog has walked past that camera three nights running.",
+  {name:"Scragg",animal:"Coyote",art:"scragg",rig:"scragg-1",film:"ridge",site:3,guide:1,weight:41,age:6,detail:"Split guard hairs · left shoulder scar",
+   title:"The missing lamb",intro:"Earl lost a lamb last night. He’s ready to blame the neighbor’s dogs. Watch the deer on the south ridge while I pull the camera feed.",
+   event:"I owe those dogs an apology. A coyote snagged his shoulder on that wire last spring. Find the split scar and we’ve got our raider.",
    clue:"Three coyotes crossed that fence. Find the split scar on the left shoulder.",
    camera:[
      ["05:42","fence0","Dark coat, one front paw raised. The fur across the near shoulder is smooth."],

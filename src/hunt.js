@@ -1,5 +1,5 @@
 import {guides,objective,evidence,finalReport} from "./story.js";
-import {creekWatch,stakeout,crossingFilm} from "./episodes.js";
+import {ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {survey,series,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
@@ -653,12 +653,14 @@ export function play(el, h, s, done, save, review) {
           target.boundAt=t;
           say("There! Watch him clear the low ground.");
         }else say("Got a good look. Come on back.");
-        if(h.entry.film==="crossing"&&!finalReport(account)&&!reduced){
+        const ridge=h.entry.film==="ridge"&&h.plate?.asset;
+        if(!reduced&&(ridge||h.entry.film==="crossing"&&!finalReport(account))){
           for(const a of herd)a.root.visible=a.shadow.visible=false;
-          film=crossingFilm(h,scene,camera,animate.height,el,()=>end(""));
+          const args=[scene,camera,animate.height,el,()=>end("")];
+          film=ridge?ridgeFilm(h,target,...args):crossingFilm(h,...args);
         }
         notify("Sighting recorded");
-        sound("call",.65,1,farm?["gobbler","coyote","fox","pig","deer"][h.slot]:target.spec.type);
+        if(!ridge||reduced)sound("call",.65,1,farm?["gobbler","coyote","fox","pig","deer"][h.slot]:target.spec.type);
         return;
       }
       if(!h.confirmed)notify("Identity confirmed");
