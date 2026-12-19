@@ -4,7 +4,7 @@ import {loadAsset} from "./assets.js";
 
 // Keep shipped builders available by revision. Only current entries are
 // used on live wildlife. Older saves without a revision keep classic bodies.
-const revisions={Whitetail:["buck-1"],Mule:["mule-1"],Hippo:["hippo-1"],Rhino:["rhino-1"],Elephant:["elephant-1"]};
+const revisions={Zebra:["zebra-1"],Whitetail:["buck-1"],Mule:["mule-1"],Hippo:["hippo-1"],Rhino:["rhino-1"],Elephant:["elephant-1"]};
 for(const name of Object.keys(builds))revisions[name]=["antelope-1"];
 const current=spec=>revisions[spec.name]?.at(-1);
 const deer=async high=>(await import("./buck/model.js")).prepare(high);
@@ -12,6 +12,10 @@ const builders={
   "buck-1":deer,
   "mule-1":deer,
   "antelope-1":deer,
+  "zebra-1":async()=>{
+    const [{zebra},asset]=await Promise.all([import("./zebra.js"),loadAsset("zebra.glb")]);
+    return (...args)=>zebra(asset,...args);
+  },
   "elephant-1":async()=>{
     const [{elephant},asset]=await Promise.all([import("./elephant.js"),loadAsset("elephant.glb")]);
     return (...args)=>elephant(asset,...args);

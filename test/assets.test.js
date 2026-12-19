@@ -12,6 +12,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     const bytes = readFileSync(new URL(file, dir));
     if(file==="repeater.glb")assert.ok(bytes.length<=700*1024,"collectible budget");
     else if(file==="sporting.glb")assert.ok(bytes.length<520*1024,"on-demand shotgun budget");
+    else if(file==="zebra.glb")assert.ok(bytes.length<990000,"on-demand zebra budget");
     else if(file==="hippo.glb")assert.ok(bytes.length<2900000,"on-demand regional budget");
     else if(file==="rhino.glb")assert.ok(bytes.length<2000000,"on-demand rhino budget");
     else if(file==="elephant.glb")assert.ok(bytes.length<850000,"on-demand elephant budget");
@@ -39,6 +40,15 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
       assert.match(doc.asset.extras.license,/CC-BY-4/);
       assert.ok(manifest.includes(doc.asset.extras.source));
       assert.equal(doc.images.length,3);
+      continue;
+    }
+    if(file==="zebra.glb"){
+      assert.match(doc.asset.extras.license,/CC-BY-4/);
+      assert.ok(manifest.includes(doc.asset.extras.source));
+      assert.equal(triangles,12306);
+      assert.equal(doc.skins[0].joints.length,19);
+      assert.equal(doc.images.length,2);
+      assert.ok(doc.nodes.some(n=>n.name==="ForeLFoot"));
       continue;
     }
     if(file==="hippo.glb"){

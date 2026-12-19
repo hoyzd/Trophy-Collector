@@ -29,6 +29,32 @@ with sync_playwright() as pw:
             throw Error('horn sockets or shared material '+name);
           female.root.removeFromParent();female.dispose();
         }
+        if(name==='Zebra'){
+          const foot=other.root.getObjectByName('ForeLFoot'),v=new T.Vector3();
+          const mesh=other.meshes[0],rest=mesh.geometry.attributes.position;
+          let low=Infinity,high=-Infinity,steps=0;
+          const trail={step(){steps++}};
+          Object.assign(other,{phase:.17,velocity:g.unit,hurt:0,mode:'walk'});
+          for(let frame=0;frame<125;frame++){
+            other.fieldPose(other,.02,trail,frame*.02,()=>0);
+            const y=foot.getWorldPosition(v).y/g.unit;
+            low=Math.min(low,y);high=Math.max(high,y);
+          }
+          if(steps<10||steps>16||low<.068||high<.15)throw Error(JSON.stringify({steps,low,high}));
+          Object.assign(other,{velocity:0,mode:'graze'});
+          let mouth=Infinity,peak=0;
+          const nose=[];
+          for(let i=0;i<rest.count;i++)if(rest.getX(i)>.98)nose.push(i);
+          for(let frame=0;frame<150;frame++){
+            other.fieldPose(other,.04,trail,2.5+frame*.04,()=>0);
+            if(frame<45)continue;
+            let y=Infinity;
+            for(const i of nose)y=Math.min(y,mesh.getVertexPosition(i,v).y);
+            mouth=Math.min(mouth,y);peak=Math.max(peak,y);
+          }
+          if(mouth<0||peak>.069)throw Error(JSON.stringify({mouth,peak}));
+          log.push(['Zebra steps, foot range, muzzle range',steps,low,high,mouth,peak]);
+        }
         if(name==='Elephant'){
           const trunk=other.root.getObjectByName('Trunk5');
           const foot=other.root.getObjectByName('ForeLFoot');

@@ -112,3 +112,7 @@ external sounds or license requirements.
 ### Marsh 12
 
 [sporting.glb](sporting.glb) adapts [Italian Hunting Shotgun](https://sketchfab.com/3d-models/italian-hunting-shotgun-3a0845fd82b94f728b5e330e8bf16d86) by [Icaro Arrigoni](https://sketchfab.com/IcaroArrigoni), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Obtained via [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-096/3a0845fd82b94f728b5e330e8bf16d86.glb). Trophy Collector reorients the mesh, merges fixed parts, separates the animated action, repacks indices and reduces three embedded textures. Reproduce with `node dev/sporting.mjs path/to/original.glb`. The script verifies the original SHA-256. Creator and license metadata remain embedded.
+
+### Plains zebra
+
+[zebra.glb](zebra.glb) adapts [Zebra by hendrikReyneke](https://sketchfab.com/3d-models/zebra-60c2a1b0a3004c979fdb1ed1152ac018), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), obtained from [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-044/60c2a1b0a3004c979fdb1ed1152ac018.glb). Source listing and embedded license agree. Trophy Collector changes the coordinate frame and scale, adds a 19-joint skeleton, skin weights and procedural animation, adjusts coat materials and compresses textures to 1024 px color and 512 px normals. Rebuild via `python dev/zebra.py original.glb` with ImageMagick. Source digest and landmarks are pinned to this revision. No endorsement implied.

@@ -351,6 +351,10 @@ export function play(el, h, s, done, save, review) {
       dir: h.free ? -Math.sign(x) : x < 0 ? -1 : 1,
     });
     if(h.trial)a.timer=h.time;
+    if(h.band&&!target){
+      a.root.position.set(index ? .72 : -6.95,0,index?-21:-23.6);
+      a.timer=h.time;
+    }
     if(h.trial&&!target&&h.entry.crossing){
       a.root.position.set(-2.3,0,-14);
       a.root.rotation.y=0;
@@ -380,7 +384,7 @@ export function play(el, h, s, done, save, review) {
       // Frame the animal's height while leaving the lateral aim to the hunter.
       const center=a.meshes?a.root.localToWorld(a.torso.position.clone()):a.torso.getWorldPosition(new T.Vector3());
       pitch=Math.atan2(center.y-camera.position.y,-center.z);
-      if(!h.trial)a.timer=7;
+      if(!h.trial)a.timer=h.band?h.time:7;
     }
     herd.push(a);
   }
@@ -792,6 +796,14 @@ export function play(el, h, s, done, save, review) {
         else if(farm)say(["There! Across the ditch.","Look east. Something’s on their trail.","I see the tracks too.","There’s a notch in that ear.","Watch the wire. He’s headed for the corn."][h.slot]);
         else if(h.sighting){
           if(!reduced)target.scentAt=t;
+          if(h.band&&!reduced){
+            // The sentinel catches a sound. The grazers lift their heads in
+            // sequence and break away before the survey fades out.
+            for(const member of herd){
+              member.listenAt=t+(member.target ? 0 : member.dir<0 ? .52 : .86);
+              member.boltAt=member.listenAt+(member.target ? 1.34 : 1.02);
+            }
+          }
           say(h.sighting);
         }else if(h.entry.bound&&!reduced){
           target.boundAt=t;
@@ -1017,6 +1029,14 @@ export function play(el, h, s, done, save, review) {
         delete a.chargeAt;
         a.mode="charge";
         say("He’s coming straight at us!");
+      }
+      if(a.listenAt!==undefined&&t>=a.listenAt){
+        a.mode="alert";
+        delete a.listenAt;
+      }
+      if(a.boltAt!==undefined&&t>=a.boltAt){
+        a.mode="flee";
+        delete a.boltAt;
       }
       if(a.boundAt!==undefined&&t-a.boundAt>.24)a.mode="flee";
       const fast=["charge","flee"].includes(a.mode);

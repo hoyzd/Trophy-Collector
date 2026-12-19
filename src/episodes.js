@@ -28,16 +28,19 @@ export function assignment(s,c){
   if(c!==ohio){
     const animal=regions[c].find(r=>r.name===entry.animal);
     // Frame the whole trophy for identification, including long horn tips.
-    const framing=animal.type==="elephant"?{distance:26,glass:2}:
+    const framing=animal.name==="Zebra"?{distance:22,glass:2}:
+      animal.type==="elephant"?{distance:26,glass:2}:
       antelopes[animal.name]&&(animal.name==="Eland"||["twist","spear"].includes(animal.type))?{distance:24,glass:2}:
       animal.name==="Duiker"?{distance:15,glass:3}:
       antelopes[animal.name]?{distance:20,glass:3}:undefined;
-    const sighting=animal.name==="Duiker"?"There’s the fruit thief. Watch that black tuft disappear into the leaves.":
+    const sighting=animal.name==="Zebra"?"See the fork in his stripe? Watch his ears. The others take their cue from him.":
+      animal.name==="Duiker"?"There’s the fruit thief. Watch that black tuft disappear into the leaves.":
       animal.name==="Eland"?"Black from nose to tail. That old bull knows every stop on the salt run.":
       animal.type==="elephant"?(c===2?
       "She's testing the wind. My brother followed her tracks out of that flood.":
       "See him reach? My mother used to stop right here and wait for him to pass."):undefined;
-    return {...base,animal,framing,sighting,i:[0,4,8,3,10][slot],boss:!survey,
+    const band=survey&&animal.name==="Zebra";
+    return {...base,animal,framing,sighting,band,guests:band?[animal,animal]:undefined,i:[0,4,8,3,10][slot],boss:!survey,
       profile:survey&&!entry.channel&&!framing?null:champion(animal,c,slot),hp:Math.round(55+animal.size*23),pay:0};
   }
   const kit=["scope2","scope1","range2","range1","tripod1"].filter(id=>a.stock[id] &&

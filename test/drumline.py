@@ -5,7 +5,7 @@ with sync_playwright() as pw:
     case=os.getenv("CASE","drumline")
     survey=os.getenv("SURVEY")=="1"
     region,slot,version={
-        "eland":(1,2,"antelope-1"),"duiker":(4,0,"antelope-1"),
+        "zebra":(0,3,"zebra-1"),"eland":(1,2,"antelope-1"),"duiker":(4,0,"antelope-1"),
         "oryx":(3,0,"antelope-1"),
         "gazelle":(0,0,"antelope-1"),"impala":(1,0,"antelope-1"),
         "drumline":(2,3,"hippo-1"),"flint":(3,4,"rhino-1"),
@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     page.mouse.down()
     page.mouse.move({0:416,2:409,3:302,4:334}[slot],190)
     page.mouse.up()
-    if version=='elephant-1':assert page.inner_text('#binoculars')=='2×'
+    if version in ('elephant-1','zebra-1'):assert page.inner_text('#binoculars')=='2×'
     if version=='antelope-1':assert page.inner_text('#binoculars')==('2×' if case in ('oryx','eland') else '3×')
     shot('hunt')
     page.tap('#binoculars')
@@ -89,9 +89,12 @@ with sync_playwright() as pw:
         assert hit['genes']['age']==(38 if region==2 else 48) and hit['distance']>=22
     shot('inspect')
     page.tap('[data-cmd=measure]')
-    assert page.locator('.segments button').count()==2
-    page.locator('.segments button').first.tap()
-    shot('tusk' if version in ('elephant-1','hippo-1') else 'horn')
+    if version=='zebra-1':
+        assert page.locator('.segments button').count()==0 and hit['genes']['score']==108
+    else:
+        assert page.locator('.segments button').count()==2
+        page.locator('.segments button').first.tap()
+        shot('tusk' if version in ('elephant-1','hippo-1') else 'horn')
     page.tap('[data-cmd=impact]')
     shot('impact')
     b.close()

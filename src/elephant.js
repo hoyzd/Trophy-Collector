@@ -1,34 +1,10 @@
 // ELEPHANT by onderonvermez, CC BY 4.0. Rig and adaptations in assets/README.md.
 import * as T from "../vendor/three.module.min.js";
-import {groundRig,rollRig,rigInstance} from "./rig.js";
+import {groundRig,rollRig,rigInstance,limb} from "./rig.js";
 import {crown} from "./anatomy.js";
 
 const {damp,smoothstep,clamp}=T.MathUtils;
 const tau=2*Math.PI;
-
-// Solve in the animal's sagittal plane, before terrain and genetic scales.
-// Opposite knee bends for the front and rear legs. Restore level soles in stance.
-function limb(joint,name){
-  const upper=joint(name),knee=joint(name+"Knee"),foot=joint(name+"Foot");
-  const a=knee.position,b=foot.position;
-  const first=a.length(),second=b.length(),sign=name.startsWith("Fore")?1:-1;
-  const hip=Math.atan2(a.x,-a.y),shin=Math.atan2(b.x,-b.y);
-  const homeX=a.x+b.x,homeY=a.y+b.y;
-  function solve(phase,weight,dip,stride){
-    const swing=Math.max(0,(phase-.6)/.4);
-    const sweep=swing?smoothstep(swing,0,1):1-phase/.6;
-    const lift=Math.sin(Math.PI*swing)**2*weight;
-    const x=homeX+(sweep-.5)*stride*.6*weight;
-    const y=homeY+dip+.104*lift;
-    const reach=Math.min(first+second,Math.hypot(x,y));
-    const bend=sign*Math.acos(clamp((reach*reach-first*first-second*second)/(2*first*second),-1,1));
-    const turn=Math.atan2(x,-y)-Math.atan2(second*Math.sin(bend),first+second*Math.cos(bend));
-    upper.rotation.z=turn-hip;
-    knee.rotation.z=bend-shin+hip;
-    foot.rotation.z=shin-turn-bend-.22*lift;
-  }
-  return {solve,foot};
-}
 
 export function elephant(asset,scene,spec,boss,g){
   const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(.3,.75,0),1.8));
