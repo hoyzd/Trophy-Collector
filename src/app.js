@@ -17,7 +17,7 @@ import {
   legends,
   rifles,
   stats,
-  prices,
+  prices, tiers, rifleTiers, rifleXP, unlocked, upgradeStep,
   cost,
   buy,
   fresh,
@@ -84,7 +84,7 @@ function sightings(w,c){
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
   const options=fieldSupplies.filter(item=>(region!==ohio||item.slot==="range")&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
-  return `<p>Separate wallet and equipment · ${a.xp} XP</p>
+  return `<p>Separate wallet and equipment</p>${nextRifle(a)}
   ${region===ohio?"":btn("Ohio · Big Buck Farm","farm","gold")}
   <div class="choices"><label>Region<select id="region">${chapters.map((name,c)=>
     `<option value="${c}" ${c===region?"selected":""}>${name} · ${c+1}</option>`).join("")}</select></label>
@@ -112,20 +112,30 @@ function hub() {
     </div></div>`;
 }
 
+const rifleTier = i => tiers[rifleTiers[i]];
+function nextRifle(s) {
+  const i = s.gear.map(Boolean).lastIndexOf(true) + 1;
+  if (i >= rifles.length) return `<p>${money(s.xp)} XP · Endgame rifle owned</p>`;
+  const xp = rifleXP[i] - s.xp, cr = prices[i] - s.credits;
+  const remaining = [xp > 0 && money(xp) + " XP", cr > 0 && money(cr) + " CR"].filter(Boolean);
+  return `<p>${money(s.xp)} XP · Next rifle · <b>${rifleTier(i)} · ${rifles[i]}</b>
+    · ${remaining.length ? remaining.join(" + ") + " to go" : "Ready to buy"}</p>`;
+}
+
 function equipment(shop = false) {
   const s=account();
   const groups=["essentials",...new Set(fieldSupplies.map(i=>i.slot))];
   const filter=freeMode && shop ? `<label>Category <select id="category">${groups.map(k=>
     `<option ${k===category?"selected":""}>${k}</option>`).join("")}</select></label>` : "";
   const owned = rifles.map((name, i) => s.gear[i] ?
-    `<div class="card"><small>${s.gun === i ? "Equipped" : "Owned"}</small><h3>${name}</h3>
+    `<div class="card"><small>${rifleTier(i)} · ${s.gun === i ? "Equipped" : "Owned"}</small><h3>${name}</h3>
     Power ${stats(s,i).power} · Capacity ${stats(s,i).mag}</div>` : "").join("");
   return btn(shop ? "Equipment Inventory" : "Hunting Supply Shop", shop ? "page7" : "page6") +
-    filter + (shop && freeMode ? "<p>Field gear works from the start. Pro gear unlocks at 1,000 Free Hunt XP. Choose one item per category before deploying. Only compatible gear improves encounters.</p>" : "") + '<div class="grid">'  + supplies.map((item, i) =>
+    nextRifle(s) + filter + (shop && freeMode ? "<p>Field gear works from the start. Pro gear unlocks at 1,000 Free Hunt XP. Choose one item per category before deploying. Only compatible gear improves encounters.</p>" : "") + '<div class="grid">'  + supplies.map((item, i) =>
       (!freeMode && item.freeOnly) || (freeMode && (shop ? (item.slot||"essentials")!==category : !s.stock[item.id])) ? "" :
-      `<div class="card"><small>Owned · ${s.stock[item.id]}</small><h3>${item.name}</h3>
-      <p>${item.detail}</p>${shop ? btn(s.xp < item.xp ? item.xp + " XP required" :
-        item.permanent && s.stock[item.id] ? "Owned" : s.stock[item.id]===99 ? "Full" : "Buy · " + item.price + " CR",
+      `<div class="card"><small>${tiers[item.tier === 2 ? 2 : item.xp ? 1 : 0]} · Owned · ${s.stock[item.id]}</small><h3>${item.name}</h3>
+      <p>${item.detail}</p>${shop ? btn(item.permanent && s.stock[item.id] ? "Owned" :
+        s.xp < item.xp ? money(item.xp) + " XP · " + money(item.price) + " CR" : s.stock[item.id]===99 ? "Full" : "Buy · " + item.price + " CR",
         "supply" + i, "gold", !canPurchase(s,item)) : ""}</div>`).join("") +
       (shop ? "" : owned) + "</div>";
 }
@@ -201,16 +211,16 @@ function armory() {
     b = stats(s),
     own = s.gear[g],
     price = prices[g];
-  return `<div class="shop"><div><div class="line">${btn("‹", "prev")}<h3>${rifles[g]}</h3>${btn("›", "next")}</div><div id="preview"></div><center>Drag to rotate &nbsp; • &nbsp; ${g + 1} / 5</center></div><div>
+  return `<div class="shop"><div><div class="line">${btn("‹", "prev")}<h3>${rifles[g]}</h3>${btn("›", "next")}</div><div id="preview"></div><center><b>${rifleTier(g)}</b> · Drag to rotate · ${g + 1} / ${rifles.length}</center>${nextRifle(s)}</div><div>
 ${["power", "accuracy", "mag", "silent"]
   .map((k, i) => {
     let p = cost(s, g, i),
       delta = a[k] - b[k];
-    return `<div class="line"><div>${["Power", "Accuracy", "Capacity", "Suppressor"][i]} &nbsp; <b>${i === 3 ? (a[k] ? "On" : "Off") : a[k]}</b> ${delta ? "(" + (delta > 0 ? "+" : "") + delta + ")" : ""}</div>${own ? btn(p === Infinity ? "Max" : "+ " + money(p) + " CR", "upgrade" + i, "", s.credits < p) : ""}</div>`;
+    return `<div class="line"><div>${["Power", "Accuracy", "Capacity", "Suppressor"][i]} &nbsp; <b>${i === 3 ? (a[k] ? "On" : "Off") : a[k]}</b> ${delta ? "(" + (delta > 0 ? "+" : "") + delta + ")" : own && p !== Infinity ? " → " + (i === 3 ? "On" : a[k] + upgradeStep[i]) : ""}</div>${own ? btn(p === Infinity ? "Max" : "+ " + money(p) + " CR", "upgrade" + i, "", s.credits < p) : ""}</div>`;
   })
   .join("")}
-${btn(own ? (g === s.gun ? "Equipped" : "Equip") : "Buy · " + money(price) + " CR", "buy", "gold", (!own && price > s.credits) || g === s.gun)}
-<p>Changes compare with your equipped rifle. Upgrading also equips this rifle.</p></div></div>`;
+${btn(own ? (g === s.gun ? "Equipped" : "Equip") : (unlocked(s,g) ? "Buy" : money(rifleXP[g]) + " XP") + " · " + money(price) + " CR", "buy", "gold", !unlocked(s,g) || (!own && price > s.credits) || g === s.gun)}
+<p>Parentheses compare with ${rifles[s.gun]}. Arrows show the next upgrade. Upgrading equips this rifle.</p></div></div>`;
 }
 function report(r,key) {
   let h = hunts[r.n];

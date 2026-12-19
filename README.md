@@ -38,6 +38,26 @@ basic binoculars, zero XP and zero credits. Use the shop and armory inside
 Free Hunt. Campaign funds, upgrades, supplies and XP never cross modes.
 Older saves keep all existing purchases on the campaign side.
 
+### Equipment progression
+
+Campaign and Free Hunt both use this rifle ladder. Each rifle needs the listed
+XP and credits. Only credits are spent. Previously owned rifles stay available
+at any XP. You can save toward a later rifle without buying every earlier one.
+
+| Tier | Rifle | XP | CR |
+| --- | --- | ---: | ---: |
+| Starter | Frontier Scout | 0 | Included |
+| Intermediate | Savanna Hunter | 400 | 1,500 |
+| Advanced | Expedition Magnum | 1,200 | 3,400 |
+| Advanced | Phantom Elite | 2,200 | 5,800 |
+| Endgame | Congo Sovereign | 3,600 | 10,000 |
+
+The Armory shows the amount still needed for the next rifle, comparisons
+with your equipped rifle and the effect of upgrading it. Survey binoculars
+cost 250 CR at 100 XP. Free Hunt earns 90 base XP per harvest. In both
+modes, Uncommon, Rare, Epic and Legendary animals add 15, 40, 85 and 150 XP
+respectively. Cash also depends on size, score, coat and final hit.
+
 ### Ohio — Big Buck Farm
 
 Choose **Free Hunt → Ohio · Big Buck Farm**, select a rifle and pick a
@@ -80,8 +100,8 @@ The most recent 30 reports appear in preparation. The save retains all
 harvests, so export regularly to protect long careers against storage limits.
 
 Run `node test/economy.test.js` for the deterministic equal-species baseline.
-Across 26,000 simulated unprepared lung rewards the median was 201 CR. At that rate a
-caller takes two harvests, a blind three and a stand four. This excludes
+Across 26,000 simulated unprepared lung rewards the median was 208 CR. At that rate a
+caller takes two harvests, a blind three and a stand three. This excludes
 misses, consumables and travel time between arrivals. Playtesting is still
 needed to evaluate the pace of a real session.
 

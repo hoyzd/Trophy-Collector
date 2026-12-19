@@ -1,7 +1,7 @@
 import {ohio} from "./farm.js";
 import {reserve} from "./reserve.js";
 import {retire} from "./population.js";
-import { regions, species, ratings } from "./game.js";
+import { regions, species, ratings, trophyXP } from "./game.js";
 import { access } from "./progression.js";
 import { value } from "./genetics.js";
 import { fieldSupplies, matches } from "./supplies.js";
@@ -10,11 +10,12 @@ export const tuning = {
   wait: 14, jitter: 10, maxHerd: 5,
   fieldStrength:.55, attraction:4, cameraSeconds:2,
   weight: { cover:1, camo:1, caller:1, bait:1, control:1, scent:1 },
-  base: 125, mass: 42, dangerous: 32, xp: 65,
+  base: 125, mass: 42, dangerous: 32, xp: 90, quality: [1, 1.18, 1.52, 2.05, 3.4],
 };
 export const localSpecies = c => regions[c]??[];
-export function fieldValue(spec) {
-  return Math.round(tuning.base+tuning.mass*spec.size+(spec.hostile?tuning.dangerous:0));
+export function fieldValue(spec, genes) {
+  const base = tuning.base + tuning.mass * spec.size + (spec.hostile ? tuning.dangerous : 0);
+  return Math.round(base * tuning.quality[genes?.tier ?? 0]);
 }
 export function effectiveness(kit,c,spec) {
   const total = Object.values(tuning.weight).reduce((a,b)=>a+b,0);
@@ -52,9 +53,9 @@ export function harvest(account,h,a,distance) {
   if ("next" in account || !h.started || !h.species.includes(a.spec) || a.paid) return;
   if(a.record&&!retire(account.wildlife,h.c,a.spec,a.record.seed))return;
   a.paid=true;
-  const reward=Math.round(value(fieldValue(a.spec),a.genes)*ratings[a.zones.at(-1)]/100);
+  const reward=Math.round(value(fieldValue(a.spec,a.genes),a.genes)*ratings[a.zones.at(-1)]/100);
   account.credits+=reward;
-  account.xp+=tuning.xp;
+  account.xp+=tuning.xp+trophyXP(a.genes);
   const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun:account.gun,date:Date.now(),reward};
   account.harvests.push(report);

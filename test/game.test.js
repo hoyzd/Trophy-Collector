@@ -45,6 +45,7 @@ test("purchase limits, upgrades, suppressors and insufficient funds", () => {
   let s = fresh();
   assert.equal(buy(s, 1), false);
   s.credits = 100000;
+  s.xp = 5000;
   for (let g = 0; g < 5; g++) {
     assert.ok(buy(s, g));
     let old = stats(s);

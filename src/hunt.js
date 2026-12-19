@@ -374,10 +374,12 @@ export function play(el, h, s, done, save) {
     a.mode="down";
     if(h.free){
       a.expires=t+14;
+      const priorXP=account.xp;
       const report=harvest(account,h,a,distance);
+      if(!report)return;
       save();
       sound("win");
-      $("receipt").textContent=a.spec.name+" · "+describe(a.genes)+" · +"+report.reward+" CR";
+      $("receipt").textContent=a.spec.name+" · "+describe(a.genes)+" · +"+report.reward+" CR · +"+(account.xp-priorXP)+" XP";
       $("receipt").hidden=false;
       const record=account.harvests.every(r=>r===report||r.id!==report.id||r.genes.score<report.genes.score)
         &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));
@@ -420,7 +422,7 @@ export function play(el, h, s, done, save) {
       }
     }
     if(target&&animate.blocked(ray,nearest))target=null;
-    const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec) : h.pay,account.stock.optics);
+    const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
     if(target?.record&&observe(wildlife,target.record,description))save();
     $("inspection").textContent = target ?
       (target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
