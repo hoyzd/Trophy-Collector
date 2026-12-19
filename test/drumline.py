@@ -107,8 +107,14 @@ with sync_playwright() as pw:
         assert hit['genes']['score']=={"zebra":108,"lion":129,"cheetah":120}[case]
     else:
         assert page.locator('.segments button').count()==2
-        page.locator('.segments button').first.tap()
+        segments=page.locator('.segments button')
+        segments.first.tap()
+        assert segments.first.get_attribute('aria-pressed')=='true'
         shot('tusk' if version in ('elephant-1','hippo-1','warthog-1') else 'horn')
+        segments.last.tap()
+        assert segments.first.get_attribute('aria-pressed')=='false'
+        assert segments.last.get_attribute('aria-pressed')=='true'
+        shot('second')
     page.tap('[data-cmd=impact]')
     shot('impact')
     b.close()

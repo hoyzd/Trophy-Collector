@@ -869,6 +869,7 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
 .notes {padding:16px;overflow:auto;font-size:14px;line-height:1.5}
 .notes h2 {overflow-wrap:anywhere;font-size:32px}
 .notes input {display:block;color:white;background:#ffffff08;border:1px solid var(--line);border-radius:5px;font-size:16px;padding:10px;width:100%}
+.segments button[aria-pressed="true"] {color:#181c17;background:#e5c387;border-color:#ffdf9e}
 .tools,.segments {display:flex;flex-wrap:wrap;gap:6px;margin-block:10px}
 .notes button {min-height:42px;font-size:14px;padding:8px}
 .details {color:var(--gold);margin-bottom:15px}

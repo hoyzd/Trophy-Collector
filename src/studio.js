@@ -57,13 +57,39 @@ export function studio(host,spec,g,boss=false,side,build=animal) {
   const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
   let yaw=side?1.18:.56, pitch=.11, zoom=1, focus=center.clone(), disposed=false;
   const clamp=T.MathUtils.clamp;
+  const fitDistance=()=>Math.max(size.y,size.x/camera.aspect,size.z)*2.05+size.x*.18;
+  let selection,previousOrbit;
+  function focusPart(part){
+    if(!part)return;
+    selection=part;
+    const bounds=new T.Box3().setFromObject(part,true);
+    if(bounds.isEmpty())return;
+    bounds.getCenter(focus);
+    // Approach the visible flank of the selected measurement. A fixed
+    // angle hides the far tusk behind the jaw. Rhino horns are in line.
+    previousOrbit??=[yaw,pitch];
+    if(!side){
+      const flank=focus.z<center.z?-1:1;
+      yaw=spec.type==="rhino"?.15:Math.PI/2-flank*(g.feature==="Tusk"?1.22:1.04);
+      pitch=g.feature==="Tusk"?.06:.16;
+    }
+    fitPart();
+    draw();
+  }
+  function fitPart(){
+    const radius=new T.Box3().setFromObject(selection,true).getSize(new T.Vector3()).length()/2;
+    const angle=Math.atan(Math.tan(camera.fov*Math.PI/360)*Math.min(camera.aspect,1));
+    zoom=clamp(fitDistance()*Math.sin(angle)*.88/radius,.6,8);
+  }
   function draw(){
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h||disposed)return;
     if(camera.aspect!==w/h || Math.abs(canvas.clientWidth*renderer.getPixelRatio()-canvas.width)>1)
       renderer.setSize(w,h,false);
+    const resized=camera.aspect!==w/h;
     camera.aspect=w/h;
-    const distance=(Math.max(size.y,size.x/camera.aspect,size.z)*2.05+size.x*.18)/zoom;
+    if(selection&&resized)fitPart();
+    const distance=fitDistance()/zoom;
     camera.position.setFromSphericalCoords(distance,Math.PI/2-pitch,yaw).add(focus);
     camera.lookAt(focus);
     camera.updateProjectionMatrix();
@@ -79,6 +105,7 @@ export function studio(host,spec,g,boss=false,side,build=animal) {
   canvas.onpointermove=e=>{
     const old=pointers.get(e.pointerId);
     if(!old)return;
+    selection=null;
     const gap=span();
     pointers.set(e.pointerId,e);
     if(gap)zoom=clamp(zoom*span()/gap,.6,14);
@@ -88,12 +115,12 @@ export function studio(host,spec,g,boss=false,side,build=animal) {
     }
     draw();
   };
-  canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.6,14);draw()};
+  canvas.onwheel=e=>{selection=null;e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.6,14);draw()};
   canvas.ondblclick=e=>{
     const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
     ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);
     const hit=ray.intersectObject(model.root)[0];
-    if(hit){focus.copy(hit.point);zoom=4;draw()}
+    if(hit){selection=null;focus.copy(hit.point);zoom=4;draw()}
   };
   const observer=new ResizeObserver(draw);
   observer.observe(host);
@@ -101,12 +128,17 @@ export function studio(host,spec,g,boss=false,side,build=animal) {
   return {scene,model,draw,canvas,
     // Explicit camera presets let visual tests exercise the same orbit viewer.
     frame(azimuth,elevation,target,magnification=1,distance){
-      yaw=azimuth;pitch=elevation;focus.copy(target??center);zoom=distance?(Math.max(size.y,size.x/camera.aspect,size.z)*2.05+size.x*.18)/distance:magnification;draw();
+      selection=previousOrbit=null;
+      yaw=azimuth;pitch=elevation;focus.copy(target??center);zoom=distance?fitDistance()/distance:magnification;draw();
     },
     camera,renderer,
-    focusPart(o){if(!o)return;new T.Box3().setFromObject(o,true).getCenter(focus);zoom=side?2:4;draw()},
-    reset(){zoom=1;focus.copy(center);draw()},
-    centerOn(o,factor=2){o.getWorldPosition(focus);zoom=factor;draw()},
+    focusPart,
+    reset(){
+      if(previousOrbit)[yaw,pitch]=previousOrbit;
+      selection=previousOrbit=null;
+      zoom=1;focus.copy(center);draw();
+    },
+    centerOn(o,factor=2){selection=null;o.getWorldPosition(focus);zoom=factor;draw()},
     photo(caption){
       draw();
       const link=document.createElement("a");
