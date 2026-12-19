@@ -1,5 +1,5 @@
 import {guides,objective,evidence,finalReport} from "./story.js";
-import {landing,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
+import {landing,bellSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {groupContacts,shellEffect,shells} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
@@ -390,7 +390,10 @@ export function play(el, h, s, done, save, review) {
   }
   if (!h.free) {
     for (let i = 0; i < (h.boss || h.regional ? 1 : 3); i++) spawn(h.animal, i, true);
-    if(h.survey&&h.entry.sign&&herd[0].bone){
+    if(h.survey&&h.entry.sign==="bell"){
+      herd[0].timer=h.time;
+      sign=bellSign(scene,herd[0],animate.height);
+    }else if(h.survey&&h.entry.sign&&herd[0].bone){
       const actor=herd[0];
       actor.timer=h.time;
       actor.velocity=0;
@@ -816,7 +819,7 @@ export function play(el, h, s, done, save, review) {
           film=ridge?ridgeFilm(h,target,...args):crossingFilm(h,...args);
         }
         notify("Sighting recorded");
-        if(!ridge||reduced)sound("call",.65,1,farm?["gobbler","coyote","fox","pig","deer"][h.slot]:target.spec.type);
+        if(h.entry.sign!=="bell"&&(!ridge||reduced))sound("call",.65,1,farm?["gobbler","coyote","fox","pig","deer"][h.slot]:target.spec.type);
         return;
       }
       if(!h.confirmed)notify("Identity confirmed");

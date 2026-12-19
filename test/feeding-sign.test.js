@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "../vendor/three.module.min.js";
-import {feedingSign} from "../src/episodes.js";
+import {bellSign,feedingSign} from "../src/episodes.js";
 import {cases} from "../src/story.js";
 
 for(const [region,slot,kind] of [[1,2,"salt"],[4,0,"fruit"]]){
@@ -42,3 +42,33 @@ for(const [region,slot,kind] of [[1,2,"salt"],[4,0,"fruit"]]){
     reduced.dispose();
   });
 }
+
+test("Night Watch drops the missing bell before fleeing and respects reduced motion",()=>{
+  const scene=new T.Scene(),root=new T.Group(),neck=new T.Group();
+  scene.add(root);
+  root.add(neck);
+  root.position.set(-2,1,-18);
+  const actor={root,neck,bodyVersion:"lion-1",mode:"watch"};
+  const sign=bellSign(scene,actor,()=>.26);
+  const bell=neck.children[0];
+  sign.update(.45,false);
+  assert.equal(bell.parent,neck);
+  sign.update(.15,false);
+  assert.equal(bell.parent,scene);
+  sign.update(.8,false);
+  assert.equal(actor.mode,"watch");
+  assert.equal(bell.position.y,.4);
+  const final=bell.position.clone();
+  sign.update(.6,false);
+  assert.equal(actor.mode,"flee");
+  root.position.x-=3;
+  sign.update(.1,false);
+  assert.deepEqual(bell.position,final);
+  sign.dispose();
+  assert.equal(scene.children.length,1);
+  const still=bellSign(scene,actor,()=>0);
+  still.update(2,true);
+  assert.equal(neck.children.length,1);
+  still.dispose();
+  assert.equal(neck.children.length,0);
+});

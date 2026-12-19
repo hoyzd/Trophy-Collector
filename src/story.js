@@ -63,7 +63,7 @@ const ranges=[
  "Warthog|Red Earth|You found the crossing. Now look at the termite mound beside it. Fresh red clay halfway up my chest.|The rain washed the clay off every animal but one. See those two deep cuts beside the wallow?|You could fit my whole hand in the gap between those tusks.",
  "Wildebeest|Dust Bell|A bell’s gone missing from camp. That lone bull beds down right where we lost it.|A red bell strap lies in the solitary bull’s bed. We lost a bell from the lead cow last week.|It’s our strap. No bell, though. Something’s been past the fence since he left.",
  "Zebra|Ink River|I heard brass down by the river. Find the pale zebra with the lightning stripe. He’s usually the first to spot trouble.|I checked the bank where he was looking. Found a cat print as wide as my palm. And that damn bell rang again, halfway up the hill.|I owe you a drink. I was about to walk up that hill alone. Whatever’s carrying our bell just circled back toward camp.",
- "Lion|The Night Watch|We’ve followed that bell all week. Last night I heard it right outside my tent, and then a lion breathed against the canvas.|I found our brass bell beside a set of round prints. A tuft of mane caught in its buckle kept it from ringing.|We hung it over the kitchen door. Woke me twice last night. I was damn glad to hear it."],
+ "Lion|The Night Watch|We’ve followed that bell all week. Last night I heard it right outside my tent, and then a lion breathed against the canvas.|I picked up the bell after he cleared the ridge. Look at the black hair wound round the buckle. He was close enough to hear me breathe.|We hung it over the kitchen door. Woke me twice last night. I was damn glad to hear it."],
  ["Impala|The Acrobat|I used to drive the school bus over this pass. First wash on the left, look for the impala that beats it across.|That cut in the bank is wider than the truck. Both banks have the same chipped hoof mark.|I put a post at each print. Even the drivers stop to measure it.",
  "Kudu|Corkscrew|You’ve got a good eye for a landing. Try the thorn trees above the wash. Something twisted the bark clean off one.|A twist of bark still hangs above my head. The scratches spiral up the trunk in pairs.|I’ll take that strip of bark to school tomorrow. The kids will know the shape.",
  "Eland|The Passenger|The drivers know your name now. They’ve got an eland walking the salt trucks up the pass like a bloody escort.|The trucks carry salt. At each bend, white crystals spill onto the verge and the tracks stop there.|The drivers finally agreed to cover the loads. Took a damn big antelope to get that done.",
@@ -99,7 +99,7 @@ export function cases(c){
   if(c===ohio)return farmCases;
   return ranges[c].map((line,i)=>{
     const [animal,name,lead,event,after]=line.split("|");
-    const sign=animal==="Duiker"?"fruit":animal==="Eland"?"salt":undefined;
+    const sign=animal==="Lion"?"bell":animal==="Duiker"?"fruit":animal==="Eland"?"salt":undefined;
     return {animal,name,sign,channel:animal==="Crocodile",bound:["Gazelle","Impala","Springbok"].includes(animal),guide:c===6?3:2,title:["First sign","Out of sight","A broken trail","The crossing","Last light"][i],
       intro:lead,event,
       tactic:animal==="Crocodile"?"Follow him onto the bank. Confirm with binoculars once he is clear of the water.":"Confirm the marked "+animal.toLowerCase()+" through binoculars. Leave other wildlife untouched.",
@@ -132,6 +132,7 @@ export function evidence(a,c,slot,site){
 }
 export const hasEvidence=e=>!!(e.camera||e.ledger);
 export function objective(e){
+  if(e.sign==="bell")return "Find the dark mane. Keep your binoculars on the lion until he turns.";
   if(e.sign==="fruit")return "Glass the duiker beside the fallen fruit. Stay on him for a moment.";
   if(e.sign==="salt")return "Hold your binoculars on the eland at the white salt spill.";
   if(e.channel)return "Follow the ripples. Hold binoculars on the surfacing crocodile.";
