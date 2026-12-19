@@ -9,6 +9,9 @@ export const habitats = [
   {map:[47,17], near:24, far:475, half:51, rise:18, cover:119, bedding:[64,-336], groves:[]},
   {map:[81,61], near:23, far:71, half:17, rise:5, cover:20, bedding:[-18,-39], groves:[[-7,32],[9,47],[-10,59]]},
 ];
+// Half-width of each clearing. Both the wildlife clock and the rendered
+// hedgerows use this boundary, independent of the current lens or camera.
+export const clearing=[31,16,15,17,47,14];
 export const isCreek=site=>site===1||site===5;
 export const isField=site=>site===0||site===4;
 

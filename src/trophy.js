@@ -135,7 +135,55 @@ function farmBeam(g,d,side){
       branch(j%2?"Sticker":"Kicker",beam[socket],(r()-.65)*.18,(r()-.38)*.245,.073+.105*r(),.42+.13*r());
     }
   }
+  if(g.farmRack===2 && odd)separateTips(parts);
   return parts;
+}
+
+// Rotate crowded side shoots about their actual socket. Rigid rotations
+// preserve arc length. Keep fork sockets, burrs and fused bridges fixed.
+// Only test non-typical sides and never do this work in the animation loop.
+function separateTips(parts){
+  for(const [index,p] of parts.entries()){
+    const stem=p.kind==="Tine";
+    if(stem ? p.broken || parts[index+1]?.kind==="Fused" :
+        !["Kicker","Sticker","Split"].includes(p.kind))continue;
+    // The lower stem carries its fork at sample 7. Only deflect above it.
+    const pivot=stem?10:0;
+    const [x,y,z]=p.path[pivot];
+    function room(point){
+      let gap=Infinity;
+      for(const other of parts){
+        if(other===p)continue;
+        const path=other.path;
+        for(let i=0;i<path.length;i++){
+          const v=path[i];
+          const d2=(point[0]-v[0])**2+(point[1]-v[1])**2+(point[2]-v[2])**2;
+          if(d2>(other.radius*1.5+1.5)**2)continue;
+          gap=Math.min(gap,Math.sqrt(d2)-boneRadius(other,i/(path.length-1)));
+        }
+      }
+      return gap;
+    }
+    const tip=p.path.at(-1);
+    let best=room(tip),chosen;
+    if(best>=.8)continue;
+    for(const angle of [.24,-.24,.48,-.48,.74,-.74]){
+      const c=Math.cos(angle),s=Math.sin(angle);
+      for(const [i,j] of [[1,2],[0,2],[0,1]]){
+        const rotate=([u,v,w])=>{
+          const a=[u-x,v-y,w-z];
+          [a[i],a[j]]=[c*a[i]-s*a[j],s*a[i]+c*a[j]];
+          return [x+a[0],y+a[1],z+a[2]];
+        };
+        const end=rotate(tip);
+        if(stem || p.kind==="Split" ? end[1]<=y : (end[2]-z)*p.side<.1)continue;
+        const gap=room(end);
+        if(gap>best){best=gap;chosen=rotate}
+      }
+      if(best>=1.2)break;
+    }
+    if(chosen)p.path=p.path.map((v,i)=>i<=pivot?v:chosen(v));
+  }
 }
 
 // Approximate gross inches. Four girths on each beam, net inner span,

@@ -45,6 +45,10 @@ export function habitat(account,c,species,key=seedId()){
     const group=w.regions[c].Whitetail;
     // First preserve every legacy resident and active route. Only expand
     // the census once, including after a harvest or an empty-herd reload.
+    if(w.farm?.census===2 && w.farm.rackFrom===undefined){
+      // Leave the current season of previously observed deer untouched.
+      w.farm.rackFrom=Math.floor((calendar(w).tick-3)/12)+1;
+    }
     if(w.farm?.census!==2){
       // Keep the previous rack through its shed on established properties.
       if(w.farm)w.farm.legacySeason=Math.floor((calendar(w).tick-3)/12);
@@ -62,13 +66,16 @@ export function habitat(account,c,species,key=seedId()){
         group.push(a);
       }
       w.farm.census=2;
+      w.farm.rackFrom=Math.floor((calendar(w).tick-3)/12);
     }else updateFarm(w);
   }
   return w;
 }
 export function express(w,spec,a){
   const {year,month,tick}=calendar(w);
-  const farmRack=a.trip && w.farm?.census===2 && w.farm.legacySeason!==Math.floor((tick-3)/12);
+  const season=Math.floor((tick-3)/12);
+  const farmRack=a.trip && w.farm?.census===2 && w.farm.legacySeason!==season &&
+    (season>=w.farm.rackFrom ? 2 : 1);
   return genetics(spec,a.seed,a.prep,false,{...a,farmRack,months:tick-a.born,year,month});
 }
 export function visitor(w,c,spec,effort,active,random=Math.random){
@@ -197,7 +204,7 @@ export function validWildlife(w,regions){
         if(a?.injury!==undefined){
           if(+c!==ohio || !validInjury(a.injury,w.seconds))return false;
           const g=a.injury.genes;
-          if(g!==undefined && (!validGenes(g) || g.farmRack!==1 || g.seed!==a.seed || g.dna!==a.dna))return false;
+          if(g!==undefined && (!validGenes(g) || !g.farmRack || g.seed!==a.seed || g.dna!==a.dna))return false;
         }
         if(!a||!validSightings(a)||(a.observed!==undefined&&(!nat(a.observed)||a.observed>tick||a.observed<a.born))||ids.has(a.seed)||!hex(a.seed)||!validDNA(a.dna)||!["Male","Female"].includes(a.sex)||
           ![0,1].includes(a.herd)||!Number.isSafeInteger(a.born)||a.born>tick||tick-a.born>traits[spec.name][1]*12+12||

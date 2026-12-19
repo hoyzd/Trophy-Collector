@@ -14,7 +14,7 @@ with sync_playwright() as p:
       const {genetics}=await import('./src/genetics.js');
       const {ohioWorld}=await import('./src/ohioWorld.js');
       const {loadOhio}=await import('./src/assets.js');
-      const {rangeAt,habitats}=await import('./src/landscape.js');
+      const {rangeAt,habitats,clearing}=await import('./src/landscape.js');
       const [create,assets]=await Promise.all([prepare(false),loadOhio()]);
       const scene=new T.Scene(), w={key:'6'.repeat(32),seconds:12,farm:{site:0,plots:habitats.map(()=>({}))}};
       const env=ohioWorld(scene,w,assets);
@@ -50,6 +50,12 @@ with sync_playwright() as p:
           const hit=ray.intersectObject(a.root,true).find(h=>h.object.visible && h.object.userData.zone);
           if(!hit || env.blocked(ray,hit.distance) || ray.intersectObject(ground).some(h=>h.distance<hit.distance))
             throw Error('Blocked '+[site,lane,hit?.distance]);
+          for(const side of [-1,1]){
+            const x=side*clearing[site];
+            const hidden=new T.Vector3(x,env.height(x,pos.z)+.86,pos.z);
+            ray.set(origin,hidden.clone().sub(origin).normalize());
+            if(!env.blocked(ray,origin.distanceTo(hidden)))throw Error("Exposed boundary "+[site,lane,side]);
+          }
           if(lane===1)stats.push([site,Math.round(hit.distance/.9144)]);
         }
       }

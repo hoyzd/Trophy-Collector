@@ -56,7 +56,7 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   }
   if(life.form)g.forced=life.form;
   if(spec.name==="Whitetail" && life.rack!==2)g.rack=3;
-  if(life.farmRack && g.rack===3 && !boss)g.farmRack=1;
+  if(life.farmRack && g.rack===3 && !boss)g.farmRack=life.farmRack===2?2:1;
   if((spec.type==="hippo"||spec.type==="elephant") && life.rack!==2)g.dentition=2;
   develop(spec,g,d,length,quality,condition);
   return g;
@@ -103,7 +103,7 @@ export function validGenes(g) {
     (g.mane!==undefined&&!nonnegative(g.mane))||
     (g.length!==undefined&&(!nonnegative(g.length)||!features.includes(g.feature))))return false;
   if(g.version===undefined)return g.stage===undefined&&g.sex===undefined&&g.form===undefined&&g.metrics===undefined;
-  if(g.farmRack!==undefined && (g.farmRack!==1 || g.rack!==3 ||
+  if(g.farmRack!==undefined && (![1,2].includes(g.farmRack) || g.rack!==3 ||
     (g.metrics && ![g.inside,g.circumferences].every(nonnegative))))return false;
   if(g.version!==2||(g.dentition!==undefined&&g.dentition!==2)||(g.rack!==undefined && g.rack!==3)||!validDNA(g.dna)||!["Male","Female"].includes(g.sex)||
     ![g.frame,g.chest,g.unit].every(n=>nonnegative(n)&&n>0&&n<=6)||
