@@ -1,4 +1,4 @@
-import {rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
+import {isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
 import { decode, randomStream } from "./dna.js";
 export const ohio = 7;
 export const locations = [
@@ -6,9 +6,11 @@ export const locations = [
   "Creek bottom",
   "Feeding area",
   "Travel corridor",
+  "High ridge",
+  "Willow ford",
 ];
 export const equipment = ["blind", "stand", "corn", "feeder", "camera"];
-const site = (n) => Number.isInteger(n) && n >= 0 && n < 4;
+const site = (n) => Number.isInteger(n) && n >= 0 && n < locations.length;
 const time = (n) => Number.isFinite(n) && Math.abs(n) < 2e10;
 const hex = (s) => typeof s === "string" && /^[0-9a-f]{32}$/.test(s);
 
@@ -70,7 +72,7 @@ export function configure(w, index, key) {
 export function resources(site) {
   const {near,bedding,groves}=habitats[site];
   return {corn:[-1.5,-near],feeder:[1.6,-near],bedding,cover:groves,
-    water:site===1?[0,-creekCenter(0)]:null};
+    water:isCreek(site)?[0,-creekCenter(0)]:null};
 }
 export function portions(plot,source,at){
   if(!plot[source])return 0;
@@ -112,13 +114,13 @@ export function remember(a,now){
 export const bank=x=>-creekCenter(x)-creekWidth(x)-.36;
 function feed(w,a,now){
   const r=a.trip;
-  if(r.alertUntil>now || !r.wait || r.ate || (!r.food && !r.water && r.site!==0))return;
+  if(r.alertUntil>now || !r.wait || r.ate || (!r.food && !r.water && !isField(r.site) && r.decision!=="graze"))return;
   const arrival=r.start+((r.span??12)+r.stop)/r.speed;
   const p=w.farm.plots[r.site];
   if(now<arrival || now>=arrival+r.wait)return;
   if(!r.food){
     if(r.water && now>=arrival+2)a.drank=arrival+2;
-    if(r.site===0 && now>=arrival+4)a.fed=arrival+4;
+    if((isField(r.site)||r.decision==="graze") && now>=arrival+4)a.fed=arrival+4;
     return;
   }
   if(!portions(p,r.food,now))return;
@@ -130,8 +132,8 @@ function feed(w,a,now){
 }
 // Reserve a small number of approaching or visible crossings per site.
 // All other residents have a persistent site and a time to leave cover.
-export const crossings=2;
-export function bed(a,at,initial=false,destination=a.trip?.site??(a.home+4)%4){
+export const crossings=3;
+export function bed(a,at,initial=false,destination=a.trip?.site??(a.home+4)%locations.length){
   const rng=randomStream(a.seed+"/bed/"+at);
   // Long crossings and escapes cost more rest than a short stroll.
   const fatigue=a.trip?.speed>1 ? 1 : (a.trip?.span??15)/44;
@@ -150,10 +152,12 @@ export function preference(w,a,at,counts) {
       weather === "Clear" && !edge ? 3 : 1.2,
       edge ? 2 : 1,
       1.7 + temper,
+      edge ? 2.5 : 1.2,
+      edge ? 1.5 : 2.1,
     ][i];
-    const affinity = i === (a.home + 4) % 4 ? 2.6 : 1;
-    const forage = (attraction(plot,at)+(i===0?1.2:0))*(.25+1.8*hunger);
-    const water = i===1 ? thirst*thirst*5 : 0;
+    const affinity = i === (a.home + 4) % locations.length ? 2.6 : 1;
+    const forage = (attraction(plot,at)+(isField(i)?1.2:0))*(.25+1.8*hunger);
+    const water = isCreek(i) ? thirst*thirst*5 : 0;
     const familiar = a.trip?.site === i ? .34 : 1;
     const wary = a.memory?.site===i ? unit(1-(at-a.memory.at)/240) : 0;
     const caution = .68+.12*temper+(at/30-a.born>=48 ? .13:0);
@@ -199,7 +203,7 @@ function clearance(site,occupied){
 function route(w,a,at,first,counts,leader){
   const rng=randomStream(a.seed+"/route/"+at);
   const temper=decode(a.dna).temper;
-  const site=leader ? leader.site : first!==undefined ? first%4 :
+  const site=leader ? leader.site : first!==undefined ? first%locations.length :
     counts[a.trip.site]<crossings && rng()>=pressure(w.farm.plots[a.trip.site],at) ? a.trip.site : destination(w,a,at,rng,counts);
   if(site<0)return;
   if(first===undefined && rng()<pressure(w.farm.plots[site],at)*.88){
@@ -211,13 +215,13 @@ function route(w,a,at,first,counts,leader){
     wait = site === 3 ? 3 : 7 + rng() * 10;
   const dir = leader?.dir ?? (rng() < 0.5 ? 1 : -1);
   // Enter beyond the normal lens, with separate lanes past the feeder.
-  const span = [31, 16, 15, 17][site];
+  const span = [31, 16, 15, 17, 47, 14][site];
   const plot = w.farm.plots[site];
   let lane =
     first === undefined
       ? rng()
-      : first < 4
-        ? 0.12 + 0.21 * rng()
+      : first < locations.length
+        ? site===4 ? .49+.33*rng() : .12 + .21 * rng()
         : 0.65 + 0.27 * rng();
   const occupied = w.regions[ohio].Whitetail.filter(
     (b) => b !== a && b.trip?.site === site && b.trip.until===undefined,
@@ -226,23 +230,25 @@ function route(w,a,at,first,counts,leader){
   if(leader || !space(lane)){
     const range=rangeAt(site,leader?.lane??lane);
     let best=Infinity;
-    for(let i=0;i<=100;i++){
-      const gap=Math.abs(rangeAt(site,i/100)-range);
-      if(gap<best && space(i/100)){lane=i/100;best=gap}
+    const steps=leader?1024:100;
+    for(let i=0;i<=steps;i++){
+      const gap=Math.abs(rangeAt(site,i/steps)-range);
+      if(gap<best && space(i/steps)){lane=i/steps;best=gap}
     }
   }
+  if(!space(lane))return;
   const choices=["corn","feeder"].filter(k=>portions(plot,k,at)>0);
   const {hunger,thirst}=needs(a,at);
   const food=!leader && choices.length && space(0) &&
     (first!==undefined||rng()<.12+.85*hunger) ? choices[Math.floor(rng()*choices.length)] : null;
-  const water=!leader && site===1 && !food && !occupied.some(b=>b.trip.water) &&
-    (first===1 || rng()<thirst*.94);
+  const water=!leader && isCreek(site) && !food && !occupied.some(b=>b.trip.water) &&
+    (first===1 || first===5 || rng()<thirst*.94);
   if(food)lane=0;
-  const stop = food ? dir*resources(site)[food][0]-.69 : dir*(rng()-.5)*5.8;
+  const stop = leader ? leader.stop : food ? dir*resources(site)[food][0]-.69 : dir*(rng()-.5)*5.8;
   const start = leader ? leader.start+1.2 :
     first === undefined
       ? at + 3 + rng() * 5
-      : at - (span + stop) / speed + (first < 4 ? 0 : 6);
+      : at - (span + stop) / speed + (first < locations.length ? 0 : 6);
   const [low,high]=space(lane)??[0,0];
   const offset=()=>{
     const limit=span*.145;
@@ -285,6 +291,55 @@ export function alertDeer(r,now,duration){
   wake(r,now);
   r.alertUntil=now+duration;
 }
+const arrived=r=>r.start+((r.span??12)+r.stop)/r.speed;
+const departure=r=>arrived(r)+r.wait;
+const finish=r=>departure(r)+((r.span??12)+(r.turn?r.stop:-r.stop))/r.speed+(r.pause?.duration??0);
+
+// Reassess at the clearing, using conditions on arrival, not on departure
+// from cover. Retain the decision so switching cameras cannot change it.
+function decide(w,a,now){
+  const r=a.trip;
+  if(r.decision || r.speed>1 || !r.span || now<arrived(r)+.3 || now>=departure(r)-1.6)return;
+  const rng=randomStream(a.seed+"/clearing/"+r.start);
+  const cautious=decode(a.dna).temper*.68+(now/30-a.born>=48?.25:0);
+  const risk=pressure(w.farm.plots[r.site],now);
+  const alarm=r.alertUntil>now || risk>.45;
+  const forage=!alarm && !r.rest && !r.water && !r.food &&
+    rng()<needs(a,now).hunger*(isField(r.site)?1:.55);
+  r.decision=alarm?"cover":forage?"graze":"explore";
+  if(r.rest || r.water || r.peer)return;
+  if(forage)r.wait=Math.min(26,r.wait+4+6*rng());
+  if(alarm)r.wait=now-arrived(r)+1.5;
+  if(r.entry!==undefined && rng()<.14+.24*cautious+.45*risk)r.turn=true;
+  if(!r.turn && r.exit!==undefined){
+    // Replan the outbound curve from rest. Neighboring lanes may have
+    // cleared or filled while this animal was approaching the opening.
+    const others=w.regions[ohio].Whitetail.filter(b=>b!==a && b.trip?.site===r.site && b.trip.until===undefined);
+    const bounds=clearance(r.site,others)(r.lane);
+    if(bounds){
+      const [low,high]=bounds;
+      const depth=rangeAt(r.site,r.lane),reach=.145*r.span;
+      const water=needs(a,now).thirst;
+      const bedding=-habitats[r.site].bedding[1];
+      const scent=attraction(w.farm.plots[r.site],now);
+      const seek=alarm ? depth+reach : (isCreek(r.site)&&water>.5 || scent && forage) ?
+        habitats[r.site].near : cautious>.49 ? bedding : depth+r.exit;
+      const shift=Math.max(-reach,Math.min(reach,seek-depth));
+      r.exit=Math.max(low,Math.min(high,.26*r.exit+.74*shift));
+    }
+  }
+  if(!alarm && rng()<.44+.34*cautious){
+    r.pause={distance:3+rng()*(r.span-7)*.75,duration:2+5*rng()};
+  }
+}
+function linkPair(a,b,now,rival){
+  const r=a.trip,s=b.trip;
+  if(r.rest||r.food||a.injury||b.injury||Math.abs(rangeAt(r.site,r.lane)-rangeAt(s.site,s.lane))>2.55)return;
+  r.wait=s.wait=8+randomStream(b.seed+"/visit/"+now)()*6;
+  r.peer=b.seed;
+  s.peer=a.seed;
+  if(rival)r.spar=s.spar=true;
+}
 export function position(trip, now) {
   if(trip.until!==undefined){
     const [x,z]=habitats[trip.site].bedding;
@@ -293,11 +348,14 @@ export function position(trip, now) {
   const { site, start, dir, speed, lane, wait, stop, span = 12 } = trip;
   const elapsed = now - start,
     approach = (span + stop) / speed;
-  const resting = elapsed >= approach && elapsed < approach + wait;
-  const x =
-    dir *
-    (-span +
-      speed * (elapsed - Math.max(0, Math.min(wait, elapsed - approach))));
+  const away=elapsed-approach-wait;
+  const stopTime=trip.pause ? away-trip.pause.distance/speed : -1;
+  const scanning=stopTime>=0 && stopTime<trip.pause.duration;
+  const resting=(elapsed>=approach && away<0)||scanning;
+  const walked=away-(stopTime>0 ? Math.min(stopTime,trip.pause.duration):0);
+  const x=dir*(elapsed<approach ? -span+speed*elapsed :
+    stop+(trip.turn?-1:1)*speed*Math.max(0,walked));
+  const turn=trip.turn?unit(1+away/1.3):0;
   // The half-cosine arcs meet at the exact stop with zero sideways
   // velocity. Flush changes time along this curve, never its shape.
   const delta=x*dir-stop;
@@ -310,6 +368,7 @@ export function position(trip, now) {
     x,
     z: trip.water ? bank(x) : -depth,
     yaw:Math.atan(slope),
+    turn:turn*turn*(3-2*turn),scanning,
     fold:folded(trip,now),
     resting,
     here: elapsed >= 0,
@@ -319,7 +378,14 @@ export function position(trip, now) {
 export function flush(a, now, speed) {
   const trip = a.trip;
   if(trip.until!==undefined)return;
-  const { x } = position(trip, now);
+  const { x,turn } = position(trip, now);
+  // Mirror the same curve when turning back. No teleport on an alarm.
+  if(turn>.5 || (trip.speed<=1 && x*trip.dir< -5 && trip.entry!==undefined)){
+    trip.dir*=-1;
+    trip.stop*=-1;
+    [trip.entry,trip.exit]=[trip.exit,trip.entry];
+  }
+  for(const key of ["pause","turn","peer","spar","decision"])delete trip[key];
   wake(trip,now);
   trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;
   trip.wait = trip.rise ? Math.max(0,trip.rise.at+.82-now) : 0;
@@ -358,9 +424,11 @@ export function updateFarm(w, now = w.seconds) {
       log: [],
     })),
   });
+  while(farm.plots.length<locations.length)
+    farm.plots.push({blind:false,stand:false,corn:false,feeder:false,camera:false,log:[]});
   let sighting;
   if(farm.watch && !group.some(a=>a.seed===farm.watch))delete farm.watch;
-  const counts=locations.map(()=>0), ready=[];
+  const counts=locations.map(()=>0), leaving=locations.map(()=>Infinity), ready=[];
   for(const a of group){
     if(!a.trip){
       if(initial)route(w,a,now,group.indexOf(a),counts);
@@ -371,7 +439,8 @@ export function updateFarm(w, now = w.seconds) {
       if(now>=r.until)ready.push(a);
       continue;
     }
-    const end=r.start+2*(r.span??12)/r.speed+r.wait;
+    if(farm.census===2)decide(w,a,now);
+    const end=finish(r);
     if(now>=end){
       // Travel to the next patch of cover even when its visible lanes
       // are full. Food and home preferences still drive off-screen travel.
@@ -379,12 +448,15 @@ export function updateFarm(w, now = w.seconds) {
       continue;
     }
     counts[r.site]++;
+    leaving[r.site]=Math.min(leaving[r.site],end);
   }
   if(ready.length){
     // After a loud disturbance, animals already in transit can pass through.
     // Newly departing groups wait or choose a quieter patch instead.
     for(let i=0;i<counts.length;i++){
       const risk=pressure(farm.plots[i],now);
+      // Leave room for a group if another crossing is about to clear.
+      if(counts[i]===crossings-1 && leaving[i]-now<16)counts[i]++;
       counts[i]+=risk>.5?crossings:risk>.2?1:0;
     }
   }
@@ -402,14 +474,23 @@ export function updateFarm(w, now = w.seconds) {
       counts[r.site]++;
       if(counts[r.site]>=crossings || r.water || r.start+1.2>now+9)continue;
       let partner, best=0;
+      const season=Math.floor(arrived(r)/30)%12;
+      const rut=season>=8 && season<=10;
+      const contender=b=>b.sex==="Male" && now/30-b.born>=22 && !b.injury;
       for(const b of ready){
         if(b.trip.until===undefined || b.trip.site!==r.site)continue;
-        const strength=bond(a,b,now);
+        const strength=rut && contender(a) && contender(b) ? 4 : bond(a,b,now);
         if(strength>best){partner=b;best=strength}
       }
-      if(partner && randomStream(a.seed+"/pair/"+now)()<[0,.55,.72,1][best]){
+      if(partner && randomStream(a.seed+"/pair/"+now)()<[0,.55,.72,1,.67][best]){
+        // Depart side by side. Reserve a narrow curve for the first deer
+        // before calculating a second safe strip in the same clearing.
+        r.entry*=.04; r.exit*=.04;
         route(w,partner,now,undefined,counts,r);
-        if(partner.trip.until===undefined)counts[r.site]++;
+        if(partner.trip.until===undefined){
+          counts[r.site]++;
+          linkPair(a,partner,now,best===4);
+        }
       }
     }
   }
@@ -434,10 +515,11 @@ export function validFarm(w) {
     group = w.regions[ohio]?.Whitetail;
   if (!group) return f === undefined;
   return (
-    f?.version === 1 && (f.census===undefined || f.census===1) &&
+    f?.version === 1 && (f.census===undefined || f.census===1 || f.census===2) &&
+    (f.legacySeason===undefined || Number.isSafeInteger(f.legacySeason)) &&
     site(f.site) && (f.watch===undefined || hex(f.watch)) &&
     Array.isArray(f.plots) &&
-    f.plots.length === 4 &&
+    (f.plots.length===locations.length || (f.census!==2 && f.plots.length===4 && f.site<4)) &&
     f.plots.every(
       (p) =>
         p &&
@@ -466,16 +548,22 @@ export function validFarm(w) {
         site(r.site) &&
         ([r.entry,r.exit].every(n=>n===undefined) ||
           (!r.water && [r.entry,r.exit].every(n=>Number.isFinite(n)&&Math.abs(n)<=r.span*.145))) &&
+        (r.decision===undefined || ["cover","graze","explore"].includes(r.decision)) &&
+        (r.turn===undefined || r.turn===true && r.entry!==undefined) &&
+        (r.peer===undefined || hex(r.peer)) &&
+        (r.spar===undefined || r.spar===true && !!r.peer) &&
+        (r.pause===undefined || time(r.pause?.distance) && r.pause.distance>0 && r.pause.distance<r.span &&
+          time(r.pause.duration) && r.pause.duration>0 && r.pause.duration<=8) &&
         (r.rest===undefined || r.rest===true && !r.food && !r.water && !r.rise && r.span!==undefined) &&
         (r.rise===undefined || past(r.rise?.at) && Number.isFinite(r.rise.from) && r.rise.from>0 && r.rise.from<=1) &&
         (r.alertUntil===undefined || time(r.alertUntil)&&r.alertUntil<=w.seconds+6) &&
-        (r.water===undefined || r.water===true&&r.site===1&&!r.food) &&
+        (r.water===undefined || r.water===true&&isCreek(r.site)&&!r.food) &&
         (r.food===undefined||["corn","feeder"].includes(r.food)&&r.lane===0&&r.span!==undefined) &&
         (r.ate===undefined||r.ate===true&&!!r.food) &&
         time(r.start) &&
         r.start <= w.seconds + 9 &&
         r.start >= w.seconds - 700 &&
-        (r.span === undefined || [15, 16, 17, 31].includes(r.span)) &&
+        (r.span === undefined || [14, 15, 16, 17, 31, 47].includes(r.span)) &&
         [1, -1].includes(r.dir) &&
         Number.isFinite(r.speed) &&
         r.speed >= 0.1 &&

@@ -5,7 +5,7 @@ export const supplies = [
   { id: "clip", name: "Quick loader", price: 35, xp: 0,
     detail: "Automatic · halves one reload time per unit", permanent: false },
   { id:"optics", name:"Survey binoculars", price:250, xp:100,
-    detail:"Permanent · 12× in Ohio · estimate age, weight, trophy dimensions, tier, score and value", permanent:true },
+    detail:"Permanent · 12× in Ohio · study age, coat and antler shape. Other reserves include value estimates", permanent:true },
   ...fieldSupplies,
 ];
 

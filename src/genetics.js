@@ -56,6 +56,7 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   }
   if(life.form)g.forced=life.form;
   if(spec.name==="Whitetail" && life.rack!==2)g.rack=3;
+  if(life.farmRack && g.rack===3 && !boss)g.farmRack=1;
   if((spec.type==="hippo"||spec.type==="elephant") && life.rack!==2)g.dentition=2;
   develop(spec,g,d,length,quality,condition);
   return g;
@@ -79,6 +80,12 @@ export function describe(g) {
     g.length && g.feature+" "+displayMeasure(g.length," cm"),g.mane && "Mane "+Math.round(g.mane*100)+"%"].filter(Boolean).join(" · ");
 }
 export function inspect(spec,g,base,advanced) {
+  if(g.farmRack){
+    const points=g.metrics?.points;
+    return [spec.name,g.sex,g.age<1?"Fawn":g.maturity<.7?"Young":g.vigor<.92?"Old":"Adult",
+      g.coat!=="Natural"&&g.coat,g.stage,advanced&&points&&(points===2?"Spikes":points>=14?"Many points":points>=8?"Branched":"Few points"),
+      advanced&&g.form==="Non-typical"&&points>2&&"Irregular"].filter(Boolean).join(" · ");
+  }
   const lines = [spec.name,g.sex,g.stage,g.size<1?"Small":g.size<1.12?"Mature":"Large",
     g.score<90?"Standard":g.score<140?"Fine":"Exceptional"];
   if (advanced) lines.push(rarities[g.tier],"≈ "+Math.round(g.age/2)*2+" yr",
@@ -96,6 +103,8 @@ export function validGenes(g) {
     (g.mane!==undefined&&!nonnegative(g.mane))||
     (g.length!==undefined&&(!nonnegative(g.length)||!features.includes(g.feature))))return false;
   if(g.version===undefined)return g.stage===undefined&&g.sex===undefined&&g.form===undefined&&g.metrics===undefined;
+  if(g.farmRack!==undefined && (g.farmRack!==1 || g.rack!==3 ||
+    (g.metrics && ![g.inside,g.circumferences].every(nonnegative))))return false;
   if(g.version!==2||(g.dentition!==undefined&&g.dentition!==2)||(g.rack!==undefined && g.rack!==3)||!validDNA(g.dna)||!["Male","Female"].includes(g.sex)||
     ![g.frame,g.chest,g.unit].every(n=>nonnegative(n)&&n>0&&n<=6)||
     ![g.health,g.maturity,g.nutrition,g.vigor].every(n=>nonnegative(n)&&n<=1)||
@@ -113,5 +122,5 @@ export function validGenes(g) {
 export function validMetrics(m){
   return m && [m.length,m.total,m.difference,m.spread,m.mass,m.longest,m.points].every(n=>Number.isFinite(n)&&n>=0) &&
     Array.isArray(m.segments)&&m.segments.length>0&&m.segments.length<=100&&m.segments.every(p=>Array.isArray(p)&&[-1,1].includes(p[0])&&
-      ["Horn","Tusk","Ossicone","Beam","Brow","Tine","Drop","Fused","Split","Extra"].includes(p[1])&&Number.isFinite(p[2]));
+      ["Horn","Tusk","Ossicone","Beam","Brow","Tine","Drop","Fused","Split","Extra","Kicker","Sticker"].includes(p[1])&&Number.isFinite(p[2]));
 }

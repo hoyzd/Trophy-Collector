@@ -4,7 +4,7 @@
 import * as T from "../vendor/three.module.min.js";
 import { formation, boneRadius } from "./trophy.js";
 
-function skin(parts, velvet, high, mule) {
+function skin(parts, velvet, high, mule, shade) {
   const bounds = new T.Box3();
   for (const p of parts)
     for (const v of p.path) bounds.expandByPoint(new T.Vector3(...v));
@@ -107,6 +107,10 @@ function skin(parts, velvet, high, mule) {
       if (!(i & (1 << a))) edges.push([i, i + (1 << a)]);
   const pale = new T.Color(velvet ? 0x836448 : 0xe9daba),
     dark = new T.Color(velvet ? 0x473529 : 0x614028);
+  if(shade!==undefined && !velvet){
+    dark.lerp(new T.Color(0xa88762),shade*.17);
+    pale.lerp(new T.Color(0xfff7e0),shade*.12);
+  }
   function cell(i) {
     if (lookup[i] !== -1) return lookup[i];
     const start = new T.Vector3(
@@ -224,7 +228,7 @@ export function fusedCrown(parent, spec, g, sideOnly, high = false) {
     const parts = paths.filter((p) => p.side === side);
     if (!parts.length) continue;
     const velvet = g.stage === "Velvet";
-    const geo = skin(parts, velvet, high, spec.name === "Mule");
+    const geo = skin(parts, velvet, high, spec.name === "Mule",g.farmRack?g.shade:undefined);
     const mesh = new T.Mesh(
       geo,
       new T.MeshStandardMaterial({

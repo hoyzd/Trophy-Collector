@@ -61,7 +61,7 @@ export function series(state,species){
     tasks.push({region,title,description,count:Math.min(count,target),target,award,done:count>=target});
   }
   task(ohio,"First light","Harvest a whitetail at Big Buck Farm.",local.length,1,1);
-  task(ohio,"Four corners","Identify deer with binoculars at all four farm locations.",sightings(a),4,2);
+  task(ohio,"Four corners","Identify deer with binoculars at four different farm locations.",sightings(a),4,2);
   task(ohio,"On the trail","Watch a deer from a trail camera and harvest it with sightings on two different cameras.",has(local,r=>r.cameraSites?.length>=2),1,2);
   task(ohio,"Hedgerow","Harvest a buck in the travel corridor.",has(local,r=>r.site===3&&r.genes.sex==="Male"),1,1);
   task(ohio,"Far fence","Make a crop field harvest from 100 yards or farther.",has(local,r=>r.site===0&&r.distance>=92),1,2);
@@ -105,7 +105,7 @@ export function validSeries(state,species){
   const a=state.freeHunt,f=a.field;
   if(f!==undefined && (!f || typeof f!=="object" || Array.isArray(f) ||
     !validPursuit(f.pursuit,species) ||
-    (f.survey!==undefined && (!Number.isInteger(f.survey)||f.survey<0||f.survey>15)) ||
+    (f.survey!==undefined && (!Number.isInteger(f.survey)||f.survey<0||f.survey>=2**locations.length)) ||
     (f.white!==undefined && f.white!==true) ||
     (f.frost!==undefined && typeof f.frost!=="boolean")))return false;
   if(!validStory(a))return false;

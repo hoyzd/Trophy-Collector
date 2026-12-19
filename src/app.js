@@ -16,7 +16,7 @@ import {catalogue,records} from "./records.js";
 import {examine} from "./examine.js";
 import {rarities} from "./genetics.js";
 import { plan, localSpecies } from "./free.js";
-import { fieldSupplies, matches } from "./supplies.js";
+import { fieldSupplies, matches, selectedScope } from "./supplies.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
 import { supplies, purchase, canPurchase } from "./inventory.js";
@@ -174,9 +174,9 @@ function preparation() {
   ${a.gear[marsh]?shellSelector(a,a.gun!==marsh):""}
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
-    ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&!options.some(b=>b.slot===slot&&b.tier>i.tier)?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
+    ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,a.gun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
   ${region===ohio?`<div id="farmPlan"></div>
-  <details><summary>Hunting guide &amp; credits</summary><p>Pick a location and toggle the included farm equipment. A blind conceals fast movement. A stand raises your view. Corn runs out after three visits. Feeders spread more grain automatically. Packed corn refills and boosts your starting site. Scent attracts deer there too. Tap the magnification button while scoped to change power. Survey binoculars reach 12× here. The wind arrow points where your scent travels from the stand. Close deer downwind will look up before fleeing. Shots raise hunting pressure. Move to a quiet location while the herd settles. Trail cameras log visits while you hunt elsewhere. Tap Watch on a camera entry to follow one deer. Select its latest recorded visit on the map to plan your next move. Switch with Map or M. Scan winter sheds at 8×.</p>
+  <details><summary>Hunting guide &amp; credits</summary><p>Pick a location and toggle the included farm equipment. A blind conceals fast movement. A stand raises your view. Corn runs out after three visits. Feeders spread more grain automatically. Packed corn refills and boosts your starting site. Scent attracts deer there too. Choose a scope for each weapon. Tap the power to cycle up or − to zoom out. Survey binoculars reach 12× here. The wind arrow points where your scent travels from the stand. Close deer downwind will look up before fleeing. Shots raise hunting pressure. Move to a quiet location while the herd settles. Trail cameras log visits while you hunt elsewhere. Tap Watch on a camera entry to follow one deer. Select its latest recorded visit on the map to plan your next move. Switch with Map or M. Scan winter sheds at 8×.</p>
   <p>Adapted from <a style="color:var(--gold)" href="src/buck/CREDITS.md" target="_blank" rel="noopener">Little Buck 2.0 by TheCaitasaurus · CC BY 4.0</a></p></details>`:
     `<p>${species.map(i=>i.name).join(" · ")}</p>`}
   <div class="choices">${region===ohio?btn("Deploy","deploy","gold"):""}${btn("Supply shop","page6")}${btn("Armory","page2")}${btn("Inventory","page7")}</div>
@@ -234,7 +234,7 @@ function equipment(shop = false) {
   return '<div class="supply">' + btn(shop ? "Equipment Inventory" : "Hunting Supply Shop", shop ? "page7" : "page6") +
     nextRifle(s) + filter + (shop && freeMode ? "<p>Earn Free Hunt XP to unlock advanced gear. Choose one item per category before deploying. Only compatible gear improves encounters.</p>" : "") + '<div class="grid">'  + supplies.map((item, i) =>
       (!freeMode && item.freeOnly) || (freeMode && (shop ? (item.slot||"essentials")!==category : !s.stock[item.id])) ? "" :
-      `<div class="card product">${icon(["range","scope","support"].includes(item.slot)?"aim":item.slot==="control"?"scent":item.slot||item.id)}<small>${tiers[item.tier === 2 ? 2 : item.xp ? 1 : 0]} · Owned · ${s.stock[item.id]}</small><h3>${item.name}</h3>
+      `<div class="card product">${icon(["range","scope","support"].includes(item.slot)?"aim":item.slot==="control"?"scent":item.slot||item.id)}<small>${tiers[item.tier>=4 ? 3 : item.tier>=2 ? 2 : item.xp ? 1 : 0]} · Owned · ${s.stock[item.id]}</small><h3>${item.name}</h3>
       <p>${item.detail}</p><div class="stock">${item.permanent?"Permanent":"Consumable"}</div>${shop ? btn(item.permanent && s.stock[item.id] ? "Owned" :
         s.xp < item.xp ? money(item.xp) + " XP · " + money(item.price) + " CR" : s.stock[item.id]===99 ? "Full" : "Buy · " + item.price + " CR",
         "supply" + i, "gold", !canPurchase(s,item)) : ""}</div>`).join("") +
@@ -453,6 +453,7 @@ async function start(h) {
   if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
   document.body.className = "playing";
   main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+ ${h.ohio?'<button id="lessPower" aria-label="Reduce magnification" hidden>−</button>':""}
  ${h.ohio||h.free?'<button id="power" aria-label="Change magnification" hidden></button>':""}
  ${h.ohio?'<output id="rangeRead" hidden></output><button id="farmButton">Map</button><div id="farmMap" hidden></div>':""}
  <button hidden id="lure"></button><button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free||h.regional?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
@@ -549,7 +550,15 @@ main.oninput = (e) => {
   }
 };
 main.onchange = async (e) => {
+  if(e.target.matches('.kit[aria-label="scope"]') && tab===9 && region===ohio){
+    const gun=main.querySelector("#weapon").value;
+    (s.freeHunt.mounts??={})[gun]=e.target.value;
+    save();
+    return;
+  }
   if(e.target.id==="weapon"){
+    const scope=main.querySelector('.kit[aria-label="scope"]');
+    if(scope)scope.value=selectedScope(s.freeHunt,Number(e.target.value));
     const choice=main.querySelector("#loadChoice");
     if(choice)choice.hidden=Number(e.target.value)!==marsh;
     return;

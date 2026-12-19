@@ -77,12 +77,36 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   a.ground=height(q.x,q.z);
   p.set(q.x, a.ground, q.z);
   a.root.rotation.order = "YXZ";
-  a.root.rotation.y = (trip.dir < 0 ? Math.PI : 0)+q.yaw;
+  const heading=(trip.dir<0?Math.PI:0)+q.yaw+Math.PI*q.turn;
+  // A spooked deer may bolt back toward its entry cover.
+  const delta=heading-(a.heading??heading);
+  a.heading=heading-Math.atan2(Math.sin(delta),Math.cos(delta))*Math.exp(-13*dt);
+  a.root.rotation.y=a.heading;
+  const alert=trip.alertUntil>w.seconds || q.scanning || trip.decision==="cover";
+  let facing=0;
+  if(q.resting && trip.peer && !alert){
+    const peer=w.regions[7].Whitetail.find(b=>b.seed===trip.peer)?.trip;
+    if(peer?.peer===a.record.seed && !(peer.alertUntil>w.seconds)){
+      const other=position(peer,w.seconds);
+      if(other.resting){
+        const angle=Math.atan2(q.z-other.z,other.x-q.x)-a.root.rotation.y;
+        facing=Math.atan2(Math.sin(angle),Math.cos(angle));
+      }
+    }
+  }
+  a.facing=T.MathUtils.damp(a.facing??0,facing,4,dt);
+  a.root.rotation.y+=a.facing;
   // Align the spine with the slope along the path. The bank itself is flat.
   const gradient=height(q.x,q.z+.5)-height(q.x,q.z-.5);
   a.root.rotation.z=-Math.atan(gradient*Math.sin(a.root.rotation.y));
   a.root.rotation.x=-Math.atan(gradient*Math.cos(a.root.rotation.y));
-  articulate(a,dt,trail,t,q,trip,trip.alertUntil>w.seconds);
+  const meeting=facing && Math.abs(facing-a.facing)<.3;
+  articulate(a,dt,trail,t,q,trip,alert,meeting&&trip.spar?"spar":undefined);
+  if(meeting){
+    a.mode=trip.spar?"spar":"social";
+    a.head.rotation.y+=.17*Math.sin(3*t+a.phase);
+    if(trip.spar)a.neck.rotation.z-=.22+.12*Math.sin(5*t);
+  }else if(q.scanning)a.head.rotation.y+=.45*Math.sin(t*1.8+a.phase);
 }
 
 // The reserve AI owns movement and transitions. Reuse the farm skeleton
@@ -137,7 +161,7 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
   let feed = (trip.rest||trip.rise?0:1-a.watching)*
     (1 - a.walking) *
     (eat||sip ? .96+.04*Math.sin(t*3+a.phase) :
-      smooth(Math.sin(t*.95+a.phase),-.26,.44)*(trip.site===0?1:.3));
+      smooth(Math.sin(t*.95+a.phase),-.26,.44)*(trip.decision==="graze"||trip.site===0||trip.site===4?1:.3));
   if(mode){
     const rut=mode==="rub"||mode==="spar";
     const target=rut?.43+.09*Math.sin(6*t):eat||sip?feed:0;
@@ -157,6 +181,18 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
     const jolt=Math.sin(Math.PI*a.hurt/.42)*(a.reaction??1);
     a.neck.rotation.z+=jolt*.27;
     a.head.rotation.y+=(a.hitSide??1)*jolt*.18;
+    if(a.genes.farmRack && speed>1 && !q.fold){
+      // Short bound or a foreleg check, blended back into the escape stride.
+      const reflex=parseInt(a.genes.seed.slice(-2),16)%3;
+      if(reflex===1){
+        p.y+=.14*jolt;
+        a.root.rotation.z+=.075*jolt*Math.cos(Math.PI*a.hurt/.42);
+      }else if(reflex===2){
+        tuck(a,jolt*.24);
+        p.y-=restHeight(jolt*.24)*a.genes.unit;
+        a.neck.rotation.z-=.42*jolt;
+      }
+    }
   }
   a.root.updateMatrixWorld(true);
   if (feed > 0.42 && a.genes.length) clearGround(a, feed * 1.86);

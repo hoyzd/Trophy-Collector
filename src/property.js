@@ -20,6 +20,8 @@ const captions = [
   "Willow bend · creek crossing",
   "Oak hollow · meadow edge",
   "South ridge · bedding trail",
+  "Elevated stubble overlook",
+  "Sheltered stream · close cover",
 ];
 // Draw the eight directions without depending on Unicode font coverage.
 export function weatherLabel({label,wind}){
@@ -46,8 +48,8 @@ export function property(host, w, save, travel) {
       <div class="propertyMap" role="group" aria-label="Big Buck Farm hunting locations">
         ${locations.map((name, i) => `<button type="button" data-place="${i}" class="${i===trail[0]?.site?"lastCamera":""}" style="left:${coordinates[i][0]}%;top:${coordinates[i][1]}%" aria-pressed="${i === selected}"><span>${i + 1}</span>${name}</button>`).join("")}
       </div>
-      <div class="parcel"><small>Ohio · ${acres} acres · 0${selected+1} / 04</small>
-      <h3>${locations[selected]}</h3><div>${captions[selected]} · ${Math.round((selected===1?11:habitats[selected].near)/.9144)}–${Math.round(habitats[selected].far/.9144)} yd</div>
+      <div class="parcel"><small>Ohio · ${acres} acres · 0${selected+1} / 0${locations.length}</small>
+      <h3>${locations[selected]}</h3><div>${captions[selected]} · ${Math.round((selected===1||selected===5?11:habitats[selected].near)/.9144)}–${Math.round(habitats[selected].far/.9144)} yd</div>
       <small>Field setup · ${risk>.5?"High pressure":risk>0?"Settling":"Quiet"}</small><div class="fixture">${equipment.map((k, i) => `<button data-gear="${k}" aria-pressed="${plot[k]}">${plot[k] ? "✓ " : "＋ "}${labels[i]}</button>`).join("")}</div>
       ${plot.corn||plot.feeder||plot.scentUntil>w.seconds ? `<small class="feedStatus">${[
         plot.corn && ("Corn · "+(portions(plot,"corn",w.seconds)||"empty")),

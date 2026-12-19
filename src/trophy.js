@@ -76,7 +76,87 @@ function permanent(spec,g,d,side){
 }
 // Revision 3 uses a low, wrapping beam with a forward, inward hook.
 // cm in skull space. Keep the revision on the phenotype, including sheds.
+// Farm revision 1. Paired alleles control the general architecture. A
+// separate stream for seasonal wear leaves all branch sockets in place.
+function anomaly(d){
+  const tail=2*(1-d.potential)**2;
+  return Math.max(0,Math.log10(.0025/Math.max(tail,1/196608))/2.69);
+}
+function farmBeam(g,d,side){
+  const r=randomStream(g.seed+"/ohio1/"+side);
+  const wear=randomStream(g.seed+"/"+g.year+"/chips/"+side);
+  const L=g.development*(side>0?g.symmetry:1);
+  const base=profiles.Whitetail[5]*g.unit*84;
+  const radius=L*(.028+.006*d.mass)*g.girth;
+  const anomalySize=anomaly(d)*g.branching;
+  const odd=g.form!=="Typical";
+  const spike=g.age<1.9 || g.branching<.18;
+  const width=(.15+.37*d.width+.06*anomalySize)*(.95+.1*r());
+  const rise=.14+.32*d.height,reach=.36+.28*d.beam;
+  const hook=.2+.57*d.curl, sweep=.018+.25*d.curl;
+  const knots=spike?[[0,0,0],[-.08,.23/rise,.15],[-.11,.48/rise,.36],[.05,.78/rise,.55]]:
+    [[0,0,0],[-sweep*.67,.29,.18],[-sweep,.61,.49],[-sweep*.5,.86,.8],
+    [.12,1,.98],[.38,1+(.5-d.curl)*.28,1],[.64,.94,.98-hook*.16],
+    [.89,.88+.2*d.height,.92-hook*.46],[1,1.04+.22*r(),.86-hook*.85]];
+  const beam=curve(knots.map(([x,h,z])=>[L*reach*x-3*g.unit,base+h*L*rise,side*(5*g.unit+z*L*width)]),7);
+  const parts=[{side,kind:"Beam",path:beam,radius,palm:d.palm&&!spike}];
+  if(spike)return parts;
+  function branch(kind,start,x,h,z,size,damaged=false){
+    const path=curve([[0,0,0],[x*.18-.016,h*.33,z*.06+.014],[x*.51-.013,h*.71,z*.43],[x,h,z]]
+      .map(([u,v,w])=>[start[0]+L*u,start[1]+L*v,start[2]+side*L*w]),7);
+    if(damaged)path.splice(8+Math.floor(8*wear()));
+    parts.push({side,kind,path,radius:radius*size,broken:damaged,tip:damaged?.55:.04});
+    return path;
+  }
+  const count=Math.round((1.93+3.62*d.points+1.48*anomalySize+(r()-.5)*(1.25-d.balance))*g.branching);
+  const split=g.form==="Cactus" || odd && (anomalySize>.16 || d.fork>.38);
+  for(let i=0;i<count;i++){
+    const brow=i===0;
+    const rank=(i-1)/Math.max(1,count-2);
+    const socket=brow?8+Math.floor(4*r()):Math.round(22+24*rank+(r()-.5)*2.8);
+    const length=(brow?.092+.18*d.fork:(.18+.22*d.tine)*(1-.4*rank**2))*(.83+.34*r())*(1+.22*anomalySize);
+    const broken=g.stage==="Hard" && (g.month>=10 || !g.month) && wear()<.035;
+    const stem=branch(brow?"Brow":"Tine",beam[socket],length*(brow?.78:.21-.34*rank+.24*(r()-.5)),
+      length,length*(brow?-.24:-.07-.27*r()),brow?.65:.79-.04*i,broken);
+    if(broken || !split)continue;
+    if(i===1 && d.fork>.8 && anomalySize<.25){
+      const p=stem[6];
+      parts.push({side,kind:"Fused",path:curve([p,[p[0]-.065*L,p[1]+.1*L,p[2]+side*.04*L],stem[19]]),radius:radius*.46});
+    }else if(g.form==="Cactus" || i===1 || r()<.16+.78*anomalySize){
+      branch("Split",stem[7],brow?-.054:-.105,length*(.43+.25*r()),.056,.47);
+    }
+  }
+  if(odd && count>=2){
+    if(side<0 || d.abnormal>.64 || anomalySize>.18)
+      branch("Drop",beam[30+Math.floor(11*r())],-.05,-(.14+.16*r()+.08*anomalySize),.073,.67);
+    const extras=Math.floor(.3+d.abnormal+4.5*anomalySize+r());
+    for(let j=0;j<extras;j++){
+      const socket=12+Math.round(33*(j+r()*.55)/extras);
+      branch(j%2?"Sticker":"Kicker",beam[socket],(r()-.65)*.18,(r()-.38)*.245,.073+.105*r(),.42+.13*r());
+    }
+  }
+  return parts;
+}
+
+// Approximate gross inches. Four girths on each beam, net inner span,
+// beam arcs and measurable points. Do not count bridges as free tips.
+function scoreFarm(g,parts){
+  let inside=0,girth=0,total=0;
+  for(const p of parts){
+    const n=arc(p.path);
+    if(p.kind==="Beam"){
+      total+=n;
+      inside+=Math.max(...p.path.map((v,i)=>Math.abs(v[2])-boneRadius(p,i/(p.path.length-1))));
+      for(const t of [.155,.335,.515,.695])girth+=2*Math.PI*boneRadius(p,t);
+    }else if(n>=2.54 && p.kind!=="Fused")total+=n;
+  }
+  g.inside=round(inside);
+  g.circumferences=round(girth);
+  g.score=Math.round((total+inside+girth)/2.54);
+  g.tier=g.score>=220?4:g.score>=165?3:g.score>=140?2:g.score>=120?1:0;
+}
 function whitetail(g,d,side){
+  if(g.farmRack)return farmBeam(g,d,side);
   const r=randomStream(g.seed+"/beam3/"+side);
   const y=randomStream(g.seed+"/"+g.year+"/wear/"+side);
   const L=g.development*(side>0?g.symmetry:1);
@@ -218,10 +298,19 @@ export function develop(spec,g,d,reference,quality,condition){
   g.development=reference*(.68+.44*d.beam+.61*quality)*condition*age*growth*annual*(female?.68:1);
   if(deer && g.age<1)g.development=0;
   if(!g.development)return;
-  const metrics=measure(formation(spec,g));
+  if(g.farmRack){
+    const extra=anomaly(d)*g.branching;
+    if(extra>0 && !cactus)g.form="Non-typical";
+    if(g.age<1.9 || g.branching<.18)g.form=cactus?"Cactus":"Typical";
+    g.girth*=.87+.08*extra;
+    g.development*=.94+.07*extra;
+  }
+  const parts=formation(spec,g);
+  const metrics=measure(parts);
   g.length=metrics.length;
   g.scale=g.length/reference;
   g.metrics=metrics;
+  if(g.farmRack)return scoreFarm(g,parts);
   // Game index, not an official scoring system. Include measured asymmetry.
   const raw=metrics.total+metrics.spread*.42+metrics.mass*.9-metrics.difference*.24;
   const norm=deer?(spec.name==="Moose"?6.2:5.15):spec.type==="bull"?3.8:spec.type==="rhino"?2.45:spec.type==="hippo"&&g.dentition===2?2.54:2.85;

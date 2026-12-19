@@ -132,8 +132,10 @@ export function play(el, h, s, done, save, review) {
   const equipped = h.free || h.trial ? h.gun : account.gun;
   // Illustrated and single-contact stakeouts always use one slug.
   if(equipped===marsh)h.shell=h.hide?"slug":h.trial?h.entry.shell:account.shell??"slug";
-  const magnifications = [ [4], [4,6], [4,6,8,12] ][equipment("scope")?.tier??0];
-  if(h.shell)magnifications[0]=2;
+  const scopeKit=equipment("scope");
+  const magnifications=scopeKit ? [...scopeKit.powers] : [4];
+  if(h.shell)magnifications.splice(0,scopeKit?0:1,2);
+  if(scopeKit?.tier>=3)el.classList.add("fineScope");
   const variableGlass=h.free&&!h.ghost&&!h.regional;
   let binocularPower = h.framing?.glass??(farm && account.stock.optics ? 12 : 8);
   const glassLevels=binocularPower===12?[2,4,8,12]:[2,4,8];
@@ -239,6 +241,7 @@ export function play(el, h, s, done, save, review) {
     $("power").hidden=glass ? !variableGlass : !zoom || magnifications.length===1;
     $("power").textContent=(glass?binocularPower:magnifications[powerIndex])+"×";
     if(!farm)return;
+    $("lessPower").hidden=$("power").hidden || (glass?binocularPower===glassLevels[0]:powerIndex===0);
     $("rangeRead").hidden=!ranging;
   }
   let channel,sign,hide,film,radio,until=0,observedAt;
@@ -270,8 +273,8 @@ export function play(el, h, s, done, save, review) {
     camera.near=.12;
     camera.position.y=animate.height(0,0)+(plot.stand?3.3:plot.blind?1.15:1.46);
     yaw=0;
-    const distance=creek?18.5:hide?.distance??rangeAt(farm.site,h.ghost ? .48 : .18);
-    const aimHeight=creek?animate.height(0,-18.5)+.3575:hide?.aim??(h.ghost?animate.height(0,-distance)+.94:.76);
+    const distance=creek?18.5:hide?.distance??rangeAt(farm.site,h.ghost ? .48 : farm.site===4?.59:.18);
+    const aimHeight=creek?animate.height(0,-18.5)+.3575:hide?.aim??(h.ghost?animate.height(0,-distance)+.94:animate.height(0,-distance)+.76);
     pitch=Math.atan2(aimHeight-camera.position.y,distance);
     lastPitch=pitch;lastYaw=yaw;pan=0;
     nextRange=0;lastRange=-Infinity;nextFarm=0;nextSense=0;
@@ -310,6 +313,12 @@ export function play(el, h, s, done, save, review) {
   }
   if(farm||variableGlass){
     if(variableGlass)el.classList.add("scouting");
+    if(farm)$("lessPower").onclick=()=>{
+      if(paused||ended||travelling)return;
+      if(glass)binocularPower=glassLevels[Math.max(0,glassLevels.indexOf(binocularPower)-1)];
+      else if(zoom)powerIndex=Math.max(0,powerIndex-1);
+      optics();
+    };
     $("power").onclick=()=>{
       if(paused||ended||travelling)return;
       if(glass&&variableGlass){
@@ -320,6 +329,8 @@ export function play(el, h, s, done, save, review) {
   }
   function spawn(spec, index, target,record) {
     let genes = h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
+    if(farm && record?.injury?.genes && wildlife.seconds-record.injury.at<recoverySeconds)
+      genes=record.injury.genes;
     if (target && index === 0 && h.minimum)
       while (genes.score < h.minimum) genes = genetics(spec);
     let a = (h.build??animal)(scene, spec, target && (h.boss||!!h.profile&&!h.trial), genes);
@@ -1060,7 +1071,7 @@ export function play(el, h, s, done, save, review) {
         // solves only for distant healthy deer outside magnified views.
         if(!zoom && !glass && !a.record.injury && a.root.visible &&
           a.record.trip.site===farm.site && a.record.trip.until===undefined &&
-          p.z< -65 && a.elapsed<.066)return;
+          p.z< -65 && a.elapsed<(p.z< -180?.1:.066))return;
         farmPose(a,wildlife,a.elapsed,trail,t,animate.height);
         a.elapsed=0;
         return;
@@ -1193,14 +1204,14 @@ export function play(el, h, s, done, save, review) {
     if(!glass)observedAt=undefined;
     sign?.pulse?.(t,reduced);
     if(sign&&h.found)sign.update(dt,reduced);
-    animate(t,herd);
+    animate(t,herd,!!farm && (zoom || glass));
     if(film){
       if(film.draw(dt))return end("");
       renderer.clear();
       renderer.render(scene,camera);
       return;
     }
-    if(farm && Math.floor(t/.72)!==Math.floor((t-dt)/.72))outdoors(farm.site===1,t);
+    if(farm && Math.floor(t/.72)!==Math.floor((t-dt)/.72))outdoors(farm.site===1||farm.site===5,t);
     if (finish) {
       finish -= dt;
       if (finish <= 0) return end("");
@@ -1209,7 +1220,7 @@ export function play(el, h, s, done, save, review) {
     if(hide)wildlife.seconds+=dt;
     else if (h.free) {
       if(!h.ghost && wildlife.seconds%monthSeconds+dt>=monthSeconds){
-        advance(wildlife,dt,species,farm?new Set(herd.filter(a=>a.bleed>0).map(a=>a.genes.seed)):active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
+        advance(wildlife,dt,species,active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
         nextFarm=0;
         for(const a of herd)if(!farm||wildlife.regions[h.c].Whitetail.includes(a.record))refreshVisitor(a);
         sheds?.sync();
@@ -1268,7 +1279,8 @@ export function play(el, h, s, done, save, review) {
     // Widen the survey view as the runner accelerates out of the sightline.
     const reveal=h.found&&!reduced&&(h.entry.sign==="collar"?38:h.entry.bound?28:0);
     const fov=reveal||(glass?44/binocularPower:zoom?44/magnifications[powerIndex]:43);
-    camera.fov+=(fov-camera.fov)*Math.min(1,dt*(reveal===38?4:13));
+    if(farm && !reveal)camera.fov=T.MathUtils.damp(camera.fov,fov,18,dt);
+    else camera.fov+=(fov-camera.fov)*Math.min(1,dt*(reveal===38?4:13));
     if(farm){
       pan=Math.max(0,pan-dt*.68)+Math.hypot(yaw-lastYaw,pitch-lastPitch);
       lastYaw=yaw;lastPitch=pitch;
@@ -1297,7 +1309,7 @@ export function play(el, h, s, done, save, review) {
           if(sample){
             const neighbor=herd.some(b=>b!==a && visible(b) && b.mode==="flee" &&
               p.distanceToSquared(b.root.position)<14*14);
-            const suspicion=(cue.scent||-.5)+(neighbor?1.8:0);
+            const suspicion=(cue.scent||-.5)+(neighbor?3.6:0);
             a.concern=Math.max(0,(a.concern??0)+suspicion*.5);
             if(a.concern>=2 && a.concern<7){
               if(!(trip.alertUntil>now))notify(neighbor?"Herd alert":"Downwind · alert");

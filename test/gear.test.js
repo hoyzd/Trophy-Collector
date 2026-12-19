@@ -56,3 +56,26 @@ test("a visit consumes one ration at the physical source, even off camera",()=>{
   p.servings=-1;
   assert.throws(()=>restore(JSON.stringify(s)));
 });
+
+test("Ohio scope tiers persist without affecting older account wealth or loadouts",()=>{
+  const s=fresh(),a=s.freeHunt;
+  a.xp=4000;
+  a.credits=50000;
+  a.stock.scope2=1;
+  for(const key of ["scope3","scope4","scope5"])delete a.stock[key];
+  const updated=restore(JSON.stringify(s)),wallet=updated.freeHunt;
+  assert.equal(wallet.credits,a.credits);
+  assert.equal(wallet.stock.scope2,1);
+  const scopes=fieldSupplies.filter(i=>i.slot==="scope");
+  assert.deepEqual(scopes.map(i=>[i.powers[0],i.powers.at(-1)]),[[3,9],[4,12],[4,16],[6,24],[8,32]]);
+  for(const i of scopes){
+    if(i.tier!==2)assert.ok(purchase(wallet,i));
+    assert.ok(!purchase(wallet,i));
+    assert.ok(plan(updated,"ohio",[i.id],0));
+    assert.ok(!plan(updated,"reserve",[i.id],0));
+    wallet.mounts={0:i.id};
+    assert.deepEqual(restore(JSON.stringify(updated)),updated);
+  }
+  wallet.mounts={0:"range1"};
+  assert.throws(()=>restore(JSON.stringify(updated)));
+});

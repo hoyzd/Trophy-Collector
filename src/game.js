@@ -1,3 +1,5 @@
+import {validMounts} from "./supplies.js";
+import {locations} from "./farm.js";
 import {validTrials} from "./trials.js";
 import {shells,validShell} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
@@ -235,7 +237,7 @@ function validAccount(s,free=false) {
   return !!s && !(
     !validStock(s.stock) ||
     ![s.credits, s.xp, s.gun].every(nat) ||
-    !Array.isArray(s.gear) ||
+    !Array.isArray(s.gear) || !validMounts(s) ||
     s.gun >= s.gear.length ||
     !s.gear[s.gun] ||
     !s.gear[0] ||
@@ -259,8 +261,8 @@ function validReport(r){
     (r.date!==undefined&&!nat(r.date)))return false;
   const sites=r.cameraSites;
   if(sites!==undefined && (r.c!==7 || r.legend || !Array.isArray(sites) ||
-    !sites.length || sites.length>4 || new Set(sites).size!==sites.length ||
-    !sites.every(site=>[0,1,2,3].includes(site))))return false;
+    !sites.length || sites.length>locations.length || new Set(sites).size!==sites.length ||
+    !sites.every(site=>Number.isInteger(site)&&Object.hasOwn(locations,site))))return false;
   if(r.impacts===undefined)return true;
   return Array.isArray(r.impacts)&&r.impacts.length===r.zones?.length&&r.impacts.every((hit,i)=>
     hit?.zone===r.zones[i] && validContact(hit));
@@ -286,7 +288,7 @@ export function restore(raw) {
     ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
       validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
-      (r.c!==7||species[r.id]===deer[0]&&r.genes.version===2&&r.genes.rack===3&&[0,1,2,3].includes(r.site)) &&
+      (r.c!==7||species[r.id]===deer[0]&&r.genes.version===2&&r.genes.rack===3&&Number.isInteger(r.site)&&Object.hasOwn(locations,r.site)) &&
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] && (!specialists[r.gun] || s.freeHunt.gear[r.gun]) &&
       Array.isArray(r.zones) && r.zones.every(z=>typeof z==="string"&&Object.hasOwn(ratings,z))) ||
     !nat(s.next) || s.next > hunts.length ||
