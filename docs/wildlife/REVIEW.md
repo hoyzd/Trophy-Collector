@@ -17,9 +17,12 @@ Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new anima
 | Gazelle, impala, lechwe, waterbuck and springbok | [Little Buck adaptations](../../src/buck/CREDITS.md) using shared motion and measured horn pairs. [The Acrobat in the Rift Valley](acrobat.png). Further check rear markings, head shape and gait against species references on hardware. |
 | Kudu, oryx, bongo and sitatunga | [Matched studio comparison](spirals.png) using the [licensed adaptation](../../src/buck/CREDITS.md). Shared gait and face details need further review. Run `EXTRA_HERD=1 python dev/wildlife_review.py` for this sheet. |
 | Eland and duiker | [Matched comparison](forest.png) and [front and rear quarter](forest-angles.png). CC BY 4.0 [Little Buck adaptations](../../src/buck/CREDITS.md). Searches found a detached eland horn set and noncommercial duikers without motion. Shared skin still gives the animals similar lower legs and eyes. |
-| Zebra, warthog, buffalo, ostrich, okapi and bushpig | Legacy bodies. No approved replacement yet. |
+| Plains zebra | [Matched Free Hunt and Ink River bodies](ink-river.png) from [hendrikReyneke, CC BY 4.0](../../src/assets/README.md). New 19-joint rig, shared leg solver, seeded pigment, forked side stripe on Ink River. Uses a shared stripe layout. Review the gallop and muzzle on steeper terrain. |
+| Warthog, buffalo, ostrich, okapi and bushpig | Legacy bodies. No approved replacement yet. |
 
 ## Matched in-game previews
+
+Run `ZEBRA_REVIEW=1 REVIEW_OUTPUT=docs/wildlife/ink-river.png python dev/wildlife_review.py` for both zebra profiles. Add `ANGLE_REVIEW=1` with a different output for alternate views. Use `CASE=zebra python test/drumline.py` with and without `SURVEY=1` for protected and dedicated encounters. The saved-trophy test also reopens the plaque offline and checks that no horn segments appear.
 
 ![Ten regional champions rendered with their original and current models](comparison.png)
 
