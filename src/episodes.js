@@ -10,6 +10,7 @@ import {farmPose} from "./buck/field.js";
 import {shadow} from "./world.js";
 import {pursuit,whiteBuck} from "./whiteGhost.js";
 import {loadAsset} from "./assets.js";
+import {pose} from "./motion.js";
 import {sound} from "./audio.js";
 
 export function assignment(s,c){
@@ -274,7 +275,10 @@ export function creekWatch(asset,scene,terrain){
 
 // A closed route through the existing delta pool. The animal resurfaces on
 // each pass. Keep the wake in world space when the body slips underwater.
-export function channelWatch(scene,a){
+// The same marked animal approaches the ferry landing in the dedicated
+// hunt. Only hand off to ordinary movement once all four feet reach land.
+export const landing={x:-.28,z:-14.65};
+export function channelWatch(scene,a,approach=false){
   const waterline=.012;
   // Keep the shared dry material intact for later hunts and inspection.
   const skin=a.torso?.material,wet=skin?.clone();
@@ -294,10 +298,62 @@ export function channelWatch(scene,a){
     wake.add(ring);
   }
   const path=(p,t)=>p.set(3.8*Math.cos(t*.265),waterline+.009,-21.5+1.6*Math.sin(t*.265));
-  let time=0,dive,held=0;
+  let time=0,dive,held=0,ashore=false;
+  const duration=5.6;
+  const smooth=T.MathUtils.smoothstep;
+  function shore(p,t){
+    const u=Math.min(1,Math.max(0,t/duration));
+    // Arc toward the near bank, then turn across it.
+    return p.set(landing.x-3.5*(1-u*u),waterline+.009,landing.z-7.5*(1-u)**2);
+  }
+  function emerge(dt){
+    const p=shore(a.root.position,time), u=Math.min(1,time/duration);
+    const push=smooth(p.z,-18.6,-16.4);
+    const dry=smooth(p.z,-18.1,-15.9);
+    const speed=Math.hypot(7*u,15*(1-u))/duration;
+    const yaw=Math.atan2(-15*(1-u),7*u);
+    a.root.rotation.y=yaw;
+    // Solve terrestrial legs in the level bank frame before submerging
+    // the body. Blend the outer joints out of the swimming posture.
+    p.y=0;
+    pose(a,dt,speed*push*(1-smooth(u,.92,1)));
+    const wave=Math.sin(5*time);
+    const lift=.12*Math.sin(Math.PI*push);
+    a.body.rotation.z=lift;
+    a.neck.rotation.z=.065*(1-dry);
+    a.tail.rotation.y=wave*(.39-.31*dry);
+    for(const leg of a.legs){
+      leg.rotation.x=-leg.side*1.12*(1-push);
+      leg.rotation.z=T.MathUtils.lerp(-.65+.18*wave*leg.side*leg.front,leg.rotation.z,push);
+    }
+    p.y=a.root.scale.x*(1-dry)*(-.285+.012*wave);
+    a.shadow.visible=dry>.5;
+    a.shadow.position.set(p.x,.022,p.z);
+    a.shadow.scale.set(a.root.scale.x*dry,a.root.scale.x*.32*dry,1);
+    a.shadow.rotation.z=yaw;
+    wake.children.forEach((ring,i)=>{
+      const age=(time*.68+i/5)%1;
+      const at=shore(ring.position,time-age*1.44);
+      ring.scale.setScalar(.34+age*.93);
+      ring.material.opacity=(1-age)*.72*(1-smooth(at.z,-18.4,-17.1));
+    });
+    if(wet){
+      wet.color.copy(skin.color).multiplyScalar(.53+.47*dry);
+      wet.roughness=T.MathUtils.lerp(.34,skin.roughness,dry);
+    }
+    if(u===1){
+      ashore=true;
+      wake.visible=false;
+      a.mode="watch";
+      a.timer=9;
+    }
+  }
   return {
+    get ashore(){return ashore},
     move(dt){
+      if(ashore)return;
       time+=dt;
+      if(approach)return emerge(dt);
       const u=time*.265;
       const out=dive===undefined?0:time-dive;
       const surf=T.MathUtils.smoothstep(Math.abs(Math.sin(u)),.48,.8)*(1-T.MathUtils.smoothstep(out,.33,1.32));
@@ -323,13 +379,14 @@ export function channelWatch(scene,a){
       });
     },
     identify(target){
+      if(approach)return ashore && target===a;
       held=target===a&&a.root.visible&&dive===undefined?held+1:0;
       if(held<3)return false;
       dive=time;
       return true;
     },
     accepts(actor,hit){
-      return actor!==a||a.root.visible&&hit.point.y>waterline;
+      return actor!==a||ashore||a.root.visible&&hit.point.y>waterline;
     },
     dispose(){
       if(wet){

@@ -5,6 +5,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader"])
     page=b.new_page(is_mobile=True,has_touch=True,viewport={"width":844,"height":390})
     errors=[]
+    page.set_default_timeout(75000)
     page.on("pageerror",lambda e:(print(e),errors.append(str(e))))
     page.on("dialog",lambda d:(errors.append(d.message),d.dismiss()))
     page.goto(os.getenv("GAME_URL","http://127.0.0.1:3092/"))
@@ -50,4 +51,29 @@ with sync_playwright() as pw:
     assert after['credits']==before['credits'] and 'Dead Water' in page.text_content('.caseNotes')
     assert not errors,errors
     print('Offline channel survey, protected identification, dive, no early award and unlock passed')
+    tap('[data-action=casePlay]')
+    page.wait_for_selector('#field.regional')
+    ammo=page.text_content('#ammo')
+    tap('#fire')
+    assert page.text_content('#ammo')==ammo
+    assert 'dry ground' in page.text_content('#notice')
+    page.screenshot(path='/tmp/approach.png')
+    tap('#binoculars')
+    page.wait_for_function("document.querySelector('#clock')?.textContent.includes('Confirmed')",timeout=120000)
+    page.screenshot(path='/tmp/bank.png')
+    tap('#binoculars')
+    tap('#scope')
+    tap('#fire')
+    page.wait_for_selector('[data-action=plaque2].won',timeout=80000)
+    board()
+    tap('[data-action=plaque2]')
+    tap('[data-action=caseInspect]')
+    page.wait_for_selector('.examine canvas')
+    r=state()['story']['2']['trophies'][2]
+    assert r['genes']['seed'].startswith('f31d22') and r['impacts'][0]['zone']==r['zones'][0]
+    assert len(state()['story']['2']['trophies'])==3
+    assert state()['credits']==before['credits']+r['reward']
+    page.screenshot(path='/tmp/landing.png',animations='disabled')
+    assert not errors,errors
+    print('Approach, early trigger lock, bank confirmation, harvest and offline plaque passed',r['zones'])
     b.close()

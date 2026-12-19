@@ -55,3 +55,43 @@ test("Dead Water retains its encounter profile from the protected survey through
     }
   }
 });
+
+import {landing} from "../src/episodes.js";
+import {animal} from "../src/models.js";
+
+test("the dedicated crocodile swims, plants its feet, then hands off to the live hunt",()=>{
+  const scene=new T.Scene();
+  const ctx=new Proxy({},{get:()=>()=>{}});
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  const spec=regions[2].find(s=>s.name==="Crocodile"),genes=champion(spec,2,2);
+  let a;
+  try{a=animal(scene,spec,true,genes)}
+  finally{delete globalThis.document}
+  Object.assign(a,{spec,genes,phase:1,mode:"watch",hurt:0,shadow:new T.Group()});
+  const material=a.torso.material;
+  const watch=channelWatch(scene,a,true);
+  let prev;
+  for(let i=0;i<180&&!watch.ashore;i++){
+    assert.equal(watch.identify(a),false);
+    watch.move(1/30);
+    const p=a.root.position;
+    if(prev)assert.ok(p.distanceTo(prev)<.12);
+    else assert.ok(p.y<0 && p.z<-20);
+    prev=p.clone();
+    for(const l of a.legs)assert.ok(l.foot.getWorldPosition(new T.Vector3()).toArray().every(Number.isFinite));
+  }
+  assert.equal(watch.ashore,true);
+  assert.equal(watch.identify(null),false);
+  assert.ok(watch.identify(a));
+  assert.equal(a.shadow.visible,true);
+  assert.ok(a.root.position.equals(new T.Vector3(landing.x,0,landing.z)));
+  assert.ok(a.legs.every(l=>l.rotation.x===0));
+  a.mode="charge";
+  a.root.position.x+=2;
+  watch.move(.1);
+  assert.equal(a.root.position.x,landing.x+2);
+  assert.equal(a.mode,"charge");
+  watch.dispose();
+  assert.equal(a.torso.material,material);
+  a.dispose();
+});

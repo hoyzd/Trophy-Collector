@@ -99,7 +99,7 @@ export function cases(c){
     const [animal,name,lead,event,after]=line.split("|");
     return {animal,name,channel:animal==="Crocodile",bound:animal==="Gazelle"||animal==="Impala",guide:c===6?3:2,title:["First sign","Out of sight","A broken trail","The crossing","Last light"][i],
       intro:lead,event,
-      tactic:"Confirm the marked "+animal.toLowerCase()+" through binoculars. Leave other wildlife untouched.",
+      tactic:animal==="Crocodile"?"Follow him onto the bank. Confirm with binoculars once he is clear of the water.":"Confirm the marked "+animal.toLowerCase()+" through binoculars. Leave other wildlife untouched.",
       after};
   });
 }
