@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {Vector3} from "../vendor/three.module.min.js";
-import {stalking,openLane} from "../src/predators.js";
+import {stalking,openLane,pursuitRole} from "../src/predators.js";
 import {species,alarm} from "../src/game.js";
 
 function actor(name,x){
@@ -99,4 +99,24 @@ test("approach from the front alerts walking prey sooner than approach from behi
   stalking([prey,cat],.35,[]);
   assert.equal(prey.mode,"trot");
   assert.ok(cat.stalk.rush);
+});
+
+test("the glass only logs the active pair while a chase is still happening",()=>{
+  const hunter=actor("Lion",-7),prey=actor("Gazelle",0),other=actor("Gazelle",2);
+  const herd=[hunter,prey,other];
+  const role=a=>pursuitRole(herd,a,2,[]);
+  assert.equal(role(hunter),undefined);
+  stalking(herd,1,[]);
+  assert.equal(role(hunter),"hunter");
+  assert.equal(role(prey),"quarry");
+  assert.equal(role(other),undefined);
+  assert.equal(pursuitRole(herd,prey,2,[{x:-4,z:-14,r:1}]),undefined);
+  assert.equal(pursuitRole(herd,prey,22,[]),undefined);
+  hunter.root.position.x=-3.7;
+  stalking(herd,2,[]);
+  assert.equal(role(prey),"quarry");
+  assert.equal(role(other),undefined);
+  alarm(hunter,false);
+  assert.equal(role(prey),undefined);
+  assert.equal(role(hunter),undefined);
 });

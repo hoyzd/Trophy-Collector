@@ -37,7 +37,11 @@ with sync_playwright() as pw:
     assert page.inner_text("#binoculars")=="12×"
     page.tap("#binoculars")
     page.wait_for_function("document.querySelector('#inspection').textContent.includes(' · ')")
+    assert page.inner_text("#power")=="12×"
+    page.tap("#power")
+    assert page.inner_text("#power")=="2×"
     page.tap("#binoculars")
+    assert page.inner_text("#binoculars")=="2×"
     page.tap("#scope")
     for power in [4,6,8,12]:
         assert page.inner_text("#power")==str(power)+"×"

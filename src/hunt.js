@@ -3,7 +3,7 @@ import {landing,bellSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,
 import {whiteBuck} from "./whiteGhost.js";
 import {groupContacts,shellEffect,shells} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
-import {survey,series,ghostSeed,repeater} from "./series.js";
+import {survey,series,notePursuit,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
 import {farmPose,reservePose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
@@ -11,7 +11,7 @@ import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remembe
 import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {tracks} from "./tracks.js";
-import {stalking,openLane} from "./predators.js";
+import {stalking,openLane,pursuitRole} from "./predators.js";
 import {pose,turn,collapse} from "./motion.js";
 import {decode} from "./dna.js";
 import {habitat,visitor,advance,calendar,observe,express,monthSeconds} from "./population.js";
@@ -134,7 +134,9 @@ export function play(el, h, s, done, save, review) {
   if(equipped===marsh)h.shell=h.hide?"slug":h.trial?h.entry.shell:account.shell??"slug";
   const magnifications = [ [4], [4,6], [4,6,8,12] ][equipment("scope")?.tier??0];
   if(h.shell)magnifications[0]=2;
-  const binocularPower = h.framing?.glass??(farm && account.stock.optics ? 12 : 8);
+  const variableGlass=h.free&&!h.ghost&&!h.regional;
+  let binocularPower = h.framing?.glass??(farm && account.stock.optics ? 12 : 8);
+  const glassLevels=binocularPower===12?[2,4,8,12]:[2,4,8];
   const ranging = farm && equipment("range");
   const support = farm && equipment("support");
   let powerIndex=0, nextRange=0, lastRange=-Infinity;
@@ -233,9 +235,10 @@ export function play(el, h, s, done, save, review) {
   function optics(){
     $("binoculars").textContent=glass?"Exit":binocularPower+"×";
     $("scope").textContent=zoom?"1×":magnifications[powerIndex]+"×";
+    if(!farm&&!variableGlass)return;
+    $("power").hidden=glass ? !variableGlass : !zoom || magnifications.length===1;
+    $("power").textContent=(glass?binocularPower:magnifications[powerIndex])+"×";
     if(!farm)return;
-    $("power").hidden=glass || !zoom || magnifications.length===1;
-    $("power").textContent=magnifications[powerIndex]+"×";
     $("rangeRead").hidden=!ranging;
   }
   let channel,sign,hide,film,radio,until=0,observedAt;
@@ -304,9 +307,14 @@ export function play(el, h, s, done, save, review) {
     viewpoint();
     $("farmButton").hidden=!!(h.ghost||h.regional);
     $("farmButton").onclick=openMap;
+  }
+  if(farm||variableGlass){
+    if(variableGlass)el.classList.add("scouting");
     $("power").onclick=()=>{
-      if(!zoom || glass || paused)return;
-      powerIndex=(powerIndex+1)%magnifications.length;
+      if(paused||ended||travelling)return;
+      if(glass&&variableGlass){
+        binocularPower=glassLevels[(glassLevels.indexOf(binocularPower)+1)%glassLevels.length];
+      }else if(zoom&&!glass)powerIndex=(powerIndex+1)%magnifications.length;
       optics();
     };
   }
@@ -838,18 +846,25 @@ export function play(el, h, s, done, save, review) {
       $("inspection").textContent=target.target?`White Ghost · Albino · ${target.genes.metrics.points} points · Confirmed`:"Doe · Protected";
       return;
     }
+    let behavior="";
     if(target?.record){
-      const logged=observe(wildlife,target.record,description);
+      const role=cats&&pursuitRole(herd,target,t,animate.obstacles);
+      if(role==="hunter")behavior=target.stalk.rush?"Chasing":"Stalking";
+      if(role==="quarry")behavior=target.mode==="trot"?"Escaping":"Being stalked";
+      const noted=role&&notePursuit(account,role,species.indexOf(target.spec),target.record.seed);
+      const logged=observe(wildlife,target.record,behavior?behavior+" · "+description:description);
       const marked=farm && survey(account,farm.site);
-      if(marked){
+      if(marked||noted){
         const total=series(s,species).earned;
-        notify(locations[farm.site]+" surveyed"+(total>earned?" · +"+(total-earned)+" TC":""));
+        const message=marked?locations[farm.site]+" surveyed":
+          "Both sides · "+(total>earned?"Complete":role==="hunter"?"Cat logged":"Quarry logged");
+        notify(message+(total>earned?" · +"+(total-earned)+" TC":""));
         earned=total;
       }
-      if(marked||logged)save();
+      if(marked||noted||logged)save();
     }
     $("inspection").textContent = target ?
-      (farm?.watch && farm.watch===target.record?.seed?"★ Watched · ":"")+
+      (behavior?behavior+" · ":"")+(farm?.watch && farm.watch===target.record?.seed?"★ Watched · ":"")+
       (target.record?.injury?"Wounded · ":farm && target.mode==="bedded"?"Bedded · ":"")+(target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
       (!target.target ? " · Protected" : h.survey ? " · Survey only" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
       : (farm && trail.read(camera,t)) || "Center an animal to inspect";

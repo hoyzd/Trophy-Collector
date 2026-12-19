@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {fresh,restore,species,regions,settle,hunts} from "../src/game.js";
 import {habitat,express} from "../src/population.js";
-import {survey,series,license,ghostReport,permitCost} from "../src/series.js";
+import {survey,series,notePursuit,license,ghostReport,permitCost} from "../src/series.js";
 import {plan,deploy,harvest} from "../src/free.js";
 import {catalogue,records} from "../src/records.js";
 import {finishOhio} from "./story-fixture.js";
@@ -241,4 +241,24 @@ test("specialist leads use the right region, rifle and hit count and pay once pe
   assert.equal(series(state,species).earned,before+3);
   a.gear[alder]=null;
   assert.throws(()=>restore(JSON.stringify(state)));
+});
+
+test("Both sides keeps first observations across trips and credits a single completion",()=>{
+  const s=fresh(),id=name=>species.findIndex(v=>v.name===name);
+  const task=s=>series(s,species).tasks.find(t=>t.title==="Both sides");
+  const seed="a".repeat(32);
+  assert.equal(task(s).count,0);
+  assert.equal(notePursuit(s.freeHunt,"quarry",id("Gazelle"),seed),true);
+  const again=restore(JSON.stringify(s));
+  assert.equal(task(again).count,1);
+  assert.equal(series(again,species).balance,0);
+  assert.equal(notePursuit(again.freeHunt,"quarry",id("Impala"),"f".repeat(32)),false);
+  assert.equal(notePursuit(again.freeHunt,"hunter",id("Leopard"),"b".repeat(32)),true);
+  const saved=restore(JSON.stringify(again));
+  assert.match(task(saved).description,/Leopard bbbbbb · Gazelle aaaaaa/);
+  assert.equal(notePursuit(saved.freeHunt,"hunter",id("Lion"),seed),false);
+  assert.equal(series(saved,species).balance,2);
+  assert.equal(saved.freeHunt.harvests.length,0);
+  saved.freeHunt.field.pursuit.hunter.seed="<bad>";
+  assert.throws(()=>restore(JSON.stringify(saved)));
 });
