@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-ohio28";
+const cacheName = "trophy-v2-ohio29";
 const files = [
   "./",
   "index.html",

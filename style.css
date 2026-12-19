@@ -1406,3 +1406,45 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
  .reader p {font-size:14px}
  .reel img {height:44px}
 }
+
+/* Handwritten daybook and county auction slips */
+.ledger {width:min(794px,95vw);max-height:94dvh;border:1px solid #967646;border-radius:9px;
+ padding:0;background:#182019;color:#f4eddc;overflow:auto}
+.ledger::backdrop {background:#030704cf}
+.ledger[open] {display:grid;grid-template-columns:.94fr 1.16fr}
+.fieldBook {padding:clamp(16px,3vw,30px);color:#312b21;
+ background:linear-gradient(100deg,#ae80493a,transparent 40%,#94623429 90%,#462b184a),#f1e3bc}
+.fieldBook small {text-transform:uppercase;letter-spacing:.12em;font:700 12px monospace;
+ border-bottom:3px double #7e6c52;padding-bottom:8px}
+.fieldBook small,.fieldBook p {color:inherit}
+.fieldBook time {display:block;margin-top:10px;font:bold 13px Georgia,serif}
+.fieldBook p {font:italic 19px/1.5 Georgia,serif;margin:10px 0 5px;
+ background:repeating-linear-gradient(transparent 0 calc(1.5em - 1px),#7e6c5240 calc(1.5em - 1px) 1.5em)}
+.fieldBook i {display:block;text-align:right;font:italic bold 16px Georgia,serif}
+.fieldBook strong {display:inline-block;font:700 13px monospace;border:2px solid currentColor;
+ color:#843a23;padding:6px 8px;margin-top:18px;transform:rotate(-2deg)}
+.ledger .reader {align-content:center}
+.ledger .reader h3 {display:block;font-size:clamp(21px,3vw,27px)}
+.slips {display:grid;gap:6px}
+.slips button {display:grid;grid-template-columns:1fr 1.25fr 1fr;min-height:45px;padding:5px 8px;gap:4px;
+ font-size:14px;text-align:left;font-weight:500;color:#ece5d6;background:#263128}
+.slips b {border-right:1px dashed currentColor;letter-spacing:.04em;text-transform:uppercase;font:bold 13px monospace}
+.slips span {text-align:center}
+.slips [aria-pressed=true] {border-color:#ebc279;background:#493c25;color:#ffdfa3}
+.slips .matched:disabled {opacity:1;background:#324d38;color:#d5fac1;border-color:#91c57e}
+.ledger [role=status]:empty {display:none}
+@media (max-width:565px){
+ .ledger[open] {grid-template-columns:1fr}
+ .fieldBook p {font-size:16px;margin-top:6px}
+ .fieldBook strong {margin-top:9px}
+ .ledger .reader {padding:8px 14px 14px}
+}
+@media (orientation:landscape) and (max-height:440px){
+ .ledger[open] {grid-template-columns:1fr 1.24fr}
+ .fieldBook {padding:12px}
+ .fieldBook p {font-size:16px}
+ .fieldBook strong {margin-top:9px;font-size:12px}
+ .ledger .reader {gap:5px;padding:6px 10px}
+ .slips {gap:3px}
+ .ledger .reader h3 {font-size:20px}
+}
