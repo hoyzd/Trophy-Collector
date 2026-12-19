@@ -10,7 +10,7 @@ export const guides=[
 export const order=[ohio,6,0,1,2,3,4,5];
 export const names=["Serengeti","Rift Valley","Okavango","Kalahari","West Congo","East Congo","Cervid Reserve","Ohio"];
 const farmCases=[
-  {name:"Copper King",animal:"Eastern wild turkey",art:"king",site:0,guide:0,weight:26,age:5,detail:"Two beards · 11.5 and 7.2 in",
+  {name:"Copper King",animal:"Eastern wild turkey",art:"king",film:"crossing",site:0,guide:0,weight:26,age:5,detail:"Two beards · 11.5 and 7.2 in",
    title:"The broken lullaby",intro:"My wife Ruth kept the first field book. She marked every spring by the sound off that fence. See if the deer are still feeding out there.",
    event:"There! Hear that double gobble? Ruth drew that bird with two beards. Nobody believed her. Something white just crossed the ditch behind him.",
    clue:"He answers once, then shuts up. Last fellow kept yelping till the whole wood emptied. What do you try?",
