@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "../vendor/three.module.min.js";
-import {bellSign,collarSign,feedingSign} from "../src/episodes.js";
-import {cases} from "../src/story.js";
+import {bellSign,collarSign,feedingSign,strapSign} from "../src/episodes.js";
+import {regions} from "../src/game.js";
+import {cases,champion} from "../src/story.js";
 
 for(const [region,slot,kind] of [[1,2,"salt"],[4,0,"fruit"]]){
   test(kind+" evidence follows terrain and releases all scene resources",()=>{
@@ -124,5 +125,26 @@ test("Red Earth roots through the clay, scatters it uphill and bolts",()=>{
   assert.ok(Math.abs(v.y-height(v.x)-base)<1e-6);
   assert.equal(actor.mode,"flee");
   active.dispose();
+  assert.equal(scene.children.length,0);
+});
+
+test("the missing strap travels with Dust Bell's horn, then lands independently",()=>{
+  const spec=regions[0].find(s=>s.name==="Wildebeest");
+  const actor={spec,genes:champion(spec,0,2),crownRoot:new T.Group()};
+  actor.crownRoot.scale.setScalar(.01);
+  actor.crownRoot.position.set(0,1.5,-19);
+  const scene=new T.Scene(),watch=strapSign(scene,actor,()=>.15);
+  const strap=scene.children[0],start=strap.position.clone();
+  actor.crownRoot.position.x+=.4;
+  watch.pulse(.2,false);
+  assert.ok(Math.abs(strap.position.x-start.x-.4)<1e-6);
+  watch.update(1,false);
+  actor.crownRoot.position.x+=8;
+  watch.pulse(2,false);
+  watch.update(1.3,false);
+  assert.ok(strap.position.x<start.x+2);
+  assert.ok(Math.abs(strap.position.y-.236)<1e-6);
+  assert.equal(actor.mode,"walk");
+  watch.dispose();
   assert.equal(scene.children.length,0);
 });

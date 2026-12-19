@@ -11,7 +11,7 @@ with sync_playwright() as pw:
       const {studio}=await import('./src/studio.js'),{fieldBuilder}=await import('./src/wildlife.js');
       const {regions}=await import('./src/game.js'),{champion,cases}=await import('./src/story.js');
       const results=[];
-      for(const [c,i] of [[0,1],[2,3],[2,4],[3,4],[1,1],[6,1]]){
+      for(const [c,i] of [[0,1],[0,2],[2,3],[2,4],[3,4],[1,1],[6,1]]){
         const spec=regions[c].find(s=>s.name===cases(c)[i].animal),g=champion(spec,c,i);
         const build=await fieldBuilder([spec]);
         const view=studio(stage,spec,g,true,null,build),{camera,model}=view;

@@ -1,4 +1,4 @@
-// CC BY 4.0 adaptation of hendrikReyneke's Zebra and Warthog. See assets/README.md.
+// CC BY 4.0 adaptation of hendrikReyneke's Zebra, Warthog and Wildebeest. See assets/README.md.
 import * as T from "../vendor/three.module.min.js";
 import {groundRig,rollRig,rigInstance,limb} from "./rig.js";
 import {crown} from "./anatomy.js";
@@ -63,7 +63,7 @@ function bristles(material,g,boss){
   };
 }
 export function hoofed(asset,scene,spec,boss,g){
-  const hog=spec.name==="Warthog";
+  const hog=spec.name==="Warthog",bull=spec.name==="Wildebeest";
   const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,.65,0),1.65));
   const length=.52+.48*g.frame,width=.44+.56*g.chest;
   body.scale.set(length,1,width);
@@ -73,17 +73,33 @@ export function hoofed(asset,scene,spec,boss,g){
   const joint=name=>body.getObjectByName(name);
   const mesh=joint("Coat"),meshes=[mesh];
   mesh.castShadow=mesh.receiveShadow=true;
-  (hog?bristles:stripes)(mesh.material,g,boss);
+  if(bull){
+    const mat=mesh.material;
+    const tint={Albino:0xe8dbcc,Leucistic:0xe7d6b8,Melanistic:0x696c80,Pale:0xf8dfa9};
+    mat.color.set(tint[g.coat]??0xffffff).multiplyScalar(1.12+.12*g.shade);
+    if(g.coat==="Melanistic")mat.roughness=.65;
+    if(["Pale","Leucistic","Albino"].includes(g.coat)){
+      const light=g.coat==="Pale"?.07:g.coat==="Albino"?.37:.25;
+      mat.onBeforeCompile=shader=>{
+        shader.uniforms.lightHair={value:light};
+        shader.fragmentShader="uniform float lightHair;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+          #include <map_fragment>
+          diffuseColor.rgb+=lightHair*vec3(1.,.92,.8)*smoothstep(.005,.14,diffuseColor.r);
+        `);
+      };
+    }
+  }else (hog?bristles:stripes)(mesh.material,g,boss);
   const spine=joint("Spine"),head=joint("Head"),neck=joint("Neck");
   const tail=joint("Tail"),brush=joint("Brush"),ears=[joint("EarL"),joint("EarR")];
   const legs=["HindL","ForeL","HindR","ForeR"].map(name=>limb(joint,name));
   let crownRoot;
-  if(hog){
+  if(hog||bull){
     // Bind in rest space, cancelling body scale so arc lengths stay in cm.
     body.updateMatrixWorld(true);
     crownRoot=crown(head,spec,g,boss);
     crownRoot.scale.setScalar(.01/g.unit);
-    crownRoot.position.set(1.018*length-.45*.72,.49+.19*.68*(1+.22*(1-g.maturity)),0);
+    if(bull)crownRoot.position.set(.879*length,.84-.17*.82*(1+.22*(1-g.maturity)),0);
+    else crownRoot.position.set(1.018*length-.45*.72,.49+.19*.68*(1+.22*(1-g.maturity)),0);
     crownRoot.updateMatrix();
     crownRoot.matrix.premultiply(head.matrixWorld.clone().invert());
     crownRoot.matrixAutoUpdate=false;
@@ -98,7 +114,7 @@ export function hoofed(asset,scene,spec,boss,g){
   let cycle=0,motion=0,feeding=0,alert=0;
   function fieldPose(a,dt,trail,t,height){
     const speed=a.velocity/g.unit,run=smoothstep(speed,.89,2.3);
-    const stride=hog?.64+.45*run:.76+.55*run,stance=.62-.22*run;
+    const stride=hog?.64+.45*run:bull?.71+.53*run:.76+.55*run,stance=.62-.22*run;
     motion=damp(motion,speed>0?1:0,10,dt);
     feeding=damp(feeding,a.mode==="graze"||a.mode==="drink"?1:0,4,dt);
     alert=damp(alert,a.mode==="alert"||a.mode==="flee"?1:0,6,dt);
@@ -113,16 +129,21 @@ export function hoofed(asset,scene,spec,boss,g){
       if(Math.floor(cycle-delay)!==Math.floor(prior-delay))trail.step(a,leg.foot.getWorldPosition(point),t);
     }
     const attention=a.scentAt===undefined?0:Math.sin(Math.PI*Math.min(1,(t-a.scentAt)/1.45));
-    neck.rotation.z=(hog?.012:.023)*Math.sin(clock*1.7)+.052*motion*Math.sin(2*wave)-(hog?.61:1.26)*feeding+.093*alert+.16*attention;
-    head.rotation.z=(hog?-.03:.74)*feeding+.027*Math.cos(clock*2.1)-.075*alert;
+    neck.rotation.z=(hog?.012:.023)*Math.sin(clock*1.7)+.052*motion*Math.sin(2*wave)-(hog?.61:bull?.842:1.26)*feeding+.093*alert+.16*attention;
+    head.rotation.z=(hog?-.03:bull?.706:.74)*feeding+.027*Math.cos(clock*2.1)-.075*alert;
     head.rotation.y=.21*Math.sin(clock*.88)*(1-motion)*(1-feeding)+.57*attention;
-    tail.rotation.z=hog?.15*Math.sin(5*clock)-2.24*run-.15*alert:.43+.18*Math.sin(clock*2.7)-.41*motion;
+    if(bull&&attention>0){
+      const shake=attention*Math.sin((t-a.scentAt)*12);
+      head.rotation.y+=.37*shake;
+      head.rotation.x=.22*shake;
+    }else if(bull)head.rotation.x=0;
+    tail.rotation.z=bull?.16*Math.sin(clock*3)-.54*run:hog?.15*Math.sin(5*clock)-2.24*run-.15*alert:.43+.18*Math.sin(clock*2.7)-.41*motion;
     tail.rotation.x=.25*Math.sin(clock*3.6);
     brush.rotation.x=.34*Math.sin(clock*3.6-1.1);
     for(const [i,ear] of ears.entries())ear.rotation.y=(i?1:-1)*(.37*Math.max(0,Math.sin(2.8*clock+i))**10+.22*alert+.76*attention);
     groundRig(a,height);
   }
-  tail.rotation.z=hog?0:.49;
+  tail.rotation.z=hog||bull?0:.49;
   root.updateMatrixWorld(true);
   return {root,head,neck,crownRoot,meshes,torso,fieldPose,skinZone,collapse:rollRig,dispose(){
     for(const o of crownRoot?.children??[])o.geometry.dispose();

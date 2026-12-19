@@ -10,7 +10,7 @@ with sync_playwright() as p:
  const {studio}=await import('./src/studio.js');
  const {regions}=await import('./src/game.js'),{champion}=await import('./src/story.js');
  const rig=location.search.slice(1);
- const [region,slot]=({warthog:[0,1],cheetah:[3,3],lion:[0,4],hippo:[2,3],rhino:[3,4],elephant:[2,4],zebra:[0,3]})[rig];
+ const [region,slot]=({wildebeest:[0,2],warthog:[0,1],cheetah:[3,3],lion:[0,4],hippo:[2,3],rhino:[3,4],elephant:[2,4],zebra:[0,3]})[rig];
  const spec=regions[region].find(s=>s.name.toLowerCase()===rig);
  const {savedBuilder}=await import('./src/wildlife.js');
  const results=[];
