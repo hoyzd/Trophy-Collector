@@ -7,7 +7,7 @@ Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new anima
 | Whitetail, White Ghost | [Licensed Little Buck adaptation](../../src/buck/CREDITS.md). Approved visual reference. Ohio and new Cervid Reserve hunts share this body. |
 | Mule deer | [Same licensed base, reshaped](switchback.png) with a separate rack and pigment treatment. Review rear markings, ear clearance at extreme spreads and gait on device. |
 | Hippo | [Licensed Schwaab rig](../../src/assets/README.md). [Inspection](drumline.png) and [lower tusks](tusk.png). Profile the first encounter on hardware. Drinking, resting and collapse need more individual motion. |
-| Coyote and silver-phase red fox | [Canid adaptations](../../src/story/README.md). Still need species-specific quality review against the deer. |
+| Coyote and silver-phase red fox | [Canid adaptations](../../src/story/README.md). [New and legacy versions](canids.png). Reviewed the faces and profiles together. The gait still comes from the shared wolf rig. |
 | Copper King and The Plow | Illustrated encounter assets. Seek fully rigged, textured Eastern wild turkey and feral hog with fan and jaw control. |
 | Elk and moose | Legacy bodies. The inspected elk and available low-poly moose fall below the reference. Preserve measured beams and palmation. |
 | Crocodile | Legacy body. Needs jaw, tail and legs that work in both Dead Water encounters. No alligator substitutions. |
@@ -46,3 +46,7 @@ Searched Sketchfab and the Objaverse mirror for adult boars, including wild hog,
 ### African antelopes
 
 Checked the Poly Haven model inventory, Vinish free catalog and Paprika3D and 3DAssets.dev sitemaps. The [free impala](https://3dassets.dev/assets/savanna-wildlife-impala-ram-46cb6825) had no skin, textures or animation in the GLB. No external art was added. The licensed ungulate mesh already in the game has a working skeleton, surface maps, eyes and skull attachment. The five variants use the existing genetic scoring paths, retain the original sex rules and share locomotion. They still have some deer-like facial and tail features. Use `CASE=impala python test/drumline.py` or `CASE=gazelle python test/drumline.py` for the two first hunts.
+
+### Ohio canids
+
+Run `python dev/canid_review.py` to compare both saved versions under identical lighting. Use `python test/canid.py` for moving contacts and terrain checks. `python test/canid_hunts.py` uses an isolated browser with prepared campaign prerequisites. It takes both hunts through the fire lock, identification, award, offline reload and inspection. RENDER_SCALE reduces software render resolution independently of the simulated touch viewport. Check motion, sight lines, eyes and brush clearance on physical hardware before declaring parity with the reference.

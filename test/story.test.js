@@ -118,6 +118,14 @@ test("versioned canid contacts survive restore while original illustrations rema
   assert.throws(()=>restore(JSON.stringify(state)));
   fox.rig="streak-1";
   assert.deepEqual(restore(JSON.stringify(state)),state);
+  for(const [dog,brush] of [["scragg-2","streak-2"],["scragg-1","streak-2"],["scragg-2","streak-1"]]){
+    r.rig=dog;fox.rig=brush;
+    assert.deepEqual(restore(JSON.stringify(state)),state);
+  }
+  fox.rig="streak-2";
+  r.rig="streak-3";
+  assert.throws(()=>restore(JSON.stringify(state)));
+  r.rig="scragg-2";
   for(const bad of [[7352,.5,.4,.1],[.5,0,1,0],[0,1,1,1],[4,'0',1,0],null]){
     r.contact=bad;
     assert.throws(()=>restore(JSON.stringify(state)));
