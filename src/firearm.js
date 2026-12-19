@@ -1,4 +1,5 @@
 import * as T from "../vendor/three.module.min.js";
+import {repeater} from "./series.js";
 import { loadAsset } from "./assets.js";
 import { rod } from "./models.js";
 
@@ -10,6 +11,7 @@ const profiles = [
   [0xbb8467,false,1.42,0x545b66,1.23],
   [0x718fa5,true,1.55,0x303c43,.76],
   [0xf5956d,false,1.72,0xffbd56,1.07],
+  [0xffffff,false,1.5,0xcca471,.70],
 ];
 
 // A single shared soft flash, anchored to the muzzle in model space.
@@ -38,11 +40,29 @@ export function rimLight(scene) {
 
 export async function firearm(index, silent, preview=false, frost=false) {
   const [stock,wrapped,length,metal] = profiles[index];
-  const template = await loadAsset("rifle.glb");
-  const body = template.scene.clone();
-  const part = suffix => body.getObjectByName("bolt_action_rifle_7_62"+suffix);
-  const scope=part("_scope"), wrap=part("_wrap"), receiver=part("");
-  const handle=part("_bolt_a"), slide=part("_bolt_b"), trigger=part("_trigger");
+  const special=index===repeater;
+  const [template,leverModel]=await Promise.all([loadAsset("rifle.glb"),special?loadAsset("repeater.glb"):null]);
+  const bolt = template.scene.clone();
+  const part = suffix => bolt.getObjectByName("bolt_action_rifle_7_62"+suffix);
+  const scope=part("_scope"), wrap=part("_wrap"),slide=part("_bolt_b"),trigger=part("_trigger");
+  let body=bolt, receiver=part(""), handle=part("_bolt_a");
+  if(special){
+    body=new T.Group();
+    const wood=leverModel.scene.clone(), lever=wood.getObjectByName("Lever");
+    receiver=wood.getObjectByName("Stock");
+    // Keep the source's local axes for the lever. Pivot at the front of
+    // the loop. Transform the assembled model into the shared view rig.
+    handle=new T.Group();
+    handle.position.set(0,.014,.31);
+    lever.position.copy(handle.position).negate();
+    handle.add(lever);
+    wood.add(handle);
+    wood.rotation.y=-Math.PI/2;
+    wood.scale.setScalar(.55);
+    wood.position.y=-.019;
+    scope.position.set(-.15,.087,-.0138);
+    body.add(wood,scope);
+  }
   // Never recolor the cached template or another mounted instance.
   function finish(mesh,color) {
     mesh.traverse(child=>{
@@ -70,16 +90,16 @@ export async function firearm(index, silent, preview=false, frost=false) {
       };
     });
   }
-  finish(handle,frost?0xc89047:metal);
+  if(!special)finish(handle,frost?0xc89047:metal);
   finish(scope,frost?0x80919a:metal);
   wrap.visible=wrapped;
   scope.scale.y=length; // scope has a rotated local axis
-  const muzzle = .596;
+  const muzzle = special ? .55 : .596;
   if(silent) rod(body,"#26292b",[muzzle-.022,.052,0],[muzzle+.145,.052,0],.024);
   const root = new T.Group();
   root.add(body);
   const center=new T.Box3().setFromObject(body).getCenter(new T.Vector3());
-  body.position.copy(preview ? center : handle.position).negate();
+  body.position.copy(preview ? center : special ? new T.Vector3(-.21,.052,0) : handle.position).negate();
   if(preview) root.scale.setScalar(2.63);
   root.rotation.order="YXZ";
   const flash=preview || silent ? null : muzzleFlash();
@@ -91,6 +111,10 @@ export async function firearm(index, silent, preview=false, frost=false) {
   }
   const pivot=handle.position.x, rest=trigger.position.x;
   function cycle(open,pull,press) {
+    if(special){
+      handle.rotation.x=.96*pull;
+      return;
+    }
     handle.rotation.x=-open*1.03;
     handle.position.x=slide.position.x=pivot-.085*pull;
     trigger.position.x=rest-.005*press;

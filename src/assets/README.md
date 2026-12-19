@@ -44,3 +44,19 @@ manifest, resized to 512 px and embedded the roughness/metallic channels
 and receiver normal map. Repacked with gltfpack using -kn to retain node
 names for the animation pivots. The existing game suppressor shape remains
 a separate attachment. No new runtime dependency or external requests.
+
+## Timber Repeater · collectible
+
+`repeater.glb` is adapted from [Repeater Rifle](https://sketchfab.com/3d-models/repeater-rifle-cbd4a49077c24a24bc396e2edfcaee78)
+by [iedalton](https://sketchfab.com/iedalton), licensed under
+[Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+The Sketchfab CC Attribution listing and embedded original license agree.
+The original attribution and source remain in the GLB. The CC BY terms
+apply to this model. The artist does not endorse Trophy Collector.
+[Objaverse source copy](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-035/cbd4a49077c24a24bc396e2edfcaee78.glb).
+Repack with `node dev/repeater.mjs /path/to/source.glb`. The script checks
+the pinned file, separates the lever, strips tangents, narrows indices
+and reduces the texture maps to 512/256 px with ImageMagick. The game
+rescales, pivots and animates the model, mounts the CC0 optic credited
+above, and optionally applies a suppressor and the Frost Birch finish.
+11,322 triangles, three materials, four draw groups before the optic.

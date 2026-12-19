@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-ohio22";
+const cacheName = "trophy-v2-ohio23";
 const files = [
   "./",
   "index.html",
@@ -61,7 +61,7 @@ const files = [
 ];
 const optional = [
   "tree.webp", "sky.webp", "straw.webp", "litter.jpg", "grass.glb", "shrub.glb", "fern.glb",
-  "stone.glb", "timber.glb", "stump.glb", "rifle.glb",
+  "stone.glb", "timber.glb", "stump.glb", "rifle.glb", "repeater.glb",
 ];
 self.addEventListener("install", (event) =>
   // Revalidate assets so the previous HTTP cache cannot seed a new offline build.

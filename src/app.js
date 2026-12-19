@@ -1,4 +1,4 @@
-import {series,ghostReport,surveyMask,permitCost,license} from "./series.js";
+import {repeater,repeaterCost,redeemRepeater,series,ghostReport,surveyMask,permitCost,license} from "./series.js";
 import {ready,pursuit} from "./whiteGhost.js";
 import {ohio,locations} from "./farm.js";
 import {property} from "./property.js";
@@ -111,6 +111,7 @@ function fieldBook(){
     <h3>White Ghost</h3><p>${message}</p>
     <small>2,000 CR · 300 XP · Frost Birch finish</small>
     <div class="ghostActions">${controls}</div></div>
+    ${btn(icon("Armory")+'<span>Timber Repeater<em>Lever action · Fast cycling · Free Hunt</em></span><b>'+(a.gear[repeater]?"Owned":repeaterCost+' TC')+'</b>'+icon("arrow"),"previewLever","fieldLink")}
     <div class="seriesTabs">${groups.map((name,i)=>`<button data-action="group${i}" aria-pressed="${i===filterSeries}">${name}</button>`).join("")}</div>
     <div class="seriesGrid">${filtered.sort((a,b)=>a.done-b.done).map(t=>`
       <button class="assignment ${t.done?"paid":""}" data-action="${t.region===null?"page1":"visit"+t.region}">
@@ -137,7 +138,7 @@ function preparation() {
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&!options.some(b=>b.slot===slot&&b.tier>i.tier)?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
   ${region===ohio?`<div id="farmPlan"></div>
-  <details><summary>Hunting guide &amp; credits</summary><p>Pick a location and toggle the included farm equipment. A blind conceals fast movement. A stand raises your view. Corn runs out after three visits. Feeders spread more grain automatically. Packed corn refills and boosts your starting site. Scent attracts deer there too. Tap the magnification button while scoped to change power. Survey binoculars reach 12× here. The wind arrow points where your scent travels from the stand. Close deer downwind will look up before fleeing. Shots raise hunting pressure. Move to a quiet location while the herd settles. Trail cameras log visits while you hunt elsewhere. Switch with Map or M. Scan winter sheds at 8×.</p>
+  <details><summary>Hunting guide &amp; credits</summary><p>Pick a location and toggle the included farm equipment. A blind conceals fast movement. A stand raises your view. Corn runs out after three visits. Feeders spread more grain automatically. Packed corn refills and boosts your starting site. Scent attracts deer there too. Tap the magnification button while scoped to change power. Survey binoculars reach 12× here. The wind arrow points where your scent travels from the stand. Close deer downwind will look up before fleeing. Shots raise hunting pressure. Move to a quiet location while the herd settles. Trail cameras log visits while you hunt elsewhere. Tap Watch on a camera entry to follow one deer. Select its latest recorded visit on the map to plan your next move. Switch with Map or M. Scan winter sheds at 8×.</p>
   <p>Adapted from <a style="color:var(--gold)" href="src/buck/CREDITS.md" target="_blank" rel="noopener">Little Buck 2.0 by TheCaitasaurus · CC BY 4.0</a></p></details>`:
     `<p>${species.map(i=>i.name).join(" · ")}</p>`}
   <div class="choices">${region===ohio?btn("Deploy","deploy","gold"):""}${btn("Supply shop","page6")}${btn("Armory","page2")}${btn("Inventory","page7")}</div>
@@ -165,10 +166,10 @@ function hub() {
   </div>`;
 }
 
-const rifleTier = i => tiers[rifleTiers[i]];
+const rifleTier = i => i===repeater?"Field collectible":tiers[rifleTiers[i]];
 function nextRifle(s) {
-  const i = s.gear.map(Boolean).lastIndexOf(true) + 1;
-  if (i >= rifles.length) return `<p>${money(s.xp)} XP · Endgame rifle owned</p>`;
+  const i = s.gear.slice(0,repeater).map(Boolean).lastIndexOf(true) + 1;
+  if (i >= repeater) return `<p>${money(s.xp)} XP · Endgame rifle owned</p>`;
   const xp = rifleXP[i] - s.xp, cr = prices[i] - s.credits;
   const remaining = [xp > 0 && money(xp) + " XP", cr > 0 && money(cr) + " CR"].filter(Boolean);
   const meter = (label, value, target) =>
@@ -271,16 +272,22 @@ function contracts() {
     "</div>"
   );
 }
+const armorySize=()=>freeMode?rifles.length:repeater;
+const fieldBalance=()=>series(s,allSpecies).balance;
 function armory() {
   const s=account();
   let a = stats(s, g),
     b = stats(s),
     own = s.gear[g],
     price = prices[g];
+  const special=g===repeater,collect=special&&!own;
+  const action=collect?btn("Unlock · "+repeaterCost+" TC · Have "+fieldBalance(),"redeemLever","gold",fieldBalance()<repeaterCost):
+    btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(rifleXP[g])+" XP")+" · "+money(price)+" CR",
+      "buy","gold",!unlocked(s,g)||(!own && price>s.credits)||g===s.gun);
   return `${s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous rifle" data-action="prev">‹</button>
-  <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(rifles.length)}</small><h3>${rifles[g]}</h3></div>
+  <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3></div>
   <button aria-label="Next rifle" data-action="next">›</button></div>
-  <div id="preview"></div><center>Drag to rotate · Tap to magnify</center></div><div class="specs">
+  <div id="preview"></div><center>${special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify"}</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
   .map((k, i) => {
     let p = cost(s, g, i),
@@ -293,8 +300,9 @@ ${["power", "accuracy", "mag", "silent"]
       </div>${own ? btn(p === Infinity ? "Max" : "+ " + money(p) + " CR", "upgrade" + i, "", s.credits < p) : ""}</div>`;
   })
   .join("")}
-${btn(own ? (g === s.gun ? "Equipped" : "Equip") : (unlocked(s,g) ? "Buy" : money(rifleXP[g]) + " XP") + " · " + money(price) + " CR", "buy", "gold", !unlocked(s,g) || (!own && price > s.credits) || g === s.gun)}
-</div></div><p>${own?"Arrows preview upgrades. Upgrading equips this rifle. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>${nextRifle(s)}`;
+${action}
+</div></div><p>${own?"Arrows preview upgrades. Upgrading equips this rifle. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>
+${special?`<p>Earn Trophy Credits in the Field series. Unlock once for every Free Hunt location. <a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Repeater Rifle by iedalton · CC BY 4.0</a></p>`:""}${nextRifle(s)}`;
 }
 function report(r,key) {
   let h = hunts[r.n];
@@ -467,6 +475,16 @@ main.onclick = async (e) => {
     main.querySelector("section").scrollTop=top;
     return;
   }
+  if(a==="previewLever" && tab===10){
+    g=repeater;
+    return render(2);
+  }
+  if(a==="redeemLever" && freeMode && tab===2 && g===repeater){
+    if(redeemRepeater(s,allSpecies)){
+      save();sound("win");toast="Timber Repeater equipped";
+    }
+    return render(2);
+  }
   if(a==="license" && tab===10){
     if(license(s,allSpecies)){
       save();sound("win");toast="White Ghost · Permanent permit";
@@ -552,7 +570,7 @@ main.onclick = async (e) => {
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
     return;
   }
-  if (a === "next" || a === "prev") g = (g + (a === "next" ? 1 : 4)) % 5;
+  if (a === "next" || a === "prev") g = (g + (a === "next" ? 1 : armorySize()-1)) % armorySize();
   else if (buy(account(), g, a === "buy" ? undefined : n)) {
     const upgraded=stats(account(),g);
     toast = a === "buy" ? rifles[g] + " equipped" :

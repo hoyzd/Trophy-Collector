@@ -583,3 +583,57 @@ optics. Keep the new site ranges and saved gear compatible.
   earned permit or a shared property profile. Remaining backlog includes
   new species, properties, campaigns, uncommon expeditions, more natural
   movement and sustained device profiling.
+
+### Published ohio22
+
+Camera routes `54839fd`, merged as `0dfc5b1`. [Build and Pages publication](https://github.com/hoyzd/Trophy-Collector/actions/runs/50507800182)
+succeeded. Live service worker matched. Fresh Chromium profiles passed
+test/series.py, test/ohio.py and test/ohio_map.py including offline trophy
+checks. Live travel 1.10–1.35 s, 6.32 software FPS, 41.9 MB JS heap.
+GitHub warns that several stock v4 actions target deprecated Node 20.
+Separate maintenance item, no workflow change in this release.
+
+## Timber Repeater · ohio23
+
+- A collectible lever action available from **Free Hunt → Field series**
+  or the last Free Hunt Armory slot. Costs 6 earned TC, leaving the
+  4 TC permit as an independent choice. Seven rounds, 0.36 s between
+  shots instead of 0.51, 42% longer reload, 142 power and 32 accuracy
+  before upgrades. Trades precision for quicker follow-ups. Uses existing
+  recoil, optics, permanent upgrade rules and wallet. Standard unlocks
+  and campaign loadouts stay unchanged.
+- Fresh and historical accounts retain their five slots. Only redemption
+  appends the sixth slot to Free Hunt. No migration or score recalculation.
+  Validation rejects overspending or a campaign sixth slot. Existing
+  clients older than ohio23 cannot import the new six-slot save. Do not
+  open a second, stale game tab against the same profile.
+- Compared CC Attribution sporting models with the Objaverse collection.
+  The Legominds alternative had 17 materials. Chose iedalton's three-
+  material model. [Source, changes and CC BY 4.0](src/assets/README.md).
+  dev/repeater.mjs repacks it offline, retaining the artist metadata.
+  The imported lever animates independently. The trigger and loading
+  gate are static. 652,668 B optional offline download on top of the
+  original pack. Cached locally, decoded on demand. Existing fallback
+  remains usable if the optional GLB or optic is unavailable.
+- Chromium touch captures from disposable saves. [Armory](docs/field-series/repeater.jpg)
+  and [field view](docs/field-series/field.jpg) show the adapted repeater
+  by iedalton. [White Ghost](docs/field-series/white-ghost.png) uses the
+  [adapted whitetail by TheCaitasaurus](src/buck/CREDITS.md), CC BY 4.0.
+  [Camera selection](docs/field-series/cameras.png) at 375 px width.
+- Local npm test passed 18 files. Additional Node coverage confirmed both
+  purchases on one save, retained legacy harvest and inspection IDs,
+  no second debit, and insufficient TC rejection. Initial browser run
+  found a missing GLB buffer index. Corrected the exporter, checked every
+  embedded view and verified all 70 offline paths in the Pages package.
+  Chromium test/firearm.py passed the original five profiles, fallback,
+  shot and reload. test/repeater.py passed the disabled and earned states,
+  equip, lever motion, preview, offline shot and reload, campaign isolation.
+  No physical iPhone or sustained FPS test.
+  test/series.py passed again with the collectible in the field book.
+- Next playable milestone is wildlife variety. Evaluate an original-author
+  licensed elk rig with walk and idle for the existing Cervid Reserve.
+  Check species identity, skeleton, antler separation, surface detail,
+  credit terms and transfer size before replacing any fallback. If there
+  is no qualifying model, prioritize a species-specific observational
+  challenge and the next permit rather than manufacturing a substitute.
+  Keep the existing Ohio-style shared-property conversion on the backlog.

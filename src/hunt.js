@@ -1,5 +1,5 @@
 import {whiteBuck} from "./whiteGhost.js";
-import {survey,series,ghostSeed} from "./series.js";
+import {survey,series,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
 import {farmPose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
@@ -156,7 +156,8 @@ export function play(el, h, s, done, save, review) {
   let mounted, shoulder=0;
   const activeRenderer=renderer;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(farm) firearm(equipped,gun.silent,false,account.field?.frost).then(rig=>{
+  const cycleTime=equipped===repeater ? .36 : .51;
+  if(farm || equipped===repeater) firearm(equipped,gun.silent,false,account.field?.frost).then(rig=>{
     if(renderer!==activeRenderer || !el.isConnected)return;
     rimLight(hands);
     hands.remove(weapon);
@@ -413,7 +414,7 @@ export function play(el, h, s, done, save, review) {
     }
     ammo--;
     if(farm)disturb(wildlife,gun.silent?12:58);
-    cool = 0.51;
+    cool = cycleTime;
     sound(gun.silent ? "quiet" : "fire");
     if(mounted && zoom && !reduced){
       const target=el.querySelector(".lens");
@@ -538,7 +539,7 @@ export function play(el, h, s, done, save, review) {
   }
   function load() {
     if (!paused && !reload && ammo < gun.mag && !finish) {
-      reload = reloadDuration = reloadTime(account, save);
+      reload = reloadDuration = reloadTime(account, save)*(equipped===repeater ? 1.42 : 1);
       sound("reload");
     }
   }
@@ -1013,7 +1014,7 @@ export function play(el, h, s, done, save, review) {
       eye.aspect = camera.aspect;
       eye.updateProjectionMatrix();
       if(mounted) {
-        poseGun(mounted,equipped,t,1-cool/.51,reload/reloadDuration,
+        poseGun(mounted,equipped,t,1-cool/cycleTime,reload/reloadDuration,
           T.MathUtils.smoothstep(shoulder,0,1),eye.aspect,reduced);
       } else {
         const k = Math.sin((reload / reloadDuration) * Math.PI),
