@@ -107,7 +107,9 @@ export function dialogue(entry,kind,done){
       b.textContent=label;b.onclick=fn;
       choices.append(b);
     }
-    if(index===1&&kind==="clue"&&entry.camera){
+    if(index===1&&kind==="clue"&&entry.ledger){
+      reviewLedger(d,entry,finish);
+    }else if(index===1&&kind==="clue"&&entry.camera){
       reviewFrames(d,entry,finish);
     }else if(index===1&&kind==="clue"){
       entry.options.forEach((option,i)=>add(option,()=>{
@@ -176,4 +178,56 @@ function reviewFrames(d,entry,finish){
   };
   select(0);
   get(".identify").focus({preventScroll:true});
+}
+
+// Cross-reference the survey with a second source. No new save fields.
+// Confirming the matched record is the only action that advances the case.
+function reviewLedger(d,entry,finish){
+  const book=entry.ledger;
+  d.className="ledger";
+  d.setAttribute("aria-label","Review farm records");
+  d.innerHTML=`<div class="fieldBook">
+    <small>${book.heading} &nbsp; / &nbsp; Daybook</small>
+    <time>${book.date}</time>
+    <p>${book.note}</p><i>${book.signature}</i>
+    <strong>${book.field}</strong>
+  </div>
+  <div class="reader">
+    <div class="cameraHead"><small>County fair · Sale slips</small>
+      <button aria-label="Close records">×</button></div>
+    <h3>${entry.clue}</h3>
+    <div class="slips"></div>
+    <p role="status"></p>
+    <button class="gold identify">Check slip</button>
+  </div>`;
+  const get=q=>d.querySelector(q),check=get(".identify"),feedback=get("[role=status]");
+  const slips=get(".slips");
+  let choice;
+  function select(i){
+    choice=i;
+    check.disabled=false;
+    for(const [k,b] of Array.from(slips.children).entries())b.setAttribute("aria-pressed",String(k===i));
+    feedback.textContent="";
+  }
+  get(".cameraHead button").onclick=()=>d.close();
+  book.lots.forEach(([pen,ear],i)=>{
+    const b=document.createElement("button");
+    b.innerHTML=`<b>Lot ${entry.options[i]}</b><span>${pen} pen</span><span>${ear} ear</span>`;
+    b.setAttribute("aria-pressed","false");
+    b.onclick=()=>select(i);
+    slips.append(b);
+  });
+  check.disabled=true;
+  check.onclick=()=>{
+    feedback.textContent=book.lots[choice][2];
+    if(choice!==entry.answer)return;
+    const match=slips.children[choice];
+    slips.replaceChildren(match);
+    match.disabled=true;
+    match.className="matched";
+    check.textContent="Unlock the hunt";
+    check.onclick=()=>finish(choice);
+    check.focus();
+  };
+  slips.firstChild.focus({preventScroll:true});
 }

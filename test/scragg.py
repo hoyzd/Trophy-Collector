@@ -14,7 +14,9 @@ with sync_playwright() as p:
     page.on('console',lambda m:errors.append(m.text) if m.type=="error" and not (fallback and m.location["url"].endswith("/src/story/canis.glb") and "404" in m.text) else None)
     page.on("dialog",lambda d:(errors.append(d.message),d.dismiss()))
     page.goto(os.getenv("GAME_URL","http://127.0.0.1:3092/"))
-    page.wait_for_function("async()=>!!(await navigator.serviceWorker.getRegistration())?.active",timeout=60000)
+    # A registration can have an active worker before clients.claim() completes.
+    # Wait for actual control before testing a disconnected navigation.
+    page.wait_for_function("()=>navigator.serviceWorker.controller?.state==='activated'",timeout=60000)
     page.evaluate("""async()=>{
       const {fresh,restore}=await import('./src/game.js');
       const {cases,beginCase,evidence,investigate,collectCase}=await import('./src/story.js');

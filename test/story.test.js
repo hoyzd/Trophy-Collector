@@ -89,6 +89,12 @@ test("investigations have distinct clues and recoverable choices",()=>{
     assert.ok(e.intro&&e.clue&&e.event&&e.after&&e.options[e.answer]);
     assert.ok(e.options.length>=2);
     assert.equal(new Set(e.options).size,e.options.length);
+    if(e.ledger){
+      assert.equal(e.ledger.lots.length,e.options.length);
+      const matches=e.ledger.lots.flatMap(([pen,ear],i)=>pen==="North"&&ear==="Left"?[i]:[]);
+      assert.deepEqual(matches,[e.answer]);
+      assert.match(e.tactic,new RegExp("Lot "+e.options[e.answer]));
+    }
     if(e.camera)assert.deepEqual(e.options,e.camera.map(([time])=>time));
   }
 });
