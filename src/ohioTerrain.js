@@ -7,7 +7,8 @@ export function atmosphere(scene,map) {
   if(!map)return;
   const dome=new T.Mesh(new T.SphereGeometry(780,48,18,0,2*Math.PI,0,Math.PI*.516),
     new T.MeshBasicMaterial({map,side:T.BackSide,fog:false,depthWrite:false}));
-  dome.renderOrder=-2;
+  // Let opaque terrain and trees reject covered sky pixels first.
+  dome.renderOrder=2;
   scene.add(dome);
   return dome;
 }

@@ -39,13 +39,17 @@ with sync_playwright() as p:
     tap("[data-action=page9]")
     tap("[data-action=farm]")
     tap("[data-gear=camera]")
+    if os.getenv("TEST_WIND"):
+        assert page.get_attribute(".farmActions svg","aria-label")=="ahead"
+        shot("wind-map")
     assert save()["wildlife"]["farm"]["plots"][0]["log"]
     tap(".depart")
     page.wait_for_function('document.querySelector("#ammo").textContent')
     if os.getenv("TEST_WIND"):
-        assert "Wind ↑" in page.text_content(".hud small")
+        assert page.get_attribute(".hud small svg","aria-label")=="ahead"
         page.wait_for_function('document.querySelector("#notice").textContent.includes("Downwind")')
         page.wait_for_function('document.querySelector("#notice").textContent.includes("spooked")')
+        shot("flight")
         tap("#pause")
         tap("#quit")
         page.wait_for_selector("#farmPlan")

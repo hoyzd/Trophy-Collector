@@ -43,7 +43,7 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Complete |
 | 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Complete |
 | 9 | Blend skeletal movement and terrain contact. Improve fictional impact reactions, persistent injuries, tracking, varied falls and accurate reports using lightweight physics. | High | Complete · animated falls, rest in cover abstract |
-| 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | In progress |
+| 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | 10A–C tested · route variety and device testing remain |
 
 ## Phase 1 audit
 
@@ -448,3 +448,28 @@ optics. Keep the new site ranges and saved gear compatible.
 - Next task is Phase 10C. Optimize the field and run integrated regression
   tests. Social units are pairs, sight is constrained to clear crossings,
   and animals in bedding cover still use scheduled state, not active rigs.
+
+## Phase 10C · integrated field and performance
+
+- Phase 10B checkpoint `51f1029`. Culling now works on smaller grass
+  patches. Trees submit front-to-back and opaque surfaces occlude the sky
+  before shading. Touch hunts skip multisampling. This can show more edge
+  aliasing at low resolution. Distant healthy deer use fewer unscoped
+  pose updates. Sight checks reject distant misses before skin intersection.
+- 844×390 emulated touch, software Chromium, test/ohio_map.py. Tap to
+  populated HUD 0.93 s. 16 frame intervals averaged 157 ms (6.36 FPS),
+  slowest 383 ms, JS heap sample 36.4 MB. Phase 8 measured 337 ms
+  (2.96 FPS) and 46.6 MB. Short software samples are noisy. The 30 FPS
+  target is unverified and a physical iPhone is still needed. Four switches
+  took 1.35, 1.12, 1.37 and 1.31 s with identity, gear and reload intact.
+- All 17 npm test files passed. Chromium test/gear.py passed the shop,
+  consumables, optics, support and 29.8 yd lock. test/ohio.py passed a
+  133-point, 431 CR harvest, inspection, impact and offline reload.
+  test/landscape.py passed all sightlines, creek and ground checks.
+  Reviewed screenshots. Missing direction glyphs prompted an inline SVG
+  arrow, verified on map and [HUD](docs/phase10/downwind.png) in the
+  TEST_WIND rerun. No new third-party assets or dependencies.
+- Next task is to vary the remaining straight non-creek crossing paths
+  within safe habitat lanes. Preserve the fixed positions of food stops,
+  body alignment on slopes, route continuity after flight and saved trips.
+  Keep new work in Ohio. No public release or main merge.

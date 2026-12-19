@@ -2,7 +2,7 @@ import {rangeAt} from "./landscape.js";
 import {farmPose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
 import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remember,perception} from "./farm.js";
-import {property} from "./property.js";
+import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {tracks} from "./tracks.js";
 import {pose,turn,collapse} from "./motion.js";
@@ -29,10 +29,12 @@ export function stop() {
     renderer = null;
   }
 }
-function setup(el) {
+function setup(el,field=false) {
   stop();
   renderer = new T.WebGLRenderer({
-    antialias: devicePixelRatio < 2,
+    // Limit multisample buffer cost in the touch hunt. Menus and
+    // inspections keep their existing antialiasing policy.
+    antialias: devicePixelRatio < 2 && !(field && matchMedia("(pointer:coarse)").matches),
     alpha: true,
   });
   renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
@@ -127,7 +129,7 @@ export function play(el, h, s, done, save, review) {
   let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
   const equipped = h.free ? h.gun : account.gun;
   let nextVisit = h.free ? waitTime(h) : Infinity;
-  let { scene, camera, resize } = setup(el),
+  let { scene, camera, resize } = setup(el,!!farm),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i),
     gun = stats(account,equipped);
   const trails=[];
@@ -375,6 +377,15 @@ export function play(el, h, s, done, save, review) {
     camera.rotation.set(pitch + y*stability, yaw + x*stability, 0);
     camera.updateMatrixWorld();
   }
+  const center=new T.Vector3();
+  function nearSightLine(a){
+    if(!farm)return true;
+    // Loose bound includes pedicles, rack and tail. Only the deformed
+    // triangles decide contact or a range reading.
+    center.copy(a.root.position);
+    center.y+=a.genes.unit;
+    return ray.ray.distanceSqToPoint(center)<(3.5*Math.max(1,a.genes.unit))**2;
+  }
   function markContact(part,point){
     const mark=new T.Mesh(new T.SphereGeometry(.022,7,6),new T.MeshBasicMaterial({color:0x611c17}));
     mark.position.copy(point);
@@ -410,6 +421,7 @@ export function play(el, h, s, done, save, review) {
           trip.alertUntil=wildlife.seconds+4;
         else flush(a.record,wildlife.seconds,3.2*(1-a.limp));
       }
+      if(!nearSightLine(a))continue;
       let hit = ray
         .intersectObject(a.root, true)
         .find((hit) => hit.object.visible && hit.object.userData.zone);
@@ -522,7 +534,7 @@ export function play(el, h, s, done, save, review) {
     ray.setFromCamera(zero,camera);
     let nearest = Infinity, target;
     for (const a of herd) {
-      if (a.mode === "down"||!visible(a)) continue;
+      if (a.mode === "down"||!visible(a)||!nearSightLine(a)) continue;
       a.root.updateMatrixWorld(true);
       const hit = ray.intersectObject(a.root,true).find(h=>h.object.visible&&h.object.userData.zone);
       if (hit && hit.distance < nearest) {
@@ -696,7 +708,17 @@ export function play(el, h, s, done, save, review) {
         a.bleed=Math.max(0,a.bleed-dt*1.2);
         if(a.hp<=0)return down(a,a.lastDistance);
       }
-      if(farm)return farmPose(a,wildlife,dt,trail,t,animate.height);
+      if(farm){
+        a.elapsed+=dt;
+        // Keep the wildlife clock and bleed live. Skip intermediate pose
+        // solves only for distant healthy deer outside magnified views.
+        if(!zoom && !glass && !a.record.injury && a.root.visible &&
+          a.record.trip.site===farm.site && a.record.trip.until===undefined &&
+          p.z< -65 && a.elapsed<.066)return;
+        farmPose(a,wildlife,a.elapsed,trail,t,animate.height);
+        a.elapsed=0;
+        return;
+      }
       const fast=["charge","flee"].includes(a.mode);
       if((a.timer-=dt)<0&&!fast)chooseActivity(a);
       const walking=fast||a.mode==="walk"||a.mode==="trot";
@@ -849,7 +871,7 @@ export function play(el, h, s, done, save, review) {
         const now=wildlife.seconds,plot=farm.plots[farm.site],sky=conditions(wildlife);
         if(sample){
           nextSense=t+.5;
-          el.querySelector(".hud small").textContent=sky.label;
+          el.querySelector(".hud small").innerHTML=weatherLabel(sky);
         }
         if(sweep)pan=0;
         for(const a of herd){

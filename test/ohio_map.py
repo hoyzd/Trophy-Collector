@@ -34,8 +34,10 @@ with sync_playwright() as p:
     page.select_option("#region","7")
     initial=herd()
     page.tap("[data-gear=camera]")
+    start=perf_counter()
     page.tap(".depart")
     page.wait_for_function('document.querySelector("#ammo").textContent')
+    print("Tap to HUD",round(perf_counter()-start,2))
     if "--profile" in sys.argv:
         page.evaluate("""async()=>{for(let i=0;i<22;i++)await new Promise(requestAnimationFrame)}""")
     print("Field",page.evaluate("""async()=>{
@@ -70,6 +72,7 @@ with sync_playwright() as p:
     page.tap("#quit")
     page.wait_for_selector("#farmPlan")
     before=farm()
+    assert before["farm"]["site"]==0
     page.reload()
     page.tap("[data-action=page9]")
     page.tap("[data-action=farm]")

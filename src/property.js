@@ -21,6 +21,13 @@ const captions = [
   "Oak hollow · meadow edge",
   "South ridge · bedding trail",
 ];
+// Draw the eight directions without depending on Unicode font coverage.
+export function weatherLabel({label,wind}){
+  const direction=["ahead","ahead right","right","back right","back","back left","left","ahead left"][wind];
+  return `${label} · Wind <svg role="img" aria-label="${direction}" viewBox="0 0 16 16"
+    style="vertical-align:middle;width:1.12em;height:1.12em;transform:rotate(${wind*45}deg)">
+    <path fill="currentColor" d="M8 0 14 15 8 12 2 15Z"/></svg>`;
+}
 export function property(host, w, save, travel) {
   let selected = w.farm.site;
   function show() {
@@ -40,7 +47,7 @@ export function property(host, w, save, travel) {
       ].filter(Boolean).join(" · ")}</small>`:""}
       ${plot.camera ? `<div class="camlog">Trail camera · ${plot.log.map((v) => v.sex + " " + v.seed.slice(0, 8) + " · " + Math.floor(w.seconds - v.at) + "s ago").join("<br>") || "Awaiting movement"}</div>` : ""}
       <div class="farmActions"><button class="depart">${travel ? "Go here" : "Hunt here"}</button>
-      ${travel ? '<button class="backFarm">Back</button>' : ""}<span>${conditions(w).label}</span></div>
+      ${travel ? '<button class="backFarm">Back</button>' : ""}<span>${weatherLabel(conditions(w))}</span></div>
       </div></div>`;
     for (const b of host.querySelectorAll("[data-place]"))
       b.onclick = () => {

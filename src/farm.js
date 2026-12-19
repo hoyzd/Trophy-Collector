@@ -27,7 +27,7 @@ export function conditions(w, at = w.seconds) {
       ":" +
       String(Math.floor((hour % 1) * 60)).padStart(2, "0") +
       " · " +
-      weather+" · Wind "+"↑↗→↘↓↙←↖"[wind],
+      weather,
   };
 }
 // The wind arrow points downwind relative to the observation point.

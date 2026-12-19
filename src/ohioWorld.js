@@ -43,7 +43,10 @@ export function ohioWorld(scene, w, assets = {}) {
     const rand = (min, max) => min + rng() * (max - min);
     const pick = (arr) => arr[Math.floor(rng() * arr.length)];
     function add(type, color, x, y, z, sx, sy, sz, rz = 0, ry = 0, tag = "") {
-      const key = type + tag;
+      // Cull dense ground cover in patches. A single property-wide
+      // bounding sphere kept every grass vertex live even at 12×.
+      const cell=type==="grass" ? "/"+Math.floor(x/12)+"/"+Math.floor(z/16) : "";
+      const key = type + tag + cell;
       if (!batches.has(key)) batches.set(key, { type, tag, list: [] });
       const obj = new T.Object3D();
       obj.position.set(x, y+ground(x,z), z);
@@ -272,6 +275,11 @@ export function ohioWorld(scene, w, assets = {}) {
     box(0xe5a655, -4, 1.45, -7.8, 0.075, 0.075, 0.02, 0, 0, "camera");
     for (const { tag, list, type } of batches.values()) {
       const asset=assets[type];
+      if(type==="tree"){
+        // All four observation points are fixed at local XZ zero.
+        const depth=([m])=>m.elements[12]**2+m.elements[14]**2;
+        list.sort((a,b)=>depth(a)-depth(b));
+      }
       const batch = new T.InstancedMesh(asset?.geometry ?? shape[type],
         type==="grass" && grass ? grass : asset?.material ?? mat, list.length);
       list.forEach(([matrix, color], n) => {
