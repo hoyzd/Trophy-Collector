@@ -110,7 +110,7 @@ with sync_playwright() as pw:
             board()
         action("casePlay")
         page.wait_for_selector("#field[data-weapon]")
-        if i in (1,2):assert page.get_attribute("#field","data-rig")==["","scragg-1","streak-1"][i]
+        if i in (1,2):assert page.get_attribute("#field","data-rig")==["","scragg-2","streak-2"][i]
         if i!=2:tap("#lure")
         else:assert not page.is_visible('#lure')
         tap("#binoculars")
@@ -132,7 +132,7 @@ with sync_playwright() as pw:
         assert len(save()["story"]["7"]["trophies"])==i+1
         if i==2:
             r=save()["story"]["7"]["trophies"][i]
-            assert r["rig"]=="streak-1" and len(r["contact"])==4
+            assert r["rig"]=="streak-2" and len(r["contact"])==4
             action("plaque2")
             action("caseInspect")
             page.wait_for_selector(".examine canvas")

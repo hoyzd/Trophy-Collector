@@ -1,4 +1,4 @@
-import {contactPoint,silver} from "./canid.js";
+import {contactPoint,isFox} from "./canid.js";
 import * as T from "../vendor/three.module.min.js";
 import {volumes} from "./impact.js";
 import {studio} from "./studio.js";
@@ -52,7 +52,7 @@ export function examine(entry,save,build,summary){
     <h2></h2><div class="subtitle"></div>
     <div class="earnings"></div>
     <div class="tools"><button data-cmd="fit">Full view</button>
-    <button data-cmd="measure">${profile?(r.rig===silver?"Brush":"Scar"):"Measure"}</button><button data-cmd="impact">Impact</button></div>
+    <button data-cmd="measure">${profile?(isFox(r.rig)?"Brush":"Scar"):"Measure"}</button><button data-cmd="impact">Impact</button></div>
     <div class="details"></div><dl class="facts"></dl>
     <label>Trophy name<input maxlength="40" placeholder="Name this find"></label>
     <label class="caption"><input type="checkbox"> Include name and ${profile?"weight":"score"} in photo</label>
@@ -122,7 +122,7 @@ export function examine(entry,save,build,summary){
   function measure(){
     if(overlay)overlay.visible=false;
     if(profile){
-      if(r.rig===silver)view.frame(.1,.04,new T.Vector3(.39,.25,0),2.1);
+      if(isFox(r.rig))view.frame(.1,.04,new T.Vector3(.39,.25,0),2.1);
       else view.frame(.1,.035,new T.Vector3(-.30,.52,.09),3.2);
       showFacts();
       return;

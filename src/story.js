@@ -15,7 +15,7 @@ const farmCases=[
    event:"There! Hear that double gobble? Ruth drew that bird with two beards. Nobody believed her. Something white just crossed the ditch behind him.",
    tactic:"Call once. Wait for the fan, then hold the binoculars steady on the copper breast. A second call spooks him.",
    after:"Two beards. Well, Ruth, you won that bet. Put his picture on the cover."},
-  {name:"Scragg",animal:"Coyote",art:"scragg",rig:"scragg-1",film:"ridge",site:3,guide:1,weight:41,age:6,detail:"Split guard hairs · left shoulder scar",
+  {name:"Scragg",animal:"Coyote",art:"scragg",rig:"scragg-2",legacyRig:"scragg-1",film:"ridge",site:3,guide:1,weight:41,age:6,detail:"Split guard hairs · left shoulder scar",
    title:"The missing lamb",intro:"Earl lost a lamb last night. He’s ready to blame the neighbor’s dogs. Watch the deer on the south ridge while I pull the camera feed.",
    event:"I owe those dogs an apology. A coyote snagged his shoulder on that wire last spring. Find the split scar and we’ve got our raider.",
    clue:"Three coyotes crossed that fence. Find the split scar on the left shoulder.",
@@ -27,7 +27,7 @@ const farmCases=[
    options:["05:42","06:08","06:31"],answer:1,
    tactic:"Use the distress call. Glass the scar before the wind turns. He gives you one short window.",
    after:"I found the gap he used. Earl can blame the dog all he wants. A new latch costs six bucks."},
-  {name:"Silver Streak",animal:"Silver-phase red fox",art:"streak",rig:"streak-1",site:1,guide:1,weight:16,age:4,detail:"Silver guard hairs · white brush tip",
+  {name:"Silver Streak",animal:"Silver-phase red fox",art:"streak",rig:"streak-2",legacyRig:"streak-1",site:1,guide:1,weight:16,age:4,detail:"Silver guard hairs · white brush tip",
    title:"A second shadow",stalk:true,intro:"That latch you helped me fix held. Now I’ve got two trails by the creek. Follow the little prints. I’ll take the big ones.",
    event:"Did you catch that white tip? My dad trapped this creek for forty years. He never saw a silver fox. I wish I could show him.",
    tactic:"No call. Watch low on the far bank. Let her stand, then hold the binoculars on the silver coat for two seconds.",
@@ -185,7 +185,7 @@ export function validStory(a){
       ![0,1,2,3].includes(f.stage)||f.trophies.length>(c===ohio?4:5)||
       (f.stage && (f.trophies.length===5||c===ohio&&f.trophies.length===4&&finalReport(a))))return false;
     return f.trophies.every((r,i)=>r && [r.gun,r.date,r.reward,r.xp,r.distance].every(n=>Number.isSafeInteger(n)&&n>=0)
-      && (r.rig===undefined?r.contact===undefined:c===ohio&&!!farmCases[i].rig&&r.rig===farmCases[i].rig&&validPatch(r.contact))
+      && (r.rig===undefined?r.contact===undefined:c===ohio&&!!farmCases[i].rig&&[farmCases[i].rig,farmCases[i].legacyRig].includes(r.rig)&&validPatch(r.contact))
       && a.gear[r.gun] && Array.isArray(r.zones)&&r.zones.length>0&&r.zones.every(z=>["Head","Body","Heart","Lungs","Abdomen","Neck","Horns"].includes(z))
       && (c===ohio ? !r.genes : r.c===c&&validGenes(r.genes)&&r.genes.seed===identity(c,i)));
   });

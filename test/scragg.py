@@ -118,7 +118,7 @@ with sync_playwright() as p:
         raise SystemExit
     tap('[data-action=casePlay]')
     page.wait_for_selector('#field[data-weapon]')
-    assert (page.get_attribute('#field','data-rig')=='scragg-1')!=bool(fallback)
+    assert (page.get_attribute('#field','data-rig')=='scragg-2')!=bool(fallback)
     tap("#fire")
     assert "Confirm" in page.text_content("#notice")
     tap("#lure")
@@ -142,7 +142,7 @@ with sync_playwright() as p:
         print('Illustrated fallback passed')
         b.close()
         raise SystemExit
-    assert record['rig']=='scragg-1' and len(record["contact"])==4
+    assert record['rig']=='scragg-2' and len(record["contact"])==4
     board()
     tap('[data-action=plaque1]')
     assert save()['story']['7']['trophies'][1]==record

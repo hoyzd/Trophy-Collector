@@ -10,8 +10,8 @@ with sync_playwright() as p:
       const T=await import('./vendor/three.module.min.js');
       const {elevation}=await import('./src/landscape.js');
       const asset=await loadCanid();
-      return [scragg,silver].map(variant=>{
-        const fox=variant===silver;
+      return ["scragg-1","streak-1",scragg,silver].map(variant=>{
+        const fox=variant.startsWith("streak-");
         const height=(x,z)=>elevation(fox?1:3,x,z);
         const model=onTrail(asset,fox?-.39:.46,fox?-18.5:-21,height,variant);
         const p=new T.Vector3();
