@@ -5,12 +5,13 @@ with sync_playwright() as pw:
     case=os.getenv("CASE","drumline")
     survey=os.getenv("SURVEY")=="1"
     region,slot,version={
+        "oryx":(3,0,"antelope-1"),
         "gazelle":(0,0,"antelope-1"),"impala":(1,0,"antelope-1"),
         "drumline":(2,3,"hippo-1"),"flint":(3,4,"rhino-1"),
         "queen":(2,4,"elephant-1"),"cathedral":(5,4,"elephant-1")
     }[case]
     b=pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader"])
-    page=b.new_page(is_mobile=True,has_touch=True,viewport={"width":844,"height":390})
+    page=b.new_page(is_mobile=True,has_touch=True,device_scale_factor=float(os.getenv("RENDER_SCALE","1")),viewport={"width":844,"height":390})
     errors=[]
     page.on("pageerror",lambda e:(print(e),errors.append(str(e))))
     page.on("dialog",lambda d:(errors.append(d.message),d.dismiss()))
@@ -46,7 +47,7 @@ with sync_playwright() as pw:
     page.mouse.move({0:416,3:302,4:334}[slot],190)
     page.mouse.up()
     if version=='elephant-1':assert page.inner_text('#binoculars')=='2×'
-    if version=='antelope-1':assert page.inner_text('#binoculars')=='3×'
+    if version=='antelope-1':assert page.inner_text('#binoculars')==('2×' if case=='oryx' else '3×')
     shot('hunt')
     page.tap('#binoculars')
     if survey:

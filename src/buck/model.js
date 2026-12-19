@@ -126,7 +126,7 @@ export async function prepare(high = true) {
           );
         }
         if(shape){
-          const [depth,width,ruff,ears,brush,snout]=shape;
+          const [depth,width,ruff,ears,brush,snout,ridge=0,spread=0]=shape;
           const smooth=T.MathUtils.smoothstep;
           for(let i=0;i<p.count;i++){
             const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
@@ -134,9 +134,10 @@ export async function prepare(high = true) {
             const throat=smooth(x,.28,.46)*smooth(y,.74,.91)*(1-smooth(y,1.07,1.23));
             const tail=(1-smooth(x,-.605,-.543))*(1-smooth(y,.82,.95));
             const ear=smooth(Math.abs(z),.092,.145)*smooth(y,1.27,1.34);
+            const shoulder=ridge*smooth(y,.81,.947)*smooth(x,-.39,.21)*(1-smooth(x,.31,.52));
             p.setXYZ(i,x-.28*brush*tail+.045*ear,
-              y+depth*(y-.806)*rib+ears*ear-brush*tail,
-              z*(1+width*rib+ruff*throat-snout*smooth(x,.757,.888)-ear*.17));
+              y+depth*(y-.806)*rib+ears*ear-brush*tail+shoulder,
+              z*(1+width*rib+ruff*throat-snout*smooth(x,.757,.888)+ear*(spread-.17)));
           }
         }
         geo.computeVertexNormals();

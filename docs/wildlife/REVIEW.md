@@ -15,7 +15,8 @@ Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new anima
 | Elephant | [Licensed body](../../src/assets/README.md) with a custom rig and individually measured tusks. [The Delta Queen](delta-queen.png) and [Old Cathedral](old-cathedral.png) appear in Okavango and East Congo. Check trunk clearance on irregular ground, eye detail and full charge on hardware. |
 | Wildebeest, giraffe, cheetah, leopard and lion | Legacy bodies. Some candidate rigs exist. See below. |
 | Gazelle, impala, lechwe, waterbuck and springbok | [Little Buck adaptations](../../src/buck/CREDITS.md) using shared motion and measured horn pairs. [The Acrobat in the Rift Valley](acrobat.png). Further check rear markings, head shape and gait against species references on hardware. |
-| Zebra, kudu, eland, warthog, buffalo, oryx, ostrich, bongo, okapi, duiker, bushpig and sitatunga | Legacy bodies. No approved replacement yet. |
+| Kudu, oryx, bongo and sitatunga | [Matched studio comparison](spirals.png) using the [licensed adaptation](../../src/buck/CREDITS.md). Shared gait and face details need further review. Run `EXTRA_HERD=1 python dev/wildlife_review.py` for this sheet. |
+| Zebra, eland, warthog, buffalo, ostrich, okapi, duiker and bushpig | Legacy bodies. No approved replacement yet. |
 
 ## Matched in-game previews
 

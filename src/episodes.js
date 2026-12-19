@@ -29,6 +29,7 @@ export function assignment(s,c){
     const animal=regions[c].find(r=>r.name===entry.animal);
     // Frame the whole trophy for identification, including long horn tips.
     const framing=animal.type==="elephant"?{distance:26,glass:2}:
+      antelopes[animal.name]&&["twist","spear"].includes(animal.type)?{distance:24,glass:2}:
       antelopes[animal.name]?{distance:20,glass:3}:undefined;
     const sighting=animal.type==="elephant"?(c===2?
       "She's testing the wind. My brother followed her tracks out of that flood.":
