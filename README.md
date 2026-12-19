@@ -4,6 +4,9 @@ An offline-capable, first-person safari game for landscape touchscreens. All ren
 
 ## V2 development branch
 
+Start with the [Ohio Living Wildlife roadmap and current checkpoint](OHIO_EVOLUTION.md)
+for the active phase, approval status, audit and test results.
+
 The [wildlife update](WILDLIFE.md) builds on the [expansion](ROADMAP.md).
 Campaign retains the original 66 African missions and continent gates.
 Free Hunt includes African regions and a separate Cervid Reserve for

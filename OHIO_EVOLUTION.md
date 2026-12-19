@@ -1,0 +1,104 @@
+# Ohio Living Wildlife · development log
+
+**Phase 1 complete. Stop here.** Phase 2 needs explicit owner approval.
+Work on `expansion-v2`. The last release was `c201bbe` on main, corresponding
+to `1bf5dc2` on this branch. Phase 1 code and tests are in `a7273e5`.
+The previous release approval does not apply to this cycle.
+
+## Scope and handoff
+
+Build on the playable Big Buck Farm in Free Hunt. Keep new hunting gameplay
+and environment work in Ohio. Preserve campaign, other reserves, equipment,
+balances, unlocks, trophy history and saves. Retain the approved whitetail
+and the existing genetics, scoring and persistence systems. Use configurable
+profiles where a system can serve other species later.
+
+On resume, run `git status -sb` and `git log -6 --oneline`, inspect local
+changes and read this file. Check the owner's latest approval before
+starting. Complete one approved phase or subphase, test affected paths,
+fix regressions, leave the game playable, commit, update this log, report
+and stop. Split unexpectedly large phases at stable approval checkpoints.
+Merging into main and deploying require separate approval.
+
+Keep land ownership, building, extensive property management, multiplayer,
+complex breeding, extensive seasons, full weather, other reserve or species
+conversions, Blender, paid assets and engine replacement out of this cycle.
+[Earlier expansion](ROADMAP.md) and [wildlife history](WILDLIFE.md) retain
+the wider backlog, prior measurements, completed simulations and asset work.
+
+## Roadmap
+
+| Phase | Intended outcome | Complexity | Status |
+| --- | --- | --- | --- |
+| 1 | Quick menu polish, compatibility audit and development log | Very low | Complete |
+| 2 | Starter, Intermediate, Advanced and Endgame equipment tiers. Balance cash and XP against hunts, milestones and trophy quality. Show next unlocks, prices and comparisons. Preserve both wallets and all owned gear. | Low | Awaiting approval |
+| 3 | Full menu, Ohio map, shop, inventory, progression and HUD presentation. Organize harvest details, rewards and interactive Lodge inspection around the animal. Show only functional controls. | Low–moderate | Unstarted |
+| 4 | Small licensed, optimized GLB and material sample for deer, vegetation, terrain, equipment and firearms. Reuse loaders, preserve fallbacks and document redistribution rights. | Moderate | Unstarted |
+| 5 | Improve Ohio firearm models, handling, optics, feedback, shared animations and sound. Keep equipment ownership and tier benefits. | Moderate | Unstarted |
+| 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Unstarted |
+| 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Unstarted |
+| 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Unstarted |
+| 9 | Blend skeletal movement and terrain contact. Improve fictional impact reactions, persistent injuries, tracking, varied falls and accurate reports using lightweight physics. | High | Unstarted |
+| 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | Unstarted |
+
+## Phase 1 audit
+
+Paths in this table are relative to `src/`. These are existing systems to reuse.
+
+| System | Working foundation | Compatibility and unfinished work |
+| --- | --- | --- |
+| Campaign and saves | `game.js`, `app.js`, `progression.js` handle 66 missions, gates, validated restore and export. A first v2 load can copy `trophy.v1` into `trophy.v2`. | Keep the v1 source, unreadable-save protection, stored IDs and existing report values. Test imports on isolated origins. |
+| Economy | `game.js` holds five rifles, pricing, upgrades and campaign settlement. `free.js` handles Free Hunt rewards. `inventory.js` and `supplies.js` handle stock, XP gates, compatibility and consumption. | Campaign and Free Hunt have separate wallets and gear. Stock validation checks the exact set of keys. New items need compatible restore defaults. Rifle and species indices are persisted. |
+| Firearms and feedback | `models.js`, `hunt.js`, `audio.js`, `impact.js` and `tracks.js` already handle previews, aiming, scopes, reloading, hits, sound and pooled evidence. | Keep the touch and keyboard paths, stored impact data and hit tests in agreement with future visuals. In-field tracks and bodies are transient. |
+| Genetics and Lodge | `dna.js` has 23 paired loci. `genetics.js`, `trophy.js` and `bone.js` express traits and measure the rack. `records.js`, `examine.js` and `studio.js` support records, orbit, naming, measurements, impact review and photos. | Preserve allele order, seeds, saved generation versions, metric data and original scores. Convert to pounds and inches for display only. |
+| Wildlife | `population.js` and `farm.js` share six initial Ohio whitetails across four sites. Births, inheritance, aging, seasonal sheds, retirement and weighted travel already exist. | The current cap is nine per species group. One simulated month takes 30 active seconds. The map pauses time. Revisit scheduling, validation and visible deer budgets together before raising the cap. |
+| Rendering and terrain | `buck/model.js` caches the [licensed GLB](src/buck/CREDITS.md) and clones independent rigs. `buck/field.js` handles poses and contacts. `property.js`, `farm.svg`, `ohioWorld.js` and `farm.js` connect the map, fixtures, instanced scenery, light and routes. | Four stationary views use abstract travel and level lanes. Young deer and does share the buck base. Preserve separate procedural crowns. Future terrain changes must coordinate feet, impacts, scenery and sightlines. |
+| Delivery | Static ES modules, bundled Three.js and font, explicit `sw.js` cache, separate `dev/` viewers and Node and Playwright tests. | Change cache versions with runtime changes. Keep previews and tests out of Pages. The workflow publishes on main pushes or manual dispatch. |
+
+## Phase 1 checkpoint
+
+[Camp screenshot](docs/ohio/phase1-camp.jpg) · [Free Hunt screenshot](docs/ohio/phase1-free-hunt.jpg)
+from Chromium at 844 × 390. These files are documentation only.
+
+- `style.css` reuses Barlow, existing scenery and icons with charcoal,
+  forest green, warm tan and brass. The two game modes are distinct.
+  Filter spacing, card button contrast, compact navigation, safe-area
+  padding, focus rings and press feedback changed. Menu and dialog
+  animations respect reduced motion.
+- `src/app.js` shares active navigation markup across modes and names
+  the settings icon for assistive technology. Existing actions are intact.
+  `index.html` and `manifest.webmanifest` share the shell color.
+  `sw.js` advances the cache from `trophy-v2-ohio5` to `trophy-v2-ohio6`.
+- No new game assets, dependencies, save migration, economy, rendering,
+  wildlife or hunting changes. CSS grew from 18,553 to 20,614 bytes
+  uncompressed. The offline list remains at 50 entries. The configured
+  menu transition is 180 ms, previously 300 ms. No FPS claim.
+
+### Verification
+
+Served the checkout with the [local server](README.md#run). These checks
+passed using disposable Chromium profiles with touch emulation and software
+WebGL where needed. Run each Python script from the repository root.
+
+| Check | Result |
+| --- | --- |
+| `python test/menus.py` (new) | Navigation, current tab, settings focus, reduced motion, four Ohio map controls, horizontal fit and 44 px minimum camp, settings and nav targets at 320×568, 390×844, 568×320, 844×390 and 1366×768. Also compared camp and Free Hunt screenshots visually. |
+| `python test/mobile.py` | Campaign hunt, save and reload, v1 copy, purchases, scope, touch stick, boss completion, pause and offline reload. |
+| `python test/free.py` | Separate balances, purchases, compatible gear, consumables, deployment, wildlife arrival, harvest and inventory persistence. |
+| `python test/ohio.py` | Seeded whitetail, optics, scoped harvest, 133 points, 283 CR, removal, impact and imperial measurements, saved trophy after offline reload. |
+| Local offline update | Loaded a copy of the previous release, selected Travel corridor and toggled its camera. After worker installation, closed the old client and waited for activation. Only the new 50-file cache remained. The updated UI opened offline and the serialized save matched byte for byte. The first probe checked before activation and was corrected to wait for the transition. |
+| Static checks | Node syntax checks for the app and service worker, manifest JSON parse and Git whitespace check. |
+
+For the baseline check, the previously approved release at `c201bbe`
+loaded all four locations, retained the six distinct genomes
+through travel and reload, and passed the seeded harvest and inspection
+test. Phase 1 remains on the development branch.
+
+No critical regressions found. Physical iPhone, Safari safe areas, device
+performance and prolonged play remain unverified. The gameplay simulation
+was unchanged and long-running population tests were not repeated.
+
+**Next, only after approval** — Phase 2 has low expected complexity.
+Start by comparing existing rewards and purchase costs separately in each
+mode. Check how many successful hunts each upgrade takes and test both
+new and progressed profiles before adjusting the existing tables.
