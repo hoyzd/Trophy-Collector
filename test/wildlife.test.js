@@ -5,6 +5,7 @@ import {plan,deploy,harvest} from "../src/free.js";
 import {order,cases,champion} from "../src/story.js";
 import {formation,measure} from "../src/trophy.js";
 import {fusedCrown} from "../src/bone.js";
+import {supported} from "../src/wildlife.js";
 import {Group} from "../vendor/three.module.min.js";
 
 test("both reserve racks use the measured paths and preserve the harvest revision",()=>{
@@ -33,12 +34,14 @@ test("both reserve racks use the measured paths and preserve the harvest revisio
 // and move entries out only after licensing, field and inspection checks.
 test("every playable species and regional boss has a model review disposition",()=>{
   const deer=["Whitetail","Albino whitetail","Mule"];
-  const river=["Hippo"];
+  const heavy=["Hippo","Rhino"];
   const canids=["Coyote","Silver-phase red fox"];
-  const pending=`Impala Gazelle Zebra Wildebeest Lion Kudu Eland Warthog Giraffe Buffalo Leopard Waterbuck Lechwe Crocodile Elephant Oryx Springbok Ostrich Cheetah Rhino Bongo Okapi Duiker Bushpig Sitatunga Elk Moose`.split(" ");
+  const pending=`Impala Gazelle Zebra Wildebeest Lion Kudu Eland Warthog Giraffe Buffalo Leopard Waterbuck Lechwe Crocodile Elephant Oryx Springbok Ostrich Cheetah Bongo Okapi Duiker Bushpig Sitatunga Elk Moose`.split(" ");
   pending.push("Eastern wild turkey","Feral hog");
+  const current=species.filter(supported).map(s=>s.name);
+  assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy]));
   const names=new Set([...species.map(s=>s.name),...order.flatMap(c=>cases(c).map(e=>e.animal))]);
-  assert.deepEqual(names,new Set([...deer,...river,...canids,...pending]));
+  assert.deepEqual(names,new Set([...deer,...heavy,...canids,...pending]));
 });
 
 test("hippo campaign saves retain the actual body and legacy socket dimensions",()=>{

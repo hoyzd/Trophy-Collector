@@ -8,19 +8,42 @@ with sync_playwright() as pw:
     print(page.evaluate("""async()=>{
       const T=await import('./vendor/three.module.min.js');
       const {species}=await import('./src/game.js');
-      const {fieldBuilder,savedBuilder}=await import('./src/wildlife.js');
+      const {fieldBuilder,savedBuilder,supported}=await import('./src/wildlife.js');
       const {skinHit,reservePose,fall}=await import('./src/buck/field.js');
       const {validContact}=await import('./src/impact.js');
       const {genetics}=await import('./src/genetics.js');
       const build=await fieldBuilder(species), scene=new T.Scene();
       const log=[];
-      for(const name of ['Whitetail','Mule','Hippo']){
-        const spec=species.find(s=>s.name===name);
+      for(const spec of species.filter(supported)){
+        const {name}=spec;
         const g=genetics(spec,'d'.repeat(32));
         const a=build(scene,spec,false,g);
         if(!a.bodyVersion)throw Error('fallback '+name);
         const other=build(scene,spec,false,g);
         if(a.head===other.head||a.meshes[0].material===other.meshes[0].material)throw Error('shared pose');
+        if(name==='Rhino'){
+          const snapshot=JSON.stringify(g);
+          const young=genetics(spec,g.seed,0,false,{months:9});
+          const calf=build(scene,spec,false,young);
+          const horns=m=>m.crownRoot.children.map(part=>{
+            const points=part.geometry.attributes.position;
+            const v=new T.Vector3();
+            if(!points.count||points.array.some(n=>!isFinite(n)))throw Error('missing horn');
+            return new T.Box3().setFromBufferAttribute(points).getSize(v).length();
+          });
+          const original=horns(a);
+          if(original.length!==2||original.some((n,i)=>n<=horns(calf)[i]))throw Error('no horn growth');
+          const skin=a.meshes[0],idx=skin.geometry.index;
+          let horn=0;
+          for(let i=0;i<idx.count;i+=3){
+            if(a.hornAt({a:idx.getX(i),b:idx.getX(i+1),c:idx.getX(i+2)}))horn++;
+          }
+          if(horn<50||horn>1800)throw Error('horn face mask '+horn);
+          if(a.crownRoot.parent!==a.head||JSON.stringify(original)!==JSON.stringify(horns(other))||
+            JSON.stringify(g)!==snapshot)throw Error('changed saved trophy');
+          log.push(['Horn faces',horn]);
+          calf.root.removeFromParent();calf.dispose();
+        }
         const trail={step(){}};const ground=(x,z)=>x*.035;
         Object.assign(a,{shadow:new T.Group(),phase:1,dir:1,genes:g,velocity:0,impacts:[],hurt:0});
         for(const mode of ['watch','walk','alert','graze','drink','rest','flee']){

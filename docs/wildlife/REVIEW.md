@@ -1,0 +1,30 @@
+# Wildlife model reviews
+
+Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new animal work. Review species-specific anatomy and movement, eyes and face, surface detail in optics, and all four sides at gameplay distance. Preserve mature, juvenile and rare phenotypes and each individual's measured trophy. Keep legacy representations for older reports.
+
+| Current scope | Runtime and open work |
+| --- | --- |
+| Whitetail, White Ghost | [Licensed Little Buck adaptation](../../src/buck/CREDITS.md). Approved visual reference. Ohio and new Cervid Reserve hunts share this body. |
+| Mule deer | [Same licensed base, reshaped](switchback.png) with a separate rack and pigment treatment. Review rear markings, ear clearance at extreme spreads and gait on device. |
+| Hippo | [Licensed Schwaab rig](../../src/assets/README.md). [Inspection](drumline.png) and [lower tusks](tusk.png). Profile the first encounter on hardware. Drinking, resting and collapse need more individual motion. |
+| Coyote and silver-phase red fox | [Canid adaptations](../../src/story/README.md). Still need species-specific quality review against the deer. |
+| Copper King and The Plow | Illustrated encounter assets. Seek fully rigged, textured Eastern wild turkey and feral hog with fan and jaw control. |
+| Elk and moose | Legacy bodies. The inspected elk and available low-poly moose fall below the reference. Preserve measured beams and palmation. |
+| Crocodile | Legacy body. Needs jaw, tail and legs that work in both Dead Water encounters. No alligator substitutions. |
+| Rhino | [LasquetiSpice adaptation](flint.png) with the original integrated horns reshaped, marked for hit detection and individually inspectable. Needs better idle and faster locomotion. |
+| Elephant, wildebeest, giraffe, cheetah, leopard and lion | Legacy bodies. Some candidate rigs exist. See below. |
+| Impala, gazelle, zebra, kudu, eland, warthog, buffalo, waterbuck, lechwe, oryx, springbok, ostrich, bongo, okapi, duiker, bushpig and sitatunga | Legacy bodies. No approved replacement yet. |
+
+## Reproducible review
+
+1. Run a local server at the project root. Open [the lab](../../dev/index.html) through that server, for example `/dev/?species=Mule&seed=oak&angle=Side`. Select **Field** and check the loaded revision. A missing asset or a classic fallback must stay visible in the review record.
+2. Use **Whitetail reference** to open a separate view with matching seed, controls, angle and lighting. Compare **Classic** with **Field** on the candidate. Save side, front, rear, quarter, facial and trophy views. Verify poses, slope contact, debug joints, actual hit paths, and settled fall. Capture binoculars and harvest in real play too. Never infer approval from triangles or gallery thumbnails.
+3. Record the model URL, creator, license and modifications. Confirm both redistribution and adaptation, including underlying materials. Do not accept other games' extracted assets or branded characters. Keep originals outside the production bundle. Include the optimized derivative and required credits.
+4. Register a versioned builder in src/wildlife.js. Keep old revisions loadable. Retain the individual seed, measured attachments and local impact transforms. Include the runtime module in the worker and budget the file separately if loaded on demand. Update test/assets.test.js and the reviewed inventory in test/wildlife.test.js.
+5. Run npm test. With the local server on port 3092 run test/rigs.py and test/lab_rigs.py with Python and Playwright. The first enumerates the registered field species. Also run the affected campaign, free hunt and offline Lodge tests. Record device, performance and open issues in V3.md.
+
+## Candidate notes for the next asset pass
+
+The [rhino asset conversion](../../src/assets/README.md) is complete. Run `CASE=flint python test/drumline.py` for its regional hunt, or omit CASE for the hippo. `RIG=rhino python test/river_benchmark.py` compares its inspection rendering to the classic version. These scripts require a server at port 3092 or GAME_URL.
+
+The elephant had only idle motion. The leopard, cheetah and wildebeest clips emphasize running. One lion lacks a mane and the other is heavily stylized. The current giraffe candidate is too simple. These files are outside the game. Recheck licenses, provenance, motion coverage and on-device cost before shipping any of them.

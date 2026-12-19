@@ -14,7 +14,8 @@ export function skinHit(a, hit, ray) {
   let part = hit.object.skeleton.bones[j.getComponent(index, k)];
   // Small facial and tongue bones on deep imported hierarchies follow
   // their jaw or skull for the compact saved contact path.
-  if(a.skinZone && /Tongue|Eye|HeadTop/.test(part.name))part=a.head;
+  if(a.anchor)part=a.anchor(part);
+  else if(a.skinZone && /Tongue|Eye|HeadTop/.test(part.name))part=a.head;
   const local = (v) => a.root.worldToLocal(v.clone());
   const anchor = (v) => part.worldToLocal(a.root.localToWorld(v));
   const { position: center, scale } = a.torso;

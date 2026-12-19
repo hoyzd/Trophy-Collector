@@ -4,18 +4,20 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
  page=b.new_page(viewport={'width':480,'height':288},service_workers='block')
- page.goto(os.getenv('GAME_URL','http://127.0.0.1:3092/')+'style.css')
+ page.goto(os.getenv('GAME_URL','http://127.0.0.1:3092/')+'style.css?'+os.getenv('RIG','hippo'))
  print(page.evaluate("""async()=>{
  document.body.innerHTML='<div id="preview" style="position:fixed;inset:0"></div>';
  const {studio}=await import('./src/studio.js');
  const {regions}=await import('./src/game.js'),{champion}=await import('./src/story.js');
- const spec=regions[2].find(s=>s.name==='Hippo');
+ const rhino=location.search.includes("rhino");
+ const region=rhino?3:2;
+ const spec=regions[region].find(s=>s.name===(rhino?'Rhino':'Hippo'));
  const {savedBuilder}=await import('./src/wildlife.js');
  const results=[];
- for(const name of ['classic','hippo-1']){
+ for(const name of ['classic',rhino?'rhino-1':'hippo-1']){
  let start=performance.now();
  const build=name==='classic'?undefined:await savedBuilder(spec,name);
- const view=studio(preview,spec,champion(spec,2,3),true,null,build);
+ const view=studio(preview,spec,champion(spec,region,rhino?4:3),true,null,build);
  const {calls,triangles}=view.renderer.info.render;
  const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve(performance.now())));
  for(let i=0;i<3;i++){view.frame(0,0);await frame()}

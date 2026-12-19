@@ -2,7 +2,7 @@
 // Authoring units are centimeters after the FBX transform. The game uses
 // local metres before expression of the individual animal's unit scale.
 import * as T from "../vendor/three.module.min.js";
-import {rigInstance} from "./rig.js";
+import {groundRig,rollRig as collapse,rigInstance} from "./rig.js";
 import {crown} from "./anatomy.js";
 
 const feet=["BFeet_l_05","FFeet_l_013","BFeet_r_08","FFeet_r_016"];
@@ -79,7 +79,6 @@ export function hippo(asset,scene,spec,boss,g){
   }
   let motion=0, warning=0, glance=0, cycle=0, last=-1;
   function fieldPose(a,dt,trail,t,height){
-    const p=root.position;
     if(mixer.time===0){
       idle.time=a.phase%idle.getClip().duration;
       scan.time=a.phase%scan.getClip().duration;
@@ -104,40 +103,10 @@ export function hippo(asset,scene,spec,boss,g){
       action.time=(cycle%1)*action.getClip().duration;
     }
     mixer.update(dt);
-    const yaw=root.rotation.y, dx=height(p.x+.5,p.z)-height(p.x-.5,p.z);
-    const dz=height(p.x,p.z+.5)-height(p.x,p.z-.5);
-    root.rotation.order="YXZ";
-    root.rotation.x=-Math.atan(dx*Math.sin(yaw)+dz*Math.cos(yaw));
-    root.rotation.z=Math.atan(dx*Math.cos(yaw)-dz*Math.sin(yaw));
-    a.ground=height(p.x,p.z);
-    p.y=a.ground;
-    if(a.hurt>0)root.rotation.z+=.067*Math.sin(Math.PI*a.hurt/.42);
-    root.updateMatrixWorld(true);
+    groundRig(a,height);
     const step=Math.floor(cycle*4);
     if(speed&&step!==last)trail.step(a,joint(feet[step%4]).getWorldPosition(v),t);
     last=step;
-  }
-  function collapse(a,dt,height){
-    const p=root.position;
-    a.fall=(a.fall||0)+dt;
-    const r=T.MathUtils.smoothstep(a.fall,0,1.05+.09*Math.sin(a.phase));
-    const drift=Math.min(1.5,a.velocity||0)*dt*(1-r);
-    p.x+=Math.cos(root.rotation.y)*drift;
-    p.z-=Math.sin(root.rotation.y)*drift;
-    root.rotation.x=(a.impacts.at(-1).direction[2]>0?1:-1)*r*1.49;
-    p.y=0;
-    root.updateMatrixWorld(true);
-    let base=Infinity;
-    for(const mesh of meshes){
-      const pos=mesh.geometry.attributes.position;
-      for(let i=0;i<pos.count;i+=r===1?1:8){
-        mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld);
-        base=Math.min(base,v.y-height(v.x,v.z));
-      }
-    }
-    p.y=-base;
-    a.ground=height(p.x,p.z);
-    a.settled=r===1;
   }
   root.updateMatrixWorld(true);
   return {root,head,neck,torso,meshes,crownRoot,skinZone,display,fieldPose,collapse,

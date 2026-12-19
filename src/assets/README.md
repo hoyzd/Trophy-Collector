@@ -72,3 +72,18 @@ this license. Removed the 512 fixed lower canine faces from the index
 buffer. The jaw now carries the two measured tusks. The original rig,
 maps and five clips are retained, with individual proportions, material
 changes and animation blending applied in the game. No endorsement implied.
+
+[Animated Rhinoceros Walking Animal Loop](https://sketchfab.com/3d-models/animated-rhinoceros-walking-animal-loop-32abc12d4fe44bd0b116b294194d9615)
+by [LasquetiSpice](https://sketchfab.com/LasquetiSpice),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Retrieved via Objaverse. The Sketchfab license and GLB credits agree.
+`rhino.glb` retains this license. Converted specular/glossiness to a
+metallic-roughness material, discarded the gloss map and redundant UV
+semantics, transcoded the remaining maps to 1024px JPEG, and packed indices
+as 16-bit. In-game changes include genetic horn shaping, skin and eye
+shading, individual proportions, idle pose and motion blending.
+No endorsement implied.
+
+The shipped rhino was reduced from 32,418 to 14,500 triangles using
+[meshoptimizer](https://github.com/zeux/meshoptimizer) 0.24.0 offline
+with the eye and horn vertices locked. No optimizer code ships in the game.
