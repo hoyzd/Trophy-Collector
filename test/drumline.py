@@ -5,7 +5,7 @@ with sync_playwright() as pw:
     case=os.getenv("CASE","drumline")
     survey=os.getenv("SURVEY")=="1"
     region,slot,version={
-        "cheetah":(3,3,"cheetah-1"),"lion":(0,4,"lion-1"),"zebra":(0,3,"zebra-1"),"eland":(1,2,"antelope-1"),"duiker":(4,0,"antelope-1"),
+        "warthog":(0,1,"warthog-1"),"cheetah":(3,3,"cheetah-1"),"lion":(0,4,"lion-1"),"zebra":(0,3,"zebra-1"),"eland":(1,2,"antelope-1"),"duiker":(4,0,"antelope-1"),
         "oryx":(3,0,"antelope-1"),
         "gazelle":(0,0,"antelope-1"),"impala":(1,0,"antelope-1"),
         "drumline":(2,3,"hippo-1"),"flint":(3,4,"rhino-1"),
@@ -46,11 +46,11 @@ with sync_playwright() as pw:
     page.mouse.move(380,190)
     page.mouse.down()
     collar=survey and case=="cheetah"
-    dx,dy=(17,39) if collar else ({0:416,2:409,3:302,4:334}[slot]-380,0)
+    dx,dy=(17,39) if collar else ({0:416,1:415,2:409,3:302,4:334}[slot]-380,0)
     page.mouse.move(380+dx,190+dy)
     page.mouse.up()
     if version in ('elephant-1','zebra-1'):assert page.inner_text('#binoculars')=='2×'
-    if version in ('lion-1','cheetah-1'):assert page.inner_text('#binoculars')=='3×'
+    if version in ('lion-1','cheetah-1','warthog-1'):assert page.inner_text('#binoculars')=='3×'
     if version=='antelope-1':assert page.inner_text('#binoculars')==('2×' if case in ('oryx','eland') else '3×')
     shot('hunt')
     page.tap('#binoculars')
@@ -68,7 +68,7 @@ with sync_playwright() as pw:
             page.mouse.move(415-78-dx,190-dy)
             page.mouse.up()
             page.tap('#binoculars')
-        if case in ("eland","duiker","lion","cheetah"):
+        if case in ("warthog","eland","duiker","lion","cheetah"):
             page.wait_for_function("document.querySelector('#notice')?.textContent==='Sighting recorded'")
             page.wait_for_function("document.querySelector('#notice')?.textContent!=='Sighting recorded'")
         else:
@@ -107,8 +107,14 @@ with sync_playwright() as pw:
         assert hit['genes']['score']=={"zebra":108,"lion":129,"cheetah":120}[case]
     else:
         assert page.locator('.segments button').count()==2
-        page.locator('.segments button').first.tap()
-        shot('tusk' if version in ('elephant-1','hippo-1') else 'horn')
+        segments=page.locator('.segments button')
+        segments.first.tap()
+        assert segments.first.get_attribute('aria-pressed')=='true'
+        shot('tusk' if version in ('elephant-1','hippo-1','warthog-1') else 'horn')
+        segments.last.tap()
+        assert segments.first.get_attribute('aria-pressed')=='false'
+        assert segments.last.get_attribute('aria-pressed')=='true'
+        shot('second')
     page.tap('[data-cmd=impact]')
     shot('impact')
     b.close()

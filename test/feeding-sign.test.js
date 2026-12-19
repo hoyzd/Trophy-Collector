@@ -95,3 +95,34 @@ test("The Streak survey requires the transmitter, with a steady lamp in reduced 
   collar.dispose();
   assert.equal(scene.children.length,0);
 });
+
+test("Red Earth roots through the clay, scatters it uphill and bolts",()=>{
+  const scene=new T.Scene(),actor={root:new T.Group(),mode:"watch"};
+  actor.root.position.set(2,0,-15);
+  const height=x=>.2*x;
+  const watch=feedingSign(scene,actor,"clay",height);
+  const batch=scene.children[0],v=new T.Vector3(),m=new T.Matrix4();
+  const clearance=()=>{
+    batch.getMatrixAt(5,m);
+    v.setFromMatrixPosition(m);
+    return v.y-height(v.x);
+  };
+  const base=clearance();
+  watch.update(1.35,true);
+  assert.equal(clearance(),base);
+  watch.dispose();
+  const active=feedingSign(scene,actor,"clay",height);
+  active.update(.8,false);
+  assert.equal(actor.mode,"graze");
+  active.update(.55,false);
+  scene.children[0].getMatrixAt(5,m);
+  v.setFromMatrixPosition(m);
+  assert.ok(v.y-height(v.x)>.3);
+  active.update(1.2,false);
+  scene.children[0].getMatrixAt(5,m);
+  v.setFromMatrixPosition(m);
+  assert.ok(Math.abs(v.y-height(v.x)-base)<1e-6);
+  assert.equal(actor.mode,"flee");
+  active.dispose();
+  assert.equal(scene.children.length,0);
+});

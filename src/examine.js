@@ -146,7 +146,11 @@ export function examine(entry,save,build,summary){
     metric.segments.forEach(([side,kind,length,broken],i)=>{
       const b=document.createElement("button");
       b.textContent=(spec.type==="rhino"?(side<0?"Rear":"Front"):(side<0?"L":"R"))+" "+kind+" · "+displayMeasure(length," cm")+(broken?" (broken)":"");
-      b.onclick=()=>view.focusPart(model.crownRoot.children[i]);
+      b.setAttribute("aria-pressed","false");
+      b.onclick=()=>{
+        for(const item of list.children)item.setAttribute("aria-pressed",item===b);
+        view.focusPart(model.crownRoot.children[i]);
+      };
       list.append(b);
     });
     details.append(list);

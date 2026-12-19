@@ -401,6 +401,9 @@ export function play(el, h, s, done, save, review) {
     if(h.survey&&h.entry.sign==="collar"){
       herd[0].timer=h.time;
       sign=collarSign(scene,herd[0],animate.height);
+    }else if(h.survey&&h.entry.sign==="clay"){
+      herd[0].timer=h.time;
+      sign=feedingSign(scene,herd[0],"clay",animate.height);
     }else if(h.survey&&h.entry.sign==="bell"){
       herd[0].timer=h.time;
       sign=bellSign(scene,herd[0],animate.height);
@@ -822,7 +825,7 @@ export function play(el, h, s, done, save, review) {
         }else if(creek)say("There she goes! See the white tip?");
         else if(farm)say(["There! Across the ditch.","Look east. Something’s on their trail.","I see the tracks too.","There’s a notch in that ear.","Watch the wire. He’s headed for the corn."][h.slot]);
         else if(h.sighting){
-          if(!reduced)target.scentAt=t;
+          if(!reduced&&h.entry.sign!=="clay")target.scentAt=t;
           if(h.band&&!reduced){
             // The sentinel catches a sound. The grazers lift their heads in
             // sequence and break away before the survey fades out.

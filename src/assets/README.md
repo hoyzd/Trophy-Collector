@@ -127,3 +127,7 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Kalahari cheetah
 
 [cheetah.glb](cheetah.glb) adapts [Cheetah by hendrikReyneke](https://sketchfab.com/3d-models/cheetah-b36caff5df6148c191629c02e6fe36eb), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-061/b36caff5df6148c191629c02e6fe36eb.glb). Both listing and embedded credits indicate CC Attribution. Trophy Collector reposed the limbs and tail, rigged 19 joints, packed texture maps, adjusted the material and added genetic variations and animation. Rebuild with ImageMagick and `python -B dev/cheetah.py original.glb`. Source digest pinned. No endorsement implied.
+
+### Warthog
+
+[warthog.glb](warthog.glb) adapts [Warthog by hendrikReyneke](https://sketchfab.com/3d-models/warthog-77208f9196744bee8c2326ff3217c55c), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-111/77208f9196744bee8c2326ff3217c55c.glb). Listing and embedded license checked. Trophy Collector straightened the skull, removed fixed upper tusks, rigged 19 joints, reduced maps and added measured tusks, coat variations and animation. Rebuild with ImageMagick and `python -B dev/warthog.py original.glb`. Input digest pinned. No endorsement implied.

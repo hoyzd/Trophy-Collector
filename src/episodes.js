@@ -30,6 +30,7 @@ export function assignment(s,c){
     // Frame the whole trophy for identification, including long horn tips.
     const framing=entry.sign==="collar"?{distance:15,glass:3}:
       entry.sign==="bell"?{distance:18,glass:3}:
+      animal.name==="Warthog"?{distance:15,glass:3}:
       animal.name==="Zebra"?{distance:22,glass:2}:
       animal.type==="elephant"?{distance:26,glass:2}:
       antelopes[animal.name]&&(animal.name==="Eland"||["twist","spear"].includes(animal.type))?{distance:24,glass:2}:
@@ -37,6 +38,7 @@ export function assignment(s,c){
       antelopes[animal.name]?{distance:20,glass:3}:undefined;
     const sighting=entry.sign==="collar"?"There! God, I thought we’d lost him. Look at him move.":
       entry.sign==="bell"?"That’s our bell. Easy. He’s looking straight at us.":
+      animal.name==="Warthog"?"Watch him dig. Hell of a shovel on that face.":
       animal.name==="Zebra"?"See the fork in his stripe? Watch his ears. The others take their cue from him.":
       animal.name==="Duiker"?"There’s the fruit thief. Watch that black tuft disappear into the leaves.":
       animal.name==="Eland"?"Black from nose to tail. That old bull knows every stop on the salt run.":
@@ -421,14 +423,29 @@ export function channelWatch(scene,a,approach=false){
 // Stage feeding evidence at the actual grazing muzzle. Stamp one small
 // instance batch onto the local ground and keep it out of hit testing.
 export function feedingSign(scene,actor,kind,height){
-  const fruit=kind==="fruit";
+  const fruit=kind==="fruit",clay=kind==="clay";
   const count=fruit?7:31;
   const batch=new T.InstancedMesh(
     new T.IcosahedronGeometry(1,fruit?1:0),
     new T.MeshStandardMaterial({roughness:fruit?.64:.91}),count);
-  const origin=actor.head.localToWorld(new T.Vector3(fruit?.256:.292,-.047,0));
+  const origin=clay?actor.root.localToWorld(new T.Vector3(.84,0,0)):actor.head.localToWorld(new T.Vector3(fruit?.256:.292,-.047,0));
   const transform=new T.Object3D();
   function place(i,travel=0){
+    if(clay){
+      // Two furrows line up with the upper canines. The inner clods
+      // scatter as the head jerks up, then settle on the actual slope.
+      const side=i%2?1:-1;
+      const x=origin.x+.046*(i%16-8)+travel*(.57+.19*Math.sin(i));
+      const z=origin.z+side*(.18+.045*Math.sin(3*i)+travel*.46);
+      const lift=travel*(1-travel)*(1.28+.74*Math.cos(i));
+      const size=.043+.011*(i%4);
+      transform.position.set(x,height(x,z)+.017+lift,z);
+      transform.rotation.set(i,travel*7+i,i*.13);
+      transform.scale.set(size*1.3,size*.71,size);
+      transform.updateMatrix();
+      batch.setMatrixAt(i,transform.matrix);
+      return;
+    }
     const scale=fruit?.094-.006*i:.045+.031*(i%4);
     const radius=fruit?Math.sqrt(i)*.41:i*.129;
     const x=origin.x+(fruit?Math.cos(4.14*i)*radius+travel:radius-.58);
@@ -441,13 +458,22 @@ export function feedingSign(scene,actor,kind,height){
   }
   for(let i=0;i<count;i++){
     place(i);
-    batch.setColorAt(i,new T.Color(fruit?[0xe39629,0x973711,0xb7511a][i%3]:i%3?0xe3d7c0:0xfff9ed));
+    batch.setColorAt(i,new T.Color(clay?[0x914428,0xb96435,0x793721][i%3]:fruit?[0xe39629,0x973711,0xb7511a][i%3]:i%3?0xe3d7c0:0xfff9ed));
   }
   scene.add(batch);
   let elapsed=0;
   return {
     update(dt,reduced){
       elapsed+=dt;
+      if(clay){
+        if(reduced)return;
+        actor.mode=elapsed<1?"graze":elapsed<2.36?"alert":"flee";
+        if(elapsed>1&&elapsed-dt<1.87){
+          for(let i=4;i<13;i++)place(i,Math.min(1,(elapsed-1)/(.51+.07*(i%6))));
+          batch.instanceMatrix.needsUpdate=true;
+        }
+        return;
+      }
       if(fruit&&!reduced&&elapsed<1.95){
         const roll=T.MathUtils.smoothstep(elapsed,.64,1.8);
         place(0,roll*.93);
