@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+runner=os.getenv('CHEETAH_REVIEW')=='1'
 cats=os.getenv('LION_REVIEW')=='1'
 stripe=os.getenv('ZEBRA_REVIEW')=='1'
 forest=os.getenv('FOREST_HERD')=='1'
@@ -56,7 +57,7 @@ with sync_playwright() as pw:
           if(JSON.stringify(genes)!==frozen)throw Error('Traits changed');
         }
       }
-    }""", [[[0,4],[0,4,"Male",59],[0,4,"Female",73],[0,4,"Male",12]] if cats else [[0,3,"Male"],[0,3]] if stripe else [[1,2],[4,0]] if forest else [[1,1],[3,0],[4,1],[5,0]] if extra else [[6,0],[6,1],[2,3],[3,4],[5,4],[0,0],[1,0],[2,0],[2,1],[3,1]],angles])
+    }""", [[[3,3,"Female",60],[3,3]] if runner else [[0,4],[0,4,"Male",59],[0,4,"Female",73],[0,4,"Male",12]] if cats else [[0,3,"Male"],[0,3]] if stripe else [[1,2],[4,0]] if forest else [[1,1],[3,0],[4,1],[5,0]] if extra else [[6,0],[6,1],[2,3],[3,4],[5,4],[0,0],[1,0],[2,0],[2,1],[3,1]],angles])
     assert not errors,errors
     page.locator('main').screenshot(path=str(output))
     browser.close()

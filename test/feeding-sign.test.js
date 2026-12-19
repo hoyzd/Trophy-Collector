@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "../vendor/three.module.min.js";
-import {bellSign,feedingSign} from "../src/episodes.js";
+import {bellSign,collarSign,feedingSign} from "../src/episodes.js";
 import {cases} from "../src/story.js";
 
 for(const [region,slot,kind] of [[1,2,"salt"],[4,0,"fruit"]]){
@@ -71,4 +71,27 @@ test("Night Watch drops the missing bell before fleeing and respects reduced mot
   assert.equal(neck.children.length,1);
   still.dispose();
   assert.equal(neck.children.length,0);
+});
+
+test("The Streak survey requires the transmitter, with a steady lamp in reduced motion",()=>{
+  const scene=new T.Scene(),actor={mode:"watch"};
+  const collar=collarSign(scene,actor,()=>.03);
+  const ray=new T.Raycaster(new T.Vector3(0,1.45,0),new T.Vector3(0,0,-1));
+  const lamp=scene.children[0].children.at(-1);
+  collar.pulse(0,true);
+  const size=lamp.scale.clone();
+  collar.pulse(.54,true);
+  assert.deepEqual(size,lamp.scale);
+  assert.equal(collar.locate(ray,()=>false),false);
+  ray.ray.direction.copy(lamp.getWorldPosition(new T.Vector3())).sub(ray.ray.origin).normalize();
+  assert.equal(collar.locate(ray,()=>true),false);
+  assert.equal(collar.acquired,false);
+  assert.ok(collar.locate(ray,()=>false));
+  assert.equal(collar.acquired,true);
+  collar.update(1.2,true);
+  assert.equal(actor.mode,"watch");
+  collar.update(.1,false);
+  assert.equal(actor.mode,"flee");
+  collar.dispose();
+  assert.equal(scene.children.length,0);
 });

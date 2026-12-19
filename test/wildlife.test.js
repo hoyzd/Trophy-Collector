@@ -38,9 +38,9 @@ test("both reserve racks use the measured paths and preserve the harvest revisio
 test("every playable species and regional boss has a model review disposition",()=>{
   const deer=["Whitetail","Albino whitetail","Mule"];
   const antelope=["Impala","Gazelle","Springbok","Lechwe","Waterbuck","Bongo","Oryx","Kudu","Sitatunga","Eland","Duiker"];
-  const heavy=["Lion","Zebra","Hippo","Rhino","Elephant"];
+  const heavy=["Cheetah","Lion","Zebra","Hippo","Rhino","Elephant"];
   const canids=["Coyote","Silver-phase red fox"];
-  const pending=`Wildebeest Warthog Giraffe Buffalo Leopard Crocodile Ostrich Cheetah Okapi Bushpig Elk Moose`.split(" ");
+  const pending=`Wildebeest Warthog Giraffe Buffalo Leopard Crocodile Ostrich Okapi Bushpig Elk Moose`.split(" ");
   pending.push("Eastern wild turkey","Feral hog");
   const current=species.filter(supported).map(s=>s.name);
   assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy,...antelope]));
@@ -167,8 +167,8 @@ test("African horn measurements survive sex differences, field harvest and resto
   }
 });
 
-test("protected lion, zebra and antelope sightings preview the same individual as the dedicated hunt",()=>{
-  for(const [c,slot] of [[0,0],[1,0],[2,0],[2,1],[3,1],[1,1],[3,0],[4,1],[5,0],[5,2],[1,2],[4,0],[0,3],[0,4]]){
+test("protected feline, zebra and antelope sightings preview the same individual as the dedicated hunt",()=>{
+  for(const [c,slot] of [[0,0],[1,0],[2,0],[2,1],[3,1],[1,1],[3,0],[4,1],[5,0],[5,2],[1,2],[4,0],[0,3],[0,4],[3,3]]){
     const s=fresh(),a=s.freeHunt;
     for(let i=0;i<=slot;i++){
       beginCase(a,c);
@@ -181,7 +181,11 @@ test("protected lion, zebra and antelope sightings preview the same individual a
         assert.equal(sighting.framing.glass,["Zebra","Kudu","Bongo","Oryx","Sitatunga","Eland"].includes(entry.animal)?2:3);
         assert.equal(sighting.survey,true);
         assert.equal(hunt.survey,false);
-        if(entry.animal==="Lion"){
+        if(entry.animal==="Cheetah"){
+          assert.equal(entry.sign,"collar");
+          assert.equal(hunt.profile.score,120);
+          assert.equal(hunt.profile.coat,"Leucistic");
+        }else if(entry.animal==="Lion"){
           assert.equal(entry.sign,"bell");
           assert.equal(hunt.profile.score,129);
           assert.equal(hunt.framing.distance,18);
