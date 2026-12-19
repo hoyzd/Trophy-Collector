@@ -33,6 +33,19 @@ with sync_playwright() as p:
           min=Math.min(min,floor);max=Math.max(max,floor);
         }
         const r=a.record.trip;
+        if(a.phase===0){
+          const original={...r};
+          Object.assign(r,{span:15,travel:true,speed:1.6,start:0,entry:1,exit:-1});
+          for(let i=0;i<24;i++){
+            w.seconds=i*.35;
+            farmPose(a,w,.08,{step(){}},i*.35);
+            if(a.mode==="flee")throw Error("false flight");
+            const floor=new T.Box3().setFromObject(a.root,true).min.y;
+            min=Math.min(min,floor);max=Math.max(max,floor);
+          }
+          if(a.mode!=="trot")throw Error("no trot");
+          delete r.travel;delete r.entry;delete r.exit;Object.assign(r,original);
+        }
         Object.assign(r,{span:15,rest:true});
         for(let i=0;i<50;i++){
           w.seconds=15+i*.06;

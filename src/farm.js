@@ -133,10 +133,13 @@ function feed(w,a,now){
 // Reserve a small number of approaching or visible crossings per site.
 // All other residents have a persistent site and a time to leave cover.
 export const crossings=3;
+// Older saves encode flight as speed above 1 m/s. New purposeful travel
+// can exceed that threshold without alarming companions or losing senses.
+export const fleeing=r=>r?.speed>1 && !r.travel;
 export function bed(a,at,initial=false,destination=a.trip?.site??(a.home+4)%locations.length){
   const rng=randomStream(a.seed+"/bed/"+at);
   // Long crossings and escapes cost more rest than a short stroll.
-  const fatigue=a.trip?.speed>1 ? 1 : (a.trip?.span??15)/44;
+  const fatigue=fleeing(a.trip) ? 1 : (a.trip?.span??15)/44;
   a.trip={site:destination,until:at+(initial?9+90*rng():32+82*rng()+40*fatigue)};
 }
 export const crossing = (r,site,now) => r.site===site && r.start<=now;
@@ -169,7 +172,7 @@ function destination(w,a,at,rng,counts) {
   const weights=preference(w,a,at,counts);
   for(const b of w.regions[ohio].Whitetail){
     const site=b.trip?.site;
-    if(weights[site] && b.trip.speed<=1)weights[site]*=1+.36*bond(a,b,at);
+    if(weights[site] && b.trip.start!==undefined && !fleeing(b.trip))weights[site]*=1+.36*bond(a,b,at);
   }
   let draw = rng() * weights.reduce((x, y) => x + y);
   const site=weights.findIndex(v=>(draw-=v)<0);
@@ -211,8 +214,7 @@ function route(w,a,at,first,counts,leader){
     a.trip.until=at+8+12*rng();
     return;
   }
-  const speed = leader?.speed ?? (0.61 + 0.37 * temper),
-    wait = site === 3 ? 3 : 7 + rng() * 10;
+  const wait = site === 3 ? 3 : 7 + rng() * 10;
   const dir = leader?.dir ?? (rng() < 0.5 ? 1 : -1);
   const span=clearing[site];
   const plot = w.farm.plots[site];
@@ -244,9 +246,16 @@ function route(w,a,at,first,counts,leader){
     (first===1 || first===5 || rng()<thirst*.94);
   if(food)lane=0;
   const stop = leader ? leader.stop : food ? dir*resources(site)[food][0]-.69 : dir*(rng()-.5)*5.8;
+  // Cross open ground briskly. Stalk the bank at a walk and slow on
+  // approach to a meal. Pair members share a pace and an offset in time.
+  const travel=first===undefined;
+  const urgency=Math.max(hunger,thirst);
+  const pace=water ? .73 : food ? .89 : isField(site) ? 1.36 : site===3 ? 1.25 : 1.04;
+  const speed=leader?.speed ?? (travel ?
+    (pace+.24*urgency+.32*(temper-.5))*(a.injury ? .72 : 1) : .61+.37*temper);
   const start = leader ? leader.start+1.2 :
     first === undefined
-      ? at + 3 + rng() * 5
+      ? at + 1.8 + rng() * 3.4
       : at - (span + stop) / speed + (first < locations.length ? 0 : 6);
   const [low,high]=space(lane)??[0,0];
   const offset=()=>{
@@ -258,6 +267,7 @@ function route(w,a,at,first,counts,leader){
   const rest=!food && !water && !leader && !a.injury && site>=2 &&
     pressure(plot,at)<.18 && rng()<(hour>9 && hour<15 ? .47 : .14);
   a.trip = {
+    ...(travel?{travel:true}:{}),
     ...(rest?{rest:true}:{}),
     ...(water?{}:{entry:offset(),exit:offset()}),
     site,
@@ -306,7 +316,7 @@ const finish=r=>departure(r)+((r.span??12)+(r.turn?r.stop:-r.stop))/r.speed+(r.p
 // from cover. Retain the decision so switching cameras cannot change it.
 function decide(w,a,now){
   const r=a.trip;
-  if(r.decision || r.speed>1 || !r.span || now<arrived(r)+.3 || now>=departure(r)-1.6)return;
+  if(r.decision || fleeing(r) || !r.span || now<arrived(r)+.3 || now>=departure(r)-1.6)return;
   const rng=randomStream(a.seed+"/clearing/"+r.start);
   const cautious=decode(a.dna).temper*.68+(now/30-a.born>=48?.25:0);
   const risk=pressure(w.farm.plots[r.site],now);
@@ -363,8 +373,27 @@ export function position(trip, now) {
   const scanning=listening || (stopTime>=0 && stopTime<trip.pause.duration);
   const resting=(elapsed>=approach && away<0)||scanning;
   const walked=away-(stopTime>0 ? Math.min(stopTime,trip.pause.duration):0);
-  const x=dir*(elapsed<approach ? -span+speed*elapsed :
-    stop+(trip.turn?-1:1)*speed*Math.max(0,walked));
+  const inbound=elapsed<approach;
+  const distance=speed*(inbound?elapsed:Math.max(0,walked));
+  let progress=distance,velocity=speed;
+  if(trip.travel && !resting){
+    // Analytic acceleration and braking for each leg. Integrating the
+    // trapezoidal speed profile gives exactly the scheduled stop distance,
+    // even when the player reloads or switches viewpoints mid-stride.
+    const pause=inbound?check:trip.pause;
+    const end=inbound||trip.turn?span+stop:span-stop;
+    const from=pause && distance>=pause.distance?pause.distance:0;
+    const to=pause && !from?pause.distance:end;
+    const length=to-from, ramp=Math.min(.92*speed,.22*length);
+    const edge=Math.min(distance-from,to-distance);
+    if(edge>=0){
+      const factor=length/(length-ramp);
+      const eased=factor*(edge<ramp ? edge*edge/(2*ramp) : edge-ramp*.5);
+      progress=distance-from<length*.5?from+eased:to-eased;
+      velocity=speed*factor*Math.min(1,edge/ramp);
+    }
+  }
+  const x=dir*(inbound ? -span+progress : stop+(trip.turn?-1:1)*progress);
   const turn=trip.turn?unit(1+away/1.3):0;
   // The half-cosine arcs meet at the exact stop with zero sideways
   // velocity. Flush changes time along this curve, never its shape.
@@ -382,7 +411,7 @@ export function position(trip, now) {
     fold:folded(trip,now),
     resting,
     here: elapsed >= 0,
-    speed: resting ? 0 : speed,
+    speed: resting ? 0 : velocity,
   };
 }
 export function flush(a, now, speed) {
@@ -390,13 +419,13 @@ export function flush(a, now, speed) {
   if(trip.until!==undefined)return;
   const { x,turn } = position(trip, now);
   // Mirror the same curve when turning back. No teleport on an alarm.
-  if(turn>.5 || (trip.speed<=1 && x*trip.dir< -5 && trip.entry!==undefined)){
+  if(turn>.5 || (!fleeing(trip) && x*trip.dir< -5 && trip.entry!==undefined)){
     trip.dir*=-1;
     trip.stop=0-trip.stop;
     [trip.entry,trip.exit]=[trip.exit,trip.entry];
   }
   wake(trip,now);
-  for(const key of ["listen","pause","turn","peer","spar","decision"])delete trip[key];
+  for(const key of ["travel","listen","pause","turn","peer","spar","decision"])delete trip[key];
   trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;
   trip.wait = trip.rise ? Math.max(0,trip.rise.at+.82-now) : 0;
   delete trip.alertUntil;
@@ -471,18 +500,26 @@ export function updateFarm(w, now = w.seconds) {
     for(let i=0;i<counts.length;i++){
       const risk=pressure(farm.plots[i],now);
       // Leave room for a group if another crossing is about to clear.
-      if(counts[i]===crossings-1 && leaving[i]-now<16)counts[i]++;
+      if(counts[i]===crossings-1 && leaving[i]-now<10)counts[i]++;
       counts[i]+=risk>.5?crossings:risk>.2?1:0;
     }
   }
   if(ready.length && counts.some(n=>n<crossings)){
-    // Serve longest-waiting residents first. A full plot cannot steal
-    // another site's budget. New arrivals still have an approach delay.
-    ready.sort((a,b)=>a.trip.until-b.trip.until);
+    // Give a resident already near an opening a head start. A bounded
+    // advantage keeps traffic local without letting a busy site starve
+    // an older request. Freeze the weights during this dispatch.
+    const headStart=counts.map((n,i)=>n<crossings ? 25*(1-pressure(farm.plots[i],now)) : 0);
+    const priority=a=>a.trip.until-headStart[a.trip.site];
+    ready.sort((a,b)=>priority(a)-priority(b));
     for(const a of ready){
       if(a.trip.until===undefined)continue;
       if(counts.every(n=>n>=crossings))break;
-      if(counts[a.trip.site]>=crossings && now-a.trip.until<90)continue;
+      if(counts[a.trip.site]>=crossings){
+        // Keep a short local preference, then let the oldest waiting
+        // resident take an alternative opening before newer arrivals.
+        const {hunger,thirst}=needs(a,now);
+        if(now-a.trip.until<38-20*Math.max(hunger,thirst))continue;
+      }
       route(w,a,now,undefined,counts);
       const r=a.trip;
       if(r.until!==undefined)continue;
@@ -564,6 +601,7 @@ export function validFarm(w) {
         site(r.site) &&
         ([r.entry,r.exit].every(n=>n===undefined) ||
           (!r.water && [r.entry,r.exit].every(n=>Number.isFinite(n)&&Math.abs(n)<=r.span*.145))) &&
+        (r.travel===undefined || (r.travel===true && r.span!==undefined && r.speed<=2 && r.wait>0)) &&
         (r.decision===undefined || ["cover","graze","explore"].includes(r.decision)) &&
         (r.turn===undefined || r.turn===true && r.entry!==undefined) &&
         (r.peer===undefined || hex(r.peer)) &&
