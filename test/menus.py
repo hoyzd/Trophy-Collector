@@ -38,8 +38,13 @@ with sync_playwright() as p:
                 assert page.locator("nav [aria-current=page]").get_attribute("data-action") == f"page{target}"
                 check_layout()
                 if target == 9:
-                    if page.locator("[data-action=farm]").count():
-                        page.tap("[data-action=farm]")
+                    assert page.locator(".destination").count() == 8
+                    if width == 844:
+                        for c in range(7):
+                            page.tap(f".destination[data-action=region{c}]")
+                            assert page.input_value("#region") == str(c)
+                            assert page.locator(".destination[aria-pressed=true]").count() == 1
+                    page.tap("[data-action=farm]")
                     assert page.locator("#farmPlan [data-place]").count() == 4
                     check_layout()
             page.tap("nav [data-action=page8]")

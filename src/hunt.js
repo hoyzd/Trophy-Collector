@@ -52,6 +52,9 @@ function setup(el) {
 export function preview(el, g, q) {
   let { scene, camera, resize } = setup(el);
   light(scene);
+  const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const display=new T.OrthographicCamera(-2,2,1,-1,.01,12);
+  display.position.z=5;
   let model = rifle(scene, g, q),
     angle = 0,
     prev;
@@ -68,10 +71,16 @@ export function preview(el, g, q) {
   function loop(t) {
     frame = requestAnimationFrame(loop);
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
-    camera.position.z = Math.max(1.78, 5.3 / camera.aspect);
-    model.rotation.set(-0.14, angle + 0.17 * Math.sin(t * 0.0007), 0.07);
+    // Keep the whole barrel in frame even on wide phones and during rotation.
+    const half=Math.max(q?2.12:1.78,.61*camera.aspect);
+    if(display.right!==half || display.top!==half/camera.aspect){
+      display.right=half; display.left=-half;
+      display.top=half/camera.aspect; display.bottom=-display.top;
+      display.updateProjectionMatrix();
+    }
+    model.rotation.set(-0.14, angle + (motion ? 0.14 * Math.sin(t * 0.0007) : 0), 0.045);
     renderer.clear();
-    renderer.render(scene, camera);
+    renderer.render(scene, display);
   }
   loop(0);
 }

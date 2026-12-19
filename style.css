@@ -769,7 +769,7 @@ progress::-moz-progress-bar {background:var(--gold)}
 .departures {grid-template-columns:1fr 1fr;max-width:535px;margin-top:4vh}
 .departures button {min-height:54px;padding:14px;justify-content:start;text-align:left;
   letter-spacing:.03em;font-size:clamp(20px,2vw,26px);line-height:1}
-.departures em,.farmBanner em {
+.departures em {
   width:auto;height:auto;background:none;text-transform:none;
   letter-spacing:0;font:600 12px var(--body);margin-top:5px;display:block;opacity:.85;
 }
@@ -916,14 +916,6 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
 }
 
 /* Field guide and outfitter */
-.farmBanner {
-  width:100%;min-height:clamp(106px,19vh,190px);justify-content:space-between;
-  background:linear-gradient(95deg,#101914 8%,#112119dc 30%,#0a141638 75%),url(src/farm.svg) center 52%/cover;
-  border-color:var(--brass);text-align:left;font:clamp(32px,5vw,60px) Barlow;
-  text-transform:uppercase;padding:16px 4%;overflow:hidden;
-}
-.farmBanner svg {width:42px;height:42px;border-radius:50%;padding:9px;color:#101715;background:var(--gold)}
-.farmBanner em {font-size:14px}
 .page9 .choices label {flex:1 1 160px}
 .page9 .choices select {width:100%}
 .page9 #farmPlan {margin-bottom:14px}
@@ -968,7 +960,6 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
 }
 @media(max-width:420px) {
   .page9 .choices label {flex-basis:100%}
-  .farmBanner em {font-size:12px}
 }
 
 /* Keep live information near the edge of the sight picture. */
@@ -1047,4 +1038,145 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
     animation:glint 1.25s ease-out both;pointer-events:none;
   }
   @keyframes glint {from {transform:translateX(-100%)} to {transform:translateX(100%)}}
+}
+
+/* Field edition • angled brass edges and landscape-first navigation */
+.camp .welcome {padding-left:1vw}
+.camp h1 {
+  width:fit-content;font-size:min(9.6vw,12vh,115px);line-height:.84;
+  letter-spacing:-.025em;transform:skew(-8deg);margin:14px 0 20px;
+  text-shadow:0 3px #322619,0 7px 22px #0009;
+}
+.camp h1 b {display:block;font-weight:inherit;color:#ffcd79}
+.camp .season {text-shadow:0 1px 4px #000}
+.camp .season progress {height:6px;transform:skew(-15deg)}
+.departures button,.shop .gold,.product .gold,.start {
+  border-radius:2px;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  box-shadow:inset 0 2px #ffffff28,inset 0 -4px #0003;
+}
+.departures .gold,.shop .gold:enabled,.product .gold:enabled,.start {
+  background:linear-gradient(#ffe19c,#f3ac4a);border-color:#f6d08a
+}
+.departures .free-route {background:linear-gradient(#32644f,#12382b)}
+.dock {background:linear-gradient(#23332de8,#0b1010f0);border-block:1px solid #c99f647a}
+.dock button {transform:skew(-7deg)}
+nav [aria-current] {background:linear-gradient(#365748,#15201d)}
+nav [aria-current]::before {width:100%;background:#ffbe66}
+.departures button:focus-visible,.shop .gold:focus-visible,.product .gold:focus-visible,.start:focus-visible {
+  outline-color:#fff;outline-offset:-5px;
+}
+@media(orientation:portrait){
+  .camp h1 {font-size:min(18vw,10vh);margin:12px 0}
+  .camp .welcome {padding:10vh 0 0}
+}
+@media(max-height:480px){
+  .camp h1 {margin:7px 0 10px}
+  .departures {margin-top:2.5vh}
+}
+
+/* One local sheet, one snap target per region. */
+.destinations {
+  display:flex;gap:10px;overflow-x:auto;position:relative;
+  scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:var(--brass) #0002;
+  padding:3px 0 8px;
+}
+.destination {
+  display:block;flex:0 0 clamp(166px,25vw,290px);padding:0 0 8px;overflow:hidden;
+  border:1px solid #697168;border-radius:4px;background:linear-gradient(#233d32,#111b19);
+  font:21px Barlow;text-transform:uppercase;letter-spacing:.025em;scroll-snap-align:start;
+  text-align:left;position:relative;
+}
+.destination>span:last-child,.destination small {padding:0 12px}
+.destination small {font-size:10px;margin:4px 0 1px}
+.destination[aria-pressed=true] {
+  color:#201e16;background:linear-gradient(#f6dfb7,#efb761);border-color:#ffda91;
+}
+.destination[aria-pressed=true] small {color:#393725}
+.destination[aria-pressed=true]::after {
+  content:"✓";position:absolute;top:0;right:0;background:#f8ca80;padding:3px 8px;border-radius:0 0 0 10px;
+  font:bold 16px Arial;
+}
+.regionArt {
+  display:block;aspect-ratio:1.5;background:url(src/destinations.jpg) var(--x) var(--y)/400% 200%;
+  filter:saturate(1.35) contrast(1.08);
+}
+@media(max-height:550px){
+  .destination {flex-basis:clamp(148px,20vw,184px);font-size:18px}
+  .page9 .choices {margin-block:7px}
+  .page9 .choices label {gap:2px}
+}
+@media(max-width:540px){.destination {flex-basis:44%}.destination>span:last-child{font-size:17px}}
+
+/* Rifle display and the installed / projected stat range */
+.page2 .shop {grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr);gap:2vw}
+.page2 .shop>div:first-child {
+  display:flex;flex-direction:column;justify-content:space-between;
+  background:radial-gradient(ellipse at 50% 58%,#6e7562,#35443b 48%,#172520 90%);
+  padding:0;overflow:hidden;border-color:#65725f;
+}
+.page2 .shop .line:first-child {margin:0}
+.page2 .shop>div:first-child .line {background:#101b19c9;text-align:center;padding:6px}
+.page2 .shop .line small {justify-content:center;font-size:10px}
+.page2 .shop [aria-label] {font:32px/1 Barlow;padding:0}
+.page2 .shop center {font-size:12px;letter-spacing:.08em;color:#e3e7d9;padding:5px;background:#111c18b3}
+.page2 #preview {
+  position:relative;flex:1;min-height:clamp(145px,27vh,340px);cursor:grab;
+  background:repeating-linear-gradient(90deg,#ffdc8938 0 1px,transparent 1px 14px) center bottom/100% 7px no-repeat;
+}
+.page2 #preview canvas {position:absolute;inset:0}
+.page9 .choices [data-action=deploy] {height:46px;align-self:end;padding-inline:18px;font-size:18px}
+.page2 #preview:active {cursor:grabbing}
+.specs .line {font-weight:600;font-size:14px;gap:10px;padding:7px 0;min-height:58px}
+.specs .line>div {flex:1}
+.specs .line button {font-size:13px;padding:5px 8px;min-width:84px}
+.specs .line button:enabled {background:#254c3b;border-color:#729975}
+.specs .line button:disabled {opacity:.75}
+.scale {
+  height:7px;margin-top:7px;transform:skew(-12deg);
+  background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#172520 calc(10% - 2px) 10%),
+    linear-gradient(90deg,#efc47d var(--base),var(--change) var(--base) var(--end),#ffffff20 var(--end));
+}
+@media(orientation:landscape) and (max-height:550px){
+  .page2>h2 {display:none}
+  .page2 .shop {margin-top:4px}
+  .specs .line {padding-block:2px;min-height:49px}
+  .specs .gold {font-size:19px;padding:4px}
+  .page2 #preview {min-height:122px}
+}
+@media(orientation:landscape) and (max-width:700px){
+  .page2 .shop {grid-template-columns:minmax(0,1fr) 46%}
+  .specs .line {font-size:12px;gap:4px}
+  .specs .line button {min-width:68px;font-size:12px;padding:3px}
+}
+@media(orientation:portrait){
+  .page2 .shop {display:block}
+  .page2 #preview {flex:none;height:clamp(130px,23vh,280px)}
+}
+aside {
+  top:calc(env(safe-area-inset-top) + 5px);width:max-content;max-width:90%;
+  left:50%;translate:-50% 0;display:flex;gap:10px;align-items:center;
+  background:#142820fa;border:1px solid var(--brass);border-left:4px solid var(--gold);
+  border-radius:5px;padding:10px 18px;box-shadow:0 6px 22px #0006;font-weight:600;
+}
+.product:has(button:enabled) {border-color:#a48f66}
+.product .stock {border-top:1px solid var(--line);padding-top:9px;width:100%}
+#field #fire {background:radial-gradient(#272f2380,#141913ad);box-shadow:inset 0 0 0 4px #1117,0 1px 8px #0004}
+#field #fire:active {background:#d4974280}
+#field #reload {gap:0}
+#ammo {font:16px Barlow;letter-spacing:.03em}
+#field .weapon {padding:4px 12px;background:linear-gradient(90deg,transparent,#101a17ba 14% 86%,transparent)}
+.examine .earnings:not(:empty) {
+  background:linear-gradient(100deg,#bd996030,transparent);padding:6px 10px;
+  border-left:3px solid var(--gold);font-variant-numeric:tabular-nums;
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:15px;
+}
+.earnings span {display:flex;align-items:center;gap:5px;font-size:21px}
+.earnings span svg {width:20px;height:20px}
+.earnings span+span {color:#b6e0bc;
+}
+.examine .seal strong {transform:skew(-6deg)}
+@media(prefers-reduced-motion:no-preference){
+  .destination:active,.departures button:active,.dock button:active {transform:scale(.98)}
+  .examine .earnings:not(:empty),.scale {animation:reveal .28s ease-out}
+  @keyframes reveal {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
 }

@@ -64,8 +64,17 @@ export function examine(entry,save,build,summary){
   $(".subtitle").textContent=[spec.name,g.sex,g.coat,r.side?"Shed":g.form].filter(Boolean).join(" · ");
   $("input").value=r.nickname??"";
   const xp=summary?.xp??r.xp;
-  $(".earnings").textContent=r.side?"":(summary?.count>1?"Hunt total · ":"")+"+"+
-    (summary?.total??r.reward).toLocaleString("en-US")+" CR"+(xp!=null?"    +"+xp+" XP":"");
+  if(!r.side){
+    const earnings=$(".earnings");
+    if(summary?.count>1)earnings.append("Hunt total");
+    for(const [symbol,value,unit] of [["coin",summary?.total??r.reward,"CR"],["rank",xp,"XP"]]){
+      if(value==null)continue;
+      const amount=document.createElement("span");
+      amount.innerHTML=icon(symbol);
+      amount.append("+"+value.toLocaleString("en-US")+" "+unit);
+      earnings.append(amount);
+    }
+  }
   function fact(name,value){
     if(value==null)return;
     const term=document.createElement("dt"),data=document.createElement("dd");
