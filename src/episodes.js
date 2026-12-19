@@ -28,13 +28,15 @@ export function assignment(s,c){
   if(c!==ohio){
     const animal=regions[c].find(r=>r.name===entry.animal);
     // Frame the whole trophy for identification, including long horn tips.
-    const framing=entry.sign==="bell"?{distance:18,glass:3}:
+    const framing=entry.sign==="collar"?{distance:15,glass:3}:
+      entry.sign==="bell"?{distance:18,glass:3}:
       animal.name==="Zebra"?{distance:22,glass:2}:
       animal.type==="elephant"?{distance:26,glass:2}:
       antelopes[animal.name]&&(animal.name==="Eland"||["twist","spear"].includes(animal.type))?{distance:24,glass:2}:
       animal.name==="Duiker"?{distance:15,glass:3}:
       antelopes[animal.name]?{distance:20,glass:3}:undefined;
-    const sighting=entry.sign==="bell"?"That’s our bell. Easy. He’s looking straight at us.":
+    const sighting=entry.sign==="collar"?"There! God, I thought we’d lost him. Look at him move.":
+      entry.sign==="bell"?"That’s our bell. Easy. He’s looking straight at us.":
       animal.name==="Zebra"?"See the fork in his stripe? Watch his ears. The others take their cue from him.":
       animal.name==="Duiker"?"There’s the fruit thief. Watch that black tuft disappear into the leaves.":
       animal.name==="Eland"?"Black from nose to tail. That old bull knows every stop on the salt run.":
@@ -501,6 +503,54 @@ export function bellSign(scene,actor,height){
     dispose(){
       bell.removeFromParent();
       shell.geometry.dispose();loop.geometry.dispose();brass.dispose();
+    }
+  };
+}
+
+// A discarded transmitter, not a target. The safety buckle is open.
+// The cat remains a separate scene actor, protected throughout the survey.
+export function collarSign(scene,actor,height){
+  const group=new T.Group();
+  const strap=new T.MeshStandardMaterial({color:0x72321b,roughness:.93});
+  const amber=new T.MeshStandardMaterial({color:0xeab448,roughness:.43});
+  const light=new T.MeshBasicMaterial({color:0xffed99});
+  const band=new T.Mesh(new T.TorusGeometry(.196,.032,7,28,5.37),strap);
+  band.rotation.set(Math.PI*.5,0,.27);
+  const transmitter=new T.Mesh(new T.BoxGeometry(.16,.141,.108),amber);
+  transmitter.position.set(.012,.047,.169);
+  const lamp=new T.Mesh(new T.SphereGeometry(.047,9,6),light);
+  lamp.position.set(.012,.123,.2);
+  group.add(band,transmitter,lamp);
+  const z=-10.7;
+  group.position.set(.34,height(.34,z)+.059,z);
+  scene.add(group);
+  const point=lamp.getWorldPosition(new T.Vector3());
+  let acquired=false,elapsed=0;
+  return {
+    get acquired(){return acquired},
+    pulse(t,reduced){
+      if(acquired)return;
+      const strength=reduced?1:.5+.5*Math.cos(t*5.4);
+      lamp.scale.setScalar(.87+.45*strength);
+      light.color.setRGB(1,.34+.64*strength,.07+.45*strength);
+      amber.emissive.setRGB(strength*.78,strength*.28,.01);
+    },
+    locate(ray,blocked){
+      if(acquired)return true;
+      const distance=point.distanceTo(ray.ray.origin);
+      if(ray.ray.distanceToPoint(point)>.36||blocked(ray,distance))return false;
+      acquired=true;
+      light.color.setHex(0x9af2b3);
+      amber.emissive.setRGB(.02,.24,.06);
+      return true;
+    },
+    update(dt,reduced){
+      elapsed+=dt;
+      if(!reduced&&elapsed>1.05)actor.mode="flee";
+    },
+    dispose(){
+      group.removeFromParent();
+      for(const o of group.children){o.geometry.dispose();o.material.dispose()}
     }
   };
 }

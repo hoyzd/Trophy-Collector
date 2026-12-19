@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-ohio51";
+const cacheName = "trophy-v2-ohio52";
 const files = [
   "./",
   "index.html",
@@ -95,7 +95,7 @@ self.addEventListener("activate", (event) =>
 );
 // Larger regional rigs are fetched on first visit and retained for
 // subsequent offline hunts. Never delay installation for these downloads.
-const regional = new Set(["src/assets/lion.glb","src/assets/lioness.glb","src/assets/zebra.glb","src/assets/hippo.glb","src/assets/rhino.glb","src/assets/elephant.glb"]
+const regional = new Set(["src/assets/cheetah.glb","src/assets/lion.glb","src/assets/lioness.glb","src/assets/zebra.glb","src/assets/hippo.glb","src/assets/rhino.glb","src/assets/elephant.glb"]
   .map(file=>new URL(file,self.location.href).href));
 self.addEventListener("fetch", (event) => {
   if(event.request.method==="GET"&&regional.has(event.request.url)){

@@ -29,15 +29,15 @@ with sync_playwright() as pw:
             throw Error('horn sockets or shared material '+name);
           female.root.removeFromParent();female.dispose();
         }
-        if(name==='Lion'){
+        if(name==='Lion'||name==='Cheetah'){
           for(const [sex,months,expected] of [['Male',90,'Tawny'],['Female',90,'Sand'],['Male',10,'Sand']]){
             const genes=genetics(spec,g.seed,0,false,{months,sex});
             const cat=build(scene,spec,false,genes),mesh=cat.meshes[0];
-            if(mesh.material.name!==expected)throw Error('wrong coat '+mesh.material.name);
+            if(name==='Lion'&&mesh.material.name!==expected)throw Error('wrong coat '+mesh.material.name);
             let steps=0,low=Infinity,peak=-Infinity;
             const trail={step(){steps++}},v=new T.Vector3(),rest=mesh.geometry.attributes.position;
             const nose=[];
-            for(let j=0;j<rest.count;j++)if(rest.getX(j)>(expected==='Sand'?1.08:.98))nose.push(j);
+            for(let j=0;j<rest.count;j++)if(rest.getX(j)>(name==='Cheetah'?.97:expected==='Sand'?1.08:.98))nose.push(j);
             Object.assign(cat,{phase:.6,velocity:genes.unit,mode:'walk',hurt:0,genes});
             for(let i=0;i<40;i++)cat.fieldPose(cat,.04,trail,i*.04,()=>0);
             if(steps<6||steps>10)throw Error('stride '+steps);
@@ -49,7 +49,24 @@ with sync_playwright() as pw:
               for(const j of nose)h=Math.min(h,mesh.getVertexPosition(j,v).y);
               low=Math.min(h,low);peak=Math.max(h,peak);
             }
-            log.push([sex,months,steps,low,peak]);
+            if(name==="Cheetah"&&months===90&&sex==="Male"){
+              // Guard against vertices assigned to a nearby limb or tail
+              // across a UV seam. Inspect edges of the deformed surface.
+              const verts=Array.from({length:rest.count},()=>new T.Vector3());
+              const index=mesh.geometry.index.array;
+              for(let frame=0;frame<11;frame++){
+                for(let j=0;j<rest.count;j++)mesh.getVertexPosition(j,verts[j]);
+                for(let i=0;i<index.length;i+=3){
+                  for(let k=0;k<3;k++){
+                    const x=index[i+k],y=index[i+(k+1)%3];
+                    if(verts[x].distanceTo(verts[y])>.29)throw Error('stretched edge '+[frame,x,y]);
+                  }
+                }
+                cat.mode="flee";cat.velocity=6;
+                cat.fieldPose(cat,.046,trail,6.4+.046*frame,()=>0);
+              }
+            }
+            log.push([name,sex,months,steps,low,peak]);
             if(!(low>=-.003&&peak<.094))throw Error(JSON.stringify(log.at(-1)));
             cat.root.removeFromParent();cat.dispose();
           }

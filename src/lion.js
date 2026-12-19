@@ -1,4 +1,4 @@
-// CC BY 4.0 adaptation of daniel.jibi's Lion. See assets/README.md.
+// CC BY 4.0 adaptations of assets by daniel.jibi, Bromzii and hendrikReyneke. See assets/README.md.
 import * as T from "../vendor/three.module.min.js";
 import {groundRig,rollRig,rigInstance,limb} from "./rig.js";
 
@@ -18,7 +18,7 @@ function coat(mesh,g,maned){
   }
   const mat=mesh.material;
   mat.color.setRGB(.9+.04*g.shade,.86+.055*g.shade,.79+.065*g.shade);
-  const rare=["Pale","Leucistic","Albino"].indexOf(g.coat);
+  const rare=["Pale","Leucistic","Albino","Melanistic"].indexOf(g.coat);
   const tone=new T.Color(g.maneColor||"#945529");
   mat.onBeforeCompile=shader=>{
     shader.uniforms.fur={value:new T.Vector4(tone.r,tone.g,tone.b,pigment)};
@@ -35,7 +35,8 @@ function coat(mesh,g,maned){
       if(rare>=0.){
         float l=dot(c,vec3(.32,.54,.14));
         float hair=smoothstep(.015,.086,l);
-        if(rare==0.)c=mix(c,vec3(l*1.4,l*1.06,l*.74),hair*.7);
+        if(rare==3.)c*=.055+.14*l;
+        else if(rare==0.)c=mix(c,vec3(l*1.4,l*1.06,l*.74),hair*.7);
         else c=mix(rare==2.?vec3(.34,.14,.1):c,vec3(.45,.418,.37)+l*.57,hair);
       }
       diffuseColor.rgb=c;
@@ -43,9 +44,12 @@ function coat(mesh,g,maned){
   };
 }
 
-export function lion(male,female,scene,spec,boss,g){
+export const lion=(male,female,scene,spec,boss,g)=>{
   const maned=g.sex!=="Female"&&g.mane>=.44;
-  const asset=maned?male:female;
+  return feline(maned?male:female,scene,g,maned,false);
+};
+export const cheetah=(asset,scene,spec,boss,g)=>feline(asset,scene,g,false,true);
+function feline(asset,scene,g,maned,runner){
   const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,.65,0),1.68));
   const length=.45+.55*g.frame,width=.37+.63*g.chest;
   body.scale.set(length,1,width);
@@ -68,7 +72,9 @@ export function lion(male,female,scene,spec,boss,g){
   const spine=joint("Spine"),head=joint("Head"),neck=joint("Neck"),tail=joint("Tail"),brush=joint("Brush");
   const ears=[joint("EarL"),joint("EarR")];
   const legs=["HindL","ForeL","HindR","ForeR"].map(name=>limb(joint,name));
-  const torso={position:new T.Vector3(.018*length,.714,0),scale:new T.Vector3(.511*length,.236,.202*width)};
+  const torso=runner?
+    {position:new T.Vector3(.048*length,.724,0),scale:new T.Vector3(.43*length,.213,.176*width)}:
+    {position:new T.Vector3(.018*length,.714,0),scale:new T.Vector3(.511*length,.236,.202*width)};
   function skinZone(part,p){
     if(part===head||ears.includes(part))return "Head";
     if(part===neck&&p.x>.49*length)return "Neck";
@@ -79,7 +85,7 @@ export function lion(male,female,scene,spec,boss,g){
   function fieldPose(a,dt,trail,t,height){
     const speed=a.velocity/g.unit,run=smoothstep(speed,1.45,3);
     const stalk=a.stalk&&!a.stalk.rush;
-    const stride=.85+.79*run,stance=.63-.27*run;
+    const stride=runner?.91+1.14*run:.85+.79*run,stance=.63-(runner?.34:.27)*run;
     motion=damp(motion,speed>0?1:0,11,dt);
     lower=damp(lower,stalk?1:a.mode==="rest"?.61:0,5,dt);
     drinking=damp(drinking,a.mode==="drink"?1:0,4,dt);
@@ -87,7 +93,7 @@ export function lion(male,female,scene,spec,boss,g){
     const prior=cycle;
     cycle+=speed*dt/(stride*length);
     const wave=cycle*2*Math.PI,clock=t+a.phase;
-    const dip=motion*(.055-.012*Math.cos(wave*2)+.041*run*Math.sin(wave))+.091*lower+.113*drinking;
+    const dip=motion*(.055-.012*Math.cos(wave*2)+.041*run*Math.sin(wave))+.091*lower+(runner?.164:.113)*drinking;
     spine.position.y=rest-dip;
     for(const [i,leg] of legs.entries()){
       const delay=lerp(i/4,[0,.38,.12,.52][i],run);
@@ -96,14 +102,14 @@ export function lion(male,female,scene,spec,boss,g){
     }
     // The sentinel follows the sound with his eyes before turning to leave.
     const cue=a.scentAt===undefined?0:Math.sin(Math.PI*Math.min(1,(t-a.scentAt)/1.7));
-    neck.rotation.z=.017*Math.sin(clock*2.4)+.043*motion*Math.sin(2*wave)-.37*lower-.23*run-(maned?1.19:1.44-.145*young)*drinking;
+    neck.rotation.z=.017*Math.sin(clock*2.4)+.043*motion*Math.sin(2*wave)-.37*lower-.23*run-(runner?1.54-.1*young:maned?1.19:1.44-.145*young)*drinking;
     head.rotation.z=.2*lower+.14*run+.27*drinking+.07*cue;
     head.rotation.y=.28*Math.sin(clock*.79)*(1-motion)*(1-drinking)+.79*cue;
     neck.rotation.y=.27*cue;
-    tail.rotation.z=(maned?-.21:.35)-(maned?.52:.39)*motion+.15*Math.cos(clock*1.55);
-    tail.rotation.x=.25*Math.sin(clock*2.16);
+    tail.rotation.z=(runner?-.24:maned?-.21:.35)-(runner?.44:maned?.52:.39)*motion+.15*Math.cos(clock*1.55);
+    tail.rotation.x=.25*Math.sin(clock*2.16)+(runner?.3*run*Math.cos(wave):0);
     brush.rotation.x=.33*Math.sin(clock*2.16-1.25);
-    brush.rotation.z=.15*Math.sin(clock*3)-(maned?.28:0);
+    brush.rotation.z=.15*Math.sin(clock*3)-(runner?-.18:maned?.28:0);
     for(const [i,ear] of ears.entries())ear.rotation.y=(i?1:-1)*(.45*Math.max(0,Math.sin(2.2*clock+i))**8+.28*watch+.6*cue);
     groundRig(a,height);
   }

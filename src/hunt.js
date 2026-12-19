@@ -1,5 +1,5 @@
 import {guides,objective,evidence,finalReport} from "./story.js";
-import {landing,bellSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
+import {landing,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {groupContacts,shellEffect,shells} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
@@ -398,7 +398,10 @@ export function play(el, h, s, done, save, review) {
   }
   if (!h.free) {
     for (let i = 0; i < (h.boss || h.regional ? 1 : 3); i++) spawn(h.animal, i, true);
-    if(h.survey&&h.entry.sign==="bell"){
+    if(h.survey&&h.entry.sign==="collar"){
+      herd[0].timer=h.time;
+      sign=collarSign(scene,herd[0],animate.height);
+    }else if(h.survey&&h.entry.sign==="bell"){
       herd[0].timer=h.time;
       sign=bellSign(scene,herd[0],animate.height);
     }else if(h.survey&&h.entry.sign&&herd[0].bone){
@@ -745,7 +748,20 @@ export function play(el, h, s, done, save, review) {
       $("inspection").textContent=count?"Silver coat · Hold steady":"Check the far bank";
       if(count<4)return;
     }
+    if(sign?.locate&&!sign.acquired){
+      if(sign.locate(ray,animate.blocked)){
+        say("It’s open. No blood. Look up and left, by the waterhole.");
+        notify("Collar found");
+        $("inspection").textContent="Streak · Find the pale cheetah";
+      }else $("inspection").textContent="Find the amber light · Low near the center";
+      return;
+    }
     if(sign){
+      if(!target?.target && sign.acquired){
+        observedAt=undefined;
+        $("inspection").textContent="Collar found · Glass the pale cheetah";
+        return;
+      }
       if(!target?.target)observedAt=undefined;
       else{
         observedAt??=t;
@@ -1169,6 +1185,7 @@ export function play(el, h, s, done, save, review) {
     creek?.move(dt,h.found);
     if(creek&&!glass)creek.reset();
     if(!glass)observedAt=undefined;
+    sign?.pulse?.(t,reduced);
     if(sign&&h.found)sign.update(dt,reduced);
     animate(t,herd);
     if(film){
@@ -1242,7 +1259,10 @@ export function play(el, h, s, done, save, review) {
       -1.34,
       1.18,
     );
-    camera.fov += ((h.found&&h.entry.bound&&!reduced?28:glass ? 44/binocularPower : zoom ? 44/magnifications[powerIndex] : 43)-camera.fov)*Math.min(1,dt*13);
+    // Widen the survey view as the runner accelerates out of the sightline.
+    const reveal=h.found&&!reduced&&(h.entry.sign==="collar"?38:h.entry.bound?28:0);
+    const fov=reveal||(glass?44/binocularPower:zoom?44/magnifications[powerIndex]:43);
+    camera.fov+=(fov-camera.fov)*Math.min(1,dt*(reveal===38?4:13));
     if(farm){
       pan=Math.max(0,pan-dt*.68)+Math.hypot(yaw-lastYaw,pitch-lastPitch);
       lastYaw=yaw;lastPitch=pitch;
