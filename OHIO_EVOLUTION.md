@@ -1,6 +1,6 @@
 # Ohio Living Wildlife · development log
 
-**Phase 4 complete at `c67584d`. Stop here.** Phase 5 needs explicit owner approval.
+**Phase 5 complete at `44ef1da`. Stop here.** Phase 6 needs explicit owner approval.
 Work on `expansion-v2`. The last release was `c201bbe` on main, corresponding
 to `1bf5dc2` on this branch. Phase 1 code and tests are in `a7273e5`.
 The previous release approval does not apply to this cycle.
@@ -35,8 +35,8 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | 3 | Full menu, Ohio map, shop, inventory, progression and HUD presentation. Organize harvest details, rewards and interactive Lodge inspection around the animal. Show only functional controls. | Low–moderate | Complete |
 | 3B | Mobile interface refinement, illustrated destinations and equipment feedback | Low–moderate | Complete |
 | 4 | Small licensed, optimized GLB and material sample for deer, vegetation, terrain, equipment and firearms. Reuse loaders, preserve fallbacks and document redistribution rights. | Moderate | Complete · sample |
-| 5 | Improve Ohio firearm models, handling, optics, feedback, shared animations and sound. Keep equipment ownership and tier benefits. | Moderate | Awaiting approval |
-| 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Unstarted |
+| 5 | Improve Ohio firearm models, handling, optics, feedback, shared animations and sound. Keep equipment ownership and tier benefits. | Moderate | Complete · audio deferred by owner |
+| 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Awaiting approval |
 | 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Unstarted |
 | 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Unstarted |
 | 9 | Blend skeletal movement and terrain contact. Improve fictional impact reactions, persistent injuries, tracking, varied falls and accurate reports using lightweight physics. | High | Unstarted |
@@ -244,3 +244,35 @@ paid service or manual player setup.
 **Stop.** Phase 5 requires separate approval. Moderate complexity. Start with
 licensed Ohio first-person firearm candidates and reusable handling, optics,
 animation and audio. Preserve the existing tier and attachment behavior.
+
+## Phase 5 · firearm presentation · 44ef1da
+
+- Reused the [licensed Poly Haven rifle and scope](src/assets/README.md)
+  after reviewing the existing Poly Haven and Sketchfab candidates.
+  Repacked the original named moving parts, with three additional verified
+  texture maps. One 793,972-byte rifle GLB (+165,480 bytes) covers all five
+  profiles. All optional art still fits the 1.5 MiB test budget.
+- src/firearm.js owns visual profiles, material clones, separate parts,
+  lighting, flash and bolt/trigger poses. src/hunt.js mounts the rig in Ohio,
+  driven by existing cooldown, reload and optic state. Retains original model
+  fallback and other reserves' field rigs. Armory supports tilt, rotation and
+  tap magnification. Updated src/app.js, style.css, src/assets.js and sw.js.
+  No economy, save, accuracy, ammunition, inventory or timing changes.
+- [Ohio field](docs/phase5/field.jpg) · [Starter](docs/phase5/scout.jpg) ·
+  [Endgame](docs/phase5/sovereign.jpg) · [Detail](docs/phase5/detail.jpg)
+- npm test passed 13 files. Local Chromium with SwiftShader and simulated
+  touch passed test/assets.py (offline and retry), test/firearm.py (fallback,
+  profiles, paired suppressed and regular rigs, mechanical poses, Ohio fire
+  and reload) and test/ohio.py (optics, 133-point harvest, impact review,
+  measurements and offline reload). Visually inspected field and Armory
+  screenshots and isolated bolt and reload poses. Isolated samples submitted
+  5–7 draws and up to 11,223 triangles for the displayed poses. No physical
+  iPhone or sustained FPS measurement.
+- Shared silhouette and optic, varied tint, wrap, hardware, scope length
+  and recoil. Reload is a weapon animation without hands or cartridge loading.
+  Existing simple suppressor retained. Owner deferred audio. No player skins,
+  engravings, component marketplace or expedition systems implemented.
+
+**Stop.** Phase 6 requires approval. Moderate–high complexity. Expand Ohio
+sightlines, terrain and connected habitats while protecting fast switching,
+first-person controls and mobile performance.
