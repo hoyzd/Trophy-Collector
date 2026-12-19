@@ -5,6 +5,7 @@ import {plan,deploy,harvest} from "../src/free.js";
 import {order,cases,champion,beginCase,evidence,investigate,collectCase,file} from "../src/story.js";
 import {genetics} from "../src/genetics.js";
 import {assignment} from "../src/episodes.js";
+import {habitat,visitor,express} from "../src/population.js";
 import {formation,measure} from "../src/trophy.js";
 import {fusedCrown} from "../src/bone.js";
 import {supported} from "../src/wildlife.js";
@@ -36,14 +37,15 @@ test("both reserve racks use the measured paths and preserve the harvest revisio
 // and move entries out only after licensing, field and inspection checks.
 test("every playable species and regional boss has a model review disposition",()=>{
   const deer=["Whitetail","Albino whitetail","Mule"];
+  const antelope=["Impala","Gazelle","Springbok","Lechwe","Waterbuck"];
   const heavy=["Hippo","Rhino","Elephant"];
   const canids=["Coyote","Silver-phase red fox"];
-  const pending=`Impala Gazelle Zebra Wildebeest Lion Kudu Eland Warthog Giraffe Buffalo Leopard Waterbuck Lechwe Crocodile Oryx Springbok Ostrich Cheetah Bongo Okapi Duiker Bushpig Sitatunga Elk Moose`.split(" ");
+  const pending=`Zebra Wildebeest Lion Kudu Eland Warthog Giraffe Buffalo Leopard Crocodile Oryx Ostrich Cheetah Bongo Okapi Duiker Bushpig Sitatunga Elk Moose`.split(" ");
   pending.push("Eastern wild turkey","Feral hog");
   const current=species.filter(supported).map(s=>s.name);
-  assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy]));
+  assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy,...antelope]));
   const names=new Set([...species.map(s=>s.name),...order.flatMap(c=>cases(c).map(e=>e.animal))]);
-  assert.deepEqual(names,new Set([...deer,...heavy,...canids,...pending]));
+  assert.deepEqual(names,new Set([...deer,...heavy,...antelope,...canids,...pending]));
 });
 
 test("hippo campaign saves retain the actual body and legacy socket dimensions",()=>{
@@ -121,6 +123,69 @@ test("mission preloads use the same bystanders as the field",()=>{
       assert.equal(guests.length,c>=6?0:2);
       assert.ok(guests.every(s=>s!==animal&&regions[c].includes(s)));
       assert.deepEqual(bystanders({free:true,c}),[]);
+    }
+  }
+});
+
+test("elephant Free Hunt removes just the resident taken and preserves both measured tusks",()=>{
+  const spec=species.find(s=>s.name==="Elephant");
+  let state=fresh();
+  for(const c of [2,5]){
+    const account=state.freeHunt,h=plan(state,c,[],0);
+    assert.ok(deploy(account,h));
+    const world=habitat(account,c,h.species,"a1".repeat(16));
+    const record=visitor(world,c,spec,0,new Set(),()=>0);
+    const genes=express(world,spec,record);
+    const expected=world.regions[c].Elephant.filter(a=>a!==record).map(a=>a.seed);
+    const actor={spec,genes,record,zones:["Lungs"],bodyVersion:"elephant-1"};
+    const report=harvest(account,h,actor,23);
+    assert.ok(report);
+    assert.equal(harvest(account,h,actor,23),undefined);
+    state=restore(JSON.stringify(state));
+    const saved=state.freeHunt.harvests.at(-1);
+    assert.equal(saved.bodyVersion,"elephant-1");
+    assert.equal(saved.genes.seed,record.seed);
+    assert.deepEqual(measure(formation(spec,saved.genes)),genes.metrics);
+    assert.deepEqual(state.freeHunt.wildlife.regions[c].Elephant.map(a=>a.seed),expected);
+    assert.equal(state.freeHunt.credits,account.credits);
+  }
+});
+
+test("African horn measurements survive sex differences, field harvest and restore",()=>{
+  for(const [c,name] of [[0,"Gazelle"],[1,"Impala"],[2,"Lechwe"],[2,"Waterbuck"],[3,"Springbok"]]){
+    const state=fresh(),h=plan(state,c,[],0),spec=h.species.find(s=>s.name===name);
+    deploy(state.freeHunt,h);
+    for(const sex of ["Male","Female"]){
+      const genes=genetics(spec,"b6".repeat(16),0,false,{sex,months:72});
+      const paths=formation(spec,genes);
+      const pair=sex==="Male"||["Gazelle","Springbok"].includes(name);
+      assert.equal(paths.length,pair?2:0,name);
+      if(pair)assert.deepEqual(measure(paths),genes.metrics);
+      harvest(state.freeHunt,h,{spec,genes,bodyVersion:"antelope-1",zones:["Lungs"]},20);
+    }
+    assert.deepEqual(restore(JSON.stringify(state)).freeHunt.harvests,state.freeHunt.harvests);
+  }
+});
+
+test("protected antelope sightings preview the same individual as the dedicated hunt",()=>{
+  for(const [c,slot] of [[0,0],[1,0],[2,0],[2,1],[3,1]]){
+    const s=fresh(),a=s.freeHunt;
+    for(let i=0;i<=slot;i++){
+      beginCase(a,c);
+      const sighting=assignment(s,c);
+      const entry=cases(c)[i];
+      evidence(a,c,i,entry.site);
+      investigate(a,c,entry.answer);
+      const hunt=assignment(s,c);
+      if(i===slot){
+        assert.equal(sighting.framing.glass,3);
+        assert.equal(sighting.survey,true);
+        assert.equal(hunt.survey,false);
+        assert.ok(hunt.profile.metrics);
+        assert.deepEqual(hunt.profile,sighting.profile);
+      }else{
+        assert.ok(collectCase(a,{...hunt,confirmed:true},{zones:["Lungs"],genes:hunt.profile,distance:20}));
+      }
     }
   }
 });

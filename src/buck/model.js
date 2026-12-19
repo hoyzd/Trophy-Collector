@@ -4,6 +4,8 @@ import { strideRig } from "./stride.js";
 import { pelage } from "./coat.js";
 import * as T from "../../vendor/three.module.min.js";
 import { GLTFLoader } from "./loaders/GLTFLoader.js";
+import { builds } from "./antelope.js";
+import { crown } from "../anatomy.js";
 import { fusedCrown } from "../bone.js";
 import { profiles } from "../profiles.js";
 
@@ -19,6 +21,7 @@ export async function prepare(high = true) {
     });
   const glb = await source;
   return function create(scene, spec, boss, g) {
+    const shape=builds[spec.name];
     const mule = spec.name === "Mule";
     const root = rigInstance(glb.scene,new T.Sphere(new T.Vector3(0,.75,0),1.45)),
       bone = (name) => root.getObjectByName(name);
@@ -54,7 +57,7 @@ export async function prepare(high = true) {
         p.setZ(i, z * (1 - 0.021 * socket * taper));
       }
       if (mat.normalMap) {
-        pelage(mat, g, mule);
+        pelage(mat, g, mule, shape && spec.name);
         mat.normalMap.anisotropy = 4;
         mat.normalScale.setScalar(0.61);
         for (let i = 0; i < p.count; i++) {
@@ -122,6 +125,20 @@ export async function prepare(high = true) {
                 (mule ? .265 * ear + .052 * core + .08 * neck : 0)),
           );
         }
+        if(shape){
+          const [depth,width,ruff,ears,brush,snout]=shape;
+          const smooth=T.MathUtils.smoothstep;
+          for(let i=0;i<p.count;i++){
+            const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+            const rib=smooth(y,.35,.63)*(1-smooth(y,.89,1.08));
+            const throat=smooth(x,.28,.46)*smooth(y,.74,.91)*(1-smooth(y,1.07,1.23));
+            const tail=(1-smooth(x,-.605,-.543))*(1-smooth(y,.82,.95));
+            const ear=smooth(Math.abs(z),.092,.145)*smooth(y,1.27,1.34);
+            p.setXYZ(i,x-.28*brush*tail+.045*ear,
+              y+depth*(y-.806)*rib+ears*ear-brush*tail,
+              z*(1+width*rib+ruff*throat-snout*smooth(x,.757,.888)-ear*.17));
+          }
+        }
         geo.computeVertexNormals();
       } else {
         geo.computeVertexNormals();
@@ -144,13 +161,22 @@ export async function prepare(high = true) {
         }
       }
     });
-    if (high)
+    if (high && !shape)
       guardCoat(
         meshes.find((m) => m.material.normalMap),
         g,
       );
-    const crownRoot = fusedCrown(socket, spec, g, undefined, high);
-    weather(crownRoot, g.stage, high);
+    const crownRoot = shape ? crown(socket,spec,g,boss) : fusedCrown(socket, spec, g, undefined, high);
+    if(shape){
+      crownRoot.scale.setScalar(.01/g.unit);
+      // Horn lofts normally share a cached material. Give the rig its own
+      // copy so studio disposal cannot invalidate another animal's material.
+      const horn=crownRoot.children[0]?.material.clone();
+      if(horn){
+        horn.color.set(0x42362d);
+        for(const part of crownRoot.children)part.material=horn;
+      }
+    }else weather(crownRoot, g.stage, high);
     crownRoot.position.set(0.03, -profiles[spec.name][5] * 0.84, 0);
     crownRoot.traverse((o) => {
       if (o.isMesh) {
@@ -161,7 +187,7 @@ export async function prepare(high = true) {
     // Normalized torso frame for the shared directional impact volumes.
     const torso = {
       position: new T.Vector3(-0.025, 0.757, 0),
-      scale: new T.Vector3(0.5 * g.frame, 0.238 * g.chest, 0.187 * g.chest),
+      scale: new T.Vector3(0.5 * g.frame, 0.238 * g.chest * (1+(shape?.[0]??0)), 0.187 * g.chest * (1+(shape?.[1]??0))),
     };
     const place = strideRig(bone);
     function pose(t, walk = 0, run = 0, limp = 0) {

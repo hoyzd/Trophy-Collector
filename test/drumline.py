@@ -5,6 +5,7 @@ with sync_playwright() as pw:
     case=os.getenv("CASE","drumline")
     survey=os.getenv("SURVEY")=="1"
     region,slot,version={
+        "gazelle":(0,0,"antelope-1"),"impala":(1,0,"antelope-1"),
         "drumline":(2,3,"hippo-1"),"flint":(3,4,"rhino-1"),
         "queen":(2,4,"elephant-1"),"cathedral":(5,4,"elephant-1")
     }[case]
@@ -42,9 +43,10 @@ with sync_playwright() as pw:
     page.wait_for_selector('#field.regional')
     page.mouse.move(380,190)
     page.mouse.down()
-    page.mouse.move(334 if slot==4 else 302,190)
+    page.mouse.move({0:416,3:302,4:334}[slot],190)
     page.mouse.up()
     if version=='elephant-1':assert page.inner_text('#binoculars')=='2×'
+    if version=='antelope-1':assert page.inner_text('#binoculars')=='3×'
     shot('hunt')
     page.tap('#binoculars')
     if survey:
@@ -83,7 +85,7 @@ with sync_playwright() as pw:
     page.tap('[data-cmd=measure]')
     assert page.locator('.segments button').count()==2
     page.locator('.segments button').first.tap()
-    shot('horn' if case=='flint' else 'tusk')
+    shot('tusk' if version in ('elephant-1','hippo-1') else 'horn')
     page.tap('[data-cmd=impact]')
     shot('impact')
     b.close()

@@ -1,5 +1,6 @@
 import * as T from "../vendor/three.module.min.js";
 import {loadCanid,onTrail,scragg,silver} from "./canid.js";
+import {builds as antelopes} from "./buck/antelope.js";
 import {regions} from "./game.js";
 import {progress,champion} from "./story.js";
 import {habitat} from "./population.js";
@@ -26,13 +27,14 @@ export function assignment(s,c){
     title:survey?"Field survey":entry.name,time:survey?100:72};
   if(c!==ohio){
     const animal=regions[c].find(r=>r.name===entry.animal);
-    // Keep the entire head and both tusks visible for identification.
-    const framing=animal.type==="elephant"?{distance:26,glass:2}:undefined;
+    // Frame the whole trophy for identification, including long horn tips.
+    const framing=animal.type==="elephant"?{distance:26,glass:2}:
+      antelopes[animal.name]?{distance:20,glass:3}:undefined;
     const sighting=animal.type==="elephant"?(c===2?
       "She's testing the wind. My brother followed her tracks out of that flood.":
       "See him reach? My mother used to stop right here and wait for him to pass."):undefined;
     return {...base,animal,framing,sighting,i:[0,4,8,3,10][slot],boss:!survey,
-      profile:survey&&!entry.channel&&!sighting?null:champion(animal,c,slot),hp:Math.round(55+animal.size*23),pay:0};
+      profile:survey&&!entry.channel&&!framing?null:champion(animal,c,slot),hp:Math.round(55+animal.size*23),pay:0};
   }
   const kit=["scope2","scope1","range2","range1","tripod1"].filter(id=>a.stock[id] &&
     (!id.endsWith("1")||!a.stock[id.slice(0,-1)+"2"]));

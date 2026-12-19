@@ -21,6 +21,14 @@ with sync_playwright() as pw:
         if(!a.bodyVersion)throw Error('fallback '+name);
         const other=build(scene,spec,false,g);
         if(a.head===other.head||a.meshes[0].material===other.meshes[0].material)throw Error('shared pose');
+        if(a.bodyVersion==='antelope-1'){
+          const female=build(scene,spec,false,genetics(spec,g.seed,0,false,{sex:'Female',months:70}));
+          const expected=['Springbok','Gazelle'].includes(name)?2:0;
+          if(a.crownRoot.parent.name!=='Pedicles'||a.crownRoot.children.length!==2||
+             female.crownRoot.children.length!==expected||a.crownRoot.children[0].material===other.crownRoot.children[0].material)
+            throw Error('horn sockets or shared material '+name);
+          female.root.removeFromParent();female.dispose();
+        }
         if(name==='Elephant'){
           const trunk=other.root.getObjectByName('Trunk5');
           const foot=other.root.getObjectByName('ForeLFoot');
