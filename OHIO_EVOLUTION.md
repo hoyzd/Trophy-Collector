@@ -1,6 +1,6 @@
 # Ohio Living Wildlife · development log
 
-**Phase 1 complete. Stop here.** Phase 2 needs explicit owner approval.
+**Phase 2 complete at `424c415`. Stop here.** Phase 3 needs explicit owner approval.
 Work on `expansion-v2`. The last release was `c201bbe` on main, corresponding
 to `1bf5dc2` on this branch. Phase 1 code and tests are in `a7273e5`.
 The previous release approval does not apply to this cycle.
@@ -31,8 +31,8 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | Phase | Intended outcome | Complexity | Status |
 | --- | --- | --- | --- |
 | 1 | Quick menu polish, compatibility audit and development log | Very low | Complete |
-| 2 | Starter, Intermediate, Advanced and Endgame equipment tiers. Balance cash and XP against hunts, milestones and trophy quality. Show next unlocks, prices and comparisons. Preserve both wallets and all owned gear. | Low | Awaiting approval |
-| 3 | Full menu, Ohio map, shop, inventory, progression and HUD presentation. Organize harvest details, rewards and interactive Lodge inspection around the animal. Show only functional controls. | Low–moderate | Unstarted |
+| 2 | Starter, Intermediate, Advanced and Endgame equipment tiers. Balance cash and XP against hunts, milestones and trophy quality. Show next unlocks, prices and comparisons. Preserve both wallets and all owned gear. | Low | Complete |
+| 3 | Full menu, Ohio map, shop, inventory, progression and HUD presentation. Organize harvest details, rewards and interactive Lodge inspection around the animal. Show only functional controls. | Low–moderate | Awaiting approval |
 | 4 | Small licensed, optimized GLB and material sample for deer, vegetation, terrain, equipment and firearms. Reuse loaders, preserve fallbacks and document redistribution rights. | Moderate | Unstarted |
 | 5 | Improve Ohio firearm models, handling, optics, feedback, shared animations and sound. Keep equipment ownership and tier benefits. | Moderate | Unstarted |
 | 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Unstarted |
@@ -98,7 +98,34 @@ No critical regressions found. Physical iPhone, Safari safe areas, device
 performance and prolonged play remain unverified. The gameplay simulation
 was unchanged and long-running population tests were not repeated.
 
-**Next, only after approval** — Phase 2 has low expected complexity.
-Start by comparing existing rewards and purchase costs separately in each
-mode. Check how many successful hunts each upgrade takes and test both
-new and progressed profiles before adjusting the existing tables.
+## Phase 2 checkpoint · 424c415
+
+- [Equipment ladder](README.md#equipment-progression) covers five rifles in
+  four tiers. Existing XP plus CR gates new purchases in each wallet.
+  Players can save for a later rifle. Owned rifles always remain usable
+  and upgradable. Gear indices, stored balances, scores, prior rewards and
+  the save format stay unchanged.
+- `src/game.js`, `free.js`, `inventory.js` and `hunt.js` adjust prices,
+  improve campaign boss pay and Free Hunt trophy premiums, and add quality
+  XP in both modes. Free Hunt receipts show earned XP. The binocular
+  estimate uses the same premium as settlement.
+- `src/app.js` shows tiers, remaining CR and XP, purchase readiness,
+  equipped comparisons and upgrade previews. Cache bumped to ohio7.
+  No new assets, dependencies, simulation loops or release.
+- Six targeted Node suites passed (economy, game, expansion, free,
+  genetics, ohio). Added boundary, independent wallet, legacy ownership,
+  saved reward and trophy quality tests. Chromium touch emulation passed
+  at 399/400 XP, including comparison, purchase, optics, inventory and
+  reload. The Free Hunt browser test also passed with an extra XP receipt
+  check. Syntax and whitespace checks passed.
+- The 26,000-animal African sample returned 208 CR median for a lung hit.
+  A separate check of 200 seeded Ohio starting herds (1,200 deer) returned
+  163 CR median. At that rate, survey binoculars take two harvests, a
+  starter stat upgrade three, Savanna Hunter ten and Congo Sovereign 62,
+  assuming no other spending. These are individual affordability estimates,
+  not timed playthroughs. Long-session pacing, physical iPhone performance
+  and Safari remain unverified. No critical regressions observed.
+
+**Next, only after approval** — Phase 3 has low to moderate expected
+complexity. Refine menus, property map, HUD and harvest presentation.
+Reuse existing inspection, Lodge records and the Phase 2 progression data.
