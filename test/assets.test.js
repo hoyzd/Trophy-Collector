@@ -13,6 +13,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     if(file==="repeater.glb")assert.ok(bytes.length<=700*1024,"collectible budget");
     else if(file==="hippo.glb")assert.ok(bytes.length<2900000,"on-demand regional budget");
     else if(file==="rhino.glb")assert.ok(bytes.length<2000000,"on-demand rhino budget");
+    else if(file==="elephant.glb")assert.ok(bytes.length<850000,"on-demand elephant budget");
     else total += bytes.length;
     if (!file.endsWith(".glb")) continue;
     assert.equal(bytes.toString("ascii",0,4), "glTF");
@@ -36,6 +37,15 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
       assert.equal(triangles,10608-512);
       assert.ok(doc.nodes.some(n=>n.name==="HeadJaw_019"));
       assert.deepEqual(doc.animations.map(a=>a.name.split("|").pop()),["Iddle","Iddle1","Iddle2","Walk","Walk1"]);
+      continue;
+    }
+    if(file==="elephant.glb"){
+      assert.match(doc.asset.extras.license,/CC-BY-4/);
+      assert.ok(manifest.includes(doc.asset.extras.source));
+      assert.ok(triangles>=9999&&triangles<=10700);
+      assert.equal(doc.skins[0].joints.length,25);
+      assert.equal(doc.nodes.filter(n=>n.name.startsWith("Trunk")).length,6);
+      assert.ok(doc.materials[0].pbrMetallicRoughness.baseColorTexture);
       continue;
     }
     if(file==="rhino.glb"){

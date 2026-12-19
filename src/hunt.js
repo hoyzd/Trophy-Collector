@@ -20,7 +20,7 @@ import { reloadTime } from "./inventory.js";
 import * as T from "../vendor/three.module.min.js";
 import { animal, rifle } from "./models.js";
 import { world, shadow, light } from "./world.js";
-import { fauna, hunts, stats, sway, ratings, rate, alarm } from "./game.js";
+import { fauna, hunts, bystanders, stats, sway, ratings, rate, alarm } from "./game.js";
 import {firearm,poseGun,rimLight} from "./firearm.js";
 import { sound, outdoors } from "./audio.js";
 let renderer, frame;
@@ -127,7 +127,7 @@ export function play(el, h, s, done, save, review) {
   const equipment = slot => h.kit?.find(item=>item.slot===slot);
   const cover = equipment("cover")?.base;
   const magnifications = [ [4], [4,6], [4,6,8,12] ][equipment("scope")?.tier??0];
-  const binocularPower = farm && account.stock.optics ? 12 : 8;
+  const binocularPower = h.framing?.glass??(farm && account.stock.optics ? 12 : 8);
   const ranging = farm && equipment("range");
   const support = farm && equipment("support");
   let powerIndex=0, nextRange=0, lastRange=-Infinity;
@@ -282,7 +282,7 @@ export function play(el, h, s, done, save, review) {
     let genes = h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
     if (target && index === 0 && h.minimum)
       while (genes.score < h.minimum) genes = genetics(spec);
-    let a = (h.build??animal)(scene, spec, target && (h.boss||!!h.entry?.channel), genes);
+    let a = (h.build??animal)(scene, spec, target && (h.boss||!!h.entry?.channel||!!h.sighting), genes);
     a.genes = genes;
     a.record=record;
     if(record)active.add(record.seed);
@@ -296,6 +296,11 @@ export function play(el, h, s, done, save, review) {
       0,
       h.free ? -12-Math.random()*8 : -(target ? 12 + h.i * 0.49 + index * 1.3 : 18 + index),
     );
+    if(target&&h.framing){
+      const factor=h.framing.distance/-a.root.position.z;
+      a.root.position.x*=factor;
+      a.root.position.z=-h.framing.distance;
+    }
     a.root.rotation.y = h.free ? (x>0?Math.PI:0) : (x<0?Math.PI:0);
     Object.assign(a, {
       spec,
@@ -349,8 +354,7 @@ export function play(el, h, s, done, save, review) {
         Math.atan2(a.y*.959*a.root.scale.x-camera.position.y,-landing.z);
       if(!h.survey)say("There, on your left. Wait for him to clear the water.");
     }
-    const others = hunts.filter((m) => m.c === h.c && m.id !== h.id && (!h.regional || m.animal!==h.animal));
-    for (let i = 0; i < (h.c===6?0:2); i++) spawn(others[(h.i + i) % others.length].animal, i, false);
+    bystanders(h).forEach((spec,i)=>spawn(spec,i,false));
   }
   function removeAnimal(a) {
     active.delete(a.genes.seed);
@@ -667,13 +671,16 @@ export function play(el, h, s, done, save, review) {
         h.found=true;
         $("inspection").textContent="";
         save();
-        finish=channel||creek?2.8:1.6;
+        finish=h.sighting?3.6:channel||creek?2.8:1.6;
         if(channel){
           say("He’s gone under. Nobody gets on that ferry.");
           for(const other of herd)if(!other.target)other.mode="flee";
         }else if(creek)say("There she goes! See the white tip?");
         else if(farm)say(["There! Across the ditch.","Look east. Something’s on their trail.","I see the tracks too.","There’s a notch in that ear.","Watch the wire. He’s headed for the corn."][h.slot]);
-        else if(h.entry.bound&&!reduced){
+        else if(h.sighting){
+          if(!reduced)target.scentAt=t;
+          say(h.sighting);
+        }else if(h.entry.bound&&!reduced){
           target.boundAt=t;
           say("There! Watch him clear the low ground.");
         }else say("Got a good look. Come on back.");
@@ -689,6 +696,11 @@ export function play(el, h, s, done, save, review) {
       }
       if(!h.confirmed)notify("Identity confirmed");
       h.confirmed=true;
+      if(h.sighting){
+        const g=target.genes;
+        $("inspection").textContent=h.entry.name+" · "+g.sex+" · "+g.age+" yr · Confirmed";
+        return;
+      }
     }
     if(target && h.ghost){
       if(target.target && !h.identified){
@@ -1184,6 +1196,7 @@ export function play(el, h, s, done, save, review) {
       renderer.render(hands, eye);
     }
   }
+  if(h.framing)optics();
   if(h.regional)el.classList.add("regional");
   if(h.survey){
     $("fire").hidden=$("reload").hidden=true;

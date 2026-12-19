@@ -56,7 +56,7 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   }
   if(life.form)g.forced=life.form;
   if(spec.name==="Whitetail" && life.rack!==2)g.rack=3;
-  if(spec.type==="hippo" && life.rack!==2)g.dentition=2;
+  if((spec.type==="hippo"||spec.type==="elephant") && life.rack!==2)g.dentition=2;
   develop(spec,g,d,length,quality,condition);
   return g;
 }

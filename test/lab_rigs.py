@@ -26,6 +26,8 @@ with sync_playwright() as pw:
     select("angle","Trophy")
     select("motion","walk")
     page.wait_for_selector('output[data-state=walk]')
+    select("species","Elephant")
+    page.wait_for_selector('output[data-revision=elephant-1][data-state=walk]')
     select("debug","Wireframe")
     select("body","Classic")
     page.wait_for_selector('output[data-revision=classic]')

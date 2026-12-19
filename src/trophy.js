@@ -68,6 +68,7 @@ function permanent(spec,g,d,side){
   // The animated jaw's canine sockets are narrower than the legacy
   // skull. Use their true spacing in both the score and the visible pair.
   if(name==="Hippo"&&g.dentition===2)base[2]=s*.083*(.5+.5*g.chest)*unit;
+  if(name==="Elephant"&&g.dentition===2)base[2]=s*.136*(.5+.5*g.chest)*unit;
   const length=L*(name==="Rhino"&&s<0?.44:1);
   const scale=length/arc(path);
   return {side:s,kind:horn?"Horn":g.feature,radius:length*ratio*g.girth,tip,
@@ -223,6 +224,6 @@ export function develop(spec,g,d,reference,quality,condition){
   g.metrics=metrics;
   // Game index, not an official scoring system. Include measured asymmetry.
   const raw=metrics.total+metrics.spread*.42+metrics.mass*.9-metrics.difference*.24;
-  const norm=deer?(spec.name==="Moose"?6.2:5.15):spec.type==="bull"?3.8:spec.type==="rhino"?2.45:g.dentition===2?2.54:2.85;
+  const norm=deer?(spec.name==="Moose"?6.2:5.15):spec.type==="bull"?3.8:spec.type==="rhino"?2.45:spec.type==="hippo"&&g.dentition===2?2.54:2.85;
   g.score=Math.round(16+96*raw/(reference*norm));
 }

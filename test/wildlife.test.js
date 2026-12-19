@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fresh,restore,species,regions,settle,hunts} from "../src/game.js";
+import {fresh,restore,species,regions,settle,hunts,bystanders} from "../src/game.js";
 import {plan,deploy,harvest} from "../src/free.js";
-import {order,cases,champion} from "../src/story.js";
+import {order,cases,champion,beginCase,evidence,investigate,collectCase,file} from "../src/story.js";
+import {genetics} from "../src/genetics.js";
+import {assignment} from "../src/episodes.js";
 import {formation,measure} from "../src/trophy.js";
 import {fusedCrown} from "../src/bone.js";
 import {supported} from "../src/wildlife.js";
@@ -34,9 +36,9 @@ test("both reserve racks use the measured paths and preserve the harvest revisio
 // and move entries out only after licensing, field and inspection checks.
 test("every playable species and regional boss has a model review disposition",()=>{
   const deer=["Whitetail","Albino whitetail","Mule"];
-  const heavy=["Hippo","Rhino"];
+  const heavy=["Hippo","Rhino","Elephant"];
   const canids=["Coyote","Silver-phase red fox"];
-  const pending=`Impala Gazelle Zebra Wildebeest Lion Kudu Eland Warthog Giraffe Buffalo Leopard Waterbuck Lechwe Crocodile Elephant Oryx Springbok Ostrich Cheetah Bongo Okapi Duiker Bushpig Sitatunga Elk Moose`.split(" ");
+  const pending=`Impala Gazelle Zebra Wildebeest Lion Kudu Eland Warthog Giraffe Buffalo Leopard Waterbuck Lechwe Crocodile Oryx Springbok Ostrich Cheetah Bongo Okapi Duiker Bushpig Sitatunga Elk Moose`.split(" ");
   pending.push("Eastern wild turkey","Feral hog");
   const current=species.filter(supported).map(s=>s.name);
   assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy]));
@@ -66,4 +68,59 @@ test("hippo campaign saves retain the actual body and legacy socket dimensions",
   assert.equal(saved.reports.at(-2).bodyVersion,undefined);
   assert.equal(saved.reports.at(-1).bodyVersion,"hippo-1");
   assert.deepEqual(saved.reports.at(-1).genes,genes);
+});
+
+test("both elephant legends mature without changing archived ivory or awards",()=>{
+  const spec=species.find(s=>s.name==="Elephant");
+  for(const c of [2,5]){
+    const g=champion(spec,c,4);
+    assert.equal(g.age,c===2?38:48);
+    assert.equal(g.sex,c===2?"Female":"Male");
+    assert.equal(g.maturity,1);
+    assert.equal(g.dentition,2);
+    const paths=formation(spec,g);
+    assert.equal(paths.length,2);
+    assert.deepEqual(measure(paths),g.metrics);
+    const legacy=genetics(spec,g.seed,0,true,{months:90,sex:g.sex,rack:2});
+    assert.ok(g.length>legacy.length);
+    for(const genes of [legacy,g]){
+      const save=fresh(),account=save.freeHunt;
+      for(const [slot,entry] of cases(c).entries()){
+        beginCase(account,c);
+        const survey=assignment(save,c);
+        if(slot===4){
+          assert.equal(survey.survey,true);
+          assert.deepEqual(survey.profile,g);
+          assert.equal(survey.framing.glass,2);
+          assert.equal(collectCase(account,{...survey,confirmed:true},{genes:g,zones:["Lungs"],distance:26}),undefined);
+        }
+        evidence(account,c,slot,entry.site);
+        investigate(account,c,entry.answer);
+        if(slot===4)assert.deepEqual(assignment(save,c).profile,survey.profile);
+        const other=regions[c].find(s=>s.name===entry.animal);
+        const hit={zones:["Lungs"],distance:26,genes:slot===4?genes:champion(other,c,slot)};
+        if(slot===4&&genes===g)hit.bodyVersion="elephant-1";
+        assert.ok(collectCase(account,{c,regional:true,slot,confirmed:true,gun:0},hit));
+      }
+      const saved=restore(JSON.stringify(save)).freeHunt;
+      assert.deepEqual(file(saved,c).trophies,JSON.parse(JSON.stringify(file(account,c).trophies)));
+      assert.equal(saved.credits,account.credits);
+    }
+  }
+});
+
+test("mission preloads use the same bystanders as the field",()=>{
+  for(const h of hunts){
+    const pool=hunts.filter(m=>m.c===h.c&&m.id!==h.id);
+    assert.deepEqual(bystanders(h),[0,1].map(i=>pool[(h.i+i)%pool.length].animal));
+  }
+  for(const c of order){
+    for(const [i,entry] of cases(c).entries()){
+      const animal=regions[c].find(s=>s.name===entry.animal);
+      const guests=bystanders({regional:true,c,i,animal});
+      assert.equal(guests.length,c>=6?0:2);
+      assert.ok(guests.every(s=>s!==animal&&regions[c].includes(s)));
+      assert.deepEqual(bystanders({free:true,c}),[]);
+    }
+  }
 });

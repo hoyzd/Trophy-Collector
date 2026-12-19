@@ -21,6 +21,30 @@ with sync_playwright() as pw:
         if(!a.bodyVersion)throw Error('fallback '+name);
         const other=build(scene,spec,false,g);
         if(a.head===other.head||a.meshes[0].material===other.meshes[0].material)throw Error('shared pose');
+        if(name==='Elephant'){
+          const trunk=other.root.getObjectByName('Trunk5');
+          const foot=other.root.getObjectByName('ForeLFoot');
+          const start=trunk.getWorldPosition(new T.Vector3());
+          let low=Infinity,high=-Infinity,steps=0,travel=0;
+          const stride={step(){steps++}};
+          Object.assign(other,{phase:.17,velocity:g.unit,hurt:0,mode:'walk'});
+          for(let frame=0;frame<125;frame++){
+            other.fieldPose(other,.02,stride,frame*.02,()=>0);
+            if(frame<25)continue;
+            const y=foot.getWorldPosition(new T.Vector3()).y/g.unit;
+            low=Math.min(low,y);high=Math.max(high,y);
+            travel=Math.max(travel,trunk.getWorldPosition(new T.Vector3()).distanceTo(start));
+          }
+          if(steps<8||steps>14||low<.12||high<.21||travel<.1||other.crownRoot.parent!==other.head||
+              other.crownRoot.children.length!==2||trunk===a.root.getObjectByName('Trunk5'))
+            throw Error(JSON.stringify({steps,low,high,travel}));
+          const probe=new T.Vector3();
+          Object.assign(other,{mode:'watch',velocity:0,scentAt:4});
+          for(let f=0;f<80;f++)other.fieldPose(other,.02,stride,4+.02*f,()=>0);
+          const lift=trunk.getWorldPosition(probe).y-start.y;
+          if(lift<g.unit*.25)throw Error('missing scent response '+lift);
+          log.push(['Elephant steps, foot range, swing, lift',steps,low,high,travel,lift]);
+        }
         if(name==='Rhino'){
           const snapshot=JSON.stringify(g);
           const young=genetics(spec,g.seed,0,false,{months:9});
