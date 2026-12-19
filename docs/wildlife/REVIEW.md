@@ -15,6 +15,12 @@ Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new anima
 | Elephant, wildebeest, giraffe, cheetah, leopard and lion | Legacy bodies. Some candidate rigs exist. See below. |
 | Impala, gazelle, zebra, kudu, eland, warthog, buffalo, waterbuck, lechwe, oryx, springbok, ostrich, bongo, okapi, duiker, bushpig and sitatunga | Legacy bodies. No approved replacement yet. |
 
+## Matched in-game previews
+
+![Thicket Prince, Switchback, Drumline and Flint rendered with their original and current models](comparison.png)
+
+Run `python dev/wildlife_review.py` with a local server on 3092. The script renders each pair in the game studio using the same current champion data, lighting, orbit and score. The camera fits each body. These comparisons illustrate the two renderers using current data. Previously earned trophies keep their recorded scores and original representation.
+
 ## Reproducible review
 
 1. Run a local server at the project root. Open [the lab](../../dev/index.html) through that server, for example `/dev/?species=Mule&seed=oak&angle=Side`. Select **Field** and check the loaded revision. A missing asset or a classic fallback must stay visible in the review record.

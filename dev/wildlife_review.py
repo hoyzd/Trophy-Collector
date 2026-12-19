@@ -1,0 +1,55 @@
+"""Render actual old and current studio actors with identical traits per row."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+output=Path(os.getenv('REVIEW_OUTPUT','docs/wildlife/comparison.png'))
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
+    page=browser.new_page(viewport={'width':1000,'height':1504},service_workers='block')
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(os.getenv('GAME_URL','http://127.0.0.1:3092/')+'style.css')
+    page.evaluate("""async()=>{
+      document.body.innerHTML='<main></main><div id="stage"></div>';
+      const style=document.createElement('style');
+      style.textContent=`
+        body{margin:0;background:#101918;color:#eee8d7;font:17px sans-serif}
+        main{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px}
+        #stage{position:fixed;left:-1000px;top:0;width:480px;height:310px}
+        main>b{line-height:40px;letter-spacing:3px;text-transform:uppercase;color:#efcc8f}
+        img{display:block;width:480px;height:310px}
+        section{background:#1d2a26}
+        section div{padding:0 14px;line-height:40px}
+      `;
+      document.head.append(style);
+      const main=document.querySelector('main'),stage=document.querySelector('#stage');
+      main.innerHTML='<b>Classic body</b><b>Licensed field rig</b>';
+      const {studio}=await import('./src/studio.js');
+      const {regions}=await import('./src/game.js');
+      const {fieldBuilder}=await import('./src/wildlife.js');
+      const {champion,cases}=await import('./src/story.js');
+      for(const [c,i] of [[6,0],[6,1],[2,3],[3,4]]){
+        const entry=cases(c)[i];
+        const spec=regions[c].find(s=>s.name===entry.animal);
+        const genes=champion(spec,c,i),frozen=JSON.stringify(genes);
+        for(const build of [undefined,await fieldBuilder([spec])]){
+          const view=studio(stage,spec,genes,true,undefined,build);
+          if(build&&!view.model.bodyVersion)throw Error('Missing '+spec.name);
+          view.frame(.44,.09,undefined,.93);
+          const card=document.createElement('section');
+          const image=document.createElement('img');
+          image.src=view.canvas.toDataURL();
+          await image.decode();
+          const label=document.createElement('div');
+          label.textContent=entry.name+' · '+spec.name+' · '+genes.score+' pts';
+          card.append(image,label);
+          main.append(card);
+          view.dispose();
+          if(JSON.stringify(genes)!==frozen)throw Error('Traits changed');
+        }
+      }
+    }""")
+    assert not errors,errors
+    page.locator('main').screenshot(path=str(output))
+    browser.close()
