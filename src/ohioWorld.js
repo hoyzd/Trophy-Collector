@@ -5,7 +5,7 @@ import { light } from "./world.js";
 
 // Plots use the same local coordinates. The wildlife schedule, not the
 // camera, determines which residents occupy each clearing.
-export function ohioWorld(scene, w) {
+export function ohioWorld(scene, w, assets = {}) {
   light(scene);
   const [sky, sun] = scene.children;
   scene.fog = new T.FogExp2(0xe6cba3, 0.022);
@@ -43,6 +43,16 @@ export function ohioWorld(scene, w) {
     const box = (c, ...v) => add("box", c, ...v);
     const tree = (x, z, h) => {
       const r = h * 0.024;
+      // Keep the original placement stream and trunk blockers identical.
+      if (assets.tree) {
+        const lean=rand(-.04,.04);
+        const tone=pick([0xffffff,0xffdb95,0xffbf72,0xe3edca,0xffe0ae,0xf6d999,0xffcd81]);
+        for(let n=0;n<9;n++)rng();
+        blocks.push({x,z,r,h:h*.64});
+        add("tree",tone,x,h*.49,z,h*.94,h,1,lean,Math.atan2(-x,-z));
+        add("leaf",0x514d2a,x,-.062,z,h*.43,.142,h*.3);
+        return;
+      }
       add(
         "log",
         0x493825,
@@ -126,7 +136,9 @@ export function ohioWorld(scene, w) {
     map.anisotropy = 4;
     const floor = new T.Mesh(
       new T.PlaneGeometry(112, 112),
-      new T.MeshLambertMaterial({ map }),
+      new T.MeshLambertMaterial({
+        map, aoMap:assets.litter ?? null, aoMapIntensity:field?.46:.66
+      }),
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.z = -7;
@@ -200,17 +212,17 @@ export function ohioWorld(scene, w) {
           0.002,
           0.017,
         );
-      for (let j = 0; j < 90; j++)
+      for (let j = 0; j < 90; j++) {
+        // Keep the random stream intact when thinning imported stones.
+        const x=rand(-16,16), z=pick([-6.4,-9.95])+rand(-.25,.25);
+        const width=rand(.15,.77), height=rand(.11,.44);
+        if (assets.stone && j%2) continue;
         add(
-          "leaf",
-          0x78715c,
-          rand(-16, 16),
-          0.03,
-          pick([-6.4, -9.95]) + rand(-0.25, 0.25),
-          rand(0.15, 0.77),
-          rand(0.11, 0.44),
-          0.48,
+          assets.stone ? "stone" : "leaf",
+          assets.stone ? 0xe0d4ad : 0x78715c,
+          x, .03, z, width, height, .48, 0, assets.stone ? j : 0,
         );
+      }
     }
     for (let n = 0; n < 1750; n++) {
       const x = rand(-21, 21),
@@ -221,17 +233,28 @@ export function ohioWorld(scene, w) {
         Math.abs(x) > 13 || (z < -21 && !field)
           ? rand(0.21, 0.86)
           : rand(0.045, 0.18);
-      add(
-        "grass",
-        pick(field ? [0xbd9b4c, 0x937232] : [0x757c34, 0x9e9046, 0x465c21]),
-        x,
-        h * 0.46,
-        z,
-        h * 0.51,
-        h,
-        h * 0.46,
-        rand(-0.36, 0.36),
-      );
+      const color=pick(field ? [0xbd9b4c,0x937232] : [0x757c34,0x9e9046,0x465c21]);
+      const lean=rand(-.36,.36);
+      if (!assets.grass) {
+        add("grass",color,x,h*.46,z,h*.51,h,h*.46,lean);
+      } else if (n%4===0 || (z > -9 && Math.abs(x)<9)) {
+        add("grass",field?0xffcc73:0xffefb2,x,h*.47,z,h*.98,h,h*.93,lean*.5,n);
+      }
+    }
+    // Low ground cover and timber outside the shooting lanes. Separate
+    // randomness avoids shifting deer, fixture or camera coordinates.
+    const detail=randomStream("margin/"+i);
+    for(const side of [-1,1]){
+      if(assets.stump)add("stump",0xffffff,side*10,.22,-14,1.4,.55,1.4,0,side);
+      if(!field && assets.timber)
+        add("timber",0xffffff,side*7.6,.12,-18,4,.35,.36,0,side*.33);
+      for(let n=0;n<16;n++){
+        const x=side*(1.6+detail()*9), z=-(3+detail()*2);
+        if(!field && assets.fern && Math.abs(x)>3)
+          add("fern",0xffefba,x,.122,z,.65,.26,.64,0,n);
+        if(assets.shrub && !field && n%2===0)
+          add("shrub",0xffdb9c,x*1.6,.46,-22-detail()*2,1.1,1,1.1,0,n);
+      }
     }
     const foodZ = field ? -17 : feed ? -11 : -13;
     add("cone", 0xedad24, -1.5, 0.134, foodZ, 1.1, 0.27, 1.1, 0, 0, "corn");
@@ -270,7 +293,9 @@ export function ohioWorld(scene, w) {
     box(0x26362d, -4, 1.39, -7.92, 0.27, 0.37, 0.21, 0, 0, "camera");
     box(0xe5a655, -4, 1.45, -7.8, 0.075, 0.075, 0.02, 0, 0, "camera");
     for (const { tag, list, type } of batches.values()) {
-      const batch = new T.InstancedMesh(shape[type], mat, list.length);
+      const asset=assets[type];
+      const batch = new T.InstancedMesh(asset?.geometry ?? shape[type],
+        asset?.material ?? mat, list.length);
       list.forEach(([matrix, color], n) => {
         batch.setMatrixAt(n, matrix);
         batch.setColorAt(n, color);

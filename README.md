@@ -180,6 +180,8 @@ The field art uses stylized procedural geometry, simple contact shadows and synt
 
 ## Assets
 
+See the [Phase 4 manifest](src/assets/README.md) for the CC0 Ohio scenery and Armory sample, sources and optimization details.
+
 The [Ohio model credits](src/buck/CREDITS.md) cover the adaptation of
 [Little Buck 2.0](https://sketchfab.com/3d-models/little-buck-20-339b8902625e4f458882aeb764ecfb0c)
 by TheCaitasaurus under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

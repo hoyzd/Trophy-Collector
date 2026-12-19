@@ -58,6 +58,18 @@ export function preview(el, g, q) {
   let model = rifle(scene, g, q),
     angle = 0,
     prev;
+  // One Armory sample. The field rig and suppressor variants stay intact.
+  if (g === 0 && !q) {
+    const active = renderer;
+    import("./assets.js").then(({displayRifle})=>displayRifle()).then(sample=>{
+      if (renderer !== active || !el.isConnected) return;
+      model.visible=false;
+      model=new T.Group();
+      model.add(sample);
+      scene.add(model);
+      el.dataset.asset="rifle";
+    }).catch(error=>console.warn("Using original rifle preview",error));
+  }
   el.onpointerdown = (e) => {
     el.setPointerCapture(e.pointerId);
     prev = e.clientX;
@@ -105,7 +117,7 @@ export function play(el, h, s, done, save, review) {
   const equipped = h.free ? h.gun : account.gun;
   let nextVisit = h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el),
-    animate = farm?ohioWorld(scene,wildlife):world(scene, h.c, h.i),
+    animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i),
     gun = stats(account,equipped);
   const trails=[];
   let trail;

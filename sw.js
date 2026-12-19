@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-ohio9";
+const cacheName = "trophy-v2-ohio10";
 const files = [
   "./",
   "index.html",
@@ -8,6 +8,7 @@ const files = [
   "src/farm.js",
   "src/property.js",
   "src/ohioWorld.js",
+  "src/assets.js",
   "src/farm.svg",
   "src/destinations.jpg",
   "src/buck/stride.js",
@@ -52,12 +53,19 @@ const files = [
   "icon.png",
   "small.png",
 ];
+const optional = [
+  "tree.webp", "litter.jpg", "grass.glb", "shrub.glb", "fern.glb",
+  "stone.glb", "timber.glb", "stump.glb", "rifle.glb",
+];
 self.addEventListener("install", (event) =>
   // Revalidate assets so the previous HTTP cache cannot seed a new offline build.
   event.waitUntil(
-    caches.open(cacheName).then((cache) =>
-      cache.addAll(files.map((file) => new Request(file, { cache: "reload" }))),
-    ),
+    caches.open(cacheName).then(async (cache) => {
+      await cache.addAll(files.map((file) => new Request(file, { cache: "reload" })));
+      // Missing artwork must never prevent offline play.
+      await Promise.allSettled(optional.map(file =>
+        cache.add(new Request("src/assets/" + file, {cache:"reload"}))));
+    }),
   ),
 );
 self.addEventListener("activate", (event) =>

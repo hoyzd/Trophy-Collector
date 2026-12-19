@@ -352,7 +352,8 @@ async function start(h) {
       const host=document.querySelector("#field");
       host.querySelector("#notice").textContent="Loading Big Buck Farm…";
       const {prepare}=await import("./buck/model.js");
-      h.build=await prepare(false);
+      const {loadOhio}=await import("./assets.js");
+      [h.build,h.scenery]=await Promise.all([prepare(false),loadOhio()]);
       if(!host.isConnected)return;
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
