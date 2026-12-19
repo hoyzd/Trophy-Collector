@@ -1,3 +1,4 @@
+import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
 import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
 import {canid,loadCanid} from "./canid.js";
 import {board,boardLink,dialogue} from "./board.js";
@@ -107,6 +108,17 @@ function seriesLink(){
   return btn(fieldIcon()+'<span>Field series<em>'+tasks.filter(t=>t.done).length+' / '+tasks.length+
     ' contracts · Field rewards</em></span><b>'+balance+' TC</b>'+icon("arrow"),"page10","fieldLink");
 }
+function loaners(a){
+  return `<div class="loaners"><div class="loanGuide"><img alt="" src="src/story/guide2.webp">
+    <div><small>Jonas Ndele</small><h3>Field trials</h3><span>Borrow a rifle · First win pays</span></div></div>
+    ${trials.map(e=>{
+      const won=trialReport(a,e.gun);
+      return `<div class="loan"><small>${chapters[specialists[e.gun].region]} · ${e.animal}</small>
+        <h3>${e.title}</h3><span>${rifles[e.gun]}</span>
+        <div>${btn(won?"Replay":"Borrow & hunt","trial"+e.gun,won?"":"gold")}
+        ${won?btn("✓ Trophy","inspectt"+e.gun):`<b>+${e.reward} CR · ${e.xp} XP</b>`}</div></div>`;
+    }).join("")}</div>`;
+}
 let filterSeries=0;
 function fieldBook(){
   const a=s.freeHunt,{tasks,balance}=series(s,allSpecies),mask=surveyMask(a);
@@ -124,6 +136,7 @@ function fieldBook(){
   const filtered=tasks.filter(t=>[true,t.region===ohio,t.region!==null&&t.region!==ohio,t.region===null,t.done][filterSeries]);
   return `<div class="seriesIntro"><strong>${fieldIcon()} ${balance} TC</strong>
     <span>Trophy Credits · ${done} / ${tasks.length} complete<br>Each contract pays once. Existing records count.</span></div>
+    ${loaners(a)}
     ${boardLink(ohio)}
     ${prize||lastPage(a)?`<div class="ghost ${prize?"":"unclaimed"}"><small>${prize?"Collected":owned?"Permit owned":"Special permit · "+permitCost+" TC"} &nbsp; / &nbsp; Ohio</small>
     <h3>White Ghost</h3><p>${message}</p>
@@ -327,7 +340,7 @@ ${["power", "accuracy", "mag", "silent"]
   .join("")}
 ${action}
 </div></div><p>${own?"Arrows preview upgrades. Upgrading equips this rifle. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>
-${model?`<p><b>${model.contract}</b> · ${model.goal} ${btn(own?"Prepare hunt":"Field series",own?"specialist"+g:"page10")}</p>`:""}
+${model?`<p>${btn(trialReport(s,g)?"Replay trial":"Try a loaner","trial"+g)} <b>${model.contract}</b> · ${model.goal} ${btn(own?"Prepare hunt":"Field series",own?"specialist"+g:"page10")}</p>`:""}
 ${special?`<p>Earn Trophy Credits in the Field series. Unlock once for every Free Hunt location. <a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Repeater Rifle by iedalton · CC BY 4.0</a></p>`:""}${nextRifle(s)}`;
 }
 function report(r,key) {
@@ -344,7 +357,7 @@ function trophies(){
   const entries=catalogue(s),stats=records(entries);
   const choices={
     species:allSpecies.map(a=>a.name),coat:["Natural","Pale","Albino","Leucistic","Melanistic","Piebald"],
-    tier:rarities,form:["Typical","Non-typical","Cactus","Permanent"],mode:["Shed","Campaign","Free Hunt"],
+    tier:rarities,form:["Typical","Non-typical","Cactus","Permanent"],mode:["Shed","Campaign","Free Hunt","Field trial"],
     order:["Recent","Score","Age","Weight","Rarity","Spread"]
   };
   const controls=Object.entries(choices).map(([name,values])=>
@@ -407,10 +420,29 @@ function openTrophy(entry,saveName,build,summary) {
   }
 }
 
+function finishTrial(h,error,hit){
+  const a=s.freeHunt,e=h.entry;
+  if(error==="Hunt abandoned")return render(10);
+  const report=!error&&awardTrial(a,h,hit,allSpecies);
+  if(report){save();sound("win")}
+  document.body.className="result";
+  main.innerHTML=`<article class="summary"><small>Jonas Ndele · ${e.title}</small>
+    <h2>${error||(report?"Field trial complete":"Practice complete")}</h2>
+    <p>${error?e.retry:e.after}</p>
+    <h3>${report?"+"+e.reward+" CR · +"+e.xp+" XP":error?"Free retry":"First win already paid"}</h3>
+    <p>${rifles[e.gun]} returned · ${rifles[a.gun]} equipped</p>
+    ${error?btn("Retry","trial"+e.gun,"gold"):btn("View first trophy","inspectt"+e.gun)}
+    ${btn("Field series","page10",error?"":"gold")}</article>`;
+  if(report){
+    const entry=catalogue(s).find(t=>t.r===report);
+    openTrophy(entry,save,report.bodyVersion?h.build:null,{total:e.reward,xp:e.xp});
+  }
+}
+
 async function start(h) {
   if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
   document.body.className = "playing";
-  main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+  main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="power" aria-label="Change magnification" hidden></button><output id="rangeRead" hidden></output><button id="farmButton">Map</button><div id="farmMap" hidden></div>':""}
  <button hidden id="lure"></button><button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free||h.regional?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
  <div id="stick"><i></i></div><button id="scope">4×</button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
@@ -438,6 +470,7 @@ async function start(h) {
       if(!host.isConnected)return;
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
+      if(h.trial)return finishTrial(h,error,kills[0]);
       if(h.regional){
         selected=h.slot;
         if(h.survey&&h.found){
@@ -600,6 +633,11 @@ main.onclick = async (e) => {
     const top=main.querySelector("section").scrollTop;
     filterSeries=n;render(10);
     main.querySelector("section").scrollTop=top;
+    return;
+  }
+  if(a.startsWith("trial")&&freeMode&&(tab===10||tab===2)){
+    const entry=trials.find(e=>e.gun===n);
+    if(entry)return dialogue(entry,"intro",()=>start(trialHunt(entry,regions)));
     return;
   }
   if(a.startsWith("specialist") && freeMode && (tab===10||tab===2) && specialists[n]){
