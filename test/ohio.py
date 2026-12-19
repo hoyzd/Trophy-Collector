@@ -33,7 +33,7 @@ with sync_playwright() as p:
     def save():
         return page.evaluate("JSON.parse(localStorage['trophy.v2'])")["freeHunt"]
     def shot(name):
-        page.screenshot(path=out/(name+".png"))
+        page.screenshot(path=out/(name+".png"),animations="disabled")
         assert not errors,errors
     page.reload()
     tap("[data-action=page9]")
@@ -61,6 +61,13 @@ with sync_playwright() as p:
     page.wait_for_timeout(1400)
     shot("down")
     tap("#pause")
+    tap("#review")
+    page.wait_for_selector("dialog canvas")
+    assert "133 pts" in page.text_content(".seal")
+    assert "XP" in page.inner_text(".earnings")
+    assert "Frontier Scout" in page.inner_text(".facts")
+    shot("harvest")
+    tap("[data-cmd=exit]")
     tap("#quit")
     tap("[data-action=inspectf0]")
     page.wait_for_selector("dialog canvas")

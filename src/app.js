@@ -84,8 +84,7 @@ function sightings(w,c){
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
   const options=fieldSupplies.filter(item=>(region!==ohio||item.slot==="range")&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
-  return `<p>Separate wallet and equipment</p>${nextRifle(a)}
-  ${region===ohio?"":btn("Ohio · Big Buck Farm","farm","gold")}
+  return `${region===ohio?"":btn('<span><small>Ohio · Whitetail</small>Big Buck Farm<em>Explore four hunting locations</em></span>'+icon("arrow"),"farm","farmBanner")}
   <div class="choices"><label>Region<select id="region">${chapters.map((name,c)=>
     `<option value="${c}" ${c===region?"selected":""}>${name} · ${c+1}</option>`).join("")}</select></label>
   <label>Rifle<select id="weapon">${rifles.map((name,i)=>a.gear[i]?
@@ -93,9 +92,10 @@ function preparation() {
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}">${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
   ${region===ohio?`<div id="farmPlan"></div>
-  <p>Pick a location and toggle the included farm equipment. Blinds and tree stands share one seat. Corn and feeders attract deer. Trail cameras log visits while you hunt elsewhere. Switch with Map or M. Scan winter sheds at 8×.</p>
-  <p>Adapted from <a style="color:var(--gold)" href="src/buck/CREDITS.md" target="_blank" rel="noopener">Little Buck 2.0 by TheCaitasaurus · CC BY 4.0</a></p>`:
+  <details><summary>Hunting guide &amp; credits</summary><p>Pick a location and toggle the included farm equipment. Blinds and tree stands share one seat. Corn and feeders attract deer. Trail cameras log visits while you hunt elsewhere. Switch with Map or M. Scan winter sheds at 8×.</p>
+  <p>Adapted from <a style="color:var(--gold)" href="src/buck/CREDITS.md" target="_blank" rel="noopener">Little Buck 2.0 by TheCaitasaurus · CC BY 4.0</a></p></details>`:
     `<p>${species.map(i=>i.name).join(" · ")}</p>`}
+  ${nextRifle(a)}<p>Free Hunt uses a separate wallet and equipment.</p>
   ${sightings(a.wildlife,region)}
   <p>Residents age one month per 30 seconds in the field. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
   <div class="choices">${btn("Deploy","deploy","gold")}${btn("Supply shop","page6")}${btn("Armory","page2")}${btn("Inventory","page7")}</div>
@@ -103,13 +103,21 @@ function preparation() {
     `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
 }
 function hub() {
-  const links = [[0,"Campaign"], [9,"aim"], [2,"Armory"], [6,"shop"], [7,"pack"],
-    [3,"Trophies"], [4,"rank"], [5,"settings"]];
-  return `<div class="camp"><small>Africa &nbsp; / &nbsp; ${s.next} of 66 hunts</small>
-    <h1>Hunting camp</h1><div class="routes">
-    ${links.map(([id, symbol]) => btn(icon(symbol) + titles[id], "page" + id,
-      id === 0 ? "gold" : id === 9 ? "free-route" : "")).join("")}
-    </div></div>`;
+  const links = [[2,"Armory","Armory"],[6,"shop","Supply shop"],[7,"pack","Inventory"],
+    [3,"Trophies","Lodge"],[4,"rank","Career"],[5,"settings","Settings"]];
+  return `<div class="camp routes">
+    <div class="welcome">
+      <small>Field season &nbsp; / &nbsp; Africa</small>
+      <h1>Hunting camp</h1>
+      <div class="season"><progress max="66" value="${s.next}" aria-label="Campaign"></progress>${s.next} / 66 hunts</div>
+      <div class="departures">
+      ${btn(icon("Campaign")+`<span>Campaign<em>${s.next===66?"Replay finale":chapters[current.c]}</em></span>`+icon("arrow"),"page0","gold")}
+      ${btn(icon("aim")+'<span>Free Hunt<em>Ohio &amp; reserves</em></span>'+icon("arrow"),"page9","free-route")}
+      </div>
+    </div>
+    <div class="dock">${links.map(([id, symbol, title]) =>
+      btn(icon(symbol) + title, "page" + id)).join("")}</div>
+  </div>`;
 }
 
 const rifleTier = i => tiers[rifleTiers[i]];
@@ -118,8 +126,11 @@ function nextRifle(s) {
   if (i >= rifles.length) return `<p>${money(s.xp)} XP · Endgame rifle owned</p>`;
   const xp = rifleXP[i] - s.xp, cr = prices[i] - s.credits;
   const remaining = [xp > 0 && money(xp) + " XP", cr > 0 && money(cr) + " CR"].filter(Boolean);
-  return `<p>${money(s.xp)} XP · Next rifle · <b>${rifleTier(i)} · ${rifles[i]}</b>
-    · ${remaining.length ? remaining.join(" + ") + " to go" : "Ready to buy"}</p>`;
+  const meter = (label, value, target) =>
+    `<div>${label} · ${money(value)} / ${money(target)}<progress aria-label="${label}" value="${Math.min(value,target)}" max="${target}"></progress></div>`;
+  return `<div class="unlock"><small>Next · ${rifleTier(i)}</small><h3>${rifles[i]}</h3>
+    <div class="meters">${meter("XP",s.xp,rifleXP[i])}${meter("CR",s.credits,prices[i])}</div>
+    <b>${remaining.length ? remaining.join(" + ") + " to go" : "✓ Ready to buy"}</b></div>`;
 }
 
 function equipment(shop = false) {
@@ -130,14 +141,14 @@ function equipment(shop = false) {
   const owned = rifles.map((name, i) => s.gear[i] ?
     `<div class="card"><small>${rifleTier(i)} · ${s.gun === i ? "Equipped" : "Owned"}</small><h3>${name}</h3>
     Power ${stats(s,i).power} · Capacity ${stats(s,i).mag}</div>` : "").join("");
-  return btn(shop ? "Equipment Inventory" : "Hunting Supply Shop", shop ? "page7" : "page6") +
+  return '<div class="supply">' + btn(shop ? "Equipment Inventory" : "Hunting Supply Shop", shop ? "page7" : "page6") +
     nextRifle(s) + filter + (shop && freeMode ? "<p>Field gear works from the start. Pro gear unlocks at 1,000 Free Hunt XP. Choose one item per category before deploying. Only compatible gear improves encounters.</p>" : "") + '<div class="grid">'  + supplies.map((item, i) =>
       (!freeMode && item.freeOnly) || (freeMode && (shop ? (item.slot||"essentials")!==category : !s.stock[item.id])) ? "" :
-      `<div class="card"><small>${tiers[item.tier === 2 ? 2 : item.xp ? 1 : 0]} · Owned · ${s.stock[item.id]}</small><h3>${item.name}</h3>
-      <p>${item.detail}</p>${shop ? btn(item.permanent && s.stock[item.id] ? "Owned" :
+      `<div class="card product">${icon(item.slot==="range"||item.id==="optics"?"aim":item.permanent?"pack":"shop")}<small>${tiers[item.tier === 2 ? 2 : item.xp ? 1 : 0]} · Owned · ${s.stock[item.id]}</small><h3>${item.name}</h3>
+      <p>${item.detail}</p><div class="stock">${item.permanent?"Permanent":"Consumable"}</div>${shop ? btn(item.permanent && s.stock[item.id] ? "Owned" :
         s.xp < item.xp ? money(item.xp) + " XP · " + money(item.price) + " CR" : s.stock[item.id]===99 ? "Full" : "Buy · " + item.price + " CR",
         "supply" + i, "gold", !canPurchase(s,item)) : ""}</div>`).join("") +
-      (shop ? "" : owned) + "</div>";
+      (shop ? "" : owned) + "</div></div>";
 }
 
 function render(page = 8) {
@@ -156,11 +167,13 @@ function render(page = 8) {
     `<button data-action="page${id}" ${page === id ? 'aria-current="page"' : ""}>${icon(symbol)}${title}</button>`;
   main.innerHTML = `<header><strong>${icon("logo")} TROPHY <b>COLLECTOR</b></strong>
  <div class="wallet">${icon("rank")} <span>Rank ${pad(rank)}</span><i></i>${icon("coin")} ${money(wallet.credits)} <button data-action="page5" class="settings" aria-label="Settings">${icon("settings")}</button></div></header>
- <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; ${pad(page)}</small><h2>${titles[page]}</h2>${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation][page]()}</article>`}</section>
+ <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article class="page${page}"><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; Rank ${pad(rank)}</small><h2>${titles[page]}</h2>${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation][page]()}</article>`}</section>
  ${page === 8 ? "" : `<nav>${navItem([8, "Camp", "logo"])}${navigation.map(navItem).join("")}</nav>`}`;
   if(tab===9&&region===ohio){
     const w=habitat(wallet,ohio,localSpecies(ohio));
-    property(document.querySelector("#farmPlan"),w,save);
+    const map=document.querySelector("#farmPlan");
+    property(map,w,save);
+    map.scrollIntoView({block:"center"});
     save();
   }
   if (tab === 2)
@@ -288,14 +301,24 @@ function settings() {
 <p>Only shoot the named species. A suppressor buys one warning shot. Targets may flee or charge after that. Finish before they escape or reach you.</p>
 <p>Final hit modifies genetic trophy value. Heart 120%, lungs 100%, neck or unhorned head 80%, abdomen 50%, body 35%, horned head 0%. Upgrade accuracy to steady legendary hunts.</p>`;
 }
+function openTrophy(entry,saveName,build,summary) {
+  try {
+    return examine(entry,saveName,build || undefined,summary);
+  } catch (error) {
+    document.querySelector(".examine")?.remove();
+    console.warn(error);
+    alert("3D preview unavailable. Your trophy is saved in the Lodge.");
+  }
+}
+
 async function start(h) {
   if (!h || h.free && !freeMode || !h.free && !canPlay(s.next,h.n,hunts.length)) return;
   document.body.className = "playing";
-  main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause">II</button><div><small>${h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+  main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="farmButton">Map</button><div id="farmMap" hidden></div>':""}
- <button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><div id="receipt" hidden></div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
- <div id="stick"><i></i></div><button id="scope">4×</button><button id="fire">${icon("aim")}</button><button id="reload">${icon("reload")}<span id="ammo"></span></button>
- <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
+ <button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
+ <div id="stick"><i></i></div><button id="scope">4×</button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
+ <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;
   try {
     document.documentElement
@@ -316,16 +339,24 @@ async function start(h) {
       if (error === "Hunt abandoned") return render();
       let earned = badges(s).filter((a) => a[1]).length;
       const previous=records(catalogue(s)).best.get("Best score")?.value??0;
+      const beforeXP=s.xp;
       let result = !error && settle(s, h, kills);
       if (result) {
+        for(const r of result.reports) r.gun=s.gun;
         save();
         sound("win");
       }
       document.body.className = "result";
       main.innerHTML = `<article class="summary"><small>${chapters[h.c]} / ${h.title}</small><h2>${error || "Hunt complete"}</h2>
- ${result ? `<h3>+${result.credits} CR &nbsp; +${result.xp} XP</h3>${badges(s).filter((a) => a[1]).length > earned ? "<p>★ Achievement unlocked</p>" : ""}${result.reports.some(r=>r.genes?.score>previous)?"<p>★ New best score</p>":""}${result.reports.map(r=>report(r,"c"+s.reports.indexOf(r))).join("")}` : btn("Retry", "hunt" + h.n, "gold")}
+ ${result ? `<h3>+${result.credits} CR &nbsp; +${result.xp} XP</h3>${badges(s).filter((a) => a[1]).length > earned ? "<p>★ Achievement unlocked</p>" : ""}${result.reports.some(r=>r.genes?.score>previous)?"<p>★ New best score</p>":""}${rifles.map((name,i)=>beforeXP<rifleXP[i]&&rifleXP[i]<=s.xp?`<p>★ ${name} unlocked in Armory</p>`:"").join("")}
+ ${result.reports.map(r=>report(r,"c"+s.reports.indexOf(r))).join("")}` : btn("Retry", "hunt" + h.n, "gold")}
  ${btn("Return to camp", "page8", result ? "gold" : "")}</article>`;
-    }, save);
+      if(result){
+        const best=result.reports.reduce((a,b)=>a.genes.score>=b.genes.score?a:b);
+        const entry=catalogue(s).find(e=>e.r===best);
+        openTrophy(entry,save,null,{xp:result.xp,total:result.credits,count:result.reports.length,record:best.genes.score>previous});
+      }
+    }, save, (r,record)=>openTrophy({r,g:r.genes,spec:allSpecies[r.id],mode:"Free Hunt",score:r.genes.score},save,h.build,{record}));
   } catch (err) {
     stop();
     render();
@@ -378,7 +409,7 @@ main.onclick = async (e) => {
       finally{e.target.closest("button").disabled=false}
       if(!e.target.isConnected)return;
     }
-    if(entry?.g)examine(entry,()=>{
+    if(entry?.g)openTrophy(entry,()=>{
       save();
       if(!document.body.classList.contains("result"))render(tab);
     },build);

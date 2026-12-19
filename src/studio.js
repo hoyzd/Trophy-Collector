@@ -12,7 +12,18 @@ export function studio(host,spec,g,boss=false,side,build=animal) {
   canvas.style.cssText="display:block;width:100%;height:100%;touch-action:none";
   host.replaceChildren(canvas);
   light(scene);
-  scene.background=new T.Color(0x293635);
+  // A small studio backdrop also appears in exported photographs.
+  const backdrop=document.createElement("canvas");
+  backdrop.width=backdrop.height=256;
+  const ctx=backdrop.getContext("2d");
+  const gradient=ctx.createRadialGradient(128,110,4,128,110,182);
+  gradient.addColorStop(0,"#657565");
+  gradient.addColorStop(.62,"#30463e");
+  gradient.addColorStop(1,"#101b19");
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,0,256,256);
+  scene.background=new T.CanvasTexture(backdrop);
+  scene.background.colorSpace=T.SRGBColorSpace;
   const rim=new T.DirectionalLight(0xc7dffc,2);
   rim.position.set(4,3,-6);
   scene.add(rim);
@@ -119,6 +130,7 @@ export function studio(host,spec,g,boss=false,side,build=animal) {
       disposed=true;
       observer.disconnect();
       model.dispose?.();
+      scene.background.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

@@ -225,7 +225,7 @@ function validAccount(s) {
 }
 
 function validReport(r){
-  if(!r || r.side!==undefined || (r.nickname!==undefined&&typeof r.nickname!=="string")||
+  if(!r || (r.xp!==undefined&&!nat(r.xp)) || (r.gun!==undefined&&(!nat(r.gun)||!rifles[r.gun])) || r.side!==undefined || (r.nickname!==undefined&&typeof r.nickname!=="string")||
     (r.date!==undefined&&!nat(r.date)))return false;
   if(r.impacts===undefined)return true;
   return Array.isArray(r.impacts)&&r.impacts.length===r.zones?.length&&r.impacts.every((hit,i)=>

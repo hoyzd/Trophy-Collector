@@ -31,6 +31,10 @@ with sync_playwright() as p:
     tap("#binoculars")
     tap('#fire')
     page.wait_for_selector('.summary')
+    page.wait_for_selector("dialog canvas")
+    assert "XP" in page.inner_text(".earnings")
+    assert "Frontier Scout" in page.inner_text(".facts")
+    tap('[data-cmd=exit]')
     assert 'Hunt complete' in page.locator('h2').text_content()
     page.reload()
     assert page.evaluate("JSON.parse(localStorage['trophy.v2']).next") == 1

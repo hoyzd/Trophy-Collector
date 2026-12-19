@@ -10,7 +10,7 @@ import {habitat,visitor,advance,calendar,observe,express,monthSeconds} from "./p
 import {shedField} from "./sheds.js";
 import {species} from "./game.js";
 import { tuning, encounter, effectiveness, deploy, fieldValue, harvest, waitTime } from "./free.js";
-import { genetics, inspect, describe } from "./genetics.js";
+import { genetics, inspect, rarities } from "./genetics.js";
 import { reloadTime } from "./inventory.js";
 import * as T from "../vendor/three.module.min.js";
 import { animal, rifle } from "./models.js";
@@ -87,7 +87,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 const actions = ["graze", "walk", "drink", "watch", "rest"];
-export function play(el, h, s, done, save) {
+export function play(el, h, s, done, save, review) {
   const account = h.free ? s.freeHunt : s;
   const wildlife=h.free?habitat(account,h.c,h.species):null;
   const farm=h.ohio?wildlife.farm:null;
@@ -374,15 +374,25 @@ export function play(el, h, s, done, save) {
     a.mode="down";
     if(h.free){
       a.expires=t+14;
-      const priorXP=account.xp;
       const report=harvest(account,h,a,distance);
       if(!report)return;
       save();
       sound("win");
-      $("receipt").textContent=a.spec.name+" · "+describe(a.genes)+" · +"+report.reward+" CR · +"+(account.xp-priorXP)+" XP";
-      $("receipt").hidden=false;
       const record=account.harvests.every(r=>r===report||r.id!==report.id||r.genes.score<report.genes.score)
         &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));
+      const receipt=$("receipt");
+      receipt.innerHTML=`<small>${record?"★ Personal best":rarities[a.genes.tier]} · ${a.spec.name}</small>
+        ${a.genes.score} pts · +${report.reward} CR · +${report.xp} XP <b>Review ›</b>`;
+      receipt.hidden=false;
+      $("review").hidden=false;
+      receipt.onclick=$("review").onclick=()=>{
+        const wasPaused=paused;
+        pause(true);
+        const view=review(report,record);
+        const resume=()=>{if(!wasPaused&&!document.hidden)pause(false)};
+        if(view)view.dialog.addEventListener("close",resume,{once:true});
+        else resume();
+      };
       notify(record?"★ New "+a.spec.name+" best":"Harvest saved");
       message=4;
       return;
@@ -495,6 +505,7 @@ export function play(el, h, s, done, save) {
   };
   canvas.onlostpointercapture = () => (drag = null);
   window.onkeydown = (e) => {
+    if(document.querySelector("dialog[open]"))return;
     keys[e.code] = 1;
     if(mapping){
       if(e.code==="Escape"||e.code==="KeyM")$("farmMap").querySelector(".backFarm").click();

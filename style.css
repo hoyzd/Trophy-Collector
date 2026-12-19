@@ -744,66 +744,74 @@ canvas {
   }
 }
 
+/* Camp keeps the landscape clear between the itinerary and the dock. */
 section:has(.camp) {
-  display: flex;
-  padding: 0 var(--menu-edge) env(safe-area-inset-bottom);
+  display:flex;
+  padding:0 var(--menu-edge) max(12px,env(safe-area-inset-bottom));
 }
 .camp {
-  padding-block: 3vh 7vh;
-  margin: auto 0;
-  width: min(100%, 540px);
+  width:100%;display:flex;flex-direction:column;gap:3vh;
 }
-.camp h1 { font-size: min(17vw, 9vh, 88px); margin: 6px 0 18px }
-.camp small {
-  text-shadow: 0 1px 3px #000, 0 0 8px #000;
+.welcome {margin:auto 0;padding-top:2vh}
+.camp h1 {font-size:min(9vw,16vh,120px);line-height:1;margin:8px 0 14px}
+.camp small {text-shadow:0 1px 5px black}
+.camp small::before {content:"";width:32px;height:2px;background:var(--brass)}
+.season {display:flex;align-items:center;gap:12px;font-size:13px;font-weight:bold}
+progress {
+  appearance:none;-webkit-appearance:none;border:0;border-radius:2px;
+  height:4px;background:#ffffff30;overflow:hidden;width:100%;
 }
-.camp small::before {
-  content: "";
-  width: 26px;
-  height: 2px;
-  background: var(--brass);
+progress::-webkit-progress-bar {background:transparent}
+progress::-webkit-progress-value {background:var(--gold)}
+progress::-moz-progress-bar {background:var(--gold)}
+.season progress {width:clamp(120px,19vw,280px)}
+.departures,.dock {display:grid;gap:10px}
+.departures {grid-template-columns:1fr 1fr;max-width:535px;margin-top:4vh}
+.departures button {min-height:54px;padding:14px;justify-content:start;text-align:left;
+  letter-spacing:.03em;font-size:clamp(20px,2vw,26px);line-height:1}
+.departures em,.farmBanner em {
+  width:auto;height:auto;background:none;text-transform:none;
+  letter-spacing:0;font:600 12px var(--body);margin-top:5px;display:block;opacity:.85;
 }
-.routes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  gap: 8px;
-}
-.routes button {
-  min-height: 52px;
-  justify-content: flex-start;
-  text-align: left;
-  font-size: 19px;
-  letter-spacing: .035em;
-  line-height: 1.05;
-  padding: 11px 16px;
-  background-color: #121c19f5;
-}
-.routes .free-route {
-  background: linear-gradient(110deg, #305f4c, var(--forest));
-  border-color: #8eac93;
-}
-.routes svg { flex: 0 0 22px; height: 22px }
-.routes :not(.gold) > svg { color: var(--gold) }
+.departures svg:last-child {margin-left:auto;width:18px}
+.free-route {background:linear-gradient(120deg,#32624c,#19372c);border-color:#8eac93}
+.dock {grid-template-columns:repeat(6,1fr);gap:0;border-top:1px solid #eac58c66;
+  background:linear-gradient(#13201ee8,#0c1212aa);padding:6px 0}
+.dock button {min-height:48px;background:none;border:0;border-radius:0;
+  font-size:clamp(15px,1.4vw,21px);letter-spacing:.05em;padding:0 3px}
+.dock button+button {border-left:1px solid var(--line)}
+.dock svg {color:var(--gold)}
+.dock button:hover {background:#ffffff0e}
 @media (prefers-reduced-motion: no-preference) {
   section { animation: arrive .18s ease-out }
   @keyframes arrive { from {opacity: .45; transform: translateY(3px)} }
-  .summary, .modal, aside { animation: pop .2s ease-out }
-  header button, section button, nav button, .file {
-    transition: border-color .15s, filter .12s;
-  }
+  .summary, .modal, aside, .examine[open] { animation: pop .2s ease-out }
+  header button, section button, nav button, .file {transition:border-color .15s,filter .12s}
   button:active, .file:active { transition-duration: 0s }
 }
-@media (orientation:portrait) {
-  section:has(.camp) { background: linear-gradient(transparent 12%,var(--charcoal) 65%) }
-  .camp { padding-block: 19vh 4vh }
-  .routes button { padding: 9px; font-size: clamp(15px, 4.3vw, 18px); gap: 7px }
-  .routes svg { flex-basis: 19px; height: 19px }
+@media (max-height:550px) {
+  .camp {gap:8px}
+  .welcome {padding-top:0}
+  .camp h1 {font-size:13vh;margin:4px 0 6px}
+  .departures {margin-top:3vh;width:min(56vw,430px)}
+  .departures button {padding:8px;gap:7px}
+  .dock {padding:2px 0}
+  .dock button {font-size:14px;gap:6px}
 }
-@media (max-height: 480px) {
-  .camp { padding-block: 6px 12px; width: min(100%, clamp(410px, 54vw, 540px)) }
-  .camp h1 { margin: 2px 0 8px; font-size: clamp(32px, 10vh, 42px) }
-  .routes { gap: 6px }
-  .routes button { min-height: 44px; padding: 5px 10px; font-size: 16px; gap: 8px }
+@media(max-width:740px) {
+  .dock button {flex-direction:column;gap:3px;font-size:13px}
+  .departures svg:last-child {display:none}
+}
+@media (orientation:portrait) {
+  section:has(.camp) {background:linear-gradient(transparent 8%,var(--charcoal) 66%)}
+  .welcome {margin:auto 0 0;padding-top:15vh}
+  .camp h1 {font-size:16vw}
+  .departures {width:100%;gap:7px;margin-top:3vh}
+  .departures button {padding:10px 6px;gap:6px;font-size:18px}
+  .departures em {font-size:11px}
+  .dock {grid-template-columns:repeat(3,1fr);row-gap:8px}
+  .dock button {font-size:15px;min-height:56px}
+  .dock button:nth-child(4) {border:0}
 }
 @media (orientation: landscape) and (max-width: 1100px) {
   nav button { padding-inline: 2px; gap: 4px; font-size: clamp(11px,1.75vw,16px) }
@@ -824,11 +832,11 @@ section:has(.camp) {
   background:#101615e8; text-align:center; font-size:14px; color:var(--gold); line-height:1.45 }
 #inspection:not(:empty) { padding:8px; border:1px solid #b39651; border-radius:8px }
 .choices { display:flex; gap:12px; flex-wrap:wrap; margin-block:16px }
-.choices label, article:has(#category) label {
+.choices label, .supply>label {
   flex-direction:column; align-items:flex-start; gap:5px; margin:0;
   max-width:100%; text-transform:capitalize; color:var(--gold); font-size:14px;
 }
-article:has(#category) label { margin-top:16px }
+.supply>label { margin-top:16px }
 select { display:block; min-height:46px; padding:8px; font-size:16px; max-width:100%;
   background:#1c2c25; color:#f9f5ea; border:1px solid var(--line); border-radius:6px; font-family:inherit }
 #field.blind { box-shadow: inset 0 0 0 3vh #242b1a }
@@ -836,7 +844,7 @@ select { display:block; min-height:46px; padding:8px; font-size:16px; max-width:
   border-block:3vh solid #302e1deb; border-inline:1vw solid #211f15 }
 #field.stand::after { border:0; border-bottom:3vh solid #483a25 }
 #receipt {
-  pointer-events:none; text-align:center; left:27%; width:46%; bottom:6%;
+  text-align:center; left:27%; bottom:5%;
   padding:10px; background:#101615ed; color:var(--gold); line-height:1.4;
   border-top:1px solid var(--gold); font-size:14px
 }
@@ -902,6 +910,141 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
 }
 @media(max-width:660px){
  .atlas {grid-template-columns:1fr}
+ .atlas .propertyMap button,#field .propertyMap button {font-size:11px;padding:6px 7px;gap:3px}
  #field.ohio .hud #distance {display:none}
  #farmMap .atlas{grid-template-columns:1.2fr 1fr}
+}
+
+/* Field guide and outfitter */
+.farmBanner {
+  width:100%;min-height:clamp(106px,19vh,190px);justify-content:space-between;
+  background:linear-gradient(95deg,#101914 8%,#112119dc 30%,#0a141638 75%),url(src/farm.svg) center 52%/cover;
+  border-color:var(--brass);text-align:left;font:clamp(32px,5vw,60px) Barlow;
+  text-transform:uppercase;padding:16px 4%;overflow:hidden;
+}
+.farmBanner svg {width:42px;height:42px;border-radius:50%;padding:9px;color:#101715;background:var(--gold)}
+.farmBanner em {font-size:14px}
+.page9 .choices label {flex:1 1 160px}
+.page9 .choices select {width:100%}
+.page9 #farmPlan {margin-bottom:14px}
+.atlas .parcel {background:linear-gradient(145deg,#233a2e,#101916)}
+.parcel small:nth-of-type(2) {border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.atlas .farmActions {justify-content:space-between;margin-top:10px}
+.atlas .propertyMap button[aria-pressed=true],#field .propertyMap button[aria-pressed=true] {
+  box-shadow:0 0 0 4px #15271cc7,0 0 0 6px #f1d4a288,0 6px 14px #0008;
+}
+.unlock {
+  border-left:3px solid var(--brass);padding:14px 18px;margin:16px 0;
+  background:linear-gradient(110deg,#284237,#1b2b25);font-size:13px;
+}
+.unlock h3 {margin-top:4px;font-size:23px}
+.meters {display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-block:10px;color:#e2e9da}
+.meters progress {display:block;margin-top:6px}
+.supply .product,.shop>div:first-child {background:linear-gradient(145deg,#25382f,#141e1a);border:1px solid var(--line);border-radius:9px}
+.shop>div:first-child {padding:12px;min-width:0}
+.supply .product {display:flex;flex-direction:column;align-items:start;position:relative}
+.product>svg {width:38px;height:38px;padding:7px;background:#eac58c10;border:1px solid #eac58c42;border-radius:8px;margin-bottom:14px}
+.product p {margin:0 0 16px;font-size:14px}
+.stock {margin-top:auto;color:#bbc6bb;font-size:13px}
+.product button {width:100%;font-size:18px}
+.supply .unlock {margin-top:12px}
+@media(min-width:740px) {
+  .supply {display:grid;grid-template-columns:1fr 1.8fr;column-gap:20px;align-items:center}
+  .supply .unlock {grid-area:1/2/3/3;margin-top:0}
+  .supply>label {flex-direction:row;align-items:center;margin:0}
+  .supply>label select {flex:1;min-width:0}
+  .supply>button {margin-bottom:8px}
+  .supply .grid,.supply>p {grid-column:1/-1}
+  .supply>p {order:1}
+  .supply .grid {grid-template-columns:repeat(auto-fit,minmax(min(212px,100%),1fr))}
+  .supply .product {padding:14px}
+  .supply .product>svg {margin-bottom:8px}
+
+}
+@media(max-width:700px) and (orientation:landscape) {
+  .shop {grid-template-columns:1fr 1fr;gap:12px}
+  .shop h3 {font-size:18px;text-align:center}
+  .shop>div:first-child {padding:6px}
+}
+@media(max-width:420px) {
+  .page9 .choices label {flex-basis:100%}
+  .farmBanner em {font-size:12px}
+}
+
+/* Keep live information near the edge of the sight picture. */
+#field .hud {
+  background:linear-gradient(100deg,#09120fec,#0d1918af);
+  border-radius:6px;gap:10px;padding:4px 12px 4px 4px;
+  left:max(2vw,env(safe-area-inset-left));top:5%;border-left:2px solid var(--gold);
+}
+#field .hud h3 {font-size:18px}
+.hud #clock {font-size:16px;padding-left:9px;border-left:1px solid #fff4}
+#field #pause::before {content:"";height:15px;border-inline:4px solid currentColor;min-width:5px}
+#field #pause {border:0;border-radius:4px;background:#ffffff14;font-size:16px}
+#field .weapon {
+  bottom:max(3%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:7px;font:16px Barlow;letter-spacing:.06em;
+  text-transform:uppercase;text-shadow:0 1px 4px black;pointer-events:none;
+}
+.weapon svg {color:var(--gold)}
+#field #receipt {
+  cursor:pointer;pointer-events:auto;width:46%;height:auto;border-radius:6px;
+  font-size:14px;display:block;background:#0e1916f7;border:1px solid var(--brass);z-index:4;
+}
+#receipt small {justify-content:center;margin-bottom:4px}
+#field:has(#receipt:not([hidden])) .weapon,#field.glassing .weapon,#field.scoped .weapon,#field #review[hidden],#field #receipt[hidden],
+#field:has(#pausePanel:not([hidden])) #receipt {display:none}
+#field .modal {z-index:6;max-height:94%;touch-action:pan-y}
+#field #farmButton {height:44px}
+@media(max-width:700px) {
+  #field .hud {gap:4px;padding-right:5px}
+  #field .hud h3 {font-size:15px}
+  #field .hud #clock {font-size:13px;padding-left:4px}
+  #field #receipt {font-size:12px;padding:5px}
+}
+
+/* Trophy studio */
+.examine {background:#101a17;border-color:#8e8266;box-shadow:0 20px 70px #0009;overflow:hidden}
+.examine[open] {grid-template-columns:minmax(0,1fr) clamp(300px,39%,425px)}
+.showcase {display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#15221e;min-height:0;min-width:0}
+.seal,.origin {display:flex;align-items:center;gap:10px;padding:10px 16px}
+.seal {color:var(--gold);font:20px Barlow;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line)}
+.seal strong {margin-left:auto;color:#fff4d6;font-size:clamp(23px,3vw,38px)}
+.exceptional {border-color:var(--gold)}
+.exceptional .seal {background:linear-gradient(110deg,#f4d8a3,#bb8951);color:#251a0c}
+.exceptional .seal strong {color:inherit}
+.origin {justify-content:space-between;font-size:12px;color:#d4dacf}
+.origin small {letter-spacing:.08em}
+.notes {padding:0 16px 18px;touch-action:pan-y;overscroll-behavior:contain}
+.notes .line {position:sticky;top:0;background:#101a17;z-index:1}
+.notes button {min-height:44px}
+.notes .line button {color:var(--gold);padding-inline:14px}
+.notes h2 {margin:12px 0 2px;line-height:1}
+.subtitle {color:#d2dcce}
+.earnings:not(:empty) {color:var(--gold);font:22px Barlow;white-space:pre-wrap;margin-top:6px}
+.notes .tools button {flex:1}
+.notes [aria-pressed=true] {background:#305945;color:white;border-color:#8aad8d}
+.notes .details {font-size:13px;margin-bottom:10px}
+.facts {display:grid;grid-template-columns:auto 1fr;gap:0;margin:0}
+.facts dt,.facts dd {margin:0;border-top:1px solid var(--line);padding:7px 0}
+.facts dt {color:#b0c2b4}
+.facts dd {text-align:right;font-weight:bold;overflow-wrap:anywhere}
+@media(max-width:650px) and (orientation:portrait) {
+  .examine[open] {grid-template-columns:1fr;grid-template-rows:44% minmax(0,1fr)}
+  .seal,.origin {padding:6px 10px}
+  .origin span {font-size:10px}
+}
+@media(max-width:680px) and (orientation:landscape) {
+  .examine[open] {grid-template-columns:1fr 265px}
+  .notes {padding-inline:8px}
+  .origin span {display:none}
+  .seal {padding:6px;font-size:16px}
+}
+.exceptional .seal {position:relative;overflow:hidden}
+@media (prefers-reduced-motion:no-preference) {
+  .exceptional .seal::after {
+    content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#fff8 50%,transparent 65%);
+    animation:glint 1.25s ease-out both;pointer-events:none;
+  }
+  @keyframes glint {from {transform:translateX(-100%)} to {transform:translateX(100%)}}
 }

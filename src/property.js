@@ -15,8 +15,8 @@ const labels = [
 const coordinates = [
   [22, 24],
   [77, 40],
-  [28, 73],
-  [65, 78],
+  [25, 73],
+  [69, 78],
 ];
 const captions = [
   "Harvest rows · long sightlines",
@@ -32,9 +32,9 @@ export function property(host, w, save, travel) {
       <div class="propertyMap" role="group" aria-label="Big Buck Farm hunting locations">
         ${locations.map((name, i) => `<button type="button" data-place="${i}" style="left:${coordinates[i][0]}%;top:${coordinates[i][1]}%" aria-pressed="${i === selected}"><span>${i + 1}</span>${name}</button>`).join("")}
       </div>
-      <div class="parcel"><small>Ohio · Big Buck Farm</small>
+      <div class="parcel"><small>Ohio · Site 0${selected+1} / 04</small>
       <h3>${locations[selected]}</h3><div>${captions[selected]}</div>
-      <div class="fixture">${equipment.map((k, i) => `<button data-gear="${k}" aria-pressed="${plot[k]}">${plot[k] ? "✓ " : "＋ "}${labels[i]}</button>`).join("")}</div>
+      <small>Field setup</small><div class="fixture">${equipment.map((k, i) => `<button data-gear="${k}" aria-pressed="${plot[k]}">${plot[k] ? "✓ " : "＋ "}${labels[i]}</button>`).join("")}</div>
       ${plot.camera ? `<div class="camlog">Trail camera · ${plot.log.map((v) => v.sex + " " + v.seed.slice(0, 8) + " · " + Math.floor(w.seconds - v.at) + "s ago").join("<br>") || "Awaiting movement"}</div>` : ""}
       <div class="farmActions"><button class="depart">${travel ? "Go here" : "Hunt here"}</button>
       ${travel ? '<button class="backFarm">Back</button>' : ""}<span>${conditions(w).label}</span></div>

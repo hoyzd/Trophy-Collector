@@ -55,9 +55,10 @@ export function harvest(account,h,a,distance) {
   a.paid=true;
   const reward=Math.round(value(fieldValue(a.spec,a.genes),a.genes)*ratings[a.zones.at(-1)]/100);
   account.credits+=reward;
-  account.xp+=tuning.xp+trophyXP(a.genes);
+  const xp=tuning.xp+trophyXP(a.genes);
+  account.xp+=xp;
   const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
-    ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun:account.gun,date:Date.now(),reward};
+    ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun:account.gun,date:Date.now(),reward,xp};
   account.harvests.push(report);
   return report;
 }
