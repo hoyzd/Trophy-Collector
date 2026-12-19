@@ -174,6 +174,28 @@ function destination(w,a,at,rng,counts) {
     return mother.trip.site;
   return site;
 }
+// Reserve a strip of open ground for each crossing. Bends are measured
+// in metres from the stop, so neither a season change nor a new neighbor
+// can move a deer already on its way to food.
+function strip(r){
+  const d=rangeAt(r.site,r.lane);
+  return [d+Math.min(0,r.entry??0,r.exit??0),d+Math.max(0,r.entry??0,r.exit??0)];
+}
+function clearance(site,occupied){
+  const taken=occupied.filter(b=>!b.trip.water).map(b=>strip(b.trip));
+  const {near,far,groves}=habitats[site];
+  for(const [,d] of groves)taken.push([d-2.2,d+2.2]);
+  return lane=>{
+    const d=rangeAt(site,lane);
+    let low=near,high=far;
+    for(const [from,to] of taken){
+      if(d>=to+1.8)low=Math.max(low,to+1.8);
+      else if(d<=from-1.8)high=Math.min(high,from-1.8);
+      else return null;
+    }
+    return [low-d,high-d];
+  };
+}
 function route(w,a,at,first,counts,leader){
   const rng=randomStream(a.seed+"/route/"+at);
   const temper=decode(a.dna).temper;
@@ -200,28 +222,18 @@ function route(w,a,at,first,counts,leader){
   const occupied = w.regions[ohio].Whitetail.filter(
     (b) => b !== a && b.trip?.site === site && b.trip.until===undefined,
   );
-  for (
-    let tries = 0;
-    tries < 6 &&
-    occupied.some(
-      (b) => Math.abs(lane - b.trip.lane) < (site === 0 ? 0.052 : 0.12),
-    );
-    tries++
-  )
-    lane = rng();
-  if(leader){
-    // Search nearby unobstructed lanes in metres, since lane spacing is
-    // nonlinear and the terrain reserves strips for groves.
-    const range=rangeAt(site,leader.lane);
+  const space=clearance(site,occupied);
+  if(leader || !space(lane)){
+    const range=rangeAt(site,leader?.lane??lane);
     let best=Infinity;
-    for(let i=0;i<=60;i++){
-      const gap=Math.abs(rangeAt(site,i/60)-range);
-      if(gap>=1.8 && gap<best){lane=i/60;best=gap}
+    for(let i=0;i<=100;i++){
+      const gap=Math.abs(rangeAt(site,i/100)-range);
+      if(gap<best && space(i/100)){lane=i/100;best=gap}
     }
   }
   const choices=["corn","feeder"].filter(k=>portions(plot,k,at)>0);
   const {hunger,thirst}=needs(a,at);
-  const food=!leader && choices.length && !occupied.some(b=>b.trip.lane<.06) &&
+  const food=!leader && choices.length && space(0) &&
     (first!==undefined||rng()<.12+.85*hunger) ? choices[Math.floor(rng()*choices.length)] : null;
   const water=!leader && site===1 && !food && !occupied.some(b=>b.trip.water) &&
     (first===1 || rng()<thirst*.94);
@@ -231,7 +243,14 @@ function route(w,a,at,first,counts,leader){
     first === undefined
       ? at + 3 + rng() * 5
       : at - (span + stop) / speed + (first < 4 ? 0 : 6);
+  const [low,high]=space(lane)??[0,0];
+  const offset=()=>{
+    const limit=span*.145;
+    const min=Math.max(low,-limit),max=Math.min(high,limit);
+    return min+(max-min)*rng();
+  };
   a.trip = {
+    ...(water?{}:{entry:offset(),exit:offset()}),
     site,
     start,
     dir,
@@ -256,9 +275,18 @@ export function position(trip, now) {
     dir *
     (-span +
       speed * (elapsed - Math.max(0, Math.min(wait, elapsed - approach))));
+  // The half-cosine arcs meet at the exact stop with zero sideways
+  // velocity. Flush changes time along this curve, never its shape.
+  const delta=x*dir-stop;
+  const offset=(delta<0?trip.entry:trip.exit)??0;
+  const scale=Math.PI/(delta<0?span+stop:span-stop);
+  const angle=delta*scale;
+  const depth=rangeAt(site,lane)+offset*.5*(1-Math.cos(angle));
+  const slope=offset*.5*dir*scale*Math.sin(angle);
   return {
     x,
-    z: trip.water ? bank(x) : -rangeAt(site,lane),
+    z: trip.water ? bank(x) : -depth,
+    yaw:Math.atan(slope),
     resting,
     here: elapsed >= 0,
     speed: resting ? 0 : speed,
@@ -391,6 +419,8 @@ export function validFarm(w) {
       return (
         r &&
         site(r.site) &&
+        ([r.entry,r.exit].every(n=>n===undefined) ||
+          (!r.water && [r.entry,r.exit].every(n=>Number.isFinite(n)&&Math.abs(n)<=r.span*.145))) &&
         (r.alertUntil===undefined || time(r.alertUntil)&&r.alertUntil<=w.seconds+6) &&
         (r.water===undefined || r.water===true&&r.site===1&&!r.food) &&
         (r.food===undefined||["corn","feeder"].includes(r.food)&&r.lane===0&&r.span!==undefined) &&

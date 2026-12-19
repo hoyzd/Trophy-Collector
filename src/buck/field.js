@@ -70,7 +70,11 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   a.ground=height(q.x,q.z);
   p.set(q.x, a.ground, q.z);
   a.root.rotation.order = "YXZ";
-  a.root.rotation.y = trip.dir < 0 ? Math.PI : 0;
+  a.root.rotation.y = (trip.dir < 0 ? Math.PI : 0)+q.yaw;
+  // Align the spine with the slope along the path. The bank itself is flat.
+  const gradient=height(q.x,q.z+.5)-height(q.x,q.z-.5);
+  a.root.rotation.z=-Math.atan(gradient*Math.sin(a.root.rotation.y));
+  a.root.rotation.x=-Math.atan(gradient*Math.cos(a.root.rotation.y));
   const speed = q.speed;
   a.velocity = speed;
   a.mode = speed > 1 ? "flee" : speed ? "walk" : "watch";
@@ -78,7 +82,7 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   a.walking = T.MathUtils.damp(walking, speed ? 1 : 0, 9, dt);
   a.stride =
     (a.stride ?? a.phase) +
-    dt * (speed ? Math.min(4, speed / ((.49+.45*smooth(speed,1,2.8)) * .92 * a.genes.unit)) : 1);
+    dt * (speed ? Math.min(4, speed / Math.cos(q.yaw) / ((.49+.45*smooth(speed,1,2.8)) * .92 * a.genes.unit)) : 1);
   const run=smooth(speed,1,2.8);
   a.running=T.MathUtils.damp(a.running??0,run,11,dt);
   a.pose(a.stride,a.walking,a.running,a.limp||0);
@@ -127,10 +131,11 @@ export function farmPose(a, w, dt, trail, t, height=level) {
 function shadow(a) {
   a.shadow.position.copy(a.root.position);
   a.shadow.position.y = a.ground + 0.009;
+  a.shadow.rotation.z=a.root.rotation.y;
   a.shadow.scale.set(a.genes.unit * 0.81, a.genes.unit * 0.24, 1);
 }
 // Fold the chains, roll about the ribcage, and stop at the lowest
-// skinned vertex or rack point. Ohio's shooting lanes are level.
+// skinned vertex or rack point, sampling local ground after each step.
 export function fall(a, dt, height=level) {
   if (a.settled) return;
   a.fall = (a.fall || 0) + dt;
@@ -152,8 +157,9 @@ export function fall(a, dt, height=level) {
   a.root.rotation.x =
     (a.impacts.at(-1).direction[2] > 0 ? 1 : -1) * roll * 1.53;
   a.root.position.y = 0;
-  a.root.position.x +=
-    a.record.trip.dir * Math.min(1.35, a.velocity || 0) * dt * (1 - roll);
+  const drift=Math.min(1.35,a.velocity||0)*dt*(1-roll);
+  a.root.position.x+=Math.cos(a.root.rotation.y)*drift;
+  a.root.position.z-=Math.sin(a.root.rotation.y)*drift;
   a.root.updateMatrixWorld(true);
   const v = new T.Vector3();
   let bottom = Infinity;
@@ -164,11 +170,11 @@ export function fall(a, dt, height=level) {
     const attr = mesh.geometry.attributes.position;
     for (let i = 0; i < attr.count; i += roll === 1 ? 1 : 9) {
       mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
-      bottom = Math.min(bottom, v.y);
+      bottom = Math.min(bottom, v.y-height(v.x,v.z));
     }
   }
   a.ground=height(a.root.position.x,a.root.position.z);
-  a.root.position.y = a.ground-bottom;
+  a.root.position.y = -bottom;
   a.settled = roll === 1;
   shadow(a);
 }

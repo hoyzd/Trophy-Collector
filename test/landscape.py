@@ -54,9 +54,28 @@ with sync_playwright() as p:
         }
       }
       if(stats.at(-1)[1]<350)throw Error('short field');
+      // Measure actual skin clearance against the slope, not the root Y.
+      function clearance(){
+        a.root.updateMatrixWorld(true);
+        const v=new T.Vector3();
+        let low=Infinity;
+        for(const m of [...a.meshes,...a.crownRoot.children.filter(c=>c.isMesh)])
+          for(let i=0;i<m.geometry.attributes.position.count;i++){
+            m.getVertexPosition(i,v).applyMatrix4(m.matrixWorld);
+            low=Math.min(low,v.y-env.height(v.x,v.z));
+          }
+        return low;
+      }
+      Object.assign(trip,{span:31,entry:-4,exit:3,lane:.91,wait:0});
+      for(const t of [9,15,24,41]){
+        w.seconds=t;
+        farmPose(a,w,.08,{step(){}},t,env.height);
+        const error=clearance();
+        if(Math.abs(error)>.009 || Math.abs(a.root.rotation.y)<.05)
+          throw Error('curved gait '+[t,error,a.root.rotation.y]);
+      }
       for(let j=0;j<17;j++)fall(a,.08,env.height);
-      const bottom=new T.Box3().setFromObject(a.root,true).min.y;
-      if(!a.settled || Math.abs(bottom-a.ground)>.002)throw Error('resting height');
+      if(!a.settled || Math.abs(clearance())>.002)throw Error('resting height');
       return stats;
     }"""))
     browser.close()

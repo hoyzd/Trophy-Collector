@@ -43,7 +43,7 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Complete |
 | 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Complete |
 | 9 | Blend skeletal movement and terrain contact. Improve fictional impact reactions, persistent injuries, tracking, varied falls and accurate reports using lightweight physics. | High | Complete · animated falls, rest in cover abstract |
-| 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | 10A–C tested · route variety and device testing remain |
+| 10 | Autonomous needs, social groups, habitat selection, senses, memory and hunting pressure. Integrate and profile mobile rendering and simulation toward 30 FPS. Regress gameplay, other modes and old saves. Split by approval if needed. | Very high | 10A–D tested · resting poses and device validation remain |
 
 ## Phase 1 audit
 
@@ -473,3 +473,28 @@ optics. Keep the new site ranges and saved gear compatible.
   within safe habitat lanes. Preserve the fixed positions of food stops,
   body alignment on slopes, route continuity after flight and saved trips.
   Keep new work in Ohio. No public release or main merge.
+
+## Phase 10D · Ohio paths and ground contact
+
+- Phase 10C checkpoint `7b37f6a`. New non-bank crossings reserve space
+  between groves and active neighbors. Two offsets per trip give curved
+  approaches and departures. Flight accelerates along the same path.
+  The stop remains at the configured feeding position. Legacy crossings
+  without the offsets finish along their original lines.
+- The whitetail follows the tangent and local slope. Momentum follows
+  its heading and the final collapse tests skin and rack vertices against
+  terrain beneath each point. Paths avoid reserved cover bands, not a
+  general navigation mesh. Creek travel follows the existing shoreline.
+- All 17 Node test files passed. Over 5,000 path samples checked lane
+  limits, clearances, heading and immediate escape continuity. Chromium
+  test/landscape.py verified the sloping gait, final contact and all four
+  views. test/ohio_pose.py passed four distinct rigs and both fall orders.
+  test/ohio.py rerun saved the same 133-point trophy, 431 CR and impact
+  data, removed the deer and reloaded offline. Frame sample above predates
+  the path change. Physical iPhone performance is unknown.
+- Next unfinished task is visible bedding and rising at cover edges.
+  First verify a reversible folded-leg rest pose on the existing rig in
+  test/ohio_pose.py, including an alert interrupt and rack clearance.
+  Only then connect occasional restful stops to the current two visible
+  slots. Retain abstract sleep for the rest of the herd, unchanged saves
+  and no new dependencies. Follow with sustained mobile profiling.

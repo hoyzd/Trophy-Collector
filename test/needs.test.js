@@ -89,3 +89,39 @@ test("fawns follow mothers on offset crossings, mature bucks separate",()=>{
   assert.equal(bond(young,{...young},300),0);
   assert.equal(bond(young,{...young},1200),0);
 });
+
+test("curved paths avoid cover, preserve food stops and stay continuous on flush",async()=>{
+  const {rangeAt,habitats}=await import("../src/landscape.js");
+  const {s,w,group}=setup();
+  let sample=0;
+  const trips=new Set();
+  for(let k=0;k<900;k++){
+    advance(w,1,species);
+    for(const a of group){
+      const r=a.trip;
+      if(!r.entry || trips.has(r))continue;
+      trips.add(r);
+      const {near,far,groves}=habitats[r.site];
+      const stop=r.start+(r.span+r.stop)/r.speed;
+      assert.ok(Math.abs(position(r,stop).z+rangeAt(r.site,r.lane))<.001);
+      for(let t=r.start+.1;t<r.start+2*r.span/r.speed+r.wait;t+=.75){
+        const q=position(r,t);
+        assert.ok(-q.z>=near-.001 && -q.z<=far+.001);
+        assert.ok(groves.every(([,d])=>Math.abs(d+q.z)>=3.999));
+        if(!q.resting){
+          const next=position(r,t+.0001);
+          if(!next.resting)assert.ok(Math.abs(Math.atan(-(next.z-q.z)/(next.x-q.x))-q.yaw)<.001);
+        }
+        const clone=structuredClone(r);
+        flush({trip:clone},t,3);
+        const flight=position(clone,t);
+        assert.ok(Math.hypot(q.x-flight.x,q.z-flight.z)<.0001);
+        sample++;
+      }
+    }
+  }
+  assert.ok(sample>5000);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  const old={site:0,span:31,lane:.2,dir:-1,speed:.8,start:0,wait:6,stop:0};
+  assert.equal(position(old,4).z,-rangeAt(0,.2));
+});

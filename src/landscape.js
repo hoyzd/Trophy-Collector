@@ -24,7 +24,7 @@ export const trailCenter=d=>Math.sin(d*.102)*4+Math.sin(d*.041)*7;
 export function elevation(site,x,z) {
   const {far,half,rise}=habitats[site], d=-z;
   const progress=Math.min(1,Math.max(0,(d-30)/(far-30)));
-  // Crossings are level along the deer's stride. A shallow bowl keeps
+  // Contours run across the property. A shallow bowl keeps
   // distant crossings visible above the foreground, including from a blind.
   const valley=rise*progress*progress;
   const bank=site===0 ? Math.max(0,1-Math.abs(d)/21)*2.1 : 0;
