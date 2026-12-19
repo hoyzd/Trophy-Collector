@@ -512,7 +512,7 @@ export function play(el, h, s, done, save, review) {
     if(h.ghost && !a.target)return end("The doe was protected");
     let part=nearest.object;
     // A rack hit can alarm an animal but cannot by itself drain health.
-    if(part.userData.part){
+    if(part.userData.part||a.hornAt?.(nearest.face)){
       notify("Trophy contact");
       if(!a.target)return end("Protected wildlife hit");
       return;

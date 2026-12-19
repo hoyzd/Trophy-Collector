@@ -133,13 +133,13 @@ export function examine(entry,save,build,summary){
       return;
     }
     if(!r.side)view.centerOn(model.head,1.75);
-    details.textContent="Spread "+displayMeasure(metric.spread," cm")+" · Combined base girth "+displayMeasure(metric.mass," cm")+
+    details.textContent=(spec.type==="rhino"?"Front and rear horns":"Spread "+displayMeasure(metric.spread," cm"))+" · Combined base girth "+displayMeasure(metric.mass," cm")+
       (g.feature==="Antler"?" · "+metric.points+" points":"");
     const list=document.createElement("div");
     list.className="segments";
     metric.segments.forEach(([side,kind,length,broken],i)=>{
       const b=document.createElement("button");
-      b.textContent=(side<0?"L":"R")+" "+kind+" · "+displayMeasure(length," cm")+(broken?" (broken)":"");
+      b.textContent=(spec.type==="rhino"?(side<0?"Rear":"Front"):(side<0?"L":"R"))+" "+kind+" · "+displayMeasure(length," cm")+(broken?" (broken)":"");
       b.onclick=()=>view.focusPart(model.crownRoot.children[i]);
       list.append(b);
     });

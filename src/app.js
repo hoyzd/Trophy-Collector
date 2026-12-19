@@ -162,6 +162,7 @@ function preparation() {
   ${boardLink(region)}${nextRifle(a)}<p>Free Hunt uses a separate wallet and equipment.</p>
   ${sightings(a.wildlife,region)}
   ${species.some(s=>s.name==="Hippo")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Hippopotamus by Mateus Schwaab · adapted under CC BY 4.0</a></p>':""}
+  ${species.some(s=>s.name==="Rhino")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Rhinoceros by LasquetiSpice · adapted under CC BY 4.0</a></p>':""}
   <p>Residents age one month per 30 seconds in the field. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
   <h2>Harvests · ${a.harvests.length}</h2><div class="grid">${a.harvests.slice(-30).reverse().map(r=>
     `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;

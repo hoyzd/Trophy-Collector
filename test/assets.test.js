@@ -12,6 +12,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     const bytes = readFileSync(new URL(file, dir));
     if(file==="repeater.glb")assert.ok(bytes.length<=700*1024,"collectible budget");
     else if(file==="hippo.glb")assert.ok(bytes.length<2900000,"on-demand regional budget");
+    else if(file==="rhino.glb")assert.ok(bytes.length<2000000,"on-demand rhino budget");
     else total += bytes.length;
     if (!file.endsWith(".glb")) continue;
     assert.equal(bytes.toString("ascii",0,4), "glTF");
@@ -35,6 +36,15 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
       assert.equal(triangles,10608-512);
       assert.ok(doc.nodes.some(n=>n.name==="HeadJaw_019"));
       assert.deepEqual(doc.animations.map(a=>a.name.split("|").pop()),["Iddle","Iddle1","Iddle2","Walk","Walk1"]);
+      continue;
+    }
+    if(file==="rhino.glb"){
+      assert.match(doc.asset.extras.license,/CC-BY-4/);
+      assert.ok(manifest.includes(doc.asset.extras.source));
+      assert.equal(triangles,14500);
+      assert.ok(doc.nodes.some(n=>n.name==="Head.10_10"));
+      assert.ok(doc.animations.length&&doc.skins.length);
+      assert.ok(doc.materials[0].pbrMetallicRoughness.baseColorTexture);
       continue;
     }
     const limit = ["rifle.glb","repeater.glb"].includes(file) ? 12000 : file === "grass.glb" ? 24 : 1000;

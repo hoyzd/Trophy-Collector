@@ -11,7 +11,8 @@ Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new anima
 | Copper King and The Plow | Illustrated encounter assets. Seek fully rigged, textured Eastern wild turkey and feral hog with fan and jaw control. |
 | Elk and moose | Legacy bodies. The inspected elk and available low-poly moose fall below the reference. Preserve measured beams and palmation. |
 | Crocodile | Legacy body. Needs jaw, tail and legs that work in both Dead Water encounters. No alligator substitutions. |
-| Rhino, elephant, wildebeest, giraffe, cheetah, leopard and lion | Legacy bodies. Some candidate rigs exist. See below. |
+| Rhino | [LasquetiSpice adaptation](flint.png) with the original integrated horns reshaped, marked for hit detection and individually inspectable. Needs better idle and faster locomotion. |
+| Elephant, wildebeest, giraffe, cheetah, leopard and lion | Legacy bodies. Some candidate rigs exist. See below. |
 | Impala, gazelle, zebra, kudu, eland, warthog, buffalo, waterbuck, lechwe, oryx, springbok, ostrich, bongo, okapi, duiker, bushpig and sitatunga | Legacy bodies. No approved replacement yet. |
 
 ## Reproducible review
@@ -24,4 +25,6 @@ Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new anima
 
 ## Candidate notes for the next asset pass
 
-The [LasquetiSpice rhino](https://sketchfab.com/3d-models/animated-rhinoceros-walking-animal-loop-32abc12d4fe44bd0b116b294194d9615) has a strong walk. Its downloaded mesh is 32,418 triangles with integrated horns and uses a specular/glossiness material extension unsupported by this loader. Investigate the horn root topology and map conversion before adoption. The elephant had only idle motion. The leopard, cheetah and wildebeest clips emphasize running. One lion lacks a mane and the other is heavily stylized. The current giraffe candidate is too simple. These files are outside the game. Recheck licenses, provenance, motion coverage and on-device cost before shipping any of them.
+The [rhino asset conversion](../../src/assets/README.md) is complete. Run `CASE=flint python test/drumline.py` for its regional hunt, or omit CASE for the hippo. `RIG=rhino python test/river_benchmark.py` compares its inspection rendering to the classic version. These scripts require a server at port 3092 or GAME_URL.
+
+The elephant had only idle motion. The leopard, cheetah and wildebeest clips emphasize running. One lion lacks a mane and the other is heavily stylized. The current giraffe candidate is too simple. These files are outside the game. Recheck licenses, provenance, motion coverage and on-device cost before shipping any of them.
