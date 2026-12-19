@@ -1,6 +1,6 @@
 # Ohio Living Wildlife · development log
 
-**Phase 2 complete at `424c415`. Stop here.** Phase 3 needs explicit owner approval.
+**Phase 3 complete at `1ab99b9`. Stop here.** Phase 4 needs explicit owner approval.
 Work on `expansion-v2`. The last release was `c201bbe` on main, corresponding
 to `1bf5dc2` on this branch. Phase 1 code and tests are in `a7273e5`.
 The previous release approval does not apply to this cycle.
@@ -32,8 +32,8 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | --- | --- | --- | --- |
 | 1 | Quick menu polish, compatibility audit and development log | Very low | Complete |
 | 2 | Starter, Intermediate, Advanced and Endgame equipment tiers. Balance cash and XP against hunts, milestones and trophy quality. Show next unlocks, prices and comparisons. Preserve both wallets and all owned gear. | Low | Complete |
-| 3 | Full menu, Ohio map, shop, inventory, progression and HUD presentation. Organize harvest details, rewards and interactive Lodge inspection around the animal. Show only functional controls. | Low–moderate | Awaiting approval |
-| 4 | Small licensed, optimized GLB and material sample for deer, vegetation, terrain, equipment and firearms. Reuse loaders, preserve fallbacks and document redistribution rights. | Moderate | Unstarted |
+| 3 | Full menu, Ohio map, shop, inventory, progression and HUD presentation. Organize harvest details, rewards and interactive Lodge inspection around the animal. Show only functional controls. | Low–moderate | Complete |
+| 4 | Small licensed, optimized GLB and material sample for deer, vegetation, terrain, equipment and firearms. Reuse loaders, preserve fallbacks and document redistribution rights. | Moderate | Awaiting approval |
 | 5 | Improve Ohio firearm models, handling, optics, feedback, shared animations and sound. Keep equipment ownership and tier benefits. | Moderate | Unstarted |
 | 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Unstarted |
 | 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Unstarted |
@@ -126,6 +126,41 @@ was unchanged and long-running population tests were not repeated.
   not timed playthroughs. Long-session pacing, physical iPhone performance
   and Safari remain unverified. No critical regressions observed.
 
-**Next, only after approval** — Phase 3 has low to moderate expected
-complexity. Refine menus, property map, HUD and harvest presentation.
-Reuse existing inspection, Lodge records and the Phase 2 progression data.
+## Phase 3 checkpoint · 1ab99b9
+
+[Review screenshots](docs/phase3/README.md) from disposable Chromium
+profiles. No deployment, new game assets, libraries or model changes.
+
+- `src/app.js`, `src/property.js` and `style.css` separate hunting modes
+  from camp utilities, expose campaign progress, feature the Ohio map,
+  group setup controls, show XP and wallet meters, organize stock and
+  highlight rifle unlocks at campaign completion.
+- `src/hunt.js` keeps weapon information out of optics. Review a Free
+  Hunt receipt or use Pause for the latest harvest. The original pause
+  state returns on close. Campaign opens the top trophy before the full
+  results list.
+- `src/examine.js` and `src/studio.js` share one on-demand viewer for
+  harvests and Lodge. Added a gradient backdrop, score and rarity banner,
+  record and reward feedback, grouped measurements and shot details,
+  sticky close control and a reduced-motion-aware exceptional award.
+- `src/game.js`, `src/free.js` and the campaign result handler retain
+  optional weapon and Free Hunt XP information on new records. Existing
+  saves need no migration. Unknown past fields stay absent. Campaign
+  XP is shown as a hunt total. Cache version ohio8, unchanged file list.
+- Passed targeted Node suites for game, Free Hunt, economy, expansion,
+  Ohio and records. Chromium tests menus, mobile, free, ohio and inspection
+  passed, including two review entry points, campaign and boss hunts,
+  dual wallets, v1 copy, offline reload, naming, PNG, measures, impact,
+  shed pickup and developer isolation. Corrected the score check to read
+  underlying text independent of uppercase styling. The Ohio fixture
+  earned 431 CR and 130 XP for 133 points.
+- Checked five viewport sizes from 320×568 to 1366×768, compared captures
+  and exercised all four Ohio markers. Fixed duplicate compass art and
+  weapon text over binoculars. No critical regression observed. Small
+  screens scroll for details. Physical iPhone, Safari and sustained
+  frame rates remain unverified. The paused field stays in memory during
+  live inspection, which warrants future device profiling.
+
+**Next, only after approval** — Phase 4, moderate complexity. Verify
+redistribution and modification rights for a small free 3D sample, keep
+an attribution manifest and reuse existing loaders with tested fallbacks.

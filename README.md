@@ -114,6 +114,12 @@ breed, move into depleted groups and age out. Cast antlers remain on
 the reserve floor or the originating Ohio plot for up to five game months. Point 8× at a shed and
 tap Collect. Match the same animal ID and season across opposite sides.
 
+[See the menu and harvest gallery](docs/phase3/README.md). A successful
+campaign hunt opens the highest-scoring animal first. Continue to see
+all reports and hunt totals. In Free Hunt, tap **Review** on a receipt
+or choose **Pause → Review harvest** to inspect the latest animal during
+the hunt. Closing the viewer returns you to play or the pause menu.
+
 Trophy Lodge includes campaign reports, Free Hunt harvests and collected
 sheds. Select Inspect 3D or a name, drag to rotate, pinch to zoom and
 double-click a detail. Measure focuses individual points. Impact shows
