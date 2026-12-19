@@ -46,6 +46,8 @@ export function habitat(account,c,species,key=seedId()){
     // First preserve every legacy resident and active route. Only expand
     // the census once, including after a harvest or an empty-herd reload.
     if(w.farm?.census!==2){
+      // Keep the previous rack through its shed on established properties.
+      if(w.farm)w.farm.legacySeason=Math.floor((calendar(w).tick-3)/12);
       updateFarm(w);
       while(group.length<herdTarget){
         const i=group.length, young=i>=herdTarget-6;
@@ -66,7 +68,8 @@ export function habitat(account,c,species,key=seedId()){
 }
 export function express(w,spec,a){
   const {year,month,tick}=calendar(w);
-  return genetics(spec,a.seed,a.prep,false,{...a,months:tick-a.born,year,month});
+  const farmRack=a.trip && w.farm?.census===2 && w.farm.legacySeason!==Math.floor((tick-3)/12);
+  return genetics(spec,a.seed,a.prep,false,{...a,farmRack,months:tick-a.born,year,month});
 }
 export function visitor(w,c,spec,effort,active,random=Math.random){
   const group=w.regions[c][spec.name];

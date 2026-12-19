@@ -107,7 +107,7 @@ with sync_playwright() as p:
     assert "watch" not in a["wildlife"]["farm"] and record["cameraSites"]==[0]
     assert a["field"]["survey"]&1
     assert record["genes"]["seed"]==seed and record["c"]==7 and record["site"]==0
-    assert record["genes"]["score"]==133 and record["genes"]["metrics"]["spread"]==60.3
+    assert record["genes"]["score"]==172 and record["genes"]["metrics"]["spread"]==56.4
     assert record["impacts"][0]["path"] and a["credits"]==record["reward"]>0
     assert all(r["seed"]!=seed for r in a["wildlife"]["regions"]["7"]["Whitetail"])
     page.wait_for_timeout(1400)
@@ -115,7 +115,7 @@ with sync_playwright() as p:
     tap("#pause")
     tap("#review")
     page.wait_for_selector("dialog canvas")
-    assert "133 pts" in page.text_content(".seal")
+    assert "172 pts" in page.text_content(".seal")
     assert "XP" in page.inner_text(".earnings")
     assert "Frontier Scout" in page.inner_text(".facts")
     shot("harvest")
@@ -125,12 +125,13 @@ with sync_playwright() as p:
     page.wait_for_selector("dialog canvas")
     facts=page.inner_text("dialog .facts")
     assert "Crop field" in facts
-    assert "220.5 lbs" in facts and "28.9 in" in facts
+    assert "20.3 in" in facts and "172 in" in facts
+    assert "220.5 lbs" in facts and "30.1 in" in facts
     shot("inspect")
     tap("[data-cmd=impact]")
     shot("impact")
     tap("[data-cmd=measure]")
-    assert "Spread 23.7 in" in page.inner_text("dialog .details")
+    assert "Spread 22.2 in" in page.inner_text("dialog .details")
     assert " in" in page.locator(".segments button").first.inner_text()
     assert page.locator(".segments button").count()==len(record["genes"]["metrics"]["segments"])
     tap("[data-cmd=exit]")

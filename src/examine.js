@@ -102,6 +102,11 @@ export function examine(entry,save,build,summary){
     fact("Rarity",rarities[g.tier]);
     if(g.length)fact(g.feature,displayMeasure(g.length," cm"));
     if(g.metrics&&g.feature==="Antler")fact("Spread",displayMeasure(g.metrics.spread," cm")+" · "+g.metrics.points+" points");
+    if(g.farmRack && g.metrics && !r.side){
+      fact(g.form+" · gross",g.score+" in");
+      fact("Inside spread",displayMeasure(g.inside," cm"));
+      fact("Eight girths",displayMeasure(g.circumferences," cm"));
+    }
     if(g.mane)fact("Mane",Math.round(g.mane*100)+"%");
     if(r.cameraSites)fact("Trail cameras",r.cameraSites.map(site=>locations[site]).join(" → "));
     fact("Weapon",rifles[r.gun]);
