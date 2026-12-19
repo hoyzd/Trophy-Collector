@@ -36,6 +36,13 @@ export function sound(kind,volume=1,size=1,type) {
       note(0,0,.31*level,.18,0,true);
       return;
     }
+    if(type==="sporting"){
+      note(133,33,.32,.55);
+      note(0,0,.4,.43,0,true);
+      note(630,191,.058,.1,.13);
+      note(0,0,.075,.09,.18,true);
+      return;
+    }
     if(type==="heavy"){
       note(114,24,.35*level,.89);
       note(0,0,.41*level,.66,0,true);

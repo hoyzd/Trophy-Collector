@@ -108,3 +108,7 @@ stock stains, wrap settings, hardware finishes, optic scales and motion.
 The stock shader uses the source metallic map to keep steel separate from
 the wood. Both share the donor action and silhouette. No new model files,
 external sounds or license requirements.
+
+### Marsh 12
+
+[sporting.glb](sporting.glb) adapts [Italian Hunting Shotgun](https://sketchfab.com/3d-models/italian-hunting-shotgun-3a0845fd82b94f728b5e330e8bf16d86) by [Icaro Arrigoni](https://sketchfab.com/IcaroArrigoni), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Obtained via [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-096/3a0845fd82b94f728b5e330e8bf16d86.glb). Trophy Collector reorients the mesh, merges fixed parts, separates the animated action, repacks indices and reduces three embedded textures. Reproduce with `node dev/sporting.mjs path/to/original.glb`. The script verifies the original SHA-256. Creator and license metadata remain embedded.

@@ -1495,3 +1495,9 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
   .loan {padding:6px 12px}
   .loan>div {margin-top:6px}
 }
+
+#loadChoice[hidden] { display:none }
+#loadChoice { min-width:0;max-width:100% }
+#loadChoice select { width:100%;text-overflow:ellipsis }
+.specs #loadChoice { display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gold);white-space:nowrap }
+.specs #loadChoice select { min-width:0;font-size:14px;flex:1 }

@@ -1,7 +1,8 @@
 import {guides,objective,evidence,finalReport} from "./story.js";
 import {landing,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
-import {specialists} from "./specialists.js";
+import {groupContacts,shellEffect,shells} from "./shells.js";
+import {specialists,marsh} from "./specialists.js";
 import {survey,series,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
 import {farmPose,reservePose,fall,skinHit} from "./buck/field.js";
@@ -127,17 +128,20 @@ export function play(el, h, s, done, save, review) {
   const farm=h.ohio?wildlife.farm:null;
   const equipment = slot => h.kit?.find(item=>item.slot===slot);
   const cover = equipment("cover")?.base;
+  const equipped = h.free || h.trial ? h.gun : account.gun;
+  // Illustrated and single-contact stakeouts always use one slug.
+  if(equipped===marsh)h.shell=h.hide?"slug":account.shell??"slug";
   const magnifications = [ [4], [4,6], [4,6,8,12] ][equipment("scope")?.tier??0];
+  if(h.shell)magnifications[0]=2;
   const binocularPower = h.framing?.glass??(farm && account.stock.optics ? 12 : 8);
   const ranging = farm && equipment("range");
   const support = farm && equipment("support");
   let powerIndex=0, nextRange=0, lastRange=-Infinity;
   let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
-  const equipped = h.free || h.trial ? h.gun : account.gun;
   let nextVisit = h.leads?.length ? 2 : h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el,!!farm),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel),
-    gun = stats(h.trial?{gear:[]}:account,equipped);
+    gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
   const trails=[];
   let trail;
   function plotTrail(){
@@ -196,6 +200,28 @@ export function play(el, h, s, done, save, review) {
     keys = {},
     drag = null;
   const $ = (id) => el.querySelector("#" + id);
+  if(h.shell && !h.survey){
+    optics();
+    const badge=document.createElement("span");
+    el.querySelector(".weapon").append(badge);
+    const swap=document.createElement("button");
+    const refresh=()=>{
+      badge.textContent=" · "+shells[h.shell].label;
+      swap.textContent="Load "+(h.shell==="slug"?"buckshot":"slug")+" · Reload on resume";
+    };
+    refresh();
+    if(!h.hide){
+      $("resume").before(swap);
+      swap.onclick=()=>{
+        account.shell=h.shell=h.shell==="slug"?"buck":"slug";
+        gun=stats(account,equipped,h.shell);
+        ammo=0;
+        reload=reloadDuration=reloadSeconds();
+        refresh();
+        save();
+      };
+    }
+  }
   const active=new Set();
   const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
     farm?item=>item.c===h.c&&item.site===farm.site:undefined):null;
@@ -257,7 +283,7 @@ export function play(el, h, s, done, save, review) {
       const changed=farm.site!==index;
       farm.site=index;map.hidden=true;mapping=false;
       if(glass){glass=false;el.classList.remove("glassing");$("binoculars").textContent="8×"}
-      zoom=false;el.classList.remove("scoped");$("scope").textContent="4×";
+      zoom=false;el.classList.remove("scoped");$("scope").textContent=magnifications[powerIndex]+"×";
       $("inspection").textContent=$("notice").textContent=$("bearing").textContent="";
       $("receipt").hidden=true;
       camera.fov=43;viewpoint();save();
@@ -493,7 +519,7 @@ export function play(el, h, s, done, save, review) {
       }
       return end("");
     }
-    let nearest, who;
+    const activeActors=[];
     for (let a of herd) {
       if (a.mode === "down"||!visible(a)) continue;
       a.root.updateMatrixWorld(true);
@@ -505,54 +531,67 @@ export function play(el, h, s, done, save, review) {
           alertDeer(trip,wildlife.seconds,4);
         else flush(a.record,wildlife.seconds,3.2*(1-a.limp));
       }
-      if(!nearSightLine(a))continue;
-      let hit = ray
-        .intersectObject(a.root, true)
-        .find((hit) => hit.object.visible && hit.object.userData.zone);
-      if (hit && (!nearest || hit.distance < nearest.distance)) {
-        nearest = hit;
-        who = a;
+      activeActors.push(a);
+    }
+    const pattern=shells[h.shell??"slug"].pattern;
+    const groups=groupContacts(pattern,(x,y)=>{
+      if(x||y)ray.ray.direction.set(x,y,-1).transformDirection(camera.matrixWorld);
+      let nearest,actor;
+      for(const a of activeActors){
+        if(!nearSightLine(a))continue;
+        const hit=ray.intersectObject(a.root,true).find(hit=>hit.object.visible&&hit.object.userData.zone);
+        if(hit&&(!nearest||hit.distance<nearest.distance)){nearest=hit;actor=a}
       }
+      if(!actor||animate.blocked(ray,nearest.distance))return;
+      return {actor,nearest,direction:ray.ray.direction.clone()};
+    });
+    if(!groups.size)return notify("Miss");
+    for(const a of groups.keys()){
+      if(!a.target)return end(h.ghost?"The doe was protected":"Protected wildlife hit");
     }
-    if (!who || animate.blocked(ray,nearest.distance)) {
-      notify("Miss");
-      return;
+    for(const [a,hits] of groups){
+      const contacts=hits.filter(({nearest})=>!nearest.object.userData.part&&!a.hornAt?.(nearest.face))
+        .map(({nearest,direction})=>contact(a,nearest,direction));
+      if(!contacts.length){notify("Trophy contact");continue}
+      applyShot(a,contacts,pattern.length);
+      if(ended)return;
     }
-    const a=who;
-    if(h.ghost && !a.target)return end("The doe was protected");
+  }
+  function contact(a,nearest,direction){
     let part=nearest.object;
-    // A rack hit can alarm an animal but cannot by itself drain health.
-    if(part.userData.part||a.hornAt?.(nearest.face)){
-      notify("Trophy contact");
-      if(!a.target)return end("Protected wildlife hit");
-      return;
-    }
     let point,path;
-    if(nearest.object.isSkinnedMesh)({part,point,path}=skinHit(a,nearest,ray.ray.direction));
+    if(nearest.object.isSkinnedMesh)({part,point,path}=skinHit(a,nearest,direction));
     else{
       point=part.worldToLocal(nearest.point.clone());
       path=part.userData.zone==="Torso"?
-      traceTorso(point,part.worldToLocal(nearest.point.clone().add(ray.ray.direction)).sub(point)):
+      traceTorso(point,part.worldToLocal(nearest.point.clone().add(direction)).sub(point)):
       {zone:classify(nearest,a.spec)};
     }
     const z=path.zone;
-    const dir=ray.ray.direction.clone().transformDirection(a.root.matrixWorld.clone().invert());
+    const dir=direction.clone().transformDirection(a.root.matrixWorld.clone().invert());
     const impact={...path,path:[],point:point.toArray(),direction:dir.toArray(),
       contact:a.root.worldToLocal(nearest.point.clone()).toArray()};
     // Child path and local position follow animated joints in both views.
     for(let o=part;o!==a.root;o=o.parent)impact.path.unshift(o.parent.children.indexOf(o));
-    a.impacts.push(impact);
-    markContact(part,point);
+    if(h.shell)impact.shell=h.shell;
+    return {zone:z,impact,part,point,distance:nearest.distance};
+  }
+  function applyShot(a,contacts,pellets){
+    const {severity,bleed}=shellEffect(contacts,pellets);
+    const {zone:z,impact,distance}=contacts.at(-1);
+    for(const hit of contacts){
+      a.impacts.push(hit.impact);
+      a.zones.push(hit.zone);
+      markContact(hit.part,hit.point);
+    }
     a.hurt=.42;
     if(a.bone){
-      a.hitSide=Math.sign(dir.z)||1;
-      a.reaction=path.zone==="Body" ? .52 : path.zone==="Abdomen" ? .8 : 1;
+      a.hitSide=Math.sign(impact.direction[2])||1;
+      a.reaction=z==="Body"?.52:z==="Abdomen"?.8:1;
     }
-    a.zones.push(z);
-    const severity={Heart:1.65,Lungs:1,Neck:.86,Head:1,Horns:1,Abdomen:.64,Body:.41}[z];
     a.hp-=gun.power*severity;
-    a.lastDistance=nearest.distance;
-    a.bleed=Math.min(16,a.bleed+(z==="Horns"?0:z==="Body"?1.4:severity*6));
+    a.lastDistance=distance;
+    a.bleed=Math.min(16,a.bleed+bleed);
     a.limp=Math.min(.58,a.limp+severity*.23);
     if(farm&&a.hp>0)flush(a.record,wildlife.seconds,3*(1-a.limp));
     if(a.record){
@@ -562,10 +601,9 @@ export function play(el, h, s, done, save, review) {
         save();
       }
     }
-    if(!a.target)return end("Protected wildlife hit");
-    notify((z==="Horns"?"Head":z)+" · "+ratings[z]+"% / "+
+    notify((pellets>1?contacts.length+"/"+pellets+" · ":"")+(z==="Horns"?"Head":z)+" · "+ratings[z]+"% / "+
       (a.hp<=0?"Down":a.bleed>4?"Severe hit":"Wounded"));
-    if(a.hp<=0)down(a,nearest.distance);
+    if(a.hp<=0)down(a,distance);
   }
   function down(a,distance){
     a.mode="down";
@@ -608,9 +646,13 @@ export function play(el, h, s, done, save, review) {
     kills.push({bodyVersion:a.bodyVersion,zones:a.zones,genes:a.genes,distance:Math.round(distance),impacts:a.impacts,date:Date.now()});
     if(kills.length===h.count)finish=1.42;
   }
+  function reloadSeconds(){
+    const base=h.regional||h.ghost?(account.stock.belt?1.136:1.42):reloadTime(account,save);
+    return base*(model?.reload??(equipped===repeater?1.42:1));
+  }
   function load() {
     if (!paused && !reload && ammo < gun.mag && !finish) {
-      reload = reloadDuration = (h.regional||h.ghost?(account.stock.belt?1.136:1.42):reloadTime(account, save))*(model?.reload??(equipped===repeater ? 1.42 : 1));
+      reload = reloadDuration = reloadSeconds();
       sound("reload");
     }
   }

@@ -1,5 +1,7 @@
 // Region IDs are saved game indices. Display order and case titles may change
 // independently. Append new regions with five cases and a guide.
+import {marsh} from "./specialists.js";
+import {validShell} from "./shells.js";
 import {ohio,locations} from "./farm.js";
 import {genetics,validGenes} from "./genetics.js";
 
@@ -160,6 +162,7 @@ export function collectCase(a,h,hit,now=Date.now()){
   if(c!==ohio && hit.genes?.seed!==identity(c,slot))return;
   const r={date:now,gun:h.gun,distance:Math.round(hit.distance),zones:hit.zones,
     reward:[320,440,570,760,1200][slot],xp:[80,100,120,160,220][slot]};
+  if(r.gun===marsh)r.shell=hit.impacts?.at(-1)?.shell??h.shell??"slug";
   if(hit.rig){
     if(hit.rig!==p.entry.rig||!validPatch(hit.contact))return;
     Object.assign(r,{rig:hit.rig,contact:hit.contact});
@@ -186,6 +189,7 @@ export function validStory(a){
       (f.stage && (f.trophies.length===5||c===ohio&&f.trophies.length===4&&finalReport(a))))return false;
     return f.trophies.every((r,i)=>r && [r.gun,r.date,r.reward,r.xp,r.distance].every(n=>Number.isSafeInteger(n)&&n>=0)
       && (r.rig===undefined?r.contact===undefined:c===ohio&&!!farmCases[i].rig&&[farmCases[i].rig,farmCases[i].legacyRig].includes(r.rig)&&validPatch(r.contact))
+      && (r.gun===marsh?validShell(r.shell):r.shell===undefined)
       && a.gear[r.gun] && Array.isArray(r.zones)&&r.zones.length>0&&r.zones.every(z=>["Head","Body","Heart","Lungs","Abdomen","Neck","Horns"].includes(z))
       && (c===ohio ? !r.genes : r.c===c&&validGenes(r.genes)&&r.genes.seed===identity(c,i)));
   });

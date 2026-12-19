@@ -63,6 +63,7 @@ export function series(state,species){
   task(ohio,"Field of gold","Earn Epic or Legendary in any standard Free Hunt.",has(reports,r=>r.genes.tier>=3),1,3);
   task(ohio,"Once in a lifetime","Collect a naturally occurring rare coat in Free Hunt.",has(reports,r=>!["Natural","Pale"].includes(r.genes.coat)),1,4);
   for(const [id,model] of Object.entries(specialists)){
+    if(!model.contract)continue;
     const gun=Number(id),left=remainingTargets(a,species,gun),target=model.targets.length;
     task(model.region,model.contract,model.name+" · "+model.goal,target-left.length,target,model.award);
     tasks.at(-1).gun=gun;
