@@ -19,6 +19,7 @@ export async function prepare(high = true) {
     });
   const glb = await source;
   return function create(scene, spec, boss, g) {
+    const mule = spec.name === "Mule";
     const root = rigInstance(glb.scene,new T.Sphere(new T.Vector3(0,.75,0),1.45)),
       bone = (name) => root.getObjectByName(name);
     const head = bone("Skull"),
@@ -53,7 +54,7 @@ export async function prepare(high = true) {
         p.setZ(i, z * (1 - 0.021 * socket * taper));
       }
       if (mat.normalMap) {
-        pelage(mat, g);
+        pelage(mat, g, mule);
         mat.normalMap.anisotropy = 4;
         mat.normalScale.setScalar(0.61);
         for (let i = 0; i < p.count; i++) {
@@ -100,13 +101,13 @@ export async function prepare(high = true) {
               0.022 * stifle -
               0.0055 * muzzle -
               0.006 * split -
-              0.018 * ear,
+              (mule ? 0.047 : 0.018) * ear,
             y +
               (y - 0.74) * core * (g.chest - 1) +
               0.019 * withers -
               0.005 * jaw +
               0.008 * split +
-              0.016 * ear,
+              (mule ? 0.065 : 0.016) * ear,
             z *
               (1 +
                 muscle +
@@ -117,7 +118,8 @@ export async function prepare(high = true) {
                 0.04 * cheek +
                 (0.092 - slender) * neck -
                 0.44 * slender * core +
-                0.054 * ear),
+                0.054 * ear +
+                (mule ? .265 * ear + .052 * core + .08 * neck : 0)),
           );
         }
         geo.computeVertexNormals();
@@ -149,7 +151,7 @@ export async function prepare(high = true) {
       );
     const crownRoot = fusedCrown(socket, spec, g, undefined, high);
     weather(crownRoot, g.stage, high);
-    crownRoot.position.set(0.03, -profiles.Whitetail[5] * 0.84, 0);
+    crownRoot.position.set(0.03, -profiles[spec.name][5] * 0.84, 0);
     crownRoot.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = o.receiveShadow = true;

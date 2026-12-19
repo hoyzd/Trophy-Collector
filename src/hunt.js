@@ -3,7 +3,7 @@ import {channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episode
 import {whiteBuck} from "./whiteGhost.js";
 import {survey,series,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
-import {farmPose,fall,skinHit} from "./buck/field.js";
+import {farmPose,reservePose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
 import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remember,perception,alertDeer} from "./farm.js";
 import {property,weatherLabel} from "./property.js";
@@ -334,7 +334,7 @@ export function play(el, h, s, done, save, review) {
     }
     if(h.regional&&target&&!farm){
       // Frame the animal's height while leaving the lateral aim to the hunter.
-      const center=a.torso.getWorldPosition(new T.Vector3());
+      const center=a.bone?a.root.localToWorld(a.torso.position.clone()):a.torso.getWorldPosition(new T.Vector3());
       pitch=Math.atan2(center.y-camera.position.y,-center.z);
       a.timer=7;
     }
@@ -390,7 +390,7 @@ export function play(el, h, s, done, save, review) {
     const model=(h.build??animal)(scene,a.spec,false,genes);
     model.root.position.copy(a.root.position);
     model.root.rotation.copy(a.root.rotation);
-    if(!farm){
+    if(!farm&&!model.bone){
       for(const part of ["body","head","neck"])model[part].rotation.copy(a[part].rotation);
       model.body.position.copy(a.body.position);
     }
@@ -419,7 +419,7 @@ export function play(el, h, s, done, save, review) {
     creek?.dispose();
     hide?.dispose();
     film?.dispose();
-    if(farm)for(const a of [...herd])removeAnimal(a);
+    if(h.build)for(const a of [...herd])removeAnimal(a);
     window.onkeydown = window.onkeyup = document.onvisibilitychange = null;
     stop();
     done(h.hide&&kills.length?"":reason, kills);
@@ -514,7 +514,7 @@ export function play(el, h, s, done, save, review) {
       return;
     }
     let point,path;
-    if(farm)({part,point,path}=skinHit(a,nearest,ray.ray.direction));
+    if(nearest.object.isSkinnedMesh)({part,point,path}=skinHit(a,nearest,ray.ray.direction));
     else{
       point=part.worldToLocal(nearest.point.clone());
       path=part.userData.zone==="Torso"?
@@ -530,7 +530,7 @@ export function play(el, h, s, done, save, review) {
     a.impacts.push(impact);
     markContact(part,point);
     a.hurt=.42;
-    if(farm){
+    if(a.bone){
       a.hitSide=Math.sign(dir.z)||1;
       a.reaction=path.zone==="Body" ? .52 : path.zone==="Abdomen" ? .8 : 1;
     }
@@ -591,7 +591,7 @@ export function play(el, h, s, done, save, review) {
       return;
     }
     if(a.genes.score<h.minimum)return end("Below minimum trophy score");
-    kills.push({zones:a.zones,genes:a.genes,distance:Math.round(distance),impacts:a.impacts,date:Date.now()});
+    kills.push({bodyVersion:a.bodyVersion,zones:a.zones,genes:a.genes,distance:Math.round(distance),impacts:a.impacts,date:Date.now()});
     if(kills.length===h.count)finish=1.42;
   }
   function load() {
@@ -841,7 +841,7 @@ export function play(el, h, s, done, save, review) {
     if(a.mode!=="spar")a.partner=null;
     if(a.mode==="down"){
       if(a.settled)return;
-      if(farm)return fall(a,dt,animate.height);
+      if(a.bone)return fall(a,dt,animate.height);
       collapse(a,dt,animate.height);
     }else{
       if(farm && a.record.injury){
@@ -931,14 +931,16 @@ export function play(el, h, s, done, save, review) {
 
       a.velocity=speed;
       a.limp=Math.max(0,a.limp-dt*.018);
-      p.y=animate.height(p.x,p.z);
+      if(!a.bone)p.y=animate.height(p.x,p.z);
       const close=glass||zoom||dist<13*a.root.scale.x;
-      a.detailLevel(close);
+      a.detailLevel?.(close);
       a.elapsed+=dt;
       if(close||a.elapsed>.06){
-        pose(a,a.elapsed,speed,animate.height,point=>trail.step(a,point,t));
+        if(a.bone)reservePose(a,a.elapsed,trail,t,animate.height);
+        else pose(a,a.elapsed,speed,animate.height,point=>trail.step(a,point,t));
         a.elapsed=0;
       }
+      if(a.bone)return;
     }
     a.shadow.position.set(p.x+.16,p.y+.021,p.z);
     if(a.boundAt!==undefined){

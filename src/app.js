@@ -1,3 +1,5 @@
+import {reserve} from "./reserve.js";
+import {animal} from "./models.js";
 import {canid,loadCanid} from "./canid.js";
 import {board,boardLink,dialogue} from "./board.js";
 import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order} from "./story.js";
@@ -398,6 +400,19 @@ function openTrophy(entry,saveName,build,summary) {
   }
 }
 
+// Save the actual body revision with new trophies. Historical reports
+// keep their original mesh hierarchy, including local contact paths.
+const reserveBodies={Whitetail:"buck-1",Mule:"mule-1"};
+async function deerBuilder(high=false){
+  const {prepare}=await import("./buck/model.js");
+  const build=await prepare(high);
+  return (scene,spec,boss,g)=>{
+    const bodyVersion=reserveBodies[spec.name];
+    if(!bodyVersion)return animal(scene,spec,boss,g);
+    return Object.assign(build(scene,spec,boss,g),{bodyVersion});
+  };
+}
+
 async function start(h) {
   if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
   document.body.className = "playing";
@@ -420,6 +435,12 @@ async function start(h) {
       const {prepare}=await import("./buck/model.js");
       const {loadOhio}=await import("./assets.js");
       [h.build,h.scenery,h.plate]=await Promise.all([h.hide?null:prepare(false),loadOhio(),h.hide||h.survey&&h.entry.rig?stakeoutArt(h):null]);
+      if(!host.isConnected)return;
+    }else if(h.c===reserve && (h.free||reserveBodies[h.animal.name])){
+      const host=document.querySelector("#field");
+      host.querySelector("#notice").textContent="Loading Cervid Reserve…";
+      try{h.build=await deerBuilder()}
+      catch(err){console.warn("Using classic reserve models",err)}
       if(!host.isConnected)return;
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
@@ -557,7 +578,16 @@ main.onclick = async (e) => {
         return;
       }
       const spec=allSpecies.find(s=>s.name===entry.animal);
-      return openTrophy({r,g:r.genes,spec,boss:true,score:r.genes.score,mode:entry.name,caseName:entry.name},save);
+      let build;
+      if(r.bodyVersion && r.bodyVersion===reserveBodies[spec.name]){
+        const b=e.target.closest("button");
+        b.disabled=true;
+        try{build=await deerBuilder(innerHeight>=600&&innerWidth>=850)}
+        catch{alert("Connect to load the saved deer model.");return}
+        finally{b.disabled=false}
+        if(!b.isConnected)return;
+      }
+      return openTrophy({r,g:r.genes,spec,boss:true,score:r.genes.score,mode:entry.name,caseName:entry.name},save,build);
     }
     if(a==="caseTalk")return dialogue(p.entry,"intro",()=>{});
     if(a==="casePlay"&&!p.complete){
@@ -620,12 +650,12 @@ main.onclick = async (e) => {
   if(a.startsWith("inspect")){
     const entry=catalogue(s).find(e=>e.key===a.slice(7));
     let build;
-    if(entry?.r.c===ohio&&!entry.r.side){
+    if(entry&&!entry.r.side&&(entry.r.c===ohio||entry.r.bodyVersion&&entry.r.bodyVersion===reserveBodies[entry.spec.name])){
       e.target.closest("button").disabled=true;
       try{
         const {prepare}=await import("./buck/model.js");
         build=await prepare(innerHeight>=600&&innerWidth>=850);
-      }catch(err){alert("Could not load the whitetail. "+err.message);return}
+      }catch(err){alert("Could not load the deer. "+err.message);return}
       finally{e.target.closest("button").disabled=false}
       if(!e.target.isConnected)return;
     }

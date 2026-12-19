@@ -16,9 +16,10 @@ with sync_playwright() as p:
     def snapshot(name):
         page.screenshot(path=os.getenv("REGION_SHOTS","/tmp/region-")+name+".png",animations="disabled")
         assert not errors,errors
+    deer=os.getenv("REGION")=="reserve"
     def enter():
         action("board7")
-        page.select_option('#boardRegion',"0")
+        page.select_option('#boardRegion',"6" if deer else "0")
     def aim(dx):
         page.wait_for_selector("#field.regional")
         page.mouse.move(380,190)
@@ -51,8 +52,11 @@ with sync_playwright() as p:
     snapshot("won")
     action("caseInspect")
     page.wait_for_selector(".examine canvas")
-    assert page.inner_text(".examine h2").upper()=="HIGH STEP"
-    assert "SERENGETI" in page.inner_text(".origin").upper()
+    if deer:
+        trophy=page.evaluate("JSON.parse(localStorage['trophy.v2']).freeHunt.story[6].trophies[0]")
+        assert trophy["bodyVersion"]=="buck-1" and trophy["impacts"][0]["path"]
+    assert page.inner_text(".examine h2").upper()==("THICKET PRINCE" if deer else "HIGH STEP")
+    assert ("CERVID" if deer else "SERENGETI") in page.inner_text(".origin").upper()
     snapshot("inspect")
-    print("Serengeti field lead, protected trigger, harvest, offline restore and 3D inspection passed")
+    print("Regional field lead, protected trigger, harvest, offline restore and 3D inspection passed")
     b.close()
