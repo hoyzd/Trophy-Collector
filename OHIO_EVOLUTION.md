@@ -1,6 +1,6 @@
 # Ohio Living Wildlife · development log
 
-**Phase 3B complete at `9d74e02`. Stop here.** Phase 4 needs explicit owner approval.
+**Phase 4 complete at `c67584d`. Stop here.** Phase 5 needs explicit owner approval.
 Work on `expansion-v2`. The last release was `c201bbe` on main, corresponding
 to `1bf5dc2` on this branch. Phase 1 code and tests are in `a7273e5`.
 The previous release approval does not apply to this cycle.
@@ -34,8 +34,8 @@ the wider backlog, prior measurements, completed simulations and asset work.
 | 2 | Starter, Intermediate, Advanced and Endgame equipment tiers. Balance cash and XP against hunts, milestones and trophy quality. Show next unlocks, prices and comparisons. Preserve both wallets and all owned gear. | Low | Complete |
 | 3 | Full menu, Ohio map, shop, inventory, progression and HUD presentation. Organize harvest details, rewards and interactive Lodge inspection around the animal. Show only functional controls. | Low–moderate | Complete |
 | 3B | Mobile interface refinement, illustrated destinations and equipment feedback | Low–moderate | Complete |
-| 4 | Small licensed, optimized GLB and material sample for deer, vegetation, terrain, equipment and firearms. Reuse loaders, preserve fallbacks and document redistribution rights. | Moderate | Awaiting approval |
-| 5 | Improve Ohio firearm models, handling, optics, feedback, shared animations and sound. Keep equipment ownership and tier benefits. | Moderate | Unstarted |
+| 4 | Small licensed, optimized GLB and material sample for deer, vegetation, terrain, equipment and firearms. Reuse loaders, preserve fallbacks and document redistribution rights. | Moderate | Complete · sample |
+| 5 | Improve Ohio firearm models, handling, optics, feedback, shared animations and sound. Keep equipment ownership and tier benefits. | Moderate | Awaiting approval |
 | 6 | Expand four connected Ohio views toward 200–300 acres of apparent scale and varied 25–350+ yard encounters. Add relief, cover, habitat, lighting, ambient sound and an accurate map. Keep travel fast. | Moderate–high | Unstarted |
 | 7 | Make optics, stands, blinds, tripods, rangefinding, food and attractants useful. Expose feeding, cover, bedding and water to wildlife. | Moderate–high | Unstarted |
 | 8 | Profile a shared herd of 40–60 persistent deer. Scale background movement and replenishment, protect individual identity, inheritance, coats, procedural racks and geometry-based scoring. | High | Unstarted |
@@ -193,3 +193,54 @@ profiles. No deployment, new game assets, libraries or model changes.
 **Next, only after approval** — Phase 4, moderate complexity. Verify
 redistribution and modification rights for a small free 3D sample, keep
 an attribution manifest and reuse existing loaders with tested fallbacks.
+
+## Phase 4 · external asset integration · c67584d
+
+**Asset-first rule for subsequent phases.** Search free, reusable art before
+modeling complex wildlife, firearms, optics, vegetation, stones, equipment,
+blinds, stands, feeders or buildings. Verify download, modification and
+in-game redistribution rights. Prefer textured, rigged, animated glTF where
+appropriate. Keep dynamic antlers, genetic variation and terrain. No Blender,
+paid service or manual player setup.
+
+- [Manifest](src/assets/README.md) and [comparison gallery](docs/phase4/README.md).
+  Poly Haven provided nine verified CC0 sources. Reviewed Sketchfab results
+  for deer, rifles, blinds, stands, feeders and barns. Some had unsuitable
+  detail or terms and no verified Sketchfab download was acquired. Reviewed
+  ambientCG licensing, Vinish and Paprika3D catalogs. No substantial compatible
+  improvement to the approved deer was established. Retain Little Buck 2.0,
+  existing fixtures and structures. Equipment and building coverage remains limited.
+- src/assets.js shares the vendored GLTFLoader, cached templates and material
+  batches. src/app.js prepares scenery alongside the deer. src/ohioWorld.js
+  instances six static GLBs, textured tree cards and ground detail across the
+  four sites. A two-second selection window retains available art per hunt,
+  with existing scenery for missing replacements. A failed download can retry.
+  sw.js caches optional files independently of the required app shell.
+- src/hunt.js uses a scoped imported rifle in the unsuppressed Frontier Scout
+  Armory preview only. Original first-person and suppressed variants remain.
+  No gameplay data, economy, progression, genetics or save schema changes.
+- Validation on temporary local Chromium profiles with SwiftShader. npm test
+  passed all 12 existing test files. The new test/assets.test.js passed
+  separately (GLB structure, embedded resources and budgets). test/assets.py
+  passed offline loading, blocked requests then retry, template reuse, 8,640
+  blocker comparisons per run and preview switching. test/ohio_map.py passed
+  gear, four sites, unchanged deer identities and resume. test/ohio.py passed
+  optics, shooting, 133-point harvest, credit, removal, inspection, impact,
+  measurements and offline persistence. Reviewed field, creek, feeding area,
+  corridor, scope and Armory captures. No physical phone test.
+- Pack weighs 1,338,024 bytes including the 628,492-byte rifle. Isolated
+  844×390 scenery sample, 10 frame intervals per site after warmup, same
+  seed and view with fallback versus imported assets. Setup 163 → 260 ms.
+  Field, creek, feeding area and trail respectively averaged 152 → 142,
+  175 → 212, 181 → 196 and 183 → 191 ms. Draw calls rose from 5–7 to
+  7–11, submitted triangles fell from 56–83k to 38–57k. Short software
+  rendering samples include scheduling delays and do not fence GPU completion.
+  In the full touch test the field averaged 257 ms (3.9 FPS, 41.7 MB JS heap)
+  and location changes took 1.28–1.51 s. Mobile frame-rate target unverified.
+  Watch foliage overdraw, especially in the creek. Tree cards suit stationary
+  views and may repeat or appear flat under optics. Check parallax and trunk
+  alignment before enabling other camera positions.
+
+**Stop.** Phase 5 requires separate approval. Moderate complexity. Start with
+licensed Ohio first-person firearm candidates and reusable handling, optics,
+animation and audio. Preserve the existing tier and attachment behavior.
