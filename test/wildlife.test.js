@@ -5,6 +5,7 @@ import {plan,deploy,harvest} from "../src/free.js";
 import {order,cases,champion} from "../src/story.js";
 import {formation,measure} from "../src/trophy.js";
 import {fusedCrown} from "../src/bone.js";
+import {supported} from "../src/wildlife.js";
 import {Group} from "../vendor/three.module.min.js";
 
 test("both reserve racks use the measured paths and preserve the harvest revision",()=>{
@@ -37,6 +38,8 @@ test("every playable species and regional boss has a model review disposition",(
   const canids=["Coyote","Silver-phase red fox"];
   const pending=`Impala Gazelle Zebra Wildebeest Lion Kudu Eland Warthog Giraffe Buffalo Leopard Waterbuck Lechwe Crocodile Elephant Oryx Springbok Ostrich Cheetah Rhino Bongo Okapi Duiker Bushpig Sitatunga Elk Moose`.split(" ");
   pending.push("Eastern wild turkey","Feral hog");
+  const current=species.filter(supported).map(s=>s.name);
+  assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...river]));
   const names=new Set([...species.map(s=>s.name),...order.flatMap(c=>cases(c).map(e=>e.animal))]);
   assert.deepEqual(names,new Set([...deer,...river,...canids,...pending]));
 });

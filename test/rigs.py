@@ -8,14 +8,14 @@ with sync_playwright() as pw:
     print(page.evaluate("""async()=>{
       const T=await import('./vendor/three.module.min.js');
       const {species}=await import('./src/game.js');
-      const {fieldBuilder,savedBuilder}=await import('./src/wildlife.js');
+      const {fieldBuilder,savedBuilder,supported}=await import('./src/wildlife.js');
       const {skinHit,reservePose,fall}=await import('./src/buck/field.js');
       const {validContact}=await import('./src/impact.js');
       const {genetics}=await import('./src/genetics.js');
       const build=await fieldBuilder(species), scene=new T.Scene();
       const log=[];
-      for(const name of ['Whitetail','Mule','Hippo']){
-        const spec=species.find(s=>s.name===name);
+      for(const spec of species.filter(supported)){
+        const {name}=spec;
         const g=genetics(spec,'d'.repeat(32));
         const a=build(scene,spec,false,g);
         if(!a.bodyVersion)throw Error('fallback '+name);
