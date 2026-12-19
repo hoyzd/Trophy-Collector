@@ -1,11 +1,11 @@
-const cacheName = "trophy-v2-ohio46";
+const cacheName = "trophy-v2-ohio47";
 const files = [
   "./",
   "index.html",
   "style.css",
   "vendor/title.woff2",
   "vendor/three.module.min.js",
-  "src/farm.js",
+  "src/farm.js","src/predators.js",
   "src/series.js", "src/specialists.js", "src/shells.js", "src/trials.js",
   "src/story.js","src/board.js","src/episodes.js","src/story/contours.svg",
   "src/wildlife.js","src/hippo.js","src/rhino.js","src/elephant.js",

@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {Vector3} from "../vendor/three.module.min.js";
+import {stalking,openLane} from "../src/predators.js";
+import {species,alarm} from "../src/game.js";
+
+function actor(name,x){
+  return {spec:species.find(s=>s.name===name),root:{position:new Vector3(x,0,-14)},
+    mode:"walk",temper:.5,expires:90,genes:{maturity:1}};
+}
+
+test("different cats approach eligible prey, scatter a group and recover",()=>{
+  const runs=[];
+  for(const [name,prey] of [["Cheetah","Springbok"],["Lion","Gazelle"],["Leopard","Duiker"]]){
+    const cat=actor(name,-7),a=actor(prey,0),near=actor(prey,1),far=actor(prey,9);
+    const herd=[a,near,far,cat];
+    stalking(herd,1,[]);
+    assert.equal(cat.stalk.prey,a);
+    assert.ok(cat.stalk.pace<1.5);
+    cat.root.position.x=-3.5;
+    stalking(herd,2,[]);
+    assert.ok(cat.stalk.rush);
+    runs.push(cat.stalk.pace);
+    assert.deepEqual(herd.map(b=>b.mode),["trot","trot","walk","trot"]);
+    assert.equal(a.dir,1);
+    stalking(herd,4,[]);
+    assert.equal(cat.mode,"watch");
+    assert.equal(cat.stalk,undefined);
+    stalking(herd,5,[]);
+    assert.equal(cat.stalk,undefined);
+  }
+  assert.ok(runs[0]>runs[1]&&runs[1]>runs[2]);
+});
+
+test("trunks and rocks block an approach, including after it starts",()=>{
+  const cat=actor("Lion",-7),a=actor("Impala",0),herd=[cat,a];
+  const rock=[{x:-3,z:-14,r:.76}];
+  assert.equal(openLane(cat,a,rock),false);
+  stalking(herd,1,rock);
+  assert.equal(cat.stalk,undefined);
+  stalking(herd,2,[{x:1,z:-14,r:.35}]);
+  assert.equal(cat.stalk.prey,a);
+  stalking(herd,3,rock);
+  assert.equal(cat.stalk,undefined);
+  assert.equal(a.mode,"walk");
+});
+
+test("young cats, large game, injuries and gunshot reactions take priority",()=>{
+  const cat=actor("Leopard",-6),a=actor("Impala",0),herd=[cat,a];
+  cat.genes.maturity=.35;
+  stalking(herd,0,[]);
+  assert.equal(cat.stalk,undefined);
+  cat.genes.maturity=1;
+  stalking([cat,actor("Kudu",0),actor("Buffalo",2)],1,[]);
+  assert.equal(cat.stalk,undefined);
+  a.bleed=1;
+  stalking(herd,2,[]);
+  assert.equal(cat.stalk,undefined);
+  a.bleed=0;
+  stalking(herd,3,[]);
+  assert.equal(cat.stalk.prey,a);
+  alarm(cat,false);
+  alarm(a,false);
+  stalking(herd,4,[]);
+  assert.equal(cat.stalk,undefined);
+  assert.deepEqual([cat.mode,a.mode],["charge","flee"]);
+});
+
+test("two predators do not lock onto the same animal and leaving cancels the stalk",()=>{
+  const a=actor("Gazelle",0),one=actor("Lion",8),two=actor("Lion",9);
+  stalking([one,two,a],1,[]);
+  assert.equal(one.stalk.prey,a);
+  assert.equal(two.stalk,undefined);
+  stalking([one,two],2,[]);
+  assert.equal(one.stalk,undefined);
+});
