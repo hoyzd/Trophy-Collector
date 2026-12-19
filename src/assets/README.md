@@ -99,3 +99,12 @@ offline, preserving the eyes and trunk tip. Retained the skin texture, joined
 the eye meshes, removed the author's static tusks and packed 16-bit indices.
 The 25-joint skeleton, weights, locomotion, skin shading and individual
 measured ivory are Trophy Collector adaptations. The original asset is static.
+
+### Free Hunt specialists
+
+Alder .22 WMR and Bastion .416 reuse Mateusz Sadek’s CC0 Poly Haven
+rifle.glb and optic credited above. The two fictional variants use separate
+stock stains, wrap settings, hardware finishes, optic scales and motion.
+The stock shader uses the source metallic map to keep steel separate from
+the wood. Both share the donor action and silhouette. No new model files,
+external sounds or license requirements.

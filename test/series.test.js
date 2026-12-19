@@ -169,3 +169,76 @@ test("permit and repeater can coexist without double spending or changing a lega
   invalid.freeHunt.gear.push([0,0,0,0]);
   assert.throws(()=>restore(JSON.stringify(invalid)));
 });
+
+test("specialist rifles can be bought out of order without moving the repeater or career gear",async()=>{
+  const {alder,bastion,specialists}=await import("../src/specialists.js");
+  const {buy,stats}=await import("../src/game.js");
+  const {redeemRepeater}=await import("../src/series.js");
+  const state=fresh(),a=state.freeHunt;
+  state.credits=a.credits=9000;
+  state.xp=4000;
+  assert.equal(buy(state,bastion),false);
+  a.xp=specialists[bastion].xp-1;
+  assert.equal(buy(a,bastion),false);
+  assert.equal(a.credits,9000);
+  a.xp++;
+  assert.ok(buy(a,bastion));
+  assert.equal(stats(a).mag,2);
+  assert.deepEqual(a.gear.slice(5,7),[null,null]);
+  assert.deepEqual(restore(JSON.stringify(state)),state);
+  assert.ok(buy(a,alder));
+  assert.equal(a.credits,3450);
+  assert.equal(stats(a).mag,6);
+  assert.ok(buy(a,alder,3));
+  assert.equal(stats(a).silent,1);
+  const gear=structuredClone(a.gear);
+  assert.equal(redeemRepeater(state,species),false);
+  const {genetics}=await import("../src/genetics.js");
+  for(const h of hunts){
+    const genes=genetics(h.animal,"b".repeat(32),0,true);
+    assert.ok(settle(state,h,Array(h.count).fill({genes,distance:20,zones:["Lungs"]})));
+  }
+  assert.ok(redeemRepeater(state,species));
+  assert.equal(a.gun,5);
+  assert.deepEqual(a.gear.slice(6),gear.slice(6));
+  assert.deepEqual(restore(JSON.stringify(state)),state);
+  a.gear.push([0,0,0,0]);
+  assert.throws(()=>restore(JSON.stringify(state)));
+});
+
+test("specialist leads use the right region, rifle and hit count and pay once per contract",async()=>{
+  const {alder,bastion}=await import("../src/specialists.js");
+  const {remainingTargets}=await import("../src/series.js");
+  const {buy}=await import("../src/game.js");
+  const {genetics}=await import("../src/genetics.js");
+  const state=fresh(),a=state.freeHunt;
+  a.xp=2000;a.credits=9000;
+  assert.ok(buy(a,alder)&&buy(a,bastion));
+  function take(c,gun,name,zones=["Lungs"]){
+    const h=plan(state,c,[],gun);
+    assert.ok(deploy(a,h));
+    const spec=h.species.find(s=>s.name===name);
+    const genes=genetics(spec,"f".repeat(32));
+    assert.ok(harvest(a,h,{spec,genes,zones},19));
+  }
+  const task=gun=>series(restore(JSON.stringify(state)),species).tasks.find(t=>t.gun===gun);
+  take(0,0,"Gazelle");
+  take(0,alder,"Gazelle",["Body","Lungs"]);
+  assert.equal(task(alder).count,0);
+  take(0,alder,"Gazelle");
+  assert.equal(task(alder).done,true);
+  take(1,bastion,"Buffalo");
+  assert.equal(task(bastion).count,0);
+  take(2,bastion,"Buffalo");
+  take(2,bastion,"Buffalo");
+  assert.deepEqual(remainingTargets(a,species,bastion),["Hippo"]);
+  assert.equal(task(bastion).count,1);
+  const before=series(state,species).earned;
+  take(2,bastion,"Hippo");
+  assert.equal(task(bastion).done,true);
+  assert.equal(series(state,species).earned,before+3);
+  take(2,bastion,"Hippo");
+  assert.equal(series(state,species).earned,before+3);
+  a.gear[alder]=null;
+  assert.throws(()=>restore(JSON.stringify(state)));
+});

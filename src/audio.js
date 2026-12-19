@@ -30,6 +30,18 @@ export function sound(kind,volume=1,size=1,type) {
     [440, 554, 659, 880].forEach((f, i) => note(f, f, 0.11, 0.68, i * 0.102));
   if (kind === "fire" || kind === "quiet") {
     let q = kind === "quiet";
+    const level=q?.23:1;
+    if(type==="rimfire"){
+      note(340,88,.25*level,.115);
+      note(0,0,.31*level,.18,0,true);
+      return;
+    }
+    if(type==="heavy"){
+      note(114,24,.35*level,.89);
+      note(0,0,.41*level,.66,0,true);
+      note(72,29,.14*level,.58,.095);
+      return;
+    }
     note(160, 31, q ? 0.12 : 0.6, q ? 0.22 : 0.64);
     note(0, 0, q ? 0.09 : 0.68, q ? 0.12 : 0.71, 0, true);
   }

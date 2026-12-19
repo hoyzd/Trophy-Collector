@@ -26,7 +26,7 @@ with sync_playwright() as p:
         assert not errors,errors
     book()
     assert not page.locator("[data-action=license]").count() and "White Ghost" not in page.inner_text("main")
-    assert page.locator(".assignment").count()==19
+    assert page.locator(".assignment").count()==21
     shot("new")
     page.set_viewport_size({"width":390,"height":844})
     shot("portrait")
