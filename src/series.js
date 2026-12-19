@@ -26,6 +26,23 @@ export function survey(a,site){
   return true;
 }
 
+// Preserve the first verified subject for each side, independent of
+// later migration, death or trophy collection. Older accounts omit both.
+export function notePursuit(account,role,id,seed){
+  if(!["hunter","quarry"].includes(role)||account.field?.pursuit?.[role])return false;
+  const notes=(account.field??={}).pursuit??={};
+  notes[role]={id,seed};
+  return true;
+}
+function validPursuit(notes,species){
+  return notes===undefined || !!notes&&typeof notes==="object"&&!Array.isArray(notes)&&
+    Object.entries(notes).every(([role,r])=>{
+      const spec=species[r?.id];
+      return spec&&Number.isInteger(r.id)&&typeof r.seed==="string"&&/^[0-9a-f]{32}$/.test(r.seed)&&
+        (role==="hunter"?["cat","mane"].includes(spec.type):role==="quarry"&&!spec.hostile);
+    });
+}
+
 export function remainingTargets(a,species,gun){
   const model=specialists[gun];
   return model.targets.filter(name=>!a.harvests.some(r=>!r.legend && r.c===model.region &&
@@ -54,6 +71,13 @@ export function series(state,species){
   task(reserve,"Crown of palms","Collect an antlered bull moose in the reserve.",has(north,r=>species[r.id]===deer[3]&&r.genes.length>0),1,2);
   task(reserve,"Winter find","Collect a shed in Ohio or the Cervid Reserve.",a.wildlife?.sheds?.length??0,1,1);
   task(0,"Plains sampler","Collect three different species in Serengeti Free Hunt.",distinct(safari.filter(r=>r.c===0),r=>r.id),3,2);
+  const {hunter,quarry}=a.field?.pursuit??{};
+  const subject=r=>species[r.id].name+" "+r.seed.slice(0,6);
+  const goal=hunter&&quarry?subject(hunter)+" · "+subject(quarry):
+    hunter?subject(hunter)+" logged. Glass the animal a cat is stalking.":
+    quarry?subject(quarry)+" logged. Glass a big cat stalking prey.":
+    "Glass a stalking cat and its quarry in African Free Hunt. Separate sightings count.";
+  task(0,"Both sides",goal,Number(!!hunter)+Number(!!quarry),2,2);
   task(1,"Spiral country","Collect a kudu in Rift Valley Free Hunt.",has(safari,r=>r.c===1&&species[r.id].name==="Kudu"),1,1);
   task(2,"River giants","Collect hippo and crocodile in Okavango Free Hunt.",distinct(safari.filter(r=>r.c===2&&["Hippo","Crocodile"].includes(species[r.id].name)),r=>r.id),2,2);
   task(3,"Desert sprint","Collect springbok with the Frontier Scout in Kalahari Free Hunt.",has(safari,r=>r.c===3&&r.gun===0&&species[r.id].name==="Springbok"),1,2);
@@ -80,6 +104,7 @@ export function license(state,species){
 export function validSeries(state,species){
   const a=state.freeHunt,f=a.field;
   if(f!==undefined && (!f || typeof f!=="object" || Array.isArray(f) ||
+    !validPursuit(f.pursuit,species) ||
     (f.survey!==undefined && (!Number.isInteger(f.survey)||f.survey<0||f.survey>15)) ||
     (f.white!==undefined && f.white!==true) ||
     (f.frost!==undefined && typeof f.frost!=="boolean")))return false;

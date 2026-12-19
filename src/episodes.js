@@ -28,12 +28,14 @@ export function assignment(s,c){
   if(c!==ohio){
     const animal=regions[c].find(r=>r.name===entry.animal);
     // Frame the whole trophy for identification, including long horn tips.
-    const framing=animal.name==="Zebra"?{distance:22,glass:2}:
+    const framing=entry.sign==="bell"?{distance:18,glass:3}:
+      animal.name==="Zebra"?{distance:22,glass:2}:
       animal.type==="elephant"?{distance:26,glass:2}:
       antelopes[animal.name]&&(animal.name==="Eland"||["twist","spear"].includes(animal.type))?{distance:24,glass:2}:
       animal.name==="Duiker"?{distance:15,glass:3}:
       antelopes[animal.name]?{distance:20,glass:3}:undefined;
-    const sighting=animal.name==="Zebra"?"See the fork in his stripe? Watch his ears. The others take their cue from him.":
+    const sighting=entry.sign==="bell"?"That’s our bell. Easy. He’s looking straight at us.":
+      animal.name==="Zebra"?"See the fork in his stripe? Watch his ears. The others take their cue from him.":
       animal.name==="Duiker"?"There’s the fruit thief. Watch that black tuft disappear into the leaves.":
       animal.name==="Eland"?"Black from nose to tail. That old bull knows every stop on the salt run.":
       animal.type==="elephant"?(c===2?
@@ -456,6 +458,49 @@ export function feedingSign(scene,actor,kind,height){
       batch.dispose();
       batch.geometry.dispose();
       batch.material.dispose();
+    }
+  };
+}
+
+// The missing bell from Dust Bell. Release it from the turning mane once,
+// then keep its landing independent of the departing lion's pose.
+export function bellSign(scene,actor,height){
+  const brass=new T.MeshStandardMaterial({color:0xffc54e,roughness:.42,metalness:.29,side:T.DoubleSide});
+  const bell=new T.Group();
+  const shell=new T.Mesh(new T.LatheGeometry([[.112,0],[.11,.016],[.079,.036],[.063,.146],[.036,.17],[0,.17]]
+    .map(p=>new T.Vector2(...p)),14),brass);
+  const loop=new T.Mesh(new T.TorusGeometry(.034,.009,6,12),brass);
+  loop.position.y=.185;
+  bell.add(shell,loop);
+  const anchor=actor.bodyVersion==="lion-1"?actor.neck:actor.root;
+  const local=anchor===actor.root?new T.Vector3(.61,.54,-.2):new T.Vector3(.36,-.24,-.22);
+  anchor.add(bell);
+  bell.position.copy(local);
+  bell.rotation.z=.18;
+  let elapsed=0,origin,landed=false;
+  return {
+    update(dt,reduced){
+      elapsed+=dt;
+      if(reduced||elapsed<.47)return;
+      if(!origin){
+        origin=bell.getWorldPosition(new T.Vector3());
+        scene.attach(bell);
+      }
+      const t=elapsed-.47;
+      const x=origin.x-.41*Math.min(.8,t),z=origin.z+.63*Math.min(.8,t);
+      const floor=height(x,z)+.14;
+      const y=origin.y+.43*t-4.9*t*t;
+      if(y<=floor&&!landed){
+        sound("bell",.87);
+        landed=true;
+      }
+      bell.position.set(x,Math.max(floor,y),z);
+      bell.rotation.z=Math.min(1.54,t*2.28);
+      if(elapsed>1.8)actor.mode="flee";
+    },
+    dispose(){
+      bell.removeFromParent();
+      shell.geometry.dispose();loop.geometry.dispose();brass.dispose();
     }
   };
 }

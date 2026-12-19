@@ -99,3 +99,15 @@ export function stalking(herd,t,obstacles){
     state.pace=profile.sprint;
   }
 }
+
+// Only a live, uninterrupted pursuit counts. Scans can fall between
+// decision ticks, immediately after a shot or after either actor left.
+export function pursuitRole(herd,target,t,obstacles){
+  const cat=target.stalk?target:herd.find(a=>a.stalk?.prey===target);
+  if(!cat?.stalk)return;
+  const {prey,rush,until}=cat.stalk;
+  if(t>=until||!herd.includes(cat)||!herd.includes(prey)||cat.hurt||cat.bleed||
+     prey.hurt||prey.bleed||cat.mode!==(rush?"trot":"walk")||
+     (rush?prey.mode!=="trot":!available(prey,t))||!openLane(cat,prey,obstacles))return;
+  return target===cat?"hunter":"quarry";
+}

@@ -29,6 +29,31 @@ with sync_playwright() as pw:
             throw Error('horn sockets or shared material '+name);
           female.root.removeFromParent();female.dispose();
         }
+        if(name==='Lion'){
+          for(const [sex,months,expected] of [['Male',90,'Tawny'],['Female',90,'Sand'],['Male',10,'Sand']]){
+            const genes=genetics(spec,g.seed,0,false,{months,sex});
+            const cat=build(scene,spec,false,genes),mesh=cat.meshes[0];
+            if(mesh.material.name!==expected)throw Error('wrong coat '+mesh.material.name);
+            let steps=0,low=Infinity,peak=-Infinity;
+            const trail={step(){steps++}},v=new T.Vector3(),rest=mesh.geometry.attributes.position;
+            const nose=[];
+            for(let j=0;j<rest.count;j++)if(rest.getX(j)>(expected==='Sand'?1.08:.98))nose.push(j);
+            Object.assign(cat,{phase:.6,velocity:genes.unit,mode:'walk',hurt:0,genes});
+            for(let i=0;i<40;i++)cat.fieldPose(cat,.04,trail,i*.04,()=>0);
+            if(steps<6||steps>10)throw Error('stride '+steps);
+            cat.mode='drink';cat.velocity=0;
+            for(let i=0;i<118;i++){
+              cat.fieldPose(cat,.04,trail,1.6+i*.04,()=>0);
+              if(i<40)continue;
+              let h=Infinity;
+              for(const j of nose)h=Math.min(h,mesh.getVertexPosition(j,v).y);
+              low=Math.min(h,low);peak=Math.max(h,peak);
+            }
+            log.push([sex,months,steps,low,peak]);
+            if(!(low>=-.003&&peak<.094))throw Error(JSON.stringify(log.at(-1)));
+            cat.root.removeFromParent();cat.dispose();
+          }
+        }
         if(name==='Zebra'){
           const foot=other.root.getObjectByName('ForeLFoot'),v=new T.Vector3();
           const mesh=other.meshes[0],rest=mesh.geometry.attributes.position;

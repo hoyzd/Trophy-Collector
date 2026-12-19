@@ -13,7 +13,8 @@ Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new anima
 | Crocodile | Legacy body. Needs jaw, tail and legs that work in both Dead Water encounters. No alligator substitutions. |
 | Rhino | [LasquetiSpice adaptation](flint.png) with the original integrated horns reshaped, marked for hit detection and individually inspectable. Needs better idle and faster locomotion. |
 | Elephant | [Licensed body](../../src/assets/README.md) with a custom rig and individually measured tusks. [The Delta Queen](delta-queen.png) and [Old Cathedral](old-cathedral.png) appear in Okavango and East Congo. Check trunk clearance on irregular ground, eye detail and full charge on hardware. |
-| Wildebeest, giraffe, cheetah, leopard and lion | Legacy bodies. Some candidate rigs exist. See below. |
+| Lion | [Matched adult and juvenile views](night-watch.png) · [CC BY source models](../../src/assets/README.md). Original static male by daniel.jibi, lioness by Bromzii. Custom skins use the same joint names. Mane growth changes body at .44. Watch this discrete transition in long hunts. |
+| Wildebeest, giraffe, cheetah and leopard | Legacy bodies. Some candidate rigs exist. See below. |
 | Gazelle, impala, lechwe, waterbuck and springbok | [Little Buck adaptations](../../src/buck/CREDITS.md) using shared motion and measured horn pairs. [The Acrobat in the Rift Valley](acrobat.png). Further check rear markings, head shape and gait against species references on hardware. |
 | Kudu, oryx, bongo and sitatunga | [Matched studio comparison](spirals.png) using the [licensed adaptation](../../src/buck/CREDITS.md). Shared gait and face details need further review. Run `EXTRA_HERD=1 python dev/wildlife_review.py` for this sheet. |
 | Eland and duiker | [Matched comparison](forest.png) and [front and rear quarter](forest-angles.png). CC BY 4.0 [Little Buck adaptations](../../src/buck/CREDITS.md). Searches found a detached eland horn set and noncommercial duikers without motion. Shared skin still gives the animals similar lower legs and eyes. |
@@ -42,7 +43,7 @@ The [rhino asset conversion](../../src/assets/README.md) is complete. Run `CASE=
 
 The animated elephant with only an idle clip was excluded after an NPC material name raised a provenance question. Other candidates included an Asian elephant and a morph-only walk. The shipped derivative uses the independently credited static African body with separate original tusks. Run `CASE=queen python test/drumline.py`, `CASE=cathedral python test/drumline.py` and `RIG=elephant python test/river_benchmark.py`.
 
-The leopard, cheetah and wildebeest clips emphasize running. One lion lacks a mane and the other is heavily stylized. The current giraffe candidate is too simple. These files are outside the game. Recheck licenses, provenance, motion coverage and on-device cost before shipping any of them.
+The leopard, cheetah and wildebeest clips emphasize running. The earlier animated lion candidates were superseded by two licensed static models. The current giraffe candidate is too simple. These files are outside the game. Recheck licenses, provenance, motion coverage and on-device cost before shipping any of them.
 
 ### The Plow sourcing follow-up
 

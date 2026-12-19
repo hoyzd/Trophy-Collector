@@ -1,5 +1,5 @@
 """Stage two residents on a clear lane in a disposable Free Hunt browser.
-Only their arrival, starting positions and maturity are fixed in the fixture.
+The fixture fixes arrival, starting positions, maturity and test camera tracking.
 The game handles the actual steering, escape, contacts and player controls."""
 from playwright.sync_api import sync_playwright
 
@@ -21,6 +21,15 @@ with sync_playwright() as pw:
           a.root.rotation.y=0;a.dir=1;a.timer=15;a.mode='graze';
           herd.push(a);window.pair=herd;
         """)
+        # Keep the lens trained on each moving animal. Actual occlusion,
+        # binocular input, skin picking, observation and saves run as shipped.
+        body=body.replace("function aim() {","""function aim() {
+          if(window.clearLane){yaw=1;pitch=.28}
+          if(glass && window.subject!==undefined && herd[window.subject]){
+            const a=herd[window.subject],p=a.root.localToWorld(a.torso.position.clone());
+            yaw=Math.atan2(-p.x,-p.z);
+            pitch=Math.atan2(p.y-camera.position.y,-p.z);
+          }""")
         route.fulfill(body=body,content_type="text/javascript")
     p.route("**/src/hunt.js",fixture)
     p.goto("http://127.0.0.1:3092/")
@@ -29,23 +38,39 @@ with sync_playwright() as pw:
     tap("[data-action=region0]")
     tap("[data-action=deploy]")
     p.wait_for_function("window.pair?.[0]?.stalk?.prey===window.pair?.[1] && window.pair?.length===2")
+    p.evaluate("window.subject=0")
+    tap("#binoculars")
+    p.wait_for_function("JSON.parse(localStorage['trophy.v2']).freeHunt.field?.pursuit?.hunter")
+    assert p.inner_text("#power")=="8×"
+    tap("#power")
+    assert p.inner_text("#power")=="2×"
     p.screenshot(path="/tmp/lion-approach.png")
+    p.evaluate("window.subject=1")
+    p.wait_for_function("JSON.parse(localStorage['trophy.v2']).freeHunt.field?.pursuit?.quarry")
+    tap("#binoculars")
     assert p.evaluate("pair.map(a=>a.spec.name)")==["Lion","Gazelle"]
     p.wait_for_function("pair[0].stalk?.rush && pair[1].mode==='trot'")
     p.screenshot(path="/tmp/lion-break.png")
     assert p.evaluate("pair[0].root.position.x > -4")
     p.wait_for_function("!pair[0].stalk && pair[0].mode==='watch'")
     assert p.evaluate("pair[1].root.position.x>3")
+    # Aim away from both subjects so this explicitly tests the sound
+    # reaction, not a direct hit on the animal last in the binoculars.
+    p.evaluate("window.clearLane=true")
     tap("#fire")
+    assert p.is_hidden("#power")
     assert p.evaluate("pair[0].mode==='charge' && pair[1].mode==='flee'")
     tap("#pause")
     tap("#quit")
     p.wait_for_selector("#weapon")
     assert p.evaluate("""async()=>{
-       const {restore}=await import('./src/game.js');
-       const a=restore(localStorage['trophy.v2']).freeHunt;
+       const {restore,species}=await import('./src/game.js');
+       const {series}=await import('./src/series.js');
+       const state=restore(localStorage['trophy.v2']),a=state.freeHunt,notes=a.field.pursuit;
+       if(series(state,species).balance!==2 || species[notes.hunter.id].name!=='Lion' ||
+         species[notes.quarry.id].name!=='Gazelle')return false;
        return a.credits===0&&!a.harvests.length&&!a.xp;
     }""")
     assert not errors,errors
-    print("Lion approached, gazelle broke away, lion stopped, gunshot took priority and wallet restored")
+    print("Both sides earned 2 TC, gazelle escaped, gunshot took priority and wallet restored")
     b.close()

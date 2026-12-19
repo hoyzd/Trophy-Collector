@@ -116,3 +116,10 @@ external sounds or license requirements.
 ### Plains zebra
 
 [zebra.glb](zebra.glb) adapts [Zebra by hendrikReyneke](https://sketchfab.com/3d-models/zebra-60c2a1b0a3004c979fdb1ed1152ac018), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), obtained from [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-044/60c2a1b0a3004c979fdb1ed1152ac018.glb). Source listing and embedded license agree. Trophy Collector changes the coordinate frame and scale, adds a 19-joint skeleton, skin weights and procedural animation, adjusts coat materials and compresses textures to 1024 px color and 512 px normals. Rebuild via `python dev/zebra.py original.glb` with ImageMagick. Source digest and landmarks are pinned to this revision. No endorsement implied.
+
+### Serengeti and Kalahari lions
+
+* [lion.glb](lion.glb) adapts [Lion by daniel.jibi](https://sketchfab.com/3d-models/lion-f94d39b60c5846148b63b523c8e85ed4), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Source GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-148/f94d39b60c5846148b63b523c8e85ed4.glb). Used the original static mesh. Neutralized walking pose, converted material, added genetic mane color and size.
+* [lioness.glb](lioness.glb) adapts [Lioness by Bromzii](https://sketchfab.com/3d-models/lioness-bf63033eceb548839d7f5b5e4e73a13a), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Source GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-089/bf63033eceb548839d7f5b5e4e73a13a.glb). Combined eyes and teeth, repacked textures and adapted proportions for immature cats.
+
+Both source listings and embedded credits identify the authors and CC Attribution license. Trophy Collector normalized coordinates, simplified geometry, compressed textures and added 19-joint skins, poses and gameplay motion. No endorsement implied. To reproduce, run `python -B dev/lion.py original-male.glb` and `python -B dev/lioness.py original-female.glb` from the repo with ImageMagick, Node and meshoptimizer 0.24.0 (MIT, build tool only) available via NODE_PATH. Both input digests are pinned.

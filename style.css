@@ -1352,7 +1352,7 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 }
 @media(max-width:400px){.welcome .atlasLink {padding:6px;font-size:16px}}
 /* A small focus ring gives the survey and stakeout a precise center. */
-#field.regional.glassing #reticle {display:block;width:12px;height:12px;border:1.5px solid #fff6d9;border-radius:50%;background:none;filter:drop-shadow(0 0 2px black)}
+#field:is(.regional,.scouting).glassing #reticle {display:block;width:12px;height:12px;border:1.5px solid #fff6d9;border-radius:50%;background:none;filter:drop-shadow(0 0 2px black)}
 .crown.won .engraving {font:3.1cqw/1 Barlow}
 #field.cutaway > :not(canvas,.recording,.rotate) {display:none}
 #field.cutaway canvas {pointer-events:none}

@@ -26,6 +26,13 @@ export function sound(kind,volume=1,size=1,type) {
     src.start(t);
     src.stop(t + dur);
   }
+  if(kind==="bell"){
+    for(const [pitch,gain,decay] of [[558,.081,.81],[852,.041,.55],[1617,.023,.31],[2250,.014,.23]]){
+      note(pitch,pitch*.997,gain*volume,decay);
+      note(pitch,pitch*.996,gain*volume*.39,decay*.54,.17);
+    }
+    return;
+  }
   if (kind === "win")
     [440, 554, 659, 880].forEach((f, i) => note(f, f, 0.11, 0.68, i * 0.102));
   if (kind === "fire" || kind === "quiet") {

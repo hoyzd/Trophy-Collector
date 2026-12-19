@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+cats=os.getenv('LION_REVIEW')=='1'
 stripe=os.getenv('ZEBRA_REVIEW')=='1'
 forest=os.getenv('FOREST_HERD')=='1'
 angles=os.getenv('ANGLE_REVIEW')=='1'
@@ -34,10 +35,10 @@ with sync_playwright() as pw:
       const {fieldBuilder}=await import('./src/wildlife.js');
       const {champion,cases}=await import('./src/story.js');
       if(angles)main.innerHTML='<b>Front</b><b>Rear quarter</b>';
-      for(const [c,i,normal] of pairs){
+      for(const [c,i,normal,months] of pairs){
         const entry=cases(c)[i];
         const spec=regions[c].find(s=>s.name===entry.animal);
-        const genes=normal?(await import("./src/genetics.js")).genetics(spec,"abcdef01".repeat(4)):champion(spec,c,i),frozen=JSON.stringify(genes);
+        const genes=normal?(await import("./src/genetics.js")).genetics(spec,"abcdef01".repeat(4),0,false,{sex:normal,months}):champion(spec,c,i),frozen=JSON.stringify(genes);
         const field=await fieldBuilder([spec]);
         for(const [build,yaw] of (angles?[[field,Math.PI/2],[field,-.92]]:[[undefined,.44],[field,.44]])){
           const view=studio(stage,spec,genes,!normal,undefined,build);
@@ -48,14 +49,14 @@ with sync_playwright() as pw:
           image.src=view.canvas.toDataURL();
           await image.decode();
           const label=document.createElement('div');
-          label.textContent=(normal?"Free Hunt":entry.name)+' · '+spec.name+' · '+genes.score+' pts';
+          label.textContent=(normal?normal+" · "+genes.age+" yr":entry.name)+' · '+spec.name+' · '+genes.score+' pts';
           card.append(image,label);
           main.append(card);
           view.dispose();
           if(JSON.stringify(genes)!==frozen)throw Error('Traits changed');
         }
       }
-    }""", [[[0,3,True],[0,3]] if stripe else [[1,2],[4,0]] if forest else [[1,1],[3,0],[4,1],[5,0]] if extra else [[6,0],[6,1],[2,3],[3,4],[5,4],[0,0],[1,0],[2,0],[2,1],[3,1]],angles])
+    }""", [[[0,4],[0,4,"Male",59],[0,4,"Female",73],[0,4,"Male",12]] if cats else [[0,3,"Male"],[0,3]] if stripe else [[1,2],[4,0]] if forest else [[1,1],[3,0],[4,1],[5,0]] if extra else [[6,0],[6,1],[2,3],[3,4],[5,4],[0,0],[1,0],[2,0],[2,1],[3,1]],angles])
     assert not errors,errors
     page.locator('main').screenshot(path=str(output))
     browser.close()
