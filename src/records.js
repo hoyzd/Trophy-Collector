@@ -5,6 +5,7 @@ export function catalogue(state){
   return [
     ...state.reports.map((r,i)=>({key:"c"+i,r,spec:hunts[r.n].animal,boss:hunts[r.n].boss,mode:"Campaign"})),
     ...state.freeHunt.harvests.map((r,i)=>({key:"f"+i,r,spec:species[r.id],mode:"Free Hunt"})),
+    ...(state.freeHunt.trials??[]).map(r=>({key:"t"+r.gun,r,spec:species[r.id],mode:"Field trial"})),
     ...(state.freeHunt.wildlife?.sheds??[]).map((r,i)=>({key:"s"+i,r,spec:species.find(s=>s.name===r.species),mode:"Shed"}))
   ].map(entry=>({...entry,g:entry.r.genes,score:entry.r.side?entry.r.score:entry.r.genes?.score}));
 }

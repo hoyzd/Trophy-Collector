@@ -1,3 +1,4 @@
+import {validTrials} from "./trials.js";
 import {specialists} from "./specialists.js";
 import {validSeries,repeater} from "./series.js";
 import {validContact} from "./impact.js";
@@ -107,6 +108,7 @@ export const regions=chapters.map((_,c)=>c===7?[deer[0]]:c===6?deer:[...new Set(
 // Preview the actual supporting cast so a mission never downloads an
 // entire reserve's collection of rigs. Free Hunt can encounter any resident.
 export function bystanders(h){
+  if(h.trial)return h.guests;
   if(h.free||h.c===6||h.c===7)return [];
   const pool=hunts.filter(m=>m.c===h.c&&m.id!==h.id&&(!h.regional||m.animal!==h.animal));
   return [0,1].map(i=>pool[(h.i+i)%pool.length].animal);
@@ -275,6 +277,7 @@ export function restore(raw) {
     s.version !== 2 ||
     !validAccount(s) ||
     !validAccount(s.freeHunt,true) ||
+    !validTrials(s.freeHunt,species,validReport,ratings) ||
     ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
       validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&

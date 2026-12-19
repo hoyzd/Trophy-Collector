@@ -1460,3 +1460,38 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
  .talk p,.fieldRadio span {animation:transmit .24s ease-out}
  @keyframes transmit {from {opacity:.25}to {opacity:1}}
 }
+
+/* Guided field trials */
+.loaners {
+  display:grid;grid-template-columns:1.1fr 1fr 1fr;align-items:stretch;
+  border:1px solid #a58b5e80;border-radius:9px;overflow:hidden;margin:14px 0;
+  background:linear-gradient(108deg,#263d34,#17251fca),url(src/story/contours.svg) center/cover;
+}
+.loanGuide,.loan>div {display:flex;align-items:center;gap:10px}
+.loanGuide img {width:32%;height:100%;object-fit:cover;object-position:50% 22%}
+.loaners small,.loan b {color:var(--gold);font-size:12px}
+.loaners h3 {font:24px/1 Barlow,sans-serif;text-transform:uppercase;color:#fff3d9;margin:4px 0}
+.loaners span {font-size:14px;color:#d6dfd5}
+.loan {border-left:1px solid #a58b5e66;padding:14px}
+.loan>div {margin-top:10px;flex-wrap:wrap}
+.loan button {min-height:44px;padding:8px 12px;font-size:15px}
+@media(max-width:950px) {
+  .loaners {grid-template-columns:1fr 1fr}
+  .loanGuide {grid-column:1/-1;max-height:64px;border-bottom:1px solid #a58b5e66}
+  .loanGuide img {width:60px;height:64px}
+  .loanGuide h3 {display:inline-block;margin:0 7px;font-size:20px}
+  .loan {padding:10px}
+}
+@media(max-width:550px) {
+  .loanGuide span {display:block}
+  .loaners {grid-template-columns:1fr}
+  .loan {border-left:0;border-top:1px solid #a58b5e66}
+}
+@media(min-width:551px) and (max-height:450px) {
+  .page10 .seriesIntro {margin:6px 0}
+  .loaners {margin:6px 0}
+  .loanGuide {max-height:46px}
+  .loanGuide img {width:50px;height:46px}
+  .loan {padding:6px 12px}
+  .loan>div {margin-top:6px}
+}
