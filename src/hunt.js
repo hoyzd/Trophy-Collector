@@ -1209,7 +1209,7 @@ export function play(el, h, s, done, save, review) {
     if(hide)wildlife.seconds+=dt;
     else if (h.free) {
       if(!h.ghost && wildlife.seconds%monthSeconds+dt>=monthSeconds){
-        advance(wildlife,dt,species,farm?new Set(herd.filter(a=>a.bleed>0).map(a=>a.genes.seed)):active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
+        advance(wildlife,dt,species,active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
         nextFarm=0;
         for(const a of herd)if(!farm||wildlife.regions[h.c].Whitetail.includes(a.record))refreshVisitor(a);
         sheds?.sync();
@@ -1297,7 +1297,7 @@ export function play(el, h, s, done, save, review) {
           if(sample){
             const neighbor=herd.some(b=>b!==a && visible(b) && b.mode==="flee" &&
               p.distanceToSquared(b.root.position)<14*14);
-            const suspicion=(cue.scent||-.5)+(neighbor?1.8:0);
+            const suspicion=(cue.scent||-.5)+(neighbor?3.6:0);
             a.concern=Math.max(0,(a.concern??0)+suspicion*.5);
             if(a.concern>=2 && a.concern<7){
               if(!(trip.alertUntil>now))notify(neighbor?"Herd alert":"Downwind · alert");

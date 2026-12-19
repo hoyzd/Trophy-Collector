@@ -78,3 +78,32 @@ test("twenty Ohio years stay bounded with a small visible herd and inherited rep
   advance(w,36*30,species);
   assert.ok(group.length>=30);
 });
+
+test("individual decisions, linked visits and alarms survive continuous travel",async()=>{
+  const {position,flush}=await import("../src/farm.js");
+  const {habitats}=await import("../src/landscape.js");
+  const s=fresh(),w=farm(s),group=cohort(w);
+  const seen=new Set();
+  for(let k=0;k<7200;k++){
+    advance(w,.5,species);
+    const now=w.seconds;
+    assert.equal(new Set(group.map(a=>a.seed)).size,group.length);
+    for(const {trip:r} of group){
+      if(!(r.start<=now))continue;
+      const q=position(r,now);
+      if(r.decision)seen.add(r.decision);
+      if(r.spar && q.resting)seen.add("spar");
+      if(r.peer && !r.spar && q.resting)seen.add("social");
+      if(q.scanning)seen.add("scan");
+      if(q.turn===1)seen.add("turn");
+      if(!r.water)assert.ok(habitats[r.site].groves.every(([,d])=>Math.abs(d+q.z)>=3.99));
+      if(!r.turn && !r.pause)continue;
+      const trip={...r};
+      flush({trip},now,3);
+      const p=position(trip,now);
+      assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<1e-6);
+    }
+    if(k%120===0)assert.deepEqual(restore(JSON.stringify(s)),s);
+  }
+  for(const key of ["spar","social","turn","graze","scan","explore"])assert.ok(seen.has(key),key);
+});
