@@ -1,4 +1,5 @@
 // Detail in unposed coordinates so pigment boundaries travel with the skin.
+import { markingsFor } from "./antelope.js";
 import { randomStream } from "../../src/dna.js";
 
 export const noise = `
@@ -89,7 +90,8 @@ float nostril=gaussian(vec3((p.x-.894)/.013,(p.y-1.192+.31*(p.x-.894))/.006,(p.z
 pigment*=1.-.95*smoothstep(.16,.56,nostril);
 diffuseColor.rgb=pigment*grain;
 `;
-export function pelage(mat, g, mule=false) {
+export function pelage(mat, g, mule=false, antelope) {
+  if(antelope)mat.customProgramCacheKey=()=>"antelope-1-"+antelope;
   mat.onBeforeCompile = (shader) => {
     const coat = [
       "Natural",
@@ -116,7 +118,9 @@ export function pelage(mat, g, mule=false) {
       noise +
       "uniform bool mule;uniform float tone, winter, offset;uniform int morph;\n" +
       shader.fragmentShader
-        .replace("#include <map_fragment>", diffuse)
+        .replace("#include <map_fragment>", antelope ? diffuse
+          .replace("float white=0.;",markingsFor(antelope)+"float white=0.;")
+          .replace("pearl,.57","pearl,.31*smoothstep(.04,.26,dot(pigment,vec3(.45)))") : diffuse)
         .replace(
           "#include <roughnessmap_fragment>",
           "#include <roughnessmap_fragment>\nroughnessFactor=mix(.89,.56+.19*pores,pads);roughnessFactor=mix(roughnessFactor,.33+.15*pores,nose);",

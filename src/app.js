@@ -161,6 +161,7 @@ function preparation() {
   <div class="choices">${region===ohio?btn("Deploy","deploy","gold"):""}${btn("Supply shop","page6")}${btn("Armory","page2")}${btn("Inventory","page7")}</div>
   ${boardLink(region)}${nextRifle(a)}<p>Free Hunt uses a separate wallet and equipment.</p>
   ${sightings(a.wildlife,region)}
+  ${region!==ohio&&species.some(s=>supported(s)&&["deer","lyre","spike"].includes(s.type))?'<p><a href="src/buck/CREDITS.md" target="_blank" rel="noopener">Little Buck 2.0 by TheCaitasaurus · adapted under CC BY 4.0</a></p>':""}
   ${species.some(s=>s.name==="Hippo")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Hippopotamus by Mateus Schwaab · adapted under CC BY 4.0</a></p>':""}
   ${species.some(s=>s.name==="Rhino")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Rhinoceros by LasquetiSpice · adapted under CC BY 4.0</a></p>':""}
   ${species.some(s=>s.name==="Elephant")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Elephant by onderonvermez · adapted under CC BY 4.0</a></p>':""}

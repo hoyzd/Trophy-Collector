@@ -24,7 +24,7 @@ export function skinHit(a, hit, ray) {
   let path = { zone: "Body" };
   if(a.skinZone)path.zone=a.skinZone(part,p);
   else if (/Skull|Ear/.test(part.name))
-    path.zone = a.genes.length ? "Horns" : "Head";
+    path.zone = a.genes.length && a.genes.feature!=="Horn" ? "Horns" : "Head";
   else if (part.name === "Neck" && p.y > 0.88) path.zone = "Neck";
   else if (p.y > 0.515 && p.y < 1.025 && p.x < 0.51 && p.x > -0.52) path.zone="Torso";
   if(path.zone==="Torso"){

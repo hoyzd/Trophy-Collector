@@ -282,7 +282,7 @@ export function play(el, h, s, done, save, review) {
     let genes = h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
     if (target && index === 0 && h.minimum)
       while (genes.score < h.minimum) genes = genetics(spec);
-    let a = (h.build??animal)(scene, spec, target && (h.boss||!!h.entry?.channel||!!h.sighting), genes);
+    let a = (h.build??animal)(scene, spec, target && (h.boss||!!h.profile), genes);
     a.genes = genes;
     a.record=record;
     if(record)active.add(record.seed);
@@ -696,7 +696,7 @@ export function play(el, h, s, done, save, review) {
       }
       if(!h.confirmed)notify("Identity confirmed");
       h.confirmed=true;
-      if(h.sighting){
+      if(h.framing){
         const g=target.genes;
         $("inspection").textContent=h.entry.name+" · "+g.sex+" · "+g.age+" yr · Confirmed";
         return;
