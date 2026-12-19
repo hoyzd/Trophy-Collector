@@ -9,15 +9,16 @@ with sync_playwright() as p:
  document.body.innerHTML='<div id="preview" style="position:fixed;inset:0"></div>';
  const {studio}=await import('./src/studio.js');
  const {regions}=await import('./src/game.js'),{champion}=await import('./src/story.js');
- const rhino=location.search.includes("rhino");
+ const rig=location.search.slice(1);
+ const rhino=rig==="rhino";
  const region=rhino?3:2;
- const spec=regions[region].find(s=>s.name===(rhino?'Rhino':'Hippo'));
+ const spec=regions[region].find(s=>s.name.toLowerCase()===rig);
  const {savedBuilder}=await import('./src/wildlife.js');
  const results=[];
- for(const name of ['classic',rhino?'rhino-1':'hippo-1']){
+ for(const name of ['classic',rig+'-1']){
  let start=performance.now();
  const build=name==='classic'?undefined:await savedBuilder(spec,name);
- const view=studio(preview,spec,champion(spec,region,rhino?4:3),true,null,build);
+ const view=studio(preview,spec,champion(spec,region,rig==='hippo'?3:4),true,null,build);
  const {calls,triangles}=view.renderer.info.render;
  const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve(performance.now())));
  for(let i=0;i<3;i++){view.frame(0,0);await frame()}

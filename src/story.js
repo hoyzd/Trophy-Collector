@@ -144,7 +144,9 @@ export function investigate(a,c,choice){
 export const identity=(c,i)=>"f31d"+String(c)+String(i)+"5a".repeat(13);
 export function champion(spec,c,i){
   const seed=identity(c,i);
-  const g=genetics(spec,seed,0,true,{months:[64,78,82,96,90][i],month:9,
+  // The matriarch and old bull predate the trails in their stories.
+  const months=spec.type==="elephant"?(c===2?38:48)*12:[64,78,82,96,90][i];
+  const g=genetics(spec,seed,0,true,{months,month:9,
     sex:c===2&&i===4?"Female":"Male",form:spec.type==="deer"&&i%2===0?"Non-typical":undefined});
   g.coat=["Pale","Natural","Melanistic","Leucistic","Natural"][i];
   return g;

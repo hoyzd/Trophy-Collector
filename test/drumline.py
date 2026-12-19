@@ -2,8 +2,12 @@
 from playwright.sync_api import sync_playwright
 import os
 with sync_playwright() as pw:
-    flint=os.getenv("CASE")=="flint"
-    region,slot=(3,4) if flint else (2,3)
+    case=os.getenv("CASE","drumline")
+    survey=os.getenv("SURVEY")=="1"
+    region,slot,version={
+        "drumline":(2,3,"hippo-1"),"flint":(3,4,"rhino-1"),
+        "queen":(2,4,"elephant-1"),"cathedral":(5,4,"elephant-1")
+    }[case]
     b=pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader"])
     page=b.new_page(is_mobile=True,has_touch=True,viewport={"width":844,"height":390})
     errors=[]
@@ -11,7 +15,7 @@ with sync_playwright() as pw:
     page.on("dialog",lambda d:(errors.append(d.message),d.dismiss()))
     page.goto(os.getenv("GAME_URL","http://127.0.0.1:3092/"))
     page.wait_for_function("()=>navigator.serviceWorker.controller?.state==='activated'",timeout=80000)
-    page.evaluate("""async ([c,last])=>{
+    page.evaluate("""async ([c,last,survey])=>{
       const {fresh,regions,restore}=await import('./src/game.js');
       const {cases,beginCase,evidence,investigate,collectCase,champion}=await import('./src/story.js');
       const s=fresh(),a=s.freeHunt;
@@ -21,27 +25,45 @@ with sync_playwright() as pw:
         collectCase(a,{c,slot,regional:true,confirmed:true,gun:0},
           {genes:champion(spec,c,slot),zones:['Body'],distance:20});
       }
-      beginCase(a,c);evidence(a,c,last,cases(c)[last].site);investigate(a,c);
+      beginCase(a,c);
+      if(!survey){evidence(a,c,last,cases(c)[last].site);investigate(a,c)}
       localStorage["trophy.v2"]=JSON.stringify(restore(JSON.stringify(s)));
-    }""",[region,slot])
+    }""",[region,slot,survey])
     page.set_default_timeout(70000)
     def board():
         page.reload()
         page.tap('[data-action=board7]')
         page.select_option('#boardRegion',str(region))
     def shot(name):
-        page.screenshot(path=('/tmp/flint-' if flint else '/tmp/drumline-')+name+'.png',animations='disabled')
+        page.screenshot(path=f'/tmp/{case}-{name}.png',animations='disabled')
         assert not errors,errors
     board()
     page.tap('[data-action=casePlay]')
     page.wait_for_selector('#field.regional')
     page.mouse.move(380,190)
     page.mouse.down()
-    page.mouse.move(334 if flint else 302,190)
+    page.mouse.move(334 if slot==4 else 302,190)
     page.mouse.up()
+    if version=='elephant-1':assert page.inner_text('#binoculars')=='2×'
     shot('hunt')
     page.tap('#binoculars')
+    if survey:
+        page.wait_for_selector('.fieldRadio:not([hidden])')
+        assert not page.is_visible('#fire')
+        page.keyboard.press('Space')
+        page.wait_for_timeout(700)
+        shot('sighting')
+        page.wait_for_selector('[data-action=casePlay]')
+        page.context.set_offline(True)
+        board()
+        progress=page.evaluate(f"JSON.parse(localStorage['trophy.v2']).freeHunt.story[{region}]")
+        assert len(progress['trophies'])==slot and progress['stage']==3
+        print("Survey advanced once, no premature award, offline stage 3")
+        b.close()
+        raise SystemExit
     page.wait_for_function("document.querySelector('#clock')?.textContent.includes('Confirmed')")
+    if version=='elephant-1':
+        assert ('The Delta Queen' if region==2 else 'Old Cathedral') in page.inner_text('#inspection')
     shot('glass')
     page.tap('#binoculars')
     page.tap('#scope')
@@ -54,12 +76,14 @@ with sync_playwright() as pw:
     page.wait_for_selector('.examine canvas')
     hit=page.evaluate(f"JSON.parse(localStorage['trophy.v2']).freeHunt.story[{region}].trophies[{slot}]")
     print(hit['bodyVersion'],hit['zones'],hit['genes']['score'])
-    assert hit['bodyVersion']==('rhino-1' if flint else 'hippo-1') and hit['impacts'][0]['path']
+    assert hit['bodyVersion']==version and hit['impacts'][0]['path']
+    if version=='elephant-1':
+        assert hit['genes']['age']==(38 if region==2 else 48) and hit['distance']>=22
     shot('inspect')
     page.tap('[data-cmd=measure]')
     assert page.locator('.segments button').count()==2
     page.locator('.segments button').first.tap()
-    shot('horn' if flint else 'tusk')
+    shot('horn' if case=='flint' else 'tusk')
     page.tap('[data-cmd=impact]')
     shot('impact')
     b.close()

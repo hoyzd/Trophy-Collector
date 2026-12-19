@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-ohio36";
+const cacheName = "trophy-v2-ohio37";
 const files = [
   "./",
   "index.html",
@@ -8,7 +8,7 @@ const files = [
   "src/farm.js",
   "src/series.js",
   "src/story.js","src/board.js","src/episodes.js","src/story/contours.svg",
-  "src/wildlife.js","src/hippo.js","src/rhino.js",
+  "src/wildlife.js","src/hippo.js","src/rhino.js","src/elephant.js",
   "src/rig.js","src/canid.js","src/story/README.md","src/story/fence0.webp","src/story/fence1.webp","src/story/fence2.webp",
   "src/story/guide0.webp","src/story/guide1.webp","src/story/guide2.webp","src/story/guide3.webp",
   "src/story/king.webp","src/story/scragg.webp","src/story/streak.webp","src/story/plow.webp","src/story/plates.webp",
@@ -95,7 +95,7 @@ self.addEventListener("activate", (event) =>
 );
 // Larger regional rigs are fetched on first visit and retained for
 // subsequent offline hunts. Never delay installation for these downloads.
-const regional = new Set(["src/assets/hippo.glb","src/assets/rhino.glb"]
+const regional = new Set(["src/assets/hippo.glb","src/assets/rhino.glb","src/assets/elephant.glb"]
   .map(file=>new URL(file,self.location.href).href));
 self.addEventListener("fetch", (event) => {
   if(event.request.method==="GET"&&regional.has(event.request.url)){

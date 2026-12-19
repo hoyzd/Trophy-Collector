@@ -87,3 +87,15 @@ No endorsement implied.
 The shipped rhino was reduced from 32,418 to 14,500 triangles using
 [meshoptimizer](https://github.com/zeux/meshoptimizer) 0.24.0 offline
 with the eye and horn vertices locked. No optimizer code ships in the game.
+
+### African elephant
+
+[ELEPHANT](https://sketchfab.com/3d-models/elephant-93c389f9be37411c9ae4e97ef08bbeee)
+by [onderonvermez](https://sketchfab.com/onderonvermez), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The Sketchfab listing and embedded Objaverse GLB attribution agree. The
+adapted `elephant.glb` retains this license. No endorsement implied.
+Reduced the skin from 37,626 to 9,999 triangles with meshoptimizer 0.24.0
+offline, preserving the eyes and trunk tip. Retained the skin texture, joined
+the eye meshes, removed the author's static tusks and packed 16-bit indices.
+The 25-joint skeleton, weights, locomotion, skin shading and individual
+measured ivory are Trophy Collector adaptations. The original asset is static.
