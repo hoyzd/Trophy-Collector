@@ -82,11 +82,17 @@ test("every campaign has a mystery board and classic legends mount without chang
   }
 });
 
-test("investigations have distinct clues and recoverable choices",()=>{
+test("only physical evidence readers require a choice",()=>{
   const entries=order.flatMap(cases);
-  assert.equal(new Set(entries.map(e=>e.clue)).size,entries.length);
+  assert.equal(entries.filter(e=>e.options).length,2);
   for(const e of entries){
-    assert.ok(e.intro&&e.clue&&e.event&&e.after&&e.options[e.answer]);
+    assert.ok(e.intro&&e.event&&e.after);
+    if(!e.camera&&!e.ledger){
+      assert.equal(e.options,undefined);
+      assert.equal(e.answer,undefined);
+      continue;
+    }
+    assert.ok(e.clue&&e.options[e.answer]);
     assert.ok(e.options.length>=2);
     assert.equal(new Set(e.options).size,e.options.length);
     if(e.ledger){

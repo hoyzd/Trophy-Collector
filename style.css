@@ -1448,3 +1448,15 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
  .slips {gap:3px}
  .ledger .reader h3 {font-size:20px}
 }
+
+#field .fieldRadio {position:absolute;border-radius:4px;text-align:left;left:50%;transform:translateX(-50%);top:17%;
+ width:min(365px,53vw);border-left:2px solid #d3ab67;padding:5px 9px 5px 6px;
+ background:linear-gradient(95deg,#0c1612f5,#111911a6);color:#fff9ea;pointer-events:none;
+ text-shadow:0 1px 2px #000;font:14px/1.22 system-ui}
+.fieldRadio:not([hidden]) {display:flex;align-items:center;gap:9px}
+.fieldRadio img {width:39px;height:44px;object-fit:cover;border-radius:3px}
+.fieldRadio b {display:block;font:16px Barlow;color:#ffd994;text-transform:uppercase}
+@media (prefers-reduced-motion:no-preference){
+ .talk p,.fieldRadio span {animation:transmit .24s ease-out}
+ @keyframes transmit {from {opacity:.25}to {opacity:1}}
+}

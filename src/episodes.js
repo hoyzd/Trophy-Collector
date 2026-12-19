@@ -192,3 +192,31 @@ export function crossingFilm(h,scene,camera,height,el,finish){
     }
   };
 }
+
+// A protected visitor to the resident herd. It never enters the firearm
+// target list, the persistent deer roster or the reward pipeline.
+export function creekWatch(asset,scene,terrain){
+  const fox=onTrail(asset,-.39,-18.5,terrain.height,silver),shade=shadow(scene);
+  scene.add(fox.root);
+  shade.scale.set(.48,.14,1);
+  let age=0,focus=0;
+  return {
+    move(dt,found){
+      age=found?Math.max(17,age)+dt:Math.min(6,age+dt);
+      fox.move(age,dt);
+      shade.position.copy(fox.root.position);
+      shade.position.y+=.012;
+    },
+    watch(ray,nearest){
+      const contact=fox.hit(ray);
+      if(!contact||contact.distance>=nearest||terrain.blocked(ray,contact.distance))focus=0;
+      else focus++;
+      return focus;
+    },
+    reset(){focus=0},
+    dispose(){
+      scene.remove(fox.root,shade);
+      shade.geometry.dispose();shade.material.dispose();fox.dispose();
+    }
+  };
+}

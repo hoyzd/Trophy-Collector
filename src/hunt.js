@@ -1,5 +1,5 @@
-import {evidence,finalReport} from "./story.js";
-import {stakeout,crossingFilm} from "./episodes.js";
+import {guides,objective,evidence,finalReport} from "./story.js";
+import {creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {survey,series,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
@@ -206,7 +206,22 @@ export function play(el, h, s, done, save, review) {
     $("power").textContent=magnifications[powerIndex]+"×";
     $("rangeRead").hidden=!ranging;
   }
-  let hide,film;
+  let hide,film,radio,until=0;
+  const creek=h.survey&&h.entry.stalk&&h.plate?.asset?creekWatch(h.plate.asset,scene,animate):null;
+  function say(line){
+    if(!h.regional)return;
+    if(!radio){
+      const [name]=guides[h.entry.guide];
+      radio=document.createElement("div");
+      radio.className="fieldRadio";
+      radio.setAttribute("role","status");
+      radio.innerHTML=`<img alt="" src="src/story/guide${h.entry.guide}.webp"><div><b>${name}</b><span></span></div>`;
+      el.append(radio);
+    }
+    radio.querySelector("span").textContent=line;
+    radio.hidden=false;
+    until=t+4.5;
+  }
   if(h.hide){
     hide=stakeout(h,scene,camera,animate,el,notify,end);
     $("lure").onclick=()=>{if(!paused&&!ended&&!finish)hide.lure()};
@@ -220,8 +235,8 @@ export function play(el, h, s, done, save, review) {
     camera.near=.12;
     camera.position.y=animate.height(0,0)+(plot.stand?3.3:plot.blind?1.15:1.46);
     yaw=0;
-    const distance=hide?.distance??rangeAt(farm.site,h.ghost ? .48 : .18);
-    const aimHeight=hide?.aim??(h.ghost?animate.height(0,-distance)+.94:.76);
+    const distance=creek?18.5:hide?.distance??rangeAt(farm.site,h.ghost ? .48 : .18);
+    const aimHeight=creek?animate.height(0,-18.5)+.3575:hide?.aim??(h.ghost?animate.height(0,-distance)+.94:.76);
     pitch=Math.atan2(aimHeight-camera.position.y,distance);
     lastPitch=pitch;lastYaw=yaw;pan=0;
     nextRange=0;lastRange=-Infinity;nextFarm=0;nextSense=0;
@@ -390,6 +405,7 @@ export function play(el, h, s, done, save, review) {
     if (ended) return;
     ended = true;
     if(h.free)save();
+    creek?.dispose();
     hide?.dispose();
     film?.dispose();
     if(farm)for(const a of [...herd])removeAnimal(a);
@@ -600,7 +616,7 @@ export function play(el, h, s, done, save, review) {
     return {target,nearest};
   }
   function scan() {
-    if(hide)return;
+    if(hide||h.found)return;
     if(glass)sheds?.scan(camera,glass);
     const {target,nearest}=inSight();
     if(ranging){
@@ -613,23 +629,35 @@ export function play(el, h, s, done, save, review) {
     }
     if(!glass)return;
     const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
-    if(h.regional && target?.target && !finish){
+    if(creek&&!finish){
+      const count=creek.watch(ray,nearest);
+      $("inspection").textContent=count?"Silver coat · Hold steady":"Check the far bank";
+      if(count<4)return;
+    }
+    if(h.regional && (creek||target?.target) && !finish){
       if(h.survey){
         if(farm){
-          observe(wildlife,target.record,description);
+          if(!creek)observe(wildlife,target.record,description);
           survey(account,farm.site);
         }
         // Lock in the lead before showing it. A reload reopens the clue
         // instead of replaying the interruption or charging another trip.
         if(!evidence(account,h.c,h.slot,h.entry.site))return;
         h.found=true;
+        $("inspection").textContent="";
         save();
-        finish=1.1;
+        finish=creek?2.8:1.6;
+        if(creek)say("There she goes! See the white tip?");
+        else if(farm)say(["There! Across the ditch.","Look east. Something’s on their trail.","I see the tracks too.","There’s a notch in that ear.","Watch the wire. He’s headed for the corn."][h.slot]);
+        else if(h.entry.bound&&!reduced){
+          target.boundAt=t;
+          say("There! Watch him clear the low ground.");
+        }else say("Got a good look. Come on back.");
         if(h.entry.film==="crossing"&&!finalReport(account)&&!reduced){
           for(const a of herd)a.root.visible=a.shadow.visible=false;
           film=crossingFilm(h,scene,camera,animate.height,el,()=>end(""));
         }
-        notify("Survey interrupted · New evidence");
+        notify("Sighting recorded");
         sound("call",.65,1,farm?["gobbler","coyote","fox","pig","deer"][h.slot]:target.spec.type);
         return;
       }
@@ -809,6 +837,15 @@ export function play(el, h, s, done, save, review) {
         if(a.hp<=0)return down(a,a.lastDistance);
       }
       if(farm){
+        if(creek&&!h.found&&a.record.trip.water&&a.record.trip.speed<=1&&Math.abs(p.x)<3){
+          if(a.heardFox===undefined){
+            a.heardFox=t;
+            alertDeer(a.record.trip,wildlife.seconds,2);
+          }else if(t-a.heardFox>1.3){
+            flush(a.record,wildlife.seconds,1.8);
+            say("Glass the gap behind that deer. White-tipped tail.");
+          }
+        }
         a.elapsed+=dt;
         // Keep the wildlife clock and bleed live. Skip intermediate pose
         // solves only for distant healthy deer outside magnified views.
@@ -819,6 +856,7 @@ export function play(el, h, s, done, save, review) {
         a.elapsed=0;
         return;
       }
+      if(a.boundAt!==undefined&&t-a.boundAt>.24)a.mode="flee";
       const fast=["charge","flee"].includes(a.mode);
       if((a.timer-=dt)<0&&!fast)chooseActivity(a);
       const walking=fast||a.mode==="walk"||a.mode==="trot";
@@ -881,6 +919,11 @@ export function play(el, h, s, done, save, review) {
       }
     }
     a.shadow.position.set(p.x+.16,p.y+.021,p.z);
+    if(a.boundAt!==undefined){
+      const u=T.MathUtils.clamp((t-a.boundAt-.31)/.68,0,1);
+      p.y+=4*.57*u*(1-u);
+      a.root.rotation.z=.18*Math.sin(u*Math.PI*2);
+    }
     a.shadow.scale.set(a.root.scale.x*.97,a.root.scale.x*.42,1);
     a.shadow.rotation.z=a.root.rotation.y;
   }
@@ -907,6 +950,9 @@ export function play(el, h, s, done, save, review) {
       if(slowFrames>=18){renderer.setPixelRatio(1);resize()}
     }
     t += dt;
+    if(radio&&t>until)radio.hidden=true;
+    creek?.move(dt,h.found);
+    if(creek&&!glass)creek.reset();
     animate(t,herd);
     if(film){
       if(film.draw(dt))return end("");
@@ -973,7 +1019,7 @@ export function play(el, h, s, done, save, review) {
       -1.34,
       1.18,
     );
-    camera.fov += ((glass ? 44/binocularPower : zoom ? 44/magnifications[powerIndex] : 43)-camera.fov)*Math.min(1,dt*13);
+    camera.fov += ((h.found&&h.entry.bound&&!reduced?28:glass ? 44/binocularPower : zoom ? 44/magnifications[powerIndex] : 43)-camera.fov)*Math.min(1,dt*13);
     if(farm){
       pan=Math.max(0,pan-dt*.68)+Math.hypot(yaw-lastYaw,pitch-lastPitch);
       lastYaw=yaw;lastPitch=pitch;
@@ -1036,18 +1082,20 @@ export function play(el, h, s, done, save, review) {
     if (message < 0)
       $("notice").textContent = herd.some((a) => a.mode === "charge")
         ? "CHARGING"
-        : herd.some((a) => visible(a)&&a.target && a.mode === "flee")
+        : !creek && herd.some((a) => visible(a)&&a.target && a.mode === "flee")
           ? "FLEEING"
           : "";
     $("clock").textContent =
       h.ghost ? (h.collected?"★":h.identified?"Confirmed":"Scan buck") : h.free ? account.credits+" CR · M"+(calendar(wildlife).month+1) : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
     if(hide){
       ray.setFromCamera(zero,camera);
+      const already=h.confirmed;
       $("clock").textContent=hide.update(dt,ray,glass);
+      if(!already&&h.confirmed)say(["That’s Ruth’s bird. Both beards.","I’d know that scar anywhere.","Look at that brush.","That’s him. Let him turn."][h.slot]);
       if(ended)return;
     }else if(h.regional)$("clock").textContent=h.survey?"Survey":h.confirmed?"Confirmed":"Scan first";
     $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
-    let focus = herd.find((a) => visible(a)&&a.mode !== "down" && a.target);
+    let focus = creek ? null : herd.find((a) => visible(a)&&a.mode !== "down" && a.target);
     if (h.free && !farm && equipment("range")) {
       // The HUD tracks the animal closest to the sight line.
       let best = Infinity;
@@ -1107,11 +1155,12 @@ export function play(el, h, s, done, save, review) {
     el.classList.add("surveyRun");
   }
   if(h.regional&&!h.free)notify(h.survey?"Identify wildlife · Use binoculars":"Confirm your target with binoculars");
+  if(h.survey)say(h.entry.stalk&&!creek?"Watch the deer at the creek instead.":objective(h.entry));
   loop(last);
   if (h.free) {
     if (!deploy(account,h)) return end("Invalid setup");
     if(farm&&!h.regional&&!h.ghost)provision(wildlife,h.kit);
     save();
-    notify(h.survey?"Survey · Center a deer in binoculars":hide?(h.slot===2?"Glass the creek bank":"Call once · Then glass the clearing"):h.ghost?"Scan the white buck · Protect the doe":farm?"Big Buck Farm · Map to change location":"Watch the tree line");
+    notify(h.survey?"Survey · Binoculars":hide?(h.slot===2?"Glass the creek bank":"Call once · Then glass the clearing"):h.ghost?"Scan the white buck · Protect the doe":farm?"Big Buck Farm · Map to change location":"Watch the tree line");
   }
 }

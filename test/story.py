@@ -46,6 +46,7 @@ with sync_playwright() as pw:
     action('casePlay')
     shot("intro")
     tap(".responses button:last-child")
+    page.wait_for_selector(".surveyRun")
     assert save()["story"]["7"]["stage"]==1
     # Pick an established deer on a reachable crossing. Keep actual scope, input and ray tests.
     page.evaluate("""async()=>{
@@ -68,7 +69,7 @@ with sync_playwright() as pw:
     assert not save()["harvests"]
     tap("#binoculars")
     if reduced:
-        page.wait_for_selector(".talk,.recording",timeout=47000)
+        page.wait_for_selector(".caseNotes,.recording",timeout=47000)
         assert not page.locator(".recording").count()
     else:
         page.wait_for_selector(".recording",timeout=47000)
@@ -84,18 +85,14 @@ with sync_playwright() as pw:
         page.context.set_offline(True)
         page.reload()
         board()
-        assert "Examine clues" in page.text_content(".caseNotes")
+        assert "Follow lead" in page.text_content(".caseNotes")
         assert not page.locator(".recording").count()
         action("casePlay")
-    page.wait_for_selector(".talk",timeout=47000)
+    page.wait_for_selector(".caseNotes",timeout=49000)
+    assert not page.locator(".talk").count()
     shot("interruption")
-    assert save()["story"]["7"]["stage"]==2
-    tap(".responses button:first-child")
-    tap(".responses button:nth-child(2)")
-    assert save()["story"]["7"]["stage"]==2
-    tap(".responses button:first-child")
     assert save()["story"]["7"]["stage"]==3
-    print("All boards, fresh save, interruption, wrong choice and first investigation passed")
+    print("All boards, fresh save, interruption and field lead passed")
     if reduced or skip or os.getenv("STORY_RECOVERY"):
         browser.close()
         print("Reduced motion passed" if reduced else "Skip passed" if skip else "Offline recovery from interrupted 3D playback passed")
