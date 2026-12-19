@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-ohio33";
+const cacheName = "trophy-v2-ohio34";
 const files = [
   "./",
   "index.html",
@@ -8,6 +8,7 @@ const files = [
   "src/farm.js",
   "src/series.js",
   "src/story.js","src/board.js","src/episodes.js","src/story/contours.svg",
+  "src/wildlife.js","src/hippo.js",
   "src/rig.js","src/canid.js","src/story/README.md","src/story/fence0.webp","src/story/fence1.webp","src/story/fence2.webp",
   "src/story/guide0.webp","src/story/guide1.webp","src/story/guide2.webp","src/story/guide3.webp",
   "src/story/king.webp","src/story/scragg.webp","src/story/streak.webp","src/story/plow.webp","src/story/plates.webp",
@@ -92,7 +93,21 @@ self.addEventListener("activate", (event) =>
       .then(() => self.clients.claim()),
   ),
 );
+// Larger regional rigs are fetched on first visit and retained for
+// subsequent offline hunts. Never delay installation for these downloads.
+const regional = new URL("src/assets/hippo.glb",self.location.href).href;
 self.addEventListener("fetch", (event) => {
+  if(event.request.method==="GET"&&event.request.url===regional){
+    event.respondWith((async()=>{
+      const cache=await caches.open(cacheName);
+      const found=await cache.match(event.request);
+      if(found)return found;
+      const response=await fetch(event.request);
+      if(response.ok)await cache.put(event.request,response.clone()).catch(()=>{});
+      return response;
+    })());
+    return;
+  }
   if (event.request.method === "GET")
     event.respondWith(
       caches

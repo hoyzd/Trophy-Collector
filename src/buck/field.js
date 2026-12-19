@@ -11,17 +11,22 @@ export function skinHit(a, hit, ray) {
   let k = 0;
   for (let l = 1; l < 4; l++)
     if (w.getComponent(index, l) > w.getComponent(index, k)) k = l;
-  const part = hit.object.skeleton.bones[j.getComponent(index, k)];
+  let part = hit.object.skeleton.bones[j.getComponent(index, k)];
+  // Small facial and tongue bones on deep imported hierarchies follow
+  // their jaw or skull for the compact saved contact path.
+  if(a.skinZone && /Tongue|Eye|HeadTop/.test(part.name))part=a.head;
   const local = (v) => a.root.worldToLocal(v.clone());
   const anchor = (v) => part.worldToLocal(a.root.localToWorld(v));
   const { position: center, scale } = a.torso;
   const p = local(hit.point),
     point = part.worldToLocal(hit.point.clone());
   let path = { zone: "Body" };
-  if (/Skull|Ear/.test(part.name))
+  if(a.skinZone)path.zone=a.skinZone(part,p);
+  else if (/Skull|Ear/.test(part.name))
     path.zone = a.genes.length ? "Horns" : "Head";
   else if (part.name === "Neck" && p.y > 0.88) path.zone = "Neck";
-  else if (p.y > 0.515 && p.y < 1.025 && p.x < 0.51 && p.x > -0.52) {
+  else if (p.y > 0.515 && p.y < 1.025 && p.x < 0.51 && p.x > -0.52) path.zone="Torso";
+  if(path.zone==="Torso"){
     const dir = local(hit.point.clone().add(ray)).sub(p).divide(scale);
     path = traceTorso(p.sub(center).divide(scale), dir);
     if (path.inside)

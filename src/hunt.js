@@ -334,7 +334,7 @@ export function play(el, h, s, done, save, review) {
     }
     if(h.regional&&target&&!farm){
       // Frame the animal's height while leaving the lateral aim to the hunter.
-      const center=a.bone?a.root.localToWorld(a.torso.position.clone()):a.torso.getWorldPosition(new T.Vector3());
+      const center=a.meshes?a.root.localToWorld(a.torso.position.clone()):a.torso.getWorldPosition(new T.Vector3());
       pitch=Math.atan2(center.y-camera.position.y,-center.z);
       a.timer=7;
     }
@@ -390,7 +390,7 @@ export function play(el, h, s, done, save, review) {
     const model=(h.build??animal)(scene,a.spec,false,genes);
     model.root.position.copy(a.root.position);
     model.root.rotation.copy(a.root.rotation);
-    if(!farm&&!model.bone){
+    if(!farm&&!model.meshes){
       for(const part of ["body","head","neck"])model[part].rotation.copy(a[part].rotation);
       model.body.position.copy(a.body.position);
     }
@@ -841,8 +841,9 @@ export function play(el, h, s, done, save, review) {
     if(a.mode!=="spar")a.partner=null;
     if(a.mode==="down"){
       if(a.settled)return;
-      if(a.bone)return fall(a,dt,animate.height);
-      collapse(a,dt,animate.height);
+      if(a.collapse)a.collapse(a,dt,animate.height);
+      else if(a.bone)return fall(a,dt,animate.height);
+      else collapse(a,dt,animate.height);
     }else{
       if(farm && a.record.injury){
         const injury=a.record.injury;
@@ -936,13 +937,14 @@ export function play(el, h, s, done, save, review) {
       a.detailLevel?.(close);
       a.elapsed+=dt;
       if(close||a.elapsed>.06){
-        if(a.bone)reservePose(a,a.elapsed,trail,t,animate.height);
+        if(a.fieldPose)a.fieldPose(a,a.elapsed,trail,t,animate.height);
+        else if(a.bone)reservePose(a,a.elapsed,trail,t,animate.height);
         else pose(a,a.elapsed,speed,animate.height,point=>trail.step(a,point,t));
         a.elapsed=0;
       }
       if(a.bone)return;
     }
-    a.shadow.position.set(p.x+.16,p.y+.021,p.z);
+    a.shadow.position.set(p.x+.16,(a.ground??p.y)+.021,p.z);
     if(a.boundAt!==undefined){
       const u=T.MathUtils.clamp((t-a.boundAt-.31)/.68,0,1);
       p.y+=4*.57*u*(1-u);

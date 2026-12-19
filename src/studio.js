@@ -52,6 +52,7 @@ export function studio(host,spec,g,boss=false,side,build=animal) {
     const dispose=model.dispose;
     model.dispose=()=>{releaseRack(group);dispose()};
   }
+  model.display?.();
   const box=new T.Box3().setFromObject(model.root,true);
   const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
   let yaw=side?1.18:.56, pitch=.11, zoom=1, focus=center.clone(), disposed=false;

@@ -60,3 +60,15 @@ and reduces the texture maps to 512/256 px with ImageMagick. The game
 rescales, pivots and animates the model, mounts the CC0 optic credited
 above, and optionally applies a suppressor and the Frost Birch finish.
 11,322 triangles, three materials, four draw groups before the optic.
+
+## Regional wildlife
+
+[Hippopotamus](https://sketchfab.com/3d-models/hippopotamus-e3244268216244808d2603d23ef37310)
+by [Mateus Schwaab (Mehrus)](https://sketchfab.com/Mehrus),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The Sketchfab download record and embedded attribution agree. Source GLB
+obtained via the Objaverse mirror. The game derivative `hippo.glb` keeps
+this license. Removed the 512 fixed lower canine faces from the index
+buffer. The jaw now carries the two measured tusks. The original rig,
+maps and five clips are retained, with individual proportions, material
+changes and animation blending applied in the game. No endorsement implied.

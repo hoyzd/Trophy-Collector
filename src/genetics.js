@@ -56,6 +56,7 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   }
   if(life.form)g.forced=life.form;
   if(spec.name==="Whitetail" && life.rack!==2)g.rack=3;
+  if(spec.type==="hippo" && life.rack!==2)g.dentition=2;
   develop(spec,g,d,length,quality,condition);
   return g;
 }
@@ -95,7 +96,7 @@ export function validGenes(g) {
     (g.mane!==undefined&&!nonnegative(g.mane))||
     (g.length!==undefined&&(!nonnegative(g.length)||!features.includes(g.feature))))return false;
   if(g.version===undefined)return g.stage===undefined&&g.sex===undefined&&g.form===undefined&&g.metrics===undefined;
-  if(g.version!==2||(g.rack!==undefined && g.rack!==3)||!validDNA(g.dna)||!["Male","Female"].includes(g.sex)||
+  if(g.version!==2||(g.dentition!==undefined&&g.dentition!==2)||(g.rack!==undefined && g.rack!==3)||!validDNA(g.dna)||!["Male","Female"].includes(g.sex)||
     ![g.frame,g.chest,g.unit].every(n=>nonnegative(n)&&n>0&&n<=6)||
     ![g.health,g.maturity,g.nutrition,g.vigor].every(n=>nonnegative(n)&&n<=1)||
     !Number.isSafeInteger(g.year)||!Number.isInteger(g.month)||g.month<0||g.month>11||

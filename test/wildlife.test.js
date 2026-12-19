@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fresh,restore,species,regions} from "../src/game.js";
+import {fresh,restore,species,regions,settle,hunts} from "../src/game.js";
 import {plan,deploy,harvest} from "../src/free.js";
 import {order,cases,champion} from "../src/story.js";
 import {formation,measure} from "../src/trophy.js";
@@ -33,9 +33,34 @@ test("both reserve racks use the measured paths and preserve the harvest revisio
 // and move entries out only after licensing, field and inspection checks.
 test("every playable species and regional boss has a model review disposition",()=>{
   const deer=["Whitetail","Albino whitetail","Mule"];
+  const river=["Hippo"];
   const canids=["Coyote","Silver-phase red fox"];
-  const pending=`Impala Gazelle Zebra Wildebeest Lion Kudu Eland Warthog Giraffe Buffalo Leopard Waterbuck Lechwe Hippo Crocodile Elephant Oryx Springbok Ostrich Cheetah Rhino Bongo Okapi Duiker Bushpig Sitatunga Elk Moose`.split(" ");
+  const pending=`Impala Gazelle Zebra Wildebeest Lion Kudu Eland Warthog Giraffe Buffalo Leopard Waterbuck Lechwe Crocodile Elephant Oryx Springbok Ostrich Cheetah Rhino Bongo Okapi Duiker Bushpig Sitatunga Elk Moose`.split(" ");
   pending.push("Eastern wild turkey","Feral hog");
   const names=new Set([...species.map(s=>s.name),...order.flatMap(c=>cases(c).map(e=>e.animal))]);
-  assert.deepEqual(names,new Set([...deer,...canids,...pending]));
+  assert.deepEqual(names,new Set([...deer,...river,...canids,...pending]));
+});
+
+test("hippo campaign saves retain the actual body and legacy socket dimensions",()=>{
+  const save=fresh(),spec=species.find(s=>s.name==="Hippo");
+  const genes=champion(spec,2,3);
+  assert.equal(genes.dentition,2);
+  assert.deepEqual(measure(formation(spec,genes)),genes.metrics);
+  const legacy={...genes,score:157};
+  delete legacy.dentition;
+  legacy.metrics=measure(formation(spec,legacy));
+  assert.equal(legacy.metrics.spread,119.9);
+  assert.ok(genes.metrics.spread<legacy.metrics.spread);
+  assert.equal(genes.length,legacy.length);
+  const h=hunts.find(h=>h.animal===spec);
+  for(const earlier of hunts.slice(0,h.n))
+    settle(save,earlier,Array.from({length:earlier.count},()=>["Body"]));
+  const shot={zones:["Lungs"],distance:14};
+  settle(save,h,[{...shot,genes:legacy},{...shot,genes,bodyVersion:"hippo-1"}]);
+  const saved=restore(JSON.stringify(save));
+  assert.equal(saved.next,h.n+1);
+  assert.deepEqual(saved.reports.at(-2).genes,legacy);
+  assert.equal(saved.reports.at(-2).bodyVersion,undefined);
+  assert.equal(saved.reports.at(-1).bodyVersion,"hippo-1");
+  assert.deepEqual(saved.reports.at(-1).genes,genes);
 });

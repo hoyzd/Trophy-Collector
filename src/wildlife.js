@@ -1,0 +1,35 @@
+import {animal} from "./models.js";
+import {loadAsset} from "./assets.js";
+
+// Keep shipped builders available by revision. Only current entries are
+// used on live wildlife. Older saves without a revision keep classic bodies.
+const revisions={Whitetail:["buck-1"],Mule:["mule-1"],Hippo:["hippo-1"]};
+const current=spec=>revisions[spec.name]?.at(-1);
+const deer=async high=>(await import("./buck/model.js")).prepare(high);
+const builders={
+  "buck-1":deer,
+  "mule-1":deer,
+  "hippo-1":async()=>{
+    const [{hippo},asset]=await Promise.all([import("./hippo.js"),loadAsset("hippo.glb")]);
+    return (...args)=>hippo(asset,...args);
+  }
+};
+
+export const supported=spec=>!!current(spec);
+export async function fieldBuilder(species){
+  const ready=new Map();
+  await Promise.all(species.filter(supported).map(async spec=>{
+    const version=current(spec);
+    try{ready.set(spec,await builders[version](false))}
+    catch(error){console.warn("Using classic model for "+spec.name,error)}
+  }));
+  return (scene,spec,boss,g)=>{
+    const build=ready.get(spec);
+    if(!build)return animal(scene,spec,boss,g);
+    return Object.assign(build(scene,spec,boss,g),{bodyVersion:current(spec)});
+  };
+}
+export function savedBuilder(spec,version,high){
+  if(!revisions[spec.name]?.includes(version))throw Error("Unknown model revision");
+  return builders[version](high);
+}
