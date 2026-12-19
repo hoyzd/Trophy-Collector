@@ -12,7 +12,7 @@ Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new anima
 | Elk and moose | Legacy bodies. The inspected elk and available low-poly moose fall below the reference. Preserve measured beams and palmation. |
 | Crocodile | Legacy body. Needs jaw, tail and legs that work in both Dead Water encounters. No alligator substitutions. |
 | Rhino | [LasquetiSpice adaptation](flint.png) with the original integrated horns reshaped, marked for hit detection and individually inspectable. Needs better idle and faster locomotion. |
-| Elephant | [Licensed body](../../src/assets/README.md) with a custom rig and individually measured tusks. [The Delta Queen](delta-queen.png) and [Old Cathedral](comparison.png) appear in Okavango and East Congo. Check trunk clearance on irregular ground, eye detail and full charge on hardware. |
+| Elephant | [Licensed body](../../src/assets/README.md) with a custom rig and individually measured tusks. [The Delta Queen](delta-queen.png) and [Old Cathedral](old-cathedral.png) appear in Okavango and East Congo. Check trunk clearance on irregular ground, eye detail and full charge on hardware. |
 | Wildebeest, giraffe, cheetah, leopard and lion | Legacy bodies. Some candidate rigs exist. See below. |
 | Impala, gazelle, zebra, kudu, eland, warthog, buffalo, waterbuck, lechwe, oryx, springbok, ostrich, bongo, okapi, duiker, bushpig and sitatunga | Legacy bodies. No approved replacement yet. |
 
@@ -37,3 +37,7 @@ The [rhino asset conversion](../../src/assets/README.md) is complete. Run `CASE=
 The animated elephant with only an idle clip was excluded after an NPC material name raised a provenance question. Other candidates included an Asian elephant and a morph-only walk. The shipped derivative uses the independently credited static African body with separate original tusks. Run `CASE=queen python test/drumline.py`, `CASE=cathedral python test/drumline.py` and `RIG=elephant python test/river_benchmark.py`.
 
 The leopard, cheetah and wildebeest clips emphasize running. One lion lacks a mane and the other is heavily stylized. The current giraffe candidate is too simple. These files are outside the game. Recheck licenses, provenance, motion coverage and on-device cost before shipping any of them.
+
+### The Plow sourcing follow-up
+
+Searched Sketchfab and the Objaverse mirror for adult boars, including wild hog, feral pig, Sus scrofa, jabalí, sanglier, cinghiale and other regional names. Screened twelve additional thumbnails. The naturalistic polynudj entry is a juvenile with a running pose. The mounted heads and stylized, voxel and low-detail bodies do not suit a 638 lb adult with a distinct tusk and ear notch. No boar file from this search ships. Keep the current illustration while sourcing an adult from a different library. Accept a well-textured static body for rigging if the jaw and feet can be separated cleanly. Check the creator license, mouth, tusks, mane, impact coordinates and preserved legacy records before switching the encounter.

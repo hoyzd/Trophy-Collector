@@ -5,6 +5,7 @@ import {plan,deploy,harvest} from "../src/free.js";
 import {order,cases,champion,beginCase,evidence,investigate,collectCase,file} from "../src/story.js";
 import {genetics} from "../src/genetics.js";
 import {assignment} from "../src/episodes.js";
+import {habitat,visitor,express} from "../src/population.js";
 import {formation,measure} from "../src/trophy.js";
 import {fusedCrown} from "../src/bone.js";
 import {supported} from "../src/wildlife.js";
@@ -122,5 +123,29 @@ test("mission preloads use the same bystanders as the field",()=>{
       assert.ok(guests.every(s=>s!==animal&&regions[c].includes(s)));
       assert.deepEqual(bystanders({free:true,c}),[]);
     }
+  }
+});
+
+test("elephant Free Hunt removes just the resident taken and preserves both measured tusks",()=>{
+  const spec=species.find(s=>s.name==="Elephant");
+  let state=fresh();
+  for(const c of [2,5]){
+    const account=state.freeHunt,h=plan(state,c,[],0);
+    assert.ok(deploy(account,h));
+    const world=habitat(account,c,h.species,"a1".repeat(16));
+    const record=visitor(world,c,spec,0,new Set(),()=>0);
+    const genes=express(world,spec,record);
+    const expected=world.regions[c].Elephant.filter(a=>a!==record).map(a=>a.seed);
+    const actor={spec,genes,record,zones:["Lungs"],bodyVersion:"elephant-1"};
+    const report=harvest(account,h,actor,23);
+    assert.ok(report);
+    assert.equal(harvest(account,h,actor,23),undefined);
+    state=restore(JSON.stringify(state));
+    const saved=state.freeHunt.harvests.at(-1);
+    assert.equal(saved.bodyVersion,"elephant-1");
+    assert.equal(saved.genes.seed,record.seed);
+    assert.deepEqual(measure(formation(spec,saved.genes)),genes.metrics);
+    assert.deepEqual(state.freeHunt.wildlife.regions[c].Elephant.map(a=>a.seed),expected);
+    assert.equal(state.freeHunt.credits,account.credits);
   }
 });
