@@ -11,6 +11,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     assert.ok(manifest.includes(file) && worker.includes(file), file);
     const bytes = readFileSync(new URL(file, dir));
     if(file==="repeater.glb")assert.ok(bytes.length<=700*1024,"collectible budget");
+    else if(file==="sporting.glb")assert.ok(bytes.length<520*1024,"on-demand shotgun budget");
     else if(file==="hippo.glb")assert.ok(bytes.length<2900000,"on-demand regional budget");
     else if(file==="rhino.glb")assert.ok(bytes.length<2000000,"on-demand rhino budget");
     else if(file==="elephant.glb")assert.ok(bytes.length<850000,"on-demand elephant budget");
@@ -30,6 +31,15 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
       assert.ok(doc.nodes.some(n=>n.name==="Lever"));
       assert.match(doc.asset.extras.license,/CC-BY-4/);
       assert.equal(doc.materials.length,3);
+    }
+    if(file==="sporting.glb"){
+      assert.deepEqual(doc.nodes.map(n=>n.name),["Body","Slide"]);
+      assert.equal(triangles,13249);
+      assert.match(doc.asset.extras.author,/Icaro Arrigoni/);
+      assert.match(doc.asset.extras.license,/CC-BY-4/);
+      assert.ok(manifest.includes(doc.asset.extras.source));
+      assert.equal(doc.images.length,3);
+      continue;
     }
     if(file==="hippo.glb"){
       assert.match(doc.asset.extras.license,/CC-BY-4/);

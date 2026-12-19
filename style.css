@@ -1463,7 +1463,7 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 
 /* Guided field trials */
 .loaners {
-  display:grid;grid-template-columns:1.1fr 1fr 1fr;align-items:stretch;
+  display:grid;grid-template-columns:1.1fr repeat(3,1fr);align-items:stretch;
   border:1px solid #a58b5e80;border-radius:9px;overflow:hidden;margin:14px 0;
   background:linear-gradient(108deg,#263d34,#17251fca),url(src/story/contours.svg) center/cover;
 }
@@ -1476,7 +1476,7 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 .loan>div {margin-top:10px;flex-wrap:wrap}
 .loan button {min-height:44px;padding:8px 12px;font-size:15px}
 @media(max-width:950px) {
-  .loaners {grid-template-columns:1fr 1fr}
+  .loaners {grid-template-columns:repeat(3,1fr)}
   .loanGuide {grid-column:1/-1;max-height:64px;border-bottom:1px solid #a58b5e66}
   .loanGuide img {width:60px;height:64px}
   .loanGuide h3 {display:inline-block;margin:0 7px;font-size:20px}
@@ -1495,3 +1495,9 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
   .loan {padding:6px 12px}
   .loan>div {margin-top:6px}
 }
+
+#loadChoice[hidden] { display:none }
+#loadChoice { min-width:0;max-width:100% }
+#loadChoice select { width:100%;text-overflow:ellipsis }
+.specs #loadChoice { display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gold);white-space:nowrap }
+.specs #loadChoice select { min-width:0;font-size:14px;flex:1 }

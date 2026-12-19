@@ -1,5 +1,6 @@
 import {validTrials} from "./trials.js";
-import {specialists} from "./specialists.js";
+import {shells,validShell} from "./shells.js";
+import {specialists,marsh} from "./specialists.js";
 import {validSeries,repeater} from "./series.js";
 import {validContact} from "./impact.js";
 import {deer} from "./reserve.js";
@@ -152,10 +153,10 @@ export function fresh() {
     freeHunt: { ...newAccount(), harvests:[] },
   };
 }
-export function stats(s, g = s.gun) {
+export function stats(s, g = s.gun, shell=s.shell??"slug") {
   let [p, a, m, q] = s.gear[g] || [0, 0, 0, 0];
   const model=specialists[g];
-  if(model)return {power:model.power+p*upgradeStep[0],accuracy:model.accuracy+a*upgradeStep[1],
+  if(model)return {power:model.power+p*upgradeStep[0]+(g===marsh?shells[shell].bonus:0),accuracy:model.accuracy+a*upgradeStep[1],
     mag:model.mag+m*upgradeStep[2],silent:q};
   if(g===repeater)return {power:142+p*upgradeStep[0],accuracy:32+a*upgradeStep[1],
     mag:7+m*upgradeStep[2],silent:q};
@@ -169,6 +170,7 @@ export function stats(s, g = s.gun) {
 export function cost(s, g, k) {
   if (!s.gear[g]) return specialists[g]?.price??prices[g]??Infinity;
   if (k === undefined) return 0;
+  if(g===marsh && k===3)return Infinity;
   return s.gear[g][k] >= (k === 3 ? 1 : 3)
     ? Infinity
     : (k === 3 ? 1050 : 350 * (s.gear[g][k] + 1)) + (specialists[g]?.upgradeBand??(g===repeater?1:g)) * 150;
@@ -237,6 +239,8 @@ function validAccount(s,free=false) {
     s.gun >= s.gear.length ||
     !s.gear[s.gun] ||
     !s.gear[0] ||
+    (s.gear[marsh] && s.gear[marsh][3]!==0) ||
+    (s.shell!==undefined && (!free || !s.gear[marsh] || !validShell(s.shell))) ||
     (s.gear.length !== repeater && !(free && s.gear.length>repeater &&
       s.gear.length<=rifles.length && s.gear.at(-1))) ||
     !s.gear.every(
@@ -250,6 +254,7 @@ function validAccount(s,free=false) {
 }
 
 function validReport(r){
+  if(r?.gun===marsh ? !validShell(r.shell) : r?.shell!==undefined)return false;
   if(!r || (r.xp!==undefined&&!nat(r.xp)) || (r.gun!==undefined&&(!nat(r.gun)||!rifles[r.gun])) || r.side!==undefined || (r.nickname!==undefined&&typeof r.nickname!=="string")||
     (r.date!==undefined&&!nat(r.date)))return false;
   const sites=r.cameraSites;

@@ -29,9 +29,12 @@ export function assignment(s,c){
     const animal=regions[c].find(r=>r.name===entry.animal);
     // Frame the whole trophy for identification, including long horn tips.
     const framing=animal.type==="elephant"?{distance:26,glass:2}:
-      antelopes[animal.name]&&["twist","spear"].includes(animal.type)?{distance:24,glass:2}:
+      antelopes[animal.name]&&(animal.name==="Eland"||["twist","spear"].includes(animal.type))?{distance:24,glass:2}:
+      animal.name==="Duiker"?{distance:15,glass:3}:
       antelopes[animal.name]?{distance:20,glass:3}:undefined;
-    const sighting=animal.type==="elephant"?(c===2?
+    const sighting=animal.name==="Duiker"?"There’s the fruit thief. Watch that black tuft disappear into the leaves.":
+      animal.name==="Eland"?"Black from nose to tail. That old bull knows every stop on the salt run.":
+      animal.type==="elephant"?(c===2?
       "She's testing the wind. My brother followed her tracks out of that flood.":
       "See him reach? My mother used to stop right here and wait for him to pass."):undefined;
     return {...base,animal,framing,sighting,i:[0,4,8,3,10][slot],boss:!survey,
@@ -404,6 +407,52 @@ export function channelWatch(scene,a,approach=false){
       scene.remove(wake);
       rings.dispose();
       for(const ring of wake.children)ring.material.dispose();
+    }
+  };
+}
+
+// Stage feeding evidence at the actual grazing muzzle. Stamp one small
+// instance batch onto the local ground and keep it out of hit testing.
+export function feedingSign(scene,actor,kind,height){
+  const fruit=kind==="fruit";
+  const count=fruit?7:31;
+  const batch=new T.InstancedMesh(
+    new T.IcosahedronGeometry(1,fruit?1:0),
+    new T.MeshStandardMaterial({roughness:fruit?.64:.91}),count);
+  const origin=actor.head.localToWorld(new T.Vector3(fruit?.256:.292,-.047,0));
+  const transform=new T.Object3D();
+  function place(i,travel=0){
+    const scale=fruit?.094-.006*i:.045+.031*(i%4);
+    const radius=fruit?Math.sqrt(i)*.41:i*.129;
+    const x=origin.x+(fruit?Math.cos(4.14*i)*radius+travel:radius-.58);
+    const z=origin.z+(fruit?Math.sin(4.14*i)*radius+travel*.33:Math.sin(i*2.5)*.28);
+    transform.position.set(x,height(x,z)+(fruit?scale*.81:.012),z);
+    transform.rotation.set(.12*i,1.3*i,-travel/scale);
+    transform.scale.set(scale,fruit?scale*.94:scale*.48,scale);
+    transform.updateMatrix();
+    batch.setMatrixAt(i,transform.matrix);
+  }
+  for(let i=0;i<count;i++){
+    place(i);
+    batch.setColorAt(i,new T.Color(fruit?[0xe39629,0x973711,0xb7511a][i%3]:i%3?0xe3d7c0:0xfff9ed));
+  }
+  scene.add(batch);
+  let elapsed=0;
+  return {
+    update(dt,reduced){
+      elapsed+=dt;
+      if(fruit&&!reduced&&elapsed<1.95){
+        const roll=T.MathUtils.smoothstep(elapsed,.64,1.8);
+        place(0,roll*.93);
+        batch.instanceMatrix.needsUpdate=true;
+      }
+      actor.mode=elapsed<1?"graze":elapsed<2.1?"alert":fruit?"flee":"walk";
+    },
+    dispose(){
+      scene.remove(batch);
+      batch.dispose();
+      batch.geometry.dispose();
+      batch.material.dispose();
     }
   };
 }

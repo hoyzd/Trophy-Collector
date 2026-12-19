@@ -16,7 +16,8 @@ Use the approved [Ohio whitetail](thicket-prince.png) as the floor for new anima
 | Wildebeest, giraffe, cheetah, leopard and lion | Legacy bodies. Some candidate rigs exist. See below. |
 | Gazelle, impala, lechwe, waterbuck and springbok | [Little Buck adaptations](../../src/buck/CREDITS.md) using shared motion and measured horn pairs. [The Acrobat in the Rift Valley](acrobat.png). Further check rear markings, head shape and gait against species references on hardware. |
 | Kudu, oryx, bongo and sitatunga | [Matched studio comparison](spirals.png) using the [licensed adaptation](../../src/buck/CREDITS.md). Shared gait and face details need further review. Run `EXTRA_HERD=1 python dev/wildlife_review.py` for this sheet. |
-| Zebra, eland, warthog, buffalo, ostrich, okapi, duiker and bushpig | Legacy bodies. No approved replacement yet. |
+| Eland and duiker | [Matched comparison](forest.png) and [front and rear quarter](forest-angles.png). CC BY 4.0 [Little Buck adaptations](../../src/buck/CREDITS.md). Searches found a detached eland horn set and noncommercial duikers without motion. Shared skin still gives the animals similar lower legs and eyes. |
+| Zebra, warthog, buffalo, ostrich, okapi and bushpig | Legacy bodies. No approved replacement yet. |
 
 ## Matched in-game previews
 
@@ -51,3 +52,7 @@ Checked the Poly Haven model inventory, Vinish free catalog and Paprika3D and 3D
 ### Ohio canids
 
 Run `python dev/canid_review.py` to compare both saved versions under identical lighting. Use `python test/canid.py` for moving contacts and terrain checks. `python test/canid_hunts.py` uses an isolated browser with prepared campaign prerequisites. It takes both hunts through the fire lock, identification, award, offline reload and inspection. RENDER_SCALE reduces software render resolution independently of the simulated touch viewport. Check motion, sight lines, eyes and brush clearance on physical hardware before declaring parity with the reference.
+
+### Leopard provenance check
+
+Do not ship the [2021 run](https://sketchfab.com/3d-models/leopard-animation-run-5a36868106f843d4a24d87334f1550fe) or the [2019 camouflaged model](https://sketchfab.com/3d-models/camouflaged-leopard-0fe63446f4e9480dae8d79f60525272c) without upstream evidence. Both listings carry CC BY 4.0 metadata. Each has 4,892 triangles, 2,830 unique vertex positions and 1,672 unique UV pairs. 1,662 UVs coincide at four decimals despite different vertex orders and rigs. The earlier mesh is named U3DMesh_CH_NPC_MOB_SLeopard_A01_MI_BYN_0. This suggests shared source artwork. Neither listing identifies who created that underlying mesh or where it originated. No files imported. Screen a different creator for both Sundown and Canopy King.

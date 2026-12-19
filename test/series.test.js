@@ -202,7 +202,7 @@ test("specialist rifles can be bought out of order without moving the repeater o
   assert.equal(a.gun,5);
   assert.deepEqual(a.gear.slice(6),gear.slice(6));
   assert.deepEqual(restore(JSON.stringify(state)),state);
-  a.gear.push([0,0,0,0]);
+  a.gear.push([0,0,0,0],[0,0,0,0]);
   assert.throws(()=>restore(JSON.stringify(state)));
 });
 

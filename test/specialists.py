@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     def book():
         tap(".routes [data-action=page9]")
         tap(".fieldLink")
-        assert page.locator(".assignment").count()==21
+        assert page.locator(".assignment").count()==22
     book()
     tap("[data-action=specialist6]")
     assert page.is_disabled("[data-action=buy]")

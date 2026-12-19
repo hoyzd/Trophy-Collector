@@ -28,6 +28,9 @@ export async function prepare(high = true) {
     const head = bone("Skull"),
       neck = bone("Neck"),
       socket = bone("Pedicles");
+    // Move the skull together with its eyes, jaw and horn sockets.
+    if(spec.name==="Duiker")head.position.multiplyScalar(.84);
+    if(spec.name==="Eland")head.position.multiplyScalar(.91);
     scene.add(root);
     root.scale.setScalar(g.unit);
     const meshes = [];
@@ -135,8 +138,22 @@ export async function prepare(high = true) {
             const tail=(1-smooth(x,-.605,-.543))*(1-smooth(y,.82,.95));
             const ear=smooth(Math.abs(z),.092,.145)*smooth(y,1.27,1.34);
             const shoulder=ridge*smooth(y,.81,.947)*smooth(x,-.39,.21)*(1-smooth(x,.31,.52));
-            p.setXYZ(i,x-.28*brush*tail+.045*ear,
-              y+depth*(y-.806)*rib+ears*ear-brush*tail+shoulder,
+            let lift=0,reach=0;
+            if(spec.name==="Eland"){
+              // The loose fold runs along the underside of the neck into
+              // the brisket. Keep the jaw, eye sockets and legs in place.
+              const fold=throat*(1-smooth(Math.abs(z),.012,.108))*smooth(x,.30,.50);
+              const drop=(g.sex==="Female"?.067:.123)*g.maturity*fold;
+              lift=-drop;
+              reach=.24*drop;
+            }else if(spec.name==="Duiker"){
+              // Arched hindquarters, dark poll tuft and a shorter muzzle.
+              lift=.084*smooth(y,.7,.962)*(1-smooth(x,-.26,.21))
+                +.038*smooth(y,1.32,1.374)*(1-smooth(Math.abs(z),.012,.055));
+              reach=-.036*smooth(x,.75,.899);
+            }
+            p.setXYZ(i,x-.28*brush*tail+.045*ear+reach,
+              y+depth*(y-.806)*rib+ears*ear-brush*tail+shoulder+lift,
               z*(1+width*rib+ruff*throat-snout*smooth(x,.757,.888)+ear*(spread-.17)));
           }
         }
@@ -193,6 +210,13 @@ export async function prepare(high = true) {
     const place = strideRig(bone);
     function pose(t, walk = 0, run = 0, limp = 0) {
       place(t, walk, run, limp);
+      if(spec.name==="Duiker"){
+        neck.rotation.z-=.46-.15*run;
+        head.rotation.z+=.25;
+      }else if(spec.name==="Eland"){
+        neck.rotation.z-=.21;
+        head.rotation.z+=.095;
+      }
       root.updateMatrixWorld(true);
     }
     pose(0);

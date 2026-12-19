@@ -1,3 +1,4 @@
+import {marsh} from "./specialists.js";
 import {lastPage,file} from "./story.js";
 import {ghostSeed,ghostReport,surveyMask} from "./series.js";
 import {ohio,cameraTrail} from "./farm.js";
@@ -33,7 +34,7 @@ export function plan(state,destination,ids,gun) {
   const kit=ids.map(id=>fieldSupplies.find(item=>item.id===id));
   if (kit.some(item=>!item || !account.stock[item.id] || !species.some(s=>matches(item,c,s)))) return;
   if (new Set(kit.map(i=>i.slot)).size!==kit.length) return;
-  return {free:true,c,ohio:c===ohio,kit,species,gun,i:Math.floor(Math.random()*10),time:Infinity,minimum:0};
+  return {free:true,c,ohio:c===ohio,kit,species,gun,...(gun===marsh?{shell:account.shell??"slug"}:{}),i:Math.floor(Math.random()*10),time:Infinity,minimum:0};
 }
 export function deploy(account,h) {
   if (h.started || !h.free || "next" in account || h.kit.some(i=>!account.stock[i.id])) return false;
@@ -65,6 +66,7 @@ export function harvest(account,h,a,distance) {
   account.xp+=xp;
   const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun:account.gun,date:Date.now(),reward,xp};
+  if(report.gun===marsh)report.shell=a.impacts?.at(-1)?.shell??h.shell??"slug";
   if(a.bodyVersion)report.bodyVersion=a.bodyVersion;
   if(trail.length)report.cameraSites=trail;
   if(h.ghost){

@@ -1,5 +1,7 @@
 // Region IDs are saved game indices. Display order and case titles may change
 // independently. Append new regions with five cases and a guide.
+import {marsh} from "./specialists.js";
+import {validShell} from "./shells.js";
 import {ohio,locations} from "./farm.js";
 import {genetics,validGenes} from "./genetics.js";
 
@@ -97,7 +99,8 @@ export function cases(c){
   if(c===ohio)return farmCases;
   return ranges[c].map((line,i)=>{
     const [animal,name,lead,event,after]=line.split("|");
-    return {animal,name,channel:animal==="Crocodile",bound:["Gazelle","Impala","Springbok"].includes(animal),guide:c===6?3:2,title:["First sign","Out of sight","A broken trail","The crossing","Last light"][i],
+    const sign=animal==="Duiker"?"fruit":animal==="Eland"?"salt":undefined;
+    return {animal,name,sign,channel:animal==="Crocodile",bound:["Gazelle","Impala","Springbok"].includes(animal),guide:c===6?3:2,title:["First sign","Out of sight","A broken trail","The crossing","Last light"][i],
       intro:lead,event,
       tactic:animal==="Crocodile"?"Follow him onto the bank. Confirm with binoculars once he is clear of the water.":"Confirm the marked "+animal.toLowerCase()+" through binoculars. Leave other wildlife untouched.",
       after};
@@ -129,6 +132,8 @@ export function evidence(a,c,slot,site){
 }
 export const hasEvidence=e=>!!(e.camera||e.ledger);
 export function objective(e){
+  if(e.sign==="fruit")return "Glass the duiker beside the fallen fruit. Stay on him for a moment.";
+  if(e.sign==="salt")return "Hold your binoculars on the eland at the white salt spill.";
   if(e.channel)return "Follow the ripples. Hold binoculars on the surfacing crocodile.";
   return e.stalk?"Find the white-tipped tail on the far bank with binoculars.":
     e.site===undefined?"Identify the "+e.animal.toLowerCase()+" through binoculars.":
@@ -160,6 +165,7 @@ export function collectCase(a,h,hit,now=Date.now()){
   if(c!==ohio && hit.genes?.seed!==identity(c,slot))return;
   const r={date:now,gun:h.gun,distance:Math.round(hit.distance),zones:hit.zones,
     reward:[320,440,570,760,1200][slot],xp:[80,100,120,160,220][slot]};
+  if(r.gun===marsh)r.shell=hit.impacts?.at(-1)?.shell??h.shell??"slug";
   if(hit.rig){
     if(hit.rig!==p.entry.rig||!validPatch(hit.contact))return;
     Object.assign(r,{rig:hit.rig,contact:hit.contact});
@@ -186,6 +192,7 @@ export function validStory(a){
       (f.stage && (f.trophies.length===5||c===ohio&&f.trophies.length===4&&finalReport(a))))return false;
     return f.trophies.every((r,i)=>r && [r.gun,r.date,r.reward,r.xp,r.distance].every(n=>Number.isSafeInteger(n)&&n>=0)
       && (r.rig===undefined?r.contact===undefined:c===ohio&&!!farmCases[i].rig&&[farmCases[i].rig,farmCases[i].legacyRig].includes(r.rig)&&validPatch(r.contact))
+      && (r.gun===marsh?validShell(r.shell):r.shell===undefined)
       && a.gear[r.gun] && Array.isArray(r.zones)&&r.zones.length>0&&r.zones.every(z=>["Head","Body","Heart","Lungs","Abdomen","Neck","Horns"].includes(z))
       && (c===ohio ? !r.genes : r.c===c&&validGenes(r.genes)&&r.genes.seed===identity(c,i)));
   });

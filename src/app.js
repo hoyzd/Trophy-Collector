@@ -2,9 +2,10 @@ import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
 import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
 import {canid,loadCanid} from "./canid.js";
 import {board,boardLink,dialogue} from "./board.js";
-import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order} from "./story.js";
+import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order,names} from "./story.js";
 import {assignment,stakeoutArt} from "./episodes.js";
-import {specialists} from "./specialists.js";
+import {shells,validShell} from "./shells.js";
+import {specialists,marsh} from "./specialists.js";
 import {repeater,repeaterCost,redeemRepeater,remainingTargets,series,ghostReport,surveyMask,permitCost,license} from "./series.js";
 import {ready,pursuit} from "./whiteGhost.js";
 import {ohio,locations} from "./farm.js";
@@ -110,10 +111,10 @@ function seriesLink(){
 }
 function loaners(a){
   return `<div class="loaners"><div class="loanGuide"><img alt="" src="src/story/guide2.webp">
-    <div><small>Jonas Ndele</small><h3>Field trials</h3><span>Borrow a rifle · First win pays</span></div></div>
+    <div><small>Jonas Ndele</small><h3>Field trials</h3><span>Borrow a weapon · First win pays</span></div></div>
     ${trials.map(e=>{
       const won=trialReport(a,e.gun);
-      return `<div class="loan"><small>${chapters[specialists[e.gun].region]} · ${e.animal}</small>
+      return `<div class="loan"><small>${names[specialists[e.gun].region]} · ${e.animal}</small>
         <h3>${e.title}</h3><span>${rifles[e.gun]}</span>
         <div>${btn(won?"Replay":"Borrow & hunt","trial"+e.gun,won?"":"gold")}
         ${won?btn("✓ Trophy","inspectt"+e.gun):`<b>+${e.reward} CR · ${e.xp} XP</b>`}</div></div>`;
@@ -153,6 +154,10 @@ function fieldBook(){
       </button>`).join("")||"<p>Complete a field contract to earn your first Trophy Credits.</p>"}</div>`;
 }
 
+function shellSelector(a,hidden=false){
+  return `<label id="loadChoice" ${hidden?"hidden":""}>12 gauge<select id="shell">${Object.entries(shells).map(([key,load])=>
+    `<option value="${key}" ${(a.shell??"slug")===key?"selected":""}>${load.label} · ${load.hint}</option>`).join("")}</select></label>`;
+}
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
   const options=fieldSupplies.filter(item=>(region!==ohio||["scope","support","range"].includes(item.slot)||["corn","lure"].includes(item.base))&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
@@ -164,8 +169,9 @@ function preparation() {
       <span>${c===ohio?"Big Buck Farm":chapters[c]}</span></button>`).join("")}</div>
   <div class="choices"><label>Region<select id="region">${chapters.map((name,c)=>
     `<option value="${c}" ${c===region?"selected":""}>${name} · ${c+1}</option>`).join("")}</select></label>
-  <label>Rifle<select id="weapon">${rifles.map((name,i)=>a.gear[i]?
+  <label>Weapon<select id="weapon">${rifles.map((name,i)=>a.gear[i]?
     `<option value="${i}" ${i===a.gun?"selected":""}>${name}</option>`:"").join("")}</select></label>
+  ${a.gear[marsh]?shellSelector(a,a.gun!==marsh):""}
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&!options.some(b=>b.slot===slot&&b.tier>i.tier)?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
@@ -322,12 +328,13 @@ function armory() {
   const action=collect?btn("Unlock · "+repeaterCost+" TC · Have "+fieldBalance(),"redeemLever","gold",fieldBalance()<repeaterCost):
     btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(model?.xp??rifleXP[g])+" XP")+" · "+money(price)+" CR",
       "buy","gold",!unlocked(s,g)||(!own && price>s.credits)||g===s.gun);
-  return `${s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous rifle" data-action="prev">‹</button>
+  return `${g!==marsh&&s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous weapon" data-action="prev">‹</button>
   <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3></div>
-  <button aria-label="Next rifle" data-action="next">›</button></div>
+  <button aria-label="Next weapon" data-action="next">›</button></div>
   <div id="preview"></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
   .map((k, i) => {
+    if(g===marsh && i===3)return own?shellSelector(s):"<small>Slug · Buckshot included</small>";
     let p = cost(s, g, i),
       delta = a[k] - b[k];
     const limit=[412,99,10,1][i];
@@ -339,8 +346,10 @@ ${["power", "accuracy", "mag", "silent"]
   })
   .join("")}
 ${action}
-</div></div><p>${own?"Arrows preview upgrades. Upgrading equips this rifle. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>
-${model?`<p>${btn(trialReport(s,g)?"Replay trial":"Try a loaner","trial"+g)} <b>${model.contract}</b> · ${model.goal} ${btn(own?"Prepare hunt":"Field series",own?"specialist"+g:"page10")}</p>`:""}
+</div></div><p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>
+${g===marsh?`<p>Slug concentrates power in one impact. Buckshot divides it across seven contacts. Switch loads in Free Hunt or while paused.</p>
+  <p><a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Italian Hunting Shotgun by Icaro Arrigoni · CC BY 4.0</a></p>`:""}
+${model?.contract?`<p>${btn(trialReport(s,g)?"Replay trial":"Try a loaner","trial"+g)} <b>${model.contract}</b> · ${model.goal} ${btn(own?"Prepare hunt":"Field series",own?"specialist"+g:"page10")}</p>`:""}
 ${special?`<p>Earn Trophy Credits in the Field series. Unlock once for every Free Hunt location. <a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Repeater Rifle by iedalton · CC BY 4.0</a></p>`:""}${nextRifle(s)}`;
 }
 function report(r,key) {
@@ -538,6 +547,17 @@ main.oninput = (e) => {
   }
 };
 main.onchange = async (e) => {
+  if(e.target.id==="weapon"){
+    const choice=main.querySelector("#loadChoice");
+    if(choice)choice.hidden=Number(e.target.value)!==marsh;
+    return;
+  }
+  if(e.target.id==="shell" && freeMode && s.freeHunt.gear[marsh] && validShell(e.target.value)){
+    s.freeHunt.shell=e.target.value;
+    save();
+    if(tab===2)render(2);
+    return;
+  }
   if(e.target.id==="boardRegion"){
     boardId=Number(e.target.value);selected=undefined;
     return render(11);
@@ -647,6 +667,7 @@ main.onclick = async (e) => {
     render(9);
     const weapon=main.querySelector("#weapon");
     weapon.value=String(n);
+    weapon.dispatchEvent(new Event("change",{bubbles:true}));
     const leads=remainingTargets(s.freeHunt,allSpecies,n);
     if(leads.length){
       const brief=document.createElement("p");

@@ -9,6 +9,8 @@ export const builds={
   Kudu:      [ .13, .13, .27,.059,.092,-.09,.058,.35],
   Bongo:     [ .21, .27, .35,.036,.093,-.15,.032,.24],
   Sitatunga: [ .04, .09, .17,.022,.058,-.05,.012,.14],
+  Eland:     [ .33, .39, .52,.008,.154,-.31,.095,.18],
+  Duiker:    [ .24, .19, .23,-.042,-.03,.17,-.026,-.31],
   Oryx:      [ .14, .18, .19,.008,.152,-.18,.022,.06],
 };
 
@@ -31,6 +33,22 @@ function harness(count,width,strength){
 // Marks in unposed space. The shared shader applies genetic white patches,
 // albinism, melanism, nose leather and individual hair grain afterwards.
 const markings={
+  Eland:`
+    float knee=gaussian((p-vec3(.33,.321,.104))/vec3(.049,.065,.06));
+    float ridge=smoothstep(.97,1.034,p.y)*(1.-smoothstep(.36,.55,p.x));
+    float browPatch=gaussian((p-vec3(.73,1.302,0.))/vec3(.082,.062,.044));
+    pigment=mix(pigment,vec3(1.23,.88,.59)*(value+.048),.73);
+    pigment=mix(pigment,ink,max(max(.72*knee,.79*tail),max(.55*ridge,.62*browPatch)));
+    pigment=mix(pigment,pearl,.58*(1.-smoothstep(.133,.24,p.y)));
+    ${harness(7,.051,.34)}`,
+  Duiker:`
+    float saddle=smoothstep(.79,1.025,p.y+curl)*(1.-smoothstep(.29,.49,p.x));
+    float forelock=gaussian((p-vec3(.654,1.34,0.))/vec3(.096,.07,.063));
+    float blaze=1.-smoothstep(.013,.039,p.z+curl*.35);
+    float stockings=1.-smoothstep(.35,.59,p.y+curl);
+    pigment*=vec3(.99,.46,.265);
+    pigment=mix(pigment,ink,max(max(.71*saddle,.83*stockings),max(face*blaze,.93*forelock)));
+    pigment=mix(pigment,pearl,max(.82*tail,max(.54*chin,.52*orbit)));`,
   Kudu:`
     pigment=mix(pigment,vec3(.96,.81,.71)*value,.81);
     pigment*=1.-.43*max(tail,smoothstep(.927,.976,p.y)*side);

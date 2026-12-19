@@ -5,6 +5,7 @@ import {studio} from "./studio.js";
 import {rarities,displayMeasure} from "./genetics.js";
 import {locations} from "./farm.js";
 import {icon} from "./icons.js";
+import {shells} from "./shells.js";
 import {chapters,hunts,rifles} from "./game.js";
 
 function analysis(view,hits){
@@ -84,6 +85,10 @@ export function examine(entry,save,build,summary){
     data.textContent=value;
     $(".facts").append(term,data);
   }
+  const zoneSummary=r.shell==="buck"?Array.from(new Set(r.zones),zone=>{
+    const count=r.zones.filter(z=>z===zone).length;
+    return count>1?zone+" ×"+count:zone;
+  }).join(" · "):r.zones?.join(" → ");
   if(r.side){
     fact("Side",r.side<0?"Left":"Right");
     fact("Season",r.season+1);
@@ -91,7 +96,7 @@ export function examine(entry,save,build,summary){
   }else if(profile){
     fact("Age / weight",profile.age+" yr · "+badge);
     fact("Weapon",rifles[r.gun]);
-    fact("Shot",Math.round(r.distance/.9144)+" yd · "+r.zones.join(" → "));
+    fact("Shot",Math.round(r.distance/.9144)+" yd · "+zoneSummary);
   }else{
     fact("Age / weight",g.age+" yr · "+displayMeasure(g.kg," kg"));
     fact("Rarity",rarities[g.tier]);
@@ -100,8 +105,9 @@ export function examine(entry,save,build,summary){
     if(g.mane)fact("Mane",Math.round(g.mane*100)+"%");
     if(r.cameraSites)fact("Trail cameras",r.cameraSites.map(site=>locations[site]).join(" → "));
     fact("Weapon",rifles[r.gun]);
-    fact("Shot",r.distance+" m · "+r.zones.join(" → "));
+    fact("Shot",r.distance+" m · "+zoneSummary);
   }
+  if(r.shell)fact("Shell",shells[r.shell].label);
   if(r.date)fact("Date",new Date(r.date).toLocaleDateString());
   const view=studio($(".stage"),spec,g,boss,r.side,build);
   const model=view.model;
@@ -158,7 +164,7 @@ export function examine(entry,save,build,summary){
         return;
       }
       if(overlay){overlay.visible=true;view.draw()}
-      details.textContent=(r.gun!==undefined?rifles[r.gun]+" · ":"")+r.zones.join(" → ")+
+      details.textContent=(r.gun!==undefined?rifles[r.gun]+" · ":"")+zoneSummary+
         (overlay?" · Gold marks show contacts and simulated directions. Blue and orange show fictional lung and heart zones.":" · No contact coordinates recorded");
     },
     name:()=>{r.nickname=$("input").value.trim().slice(0,40);save();title()},

@@ -1,6 +1,6 @@
 // Permanent Free Hunt IDs follow the five career rifles and Timber Repeater.
 // These are game balance values. The standard shop ladder stays independent.
-export const alder=6, bastion=7;
+export const alder=6, bastion=7, marsh=8;
 export const specialists={
   [alder]:{
     name:"Alder .22 WMR",role:"Rimfire",price:950,xp:270,
@@ -17,5 +17,14 @@ export const specialists={
     hint:"Heavy recoil · Slow bolt · High disturbance",
     contract:"Black river",region:2,targets:["Buffalo","Hippo"],award:3,
     goal:"Collect both buffalo and hippo in Okavango Free Hunt.",
+  },
+  [marsh]:{
+    name:"Marsh 12",role:"12 gauge · Semi-auto",price:2150,xp:810,
+    power:182,accuracy:42,mag:4,upgradeBand:1,
+    cycle:.32,reload:1.18,raise:1.12,report:"sporting",pressure:[67],
+    hint:"Fast cycling · Slug or buckshot",
+    contract:"Two loads",region:3,targets:["Springbok","Oryx"],award:3,
+    loads:{Springbok:"buck",Oryx:"slug"},
+    goal:"Kalahari Free Hunt · Springbok with buckshot and oryx with a slug.",
   }
 };

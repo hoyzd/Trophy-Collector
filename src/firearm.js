@@ -1,5 +1,5 @@
 import * as T from "../vendor/three.module.min.js";
-import {specialists} from "./specialists.js";
+import {specialists,marsh} from "./specialists.js";
 import {repeater} from "./series.js";
 import { loadAsset } from "./assets.js";
 import { rod } from "./models.js";
@@ -15,6 +15,7 @@ const profiles = [
   [0xffffff,false,1.5,0xcca471,.70],
   [0x83ae83,true,.91,0x394a40,.42],
   [0xbe623e,false,1.25,0xe2b379,1.63],
+  [0xffffff,false,1,0x404449,1.38],
 ];
 
 // A single shared soft flash, anchored to the muzzle in model space.
@@ -42,6 +43,22 @@ export function rimLight(scene) {
 }
 
 export async function firearm(index, silent, preview=false, frost=false) {
+  if(index===marsh){
+    const body=(await loadAsset("sporting.glb")).scene.clone();
+    const root=new T.Group(),slide=body.getObjectByName("Slide");
+    root.add(body);
+    body.position.set(preview?0:.22,preview?0:-.052,0);
+    if(preview)root.scale.setScalar(2.63);
+    root.rotation.order="YXZ";
+    const flash=preview?null:muzzleFlash();
+    if(flash){
+      flash.position.set(.625,.052,0);
+      flash.scale.setScalar(.19);
+      flash.visible=false;
+      body.add(flash);
+    }
+    return {root,flash,slide,cycle(open,pull){slide.position.x=-.063*pull}};
+  }
   const [stock,wrapped,length,metal] = profiles[index];
   const special=index===repeater;
   const [template,leverModel]=await Promise.all([loadAsset("rifle.glb"),special?loadAsset("repeater.glb"):null]);
@@ -156,5 +173,5 @@ export function poseGun(rig,index,time,shot,reload,aim,aspect,reduced=false) {
     -.114+breath+.073*aim+.015*kick+.016*lift,-.325+.044*kick-.082*lift);
   root.rotation.set(-.01-.31*lift,Math.PI/2+(.162-.16*aim)*side+.47*lift,
     .032+.087*kick+.15*lift+breath);
-  root.rotateX(-.09+.12*open+.7*lift);
+  root.rotateX(-.09+(index===marsh?0:.12*open)+.7*lift);
 }
