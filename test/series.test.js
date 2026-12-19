@@ -102,3 +102,62 @@ test("real safari and reserve rosters can complete the multi-species and starter
   assert.ok(license(s,species));
   assert.deepEqual(restore(JSON.stringify(s)),s);
 });
+
+test("optional Timber Repeater preserves both wallets, requires earned TC and never moves the standard unlocks",async()=>{
+  const {repeater,repeaterCost,redeemRepeater}=await import("../src/series.js");
+  const {buy,stats}=await import("../src/game.js");
+  const s=fresh(),a=s.freeHunt;
+  assert.equal(redeemRepeater(s,species),false);
+  assert.equal(buy(a,repeater),false);
+  assert.equal(buy(s,repeater),false);
+  const {genetics}=await import("../src/genetics.js");
+  for(const h of hunts){
+    const genes=genetics(h.animal,"b".repeat(32),0,true);
+    assert.ok(settle(s,h,Array(h.count).fill({genes,distance:20,zones:["Lungs"]})));
+  }
+  const before=structuredClone(s),initial=series(s,species).balance;
+  assert.equal(redeemRepeater(s,species),true);
+  assert.equal(redeemRepeater(s,species),false);
+  assert.equal(license(s,species),false);
+  assert.equal(series(s,species).balance,initial-repeaterCost);
+  assert.deepEqual(a.gear.slice(0,5),before.freeHunt.gear);
+  assert.equal(s.gun,before.gun);
+  assert.deepEqual(s.gear,before.gear);
+  assert.equal(a.credits,before.freeHunt.credits);
+  assert.equal(stats(a).mag,7);
+  assert.ok(plan(s,"ohio",[],repeater));
+  assert.ok(plan(s,2,[],repeater));
+  a.credits=10000;
+  assert.ok(buy(a,0));
+  assert.ok(buy(a,repeater,3));
+  assert.equal(stats(a).silent,1);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  s.gear.push([0,0,0,0]);
+  assert.throws(()=>restore(JSON.stringify(s)));
+});
+
+test("permit and repeater can coexist without double spending or changing a legacy harvest",async()=>{
+  const {redeemRepeater,repeaterCost,repeater}=await import("../src/series.js");
+  const {genetics}=await import("../src/genetics.js");
+  const s=start(),a=s.freeHunt,prior=structuredClone(a.harvests[0]);
+  for(const h of hunts){
+    const genes=genetics(h.animal,"b".repeat(32),0,true);
+    settle(s,h,Array(h.count).fill({genes,distance:20,zones:["Lungs"]}));
+  }
+  const total=series(s,species).earned;
+  assert.ok(license(s,species));
+  assert.ok(redeemRepeater(s,species));
+  assert.equal(series(s,species).balance,total-permitCost-repeaterCost);
+  survey(a,1);survey(a,3);
+  const h=pursuit(s);
+  assert.equal(h.gun,repeater);
+  assert.ok(deploy(a,h));
+  h.identified=true;
+  const record=h.ghost.regions[7].Whitetail[0];
+  const hit=harvest(a,h,{spec:h.species[0],record,target:true,genes:whiteBuck(),zones:["Lungs"]},73);
+  assert.equal(hit.gun,repeater);
+  assert.deepEqual(restore(JSON.stringify(s)).freeHunt.harvests,[prior,hit]);
+  const invalid=fresh();
+  invalid.freeHunt.gear.push([0,0,0,0]);
+  assert.throws(()=>restore(JSON.stringify(invalid)));
+});

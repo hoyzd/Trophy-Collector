@@ -4,6 +4,15 @@ import {ohio,locations} from "./farm.js";
 import {deer,reserve} from "./reserve.js";
 
 export const permitCost=4;
+// Optional sixth Free Hunt slot. Standard progression and gun IDs stay fixed.
+export const repeater=5,repeaterCost=6;
+export function redeemRepeater(state,species){
+  const a=state.freeHunt;
+  if(a.gear.length!==repeater || series(state,species).balance<repeaterCost)return false;
+  a.gear.push([0,0,0,0]);
+  a.gun=repeater;
+  return true;
+}
 export const ghostSeed="fa115e7efa115e7efa115e7e00000001";
 export const ghostReport=a=>a.harvests.find(r=>r.legend==="white");
 export const surveyMask=a=>a.field?.survey??0;
@@ -46,7 +55,7 @@ export function series(state,species){
   task(ohio,"Field of gold","Earn Epic or Legendary in any standard Free Hunt.",has(reports,r=>r.genes.tier>=3),1,3);
   task(ohio,"Once in a lifetime","Collect a naturally occurring rare coat in Free Hunt.",has(reports,r=>!["Natural","Pale"].includes(r.genes.coat)),1,4);
   const earned=tasks.reduce((sum,t)=>sum+(t.done?t.award:0),0);
-  return {tasks,earned,balance:earned-(a.field?.white?permitCost:0)};
+  return {tasks,earned,balance:earned-(a.field?.white?permitCost:0)-(a.gear[repeater]?repeaterCost:0)};
 }
 export function license(state,species){
   const a=state.freeHunt;
@@ -64,5 +73,5 @@ export function validSeries(state,species){
   if(!special.length && f?.frost)return false;
   if(special.length && (special.length!==1 || !f?.white || special[0].legend!=="white" ||
     special[0].c!==ohio || special[0].genes.seed!==ghostSeed))return false;
-  return !f?.white || series(state,species).balance>=0;
+  return (!f?.white && !a.gear[repeater]) || series(state,species).balance>=0;
 }

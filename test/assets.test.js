@@ -10,7 +10,8 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
   for (const file of readdirSync(dir).filter(name => /\.(glb|jpg|webp)$/.test(name))) {
     assert.ok(manifest.includes(file) && worker.includes(file), file);
     const bytes = readFileSync(new URL(file, dir));
-    total += bytes.length;
+    if(file==="repeater.glb")assert.ok(bytes.length<=700*1024,"collectible budget");
+    else total += bytes.length;
     if (!file.endsWith(".glb")) continue;
     assert.equal(bytes.toString("ascii",0,4), "glTF");
     assert.equal(bytes.readUInt32LE(4), 2);
@@ -18,10 +19,16 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     const doc = JSON.parse(bytes.toString("utf8",20,20+bytes.readUInt32LE(12)));
     assert.ok(!doc.extensionsRequired?.length);
     assert.ok(doc.buffers.every(buffer => !buffer.uri));
+    assert.ok(doc.bufferViews.every(v=>Number.isInteger(v.buffer) && doc.buffers[v.buffer] && (v.byteOffset||0)+v.byteLength<=doc.buffers[v.buffer].byteLength));
     assert.ok(doc.images.length && doc.images.every(image => Number.isInteger(image.bufferView)));
     const triangles = doc.meshes.flatMap(mesh => mesh.primitives)
       .reduce((count,p) => count + doc.accessors[p.indices].count / 3, 0);
-    const limit = file === "rifle.glb" ? 12000 : file === "grass.glb" ? 24 : 1000;
+    if(file==="repeater.glb"){
+      assert.ok(doc.nodes.some(n=>n.name==="Lever"));
+      assert.match(doc.asset.extras.license,/CC-BY-4/);
+      assert.equal(doc.materials.length,3);
+    }
+    const limit = ["rifle.glb","repeater.glb"].includes(file) ? 12000 : file === "grass.glb" ? 24 : 1000;
     assert.ok(triangles > 0 && triangles <= limit, file);
   }
   assert.ok(total > 0 && total <= 1.5 * 1024 * 1024);

@@ -1,4 +1,4 @@
-import {validSeries} from "./series.js";
+import {validSeries,repeater} from "./series.js";
 import {validContact} from "./impact.js";
 import {deer} from "./reserve.js";
 import {validWildlife} from "./population.js";
@@ -109,12 +109,13 @@ export const rifles = [
   "Expedition Magnum",
   "Phantom Elite",
   "Congo Sovereign",
+  "Timber Repeater",
 ];
 export const tiers = ["Starter", "Intermediate", "Advanced", "Endgame"];
 export const rifleTiers = [0, 1, 2, 2, 3];
 export const prices = [0, 1500, 3400, 5800, 10000];
 export const rifleXP = [0, 400, 1200, 2200, 3600];
-export const unlocked = (s, g) => !!s.gear[g] || s.xp >= rifleXP[g];
+export const unlocked = (s, g) => !!s.gear[g] || (g<rifleXP.length && s.xp >= rifleXP[g]);
 const bonuses = [0, 15, 40, 85, 150];
 export const trophyXP = genes => bonuses[genes?.tier ?? 0];
 export const upgradeStep = [32, 13, 1, 1];
@@ -141,6 +142,8 @@ export function fresh() {
 }
 export function stats(s, g = s.gun) {
   let [p, a, m, q] = s.gear[g] || [0, 0, 0, 0];
+  if(g===repeater)return {power:142+p*upgradeStep[0],accuracy:32+a*upgradeStep[1],
+    mag:7+m*upgradeStep[2],silent:q};
   return {
     power: 100 + 54 * g + p * upgradeStep[0],
     accuracy: 36 + 6 * g + a * upgradeStep[1],
@@ -149,11 +152,11 @@ export function stats(s, g = s.gun) {
   };
 }
 export function cost(s, g, k) {
-  if (!s.gear[g]) return prices[g];
+  if (!s.gear[g]) return prices[g]??Infinity;
   if (k === undefined) return 0;
   return s.gear[g][k] >= (k === 3 ? 1 : 3)
     ? Infinity
-    : (k === 3 ? 1050 : 350 * (s.gear[g][k] + 1)) + g * 150;
+    : (k === 3 ? 1050 : 350 * (s.gear[g][k] + 1)) + (g===repeater?1:g) * 150;
 }
 export function buy(s, g, k) {
   const price = cost(s, g, k);
@@ -207,15 +210,15 @@ export function badges(s) {
 }
 const nat = (x) => Number.isSafeInteger(x) && x >= 0;
 
-function validAccount(s) {
+function validAccount(s,free=false) {
   return !!s && !(
     !validStock(s.stock) ||
     ![s.credits, s.xp, s.gun].every(nat) ||
     !Array.isArray(s.gear) ||
-    s.gun > 4 ||
+    s.gun >= s.gear.length ||
     !s.gear[s.gun] ||
     !s.gear[0] ||
-    s.gear.length !== 5 ||
+    (s.gear.length !== repeater && !(free && s.gear.length===repeater+1 && s.gear[repeater])) ||
     !s.gear.every(
       (g) =>
         g === null ||
@@ -253,7 +256,7 @@ export function restore(raw) {
   if (
     s.version !== 2 ||
     !validAccount(s) ||
-    !validAccount(s.freeHunt) ||
+    !validAccount(s.freeHunt,true) ||
     ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
       validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
