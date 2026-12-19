@@ -355,7 +355,7 @@ export function rifle(scene, g, silent) {
     gold = "#c08e43",
     wood = coat(
       "wood" + g,
-      ["#804126", "#aa6635", "#592e19", "#323837", "#69301d","#954c25"][g],
+      ["#804126", "#aa6635", "#592e19", "#323837", "#69301d","#954c25","#657c62","#552615"][g],
     );
   let stock = new T.Shape();
   stock.moveTo(-1.58, 0.01);

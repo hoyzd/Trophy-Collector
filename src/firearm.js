@@ -1,4 +1,5 @@
 import * as T from "../vendor/three.module.min.js";
+import {specialists} from "./specialists.js";
 import {repeater} from "./series.js";
 import { loadAsset } from "./assets.js";
 import { rod } from "./models.js";
@@ -12,6 +13,8 @@ const profiles = [
   [0x718fa5,true,1.55,0x303c43,.76],
   [0xf5956d,false,1.72,0xffbd56,1.07],
   [0xffffff,false,1.5,0xcca471,.70],
+  [0x83ae83,true,.91,0x394a40,.42],
+  [0xbe623e,false,1.25,0xe2b379,1.63],
 ];
 
 // A single shared soft flash, anchored to the muzzle in model space.
@@ -72,6 +75,21 @@ export async function firearm(index, silent, preview=false, frost=false) {
     });
   }
   finish(receiver,stock);
+  if(specialists[index]&&!frost){
+    // One mesh contains both the stock and barrel. Use the embedded metal
+    // channel so wood stain never bleeds onto the blued steel.
+    receiver.material.color.setHex(0xffffff);
+    receiver.material.onBeforeCompile=shader=>{
+      shader.uniforms.stain={value:new T.Color(stock)};
+      shader.fragmentShader="uniform vec3 stain;\n"+shader.fragmentShader.replace(
+        "#include <metalnessmap_fragment>",`
+          #include <metalnessmap_fragment>
+          float steel=smoothstep(.04,.23,metalnessFactor);
+          float tone=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+          diffuseColor.rgb=mix((diffuseColor.rgb*.32+tone*.68)*stain*1.45,
+            vec3(.69,.78,.84)*tone,steel);`);
+    };
+  }
   if(frost){
     // Preserve the original wood grain and hardware maps. Frost Birch is
     // cosmetic and only affects this cloned instance of the receiver.

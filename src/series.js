@@ -1,5 +1,6 @@
 // Contracts are a view of permanent records. A second scan, a restore or
 // replaying a boss cannot pay twice. Keep published awards stable.
+import {specialists} from "./specialists.js";
 import {validStory,storyCredits} from "./story.js";
 import {ohio,locations} from "./farm.js";
 import {deer,reserve} from "./reserve.js";
@@ -9,8 +10,8 @@ export const permitCost=4;
 export const repeater=5,repeaterCost=6;
 export function redeemRepeater(state,species){
   const a=state.freeHunt;
-  if(a.gear.length!==repeater || series(state,species).balance<repeaterCost)return false;
-  a.gear.push([0,0,0,0]);
+  if(a.gear[repeater] || series(state,species).balance<repeaterCost)return false;
+  a.gear[repeater]=[0,0,0,0];
   a.gun=repeater;
   return true;
 }
@@ -23,6 +24,12 @@ export function survey(a,site){
   if(mask&bit)return false;
   (a.field??={}).survey=mask|bit;
   return true;
+}
+
+export function remainingTargets(a,species,gun){
+  const model=specialists[gun];
+  return model.targets.filter(name=>!a.harvests.some(r=>!r.legend && r.c===model.region &&
+    r.gun===gun && species[r.id].name===name && (!model.oneHit || r.zones.length===1)));
 }
 
 export function series(state,species){
@@ -55,6 +62,11 @@ export function series(state,species){
   task(null,"King of Embers","Complete the first campaign finale.",Number(state.next>=11),1,2);
   task(ohio,"Field of gold","Earn Epic or Legendary in any standard Free Hunt.",has(reports,r=>r.genes.tier>=3),1,3);
   task(ohio,"Once in a lifetime","Collect a naturally occurring rare coat in Free Hunt.",has(reports,r=>!["Natural","Pale"].includes(r.genes.coat)),1,4);
+  for(const [id,model] of Object.entries(specialists)){
+    const gun=Number(id),left=remainingTargets(a,species,gun),target=model.targets.length;
+    task(model.region,model.contract,model.name+" · "+model.goal,target-left.length,target,model.award);
+    tasks.at(-1).gun=gun;
+  }
   const earned=storyCredits(a)+tasks.reduce((sum,t)=>sum+(t.done?t.award:0),0);
   return {tasks,earned,balance:earned-(a.field?.white?permitCost:0)-(a.gear[repeater]?repeaterCost:0)};
 }

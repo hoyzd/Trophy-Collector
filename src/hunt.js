@@ -1,6 +1,7 @@
 import {guides,objective,evidence,finalReport} from "./story.js";
 import {landing,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
+import {specialists} from "./specialists.js";
 import {survey,series,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
 import {farmPose,reservePose,fall,skinHit} from "./buck/field.js";
@@ -133,7 +134,7 @@ export function play(el, h, s, done, save, review) {
   let powerIndex=0, nextRange=0, lastRange=-Infinity;
   let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
   const equipped = h.free ? h.gun : account.gun;
-  let nextVisit = h.free ? waitTime(h) : Infinity;
+  let nextVisit = h.leads?.length ? 2 : h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el,!!farm),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel),
     gun = stats(account,equipped);
@@ -158,8 +159,9 @@ export function play(el, h, s, done, save, review) {
   let mounted, shoulder=0;
   const activeRenderer=renderer;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cycleTime=equipped===repeater ? .36 : .51;
-  if(farm || equipped===repeater) firearm(equipped,gun.silent,false,account.field?.frost).then(rig=>{
+  const model=specialists[equipped];
+  const cycleTime=model?.cycle??(equipped===repeater ? .36 : .51);
+  if(farm || equipped===repeater || model) firearm(equipped,gun.silent,false,account.field?.frost).then(rig=>{
     if(renderer!==activeRenderer || !el.isConnected)return;
     rimLight(hands);
     hands.remove(weapon);
@@ -407,12 +409,14 @@ export function play(el, h, s, done, save, review) {
   }
   function visit() {
     if (t < nextVisit || herd.length >= tuning.maxHerd) return;
-    const first=encounter(h);
+    // One lead per outstanding species, still subject to visitor availability.
+    const lead=h.leads?.shift();
+    const first=(lead && h.species.find(spec=>spec.name===lead)) || encounter(h);
     for(const spec of new Set([first,...h.species])){
       const record=visitor(wildlife,h.c,spec,effectiveness(h.kit,h.c,spec),active);
       if(record){spawn(spec,0,true,record);save();break}
     }
-    nextVisit = t + waitTime(h);
+    nextVisit = t + (h.leads?.length ? 10 : waitTime(h));
   }
   function notify(msg) {
     $("notice").textContent = msg;
@@ -466,9 +470,9 @@ export function play(el, h, s, done, save, review) {
       return;
     }
     ammo--;
-    if(farm)disturb(wildlife,gun.silent?12:58);
+    if(farm)disturb(wildlife,model?.pressure[gun.silent]??(gun.silent?12:58));
     cool = cycleTime;
-    sound(gun.silent ? "quiet" : "fire");
+    sound(gun.silent ? "quiet" : "fire",1,1,model?.report);
     if(mounted && zoom && !reduced){
       const target=el.querySelector(".lens");
       target?.animate?.([{filter:gun.silent?"brightness(1.06)":"brightness(1.42)",transform:"translateY(1.2%)"},
@@ -491,7 +495,7 @@ export function play(el, h, s, done, save, review) {
     for (let a of herd) {
       if (a.mode === "down"||!visible(a)) continue;
       a.root.updateMatrixWorld(true);
-      if(!farm)alarm(a,gun.silent);
+      if(!farm)alarm(a,gun.silent || (model?.report==="rimfire" && a.root.position.length()>16));
       else if(!gun.silent || a.root.position.length()<65){
         const trip=a.record.trip;
         remember(a.record,wildlife.seconds);
@@ -604,7 +608,7 @@ export function play(el, h, s, done, save, review) {
   }
   function load() {
     if (!paused && !reload && ammo < gun.mag && !finish) {
-      reload = reloadDuration = (h.regional||h.ghost?(account.stock.belt?1.136:1.42):reloadTime(account, save))*(equipped===repeater ? 1.42 : 1);
+      reload = reloadDuration = (h.regional||h.ghost?(account.stock.belt?1.136:1.42):reloadTime(account, save))*(model?.reload??(equipped===repeater ? 1.42 : 1));
       sound("reload");
     }
   }
@@ -1175,7 +1179,7 @@ export function play(el, h, s, done, save, review) {
     renderer.clear();
     renderer.render(scene, camera);
     const target=zoom && !reload ? 1 : 0;
-    shoulder=reduced ? target : T.MathUtils.clamp(shoulder+Math.sign(target-shoulder)*dt*5.8,0,1);
+    shoulder=reduced ? target : T.MathUtils.clamp(shoulder+Math.sign(target-shoulder)*dt*5.8*(model?.raise??1),0,1);
     if (!glass && !h.survey && (mounted ? shoulder<1 : (!zoom || reload))) {
       eye.aspect = camera.aspect;
       eye.updateProjectionMatrix();
@@ -1184,7 +1188,7 @@ export function play(el, h, s, done, save, review) {
           T.MathUtils.smoothstep(shoulder,0,1),eye.aspect,reduced);
       } else {
         const k = Math.sin((reload / reloadDuration) * Math.PI),
-          kick = cool ** 5 * 24;
+          kick = Math.min(.51,cool) ** 5 * 24;
         weapon.rotation.set(
           -0.08 - k * 0.6,
           1.23 - k * 0.59,
@@ -1209,6 +1213,6 @@ export function play(el, h, s, done, save, review) {
     if (!deploy(account,h)) return end("Invalid setup");
     if(farm&&!h.regional&&!h.ghost)provision(wildlife,h.kit);
     save();
-    notify(h.survey?"Survey · Binoculars":hide?(h.slot===2?"Glass the creek bank":"Call once · Then glass the clearing"):h.ghost?"Scan the white buck · Protect the doe":farm?"Big Buck Farm · Map to change location":"Watch the tree line");
+    notify(h.survey?"Survey · Binoculars":hide?(h.slot===2?"Glass the creek bank":"Call once · Then glass the clearing"):h.ghost?"Scan the white buck · Protect the doe":farm?"Big Buck Farm · Map to change location":h.leads?.length?model.contract+" · "+h.leads[0]:"Watch the tree line");
   }
 }

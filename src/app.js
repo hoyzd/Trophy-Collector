@@ -3,7 +3,8 @@ import {canid,loadCanid} from "./canid.js";
 import {board,boardLink,dialogue} from "./board.js";
 import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order} from "./story.js";
 import {assignment,stakeoutArt} from "./episodes.js";
-import {repeater,repeaterCost,redeemRepeater,series,ghostReport,surveyMask,permitCost,license} from "./series.js";
+import {specialists} from "./specialists.js";
+import {repeater,repeaterCost,redeemRepeater,remainingTargets,series,ghostReport,surveyMask,permitCost,license} from "./series.js";
 import {ready,pursuit} from "./whiteGhost.js";
 import {ohio,locations} from "./farm.js";
 import {property} from "./property.js";
@@ -131,9 +132,10 @@ function fieldBook(){
     ${btn(icon("Armory")+'<span>Timber Repeater<em>Lever action · Fast cycling · Free Hunt</em></span><b>'+(a.gear[repeater]?"Owned":repeaterCost+' TC')+'</b>'+icon("arrow"),"previewLever","fieldLink")}
     <div class="seriesTabs">${groups.map((name,i)=>`<button data-action="group${i}" aria-pressed="${i===filterSeries}">${name}</button>`).join("")}</div>
     <div class="seriesGrid">${filtered.sort((a,b)=>a.done-b.done).map(t=>`
-      <button class="assignment ${t.done?"paid":""}" data-action="${t.region===null?"page1":"visit"+t.region}">
+      <button class="assignment ${t.done?"paid":""}" data-action="${t.gun?"specialist"+t.gun:t.region===null?"page1":"visit"+t.region}">
       <small>${t.done?"✓ Earned":t.region===null?"Campaign":chapters[t.region]}<b>+${t.award} TC</b></small>
       <h3>${t.title}</h3><span>${t.description}</span>
+      ${t.gun?`<small>${a.gear[t.gun]?"Prepare hunt":"View in Armory"} ›</small>`:""}
       <div><progress max="${t.target}" value="${t.count}"></progress> ${t.count} / ${t.target}</div>
       </button>`).join("")||"<p>Complete a field contract to earn your first Trophy Credits.</p>"}</div>`;
 }
@@ -188,7 +190,7 @@ function hub() {
   </div>`;
 }
 
-const rifleTier = i => i===repeater?"Field collectible":tiers[rifleTiers[i]];
+const rifleTier = i => specialists[i]?.role??(i===repeater?"Field collectible":tiers[rifleTiers[i]]);
 function nextRifle(s) {
   const i = s.gear.slice(0,repeater).map(Boolean).lastIndexOf(true) + 1;
   if (i >= repeater) return `<p>${money(s.xp)} XP · Endgame rifle owned</p>`;
@@ -301,15 +303,16 @@ function armory() {
   let a = stats(s, g),
     b = stats(s),
     own = s.gear[g],
-    price = prices[g];
+    model = specialists[g],
+    price = model?.price??prices[g];
   const special=g===repeater,collect=special&&!own;
   const action=collect?btn("Unlock · "+repeaterCost+" TC · Have "+fieldBalance(),"redeemLever","gold",fieldBalance()<repeaterCost):
-    btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(rifleXP[g])+" XP")+" · "+money(price)+" CR",
+    btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(model?.xp??rifleXP[g])+" XP")+" · "+money(price)+" CR",
       "buy","gold",!unlocked(s,g)||(!own && price>s.credits)||g===s.gun);
   return `${s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous rifle" data-action="prev">‹</button>
   <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3></div>
   <button aria-label="Next rifle" data-action="next">›</button></div>
-  <div id="preview"></div><center>${special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify"}</center></div><div class="specs">
+  <div id="preview"></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
   .map((k, i) => {
     let p = cost(s, g, i),
@@ -324,6 +327,7 @@ ${["power", "accuracy", "mag", "silent"]
   .join("")}
 ${action}
 </div></div><p>${own?"Arrows preview upgrades. Upgrading equips this rifle. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>
+${model?`<p><b>${model.contract}</b> · ${model.goal} ${btn(own?"Prepare hunt":"Field series",own?"specialist"+g:"page10")}</p>`:""}
 ${special?`<p>Earn Trophy Credits in the Field series. Unlock once for every Free Hunt location. <a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Repeater Rifle by iedalton · CC BY 4.0</a></p>`:""}${nextRifle(s)}`;
 }
 function report(r,key) {
@@ -598,6 +602,23 @@ main.onclick = async (e) => {
     main.querySelector("section").scrollTop=top;
     return;
   }
+  if(a.startsWith("specialist") && freeMode && (tab===10||tab===2) && specialists[n]){
+    g=n;
+    if(!s.freeHunt.gear[n])return render(2);
+    region=specialists[n].region;
+    render(9);
+    const weapon=main.querySelector("#weapon");
+    weapon.value=String(n);
+    const leads=remainingTargets(s.freeHunt,allSpecies,n);
+    if(leads.length){
+      const brief=document.createElement("p");
+      brief.id="fieldLead";
+      brief.textContent=specialists[n].contract+" · Fresh sign of "+leads.join(" and ")+". "+specialists[n].goal;
+      weapon.closest(".choices").after(brief);
+      weapon.onchange=()=>brief.remove();
+    }
+    return;
+  }
   if(a==="previewLever" && tab===10){
     g=repeater;
     return render(2);
@@ -664,7 +685,9 @@ main.onclick = async (e) => {
   }
   if (a==="deploy" && tab===9) {
     const ids=Array.from(main.querySelectorAll(".kit"),el=>el.value).filter(Boolean);
-    return start(plan(s,region===ohio?"ohio":region===6?"reserve":region,ids,Number(main.querySelector("#weapon").value)));
+    const h=plan(s,region===ohio?"ohio":region===6?"reserve":region,ids,Number(main.querySelector("#weapon").value));
+    if(h && main.querySelector("#fieldLead"))h.leads=remainingTargets(s.freeHunt,allSpecies,h.gun);
+    return start(h);
   }
   if (a.startsWith("hunt")) return start(hunts[n]);
   if (a.startsWith("supply")) {

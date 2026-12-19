@@ -51,8 +51,11 @@ with sync_playwright() as p:
     page.wait_for_selector("#preview[data-rifle='5']")
     assert page.evaluate("JSON.parse(localStorage['trophy.v2']).freeHunt.gun")==5
     tap("[data-action=next]")
+    for label in ("Alder .22 WMR","Bastion .416"):
+        assert label in page.text_content(".shop h3")
+        tap("[data-action=next]")
     assert "Frontier Scout" in page.text_content(".shop h3")
-    tap("[data-action=prev]")
+    for _ in range(3):tap("[data-action=prev]")
     page.wait_for_selector("#preview[data-rifle='5']")
     shot("owned")
     page.context.set_offline(True)
