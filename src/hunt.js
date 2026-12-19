@@ -624,7 +624,7 @@ export function play(el, h, s, done, save, review) {
           film=crossingFilm(h,scene,camera,animate.height,el,()=>end(""));
         }
         notify("Survey interrupted · New evidence");
-        sound("call",.65,1,h.slot===0?"bird":"deer");
+        sound("call",.65,1,farm?["gobbler","coyote","fox","pig","deer"][h.slot]:target.spec.type);
         return;
       }
       if(!h.confirmed)notify("Identity confirmed");

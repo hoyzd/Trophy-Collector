@@ -79,7 +79,7 @@ export function stakeout(h,scene,camera,terrain,el,notify,end){
   function lure(){
     if(wait!==null)return end("Too much noise. The trail went quiet.");
     wait=delay;
-    sound(i===3?"reload":"call",1,1,i===0?"bird":"cat");
+    sound("call",1,1,["hen","distress",null,"bucket"][i]);
     notify("Stay still · Watch the clearing");
   }
   function contact(ray){
@@ -94,8 +94,8 @@ export function stakeout(h,scene,camera,terrain,el,notify,end){
         wait-=dt;
         if(wait>0)return "Listen";
         plate.visible=shadow.visible=true;
-        sound("call",.5,1,["bird","cat","cat","pig"][i]);
-        notify("Movement · Check binoculars");
+        sound("call",.68,1,["gobbler","coyote","fox","pig"][i]);
+        notify(["Double gobble","A distant yip","A sharp bark","Grunting"][i]+" · Glass the clearing");
       }
       elapsed+=dt;
       const remaining=[28,17,26,26][i]-elapsed;

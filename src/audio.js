@@ -39,6 +39,47 @@ export function sound(kind,volume=1,size=1,type) {
     note(0,0,volume*(kind==="step"?.038:.08),kind==="step"?.09:.27,0,true);
     note(120/size,54,volume*.041,.11);
   }
+  // Brief, synthesized blind cues. A continuous pitch curve gives a
+  // trill one oscillator per voice instead of a node for each pulse.
+  if(kind==="call" && ["hen","gobbler","distress","coyote","fox","bucket"].includes(type)){
+    const drift=.96+Math.random()*.08;
+    function voice(start,duration,pitches,level){
+      const src=ctx.createOscillator(),gain=ctx.createGain(),at=ctx.currentTime+start;
+      src.type="triangle";
+      src.frequency.setValueCurveAtTime(Float32Array.from(pitches,n=>n*drift),at,duration);
+      gain.gain.setValueAtTime(0,at);
+      gain.gain.linearRampToValueAtTime(volume*level,at+.02);
+      gain.gain.linearRampToValueAtTime(volume*level*.72,at+duration*.62);
+      gain.gain.linearRampToValueAtTime(0,at+duration);
+      src.connect(gain).connect(ctx.destination);
+      src.start(at);
+      src.stop(at+duration);
+    }
+    if(type==="gobbler"){
+      const trill=[290,450,186,395,160,335,159,315,140,275,135,259,126,232,121];
+      for(const start of [0,.66]){
+        voice(start,.54,trill,.089);
+        voice(start+.015,.55,trill.map(n=>n*2.04),.038);
+        note(0,0,.023*volume,.31,start,true);
+      }
+    }else if(type==="hen"){
+      for(const start of [0,.29,.57])voice(start,.2,[710,1040,890,486,414],.055);
+    }else if(type==="bucket"){
+      for(const start of [0,.15,.46,.59]){
+        note(0,0,.072*volume,.12,start,true);
+        for(const hz of [370,886,1920])note(hz,hz*.991,.033*volume,.34,start);
+      }
+    }else if(type==="distress"){
+      for(const start of [0,.36])voice(start,.31,[560,1170,1040,1100,900,530],.048);
+    }else if(type==="coyote"){
+      voice(0,.18,[370,700,442],.07);
+      voice(.24,.96,[360,610,695,713,680,655,614,433],.059);
+    }else{
+      voice(0,.26,[438,920,674,254],.069);
+      note(0,0,.047*volume,.24,0,true);
+    }
+    return;
+  }
   if(kind==="call"){
     const pitch=({mane:90,cat:270,deer:147,elephant:820,bird:540,croc:72,pig:128,bull:115})[type]||205;
     const base=pitch*(.9+Math.random()*.25)/size;
