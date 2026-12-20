@@ -24,3 +24,8 @@ Next three tasks
 1. Integrate compatible v4-foundation phenotype and binocular estimates without recomputing geometry or altering historical records. Test actual glasses and landscape layout.
 2. Extend the mission hooks for track and camera evidence. Use authenticated farm time and weather. Adapt the missing lamb chapter before adding a second gate.
 3. Validate all remaining physical field book objectives on seeded browser hunts. Check feeding access and field guidance for starter equipment.
+
+## Binocular profile milestone
+3bcf35f on expansion-v2, isolated release candidate on 0170eb5, build 4.ae8820ae3e6a. Integrated the v4-foundation field-estimate and geometry adapters through b5821ba in src/fieldProfile.js, src/v4Binoculars.js, src/v4Phenotype.js, src/hunt.js and style.css. No new art, licenses, currency or save fields. Live scans use the generator's existing measurements, never reconstructing a rack. Special narrative actors retain scripted cues. Full phenotype archiving, physical markings and rarity display remain open. The canonical development log lives on expansion-v2.
+
+41 Node files passed on development and 34 on the isolated production candidate. Touch Chromium test/ohio.py verified a watched buck with estimates, then a 172-inch measured recovery, impact, exact identity, offline reload and camera history. Corrected joystick overlap and zoom controls covering the animal, then inspected 844×390 and 568×320 captures. test/gear.py passed shop, glass, range, zoom, feeder and exit. Software rendering only.
