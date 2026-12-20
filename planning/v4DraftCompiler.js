@@ -7,7 +7,10 @@ const classNames={"rifle":"rifle","shotgun":"shotgun","bow":"compound bow","ar":
 export function compileDraft(region, chapterCards, runtimeIndex=null) {
   if(!region||!slug(region.id)||!Array.isArray(chapterCards)||chapterCards.length!==5||
       (runtimeIndex!==null&&!integer(runtimeIndex,0,10000)))throw Error("Invalid region draft");
-  const jobs=[], gates=[], ids=new Set();
+  const trophyIds=region.chapters?.map(c=>c.trophy?.id);
+  if(!Array.isArray(trophyIds)||trophyIds.length!==5||new Set(trophyIds).size!==5||
+      trophyIds.some(id=>typeof id!=="string"||!id.startsWith(region.id+".")))throw Error("Invalid trophy identities");
+  const jobs=[], gates=[], ids=new Set(trophyIds);
   for(const [i,card] of chapterCards.entries()){
     if(!card.intro||!card.after||!Array.isArray(card.jobs)||card.jobs.length!==8)throw Error("Invalid chapter "+i);
     const chapter=i+1, trophy=region.chapters[i].trophy.id;
@@ -33,7 +36,7 @@ export function compileDraft(region, chapterCards, runtimeIndex=null) {
         if(typeof condition!=="object"||Array.isArray(condition)||Object.keys(condition).some(k=>!allowedFacts[kind].includes(k)))throw Error("Invalid condition "+id);
         for(const [k,v] of Object.entries(condition)){
           if(["mode","sex","weather"].includes(k)?typeof v!=="string"||!v:typeof v!=="number"||!Number.isFinite(v)||v<0)throw Error("Invalid fact "+id);
-          if(["minHour","maxHour"].includes(k)&&v>24)throw Error("Invalid hour "+id);
+          if((k==="minHour"&&v>=24)||(k==="maxHour"&&v>24))throw Error("Invalid hour "+id);
           if(k==="maxHits"&&!Number.isSafeInteger(v))throw Error("Invalid hits "+id);
         }
         for(const [a,b] of [["minDistanceM","maxDistanceM"],["minHour","maxHour"]])if(condition[a]!==undefined&&condition[b]!==undefined&&condition[a]>condition[b])throw Error("Contradictory facts "+id);
