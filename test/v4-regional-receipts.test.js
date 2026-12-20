@@ -52,3 +52,8 @@ test("malformed existing receipt is rejected, not silently overwritten",()=>{
   assert.equal(award(receipts,"contract","c0-0"),null);
   assert.equal(receipts.ohio.version,99);
 });
+
+test("matching IDs in an invalid predecessor receipt cannot authorize awards",()=>{
+  const ohioReceipt={version:99,contracts:ohio.gates.flatMap(g=>g.contracts),trophies:ohio.gates.map(g=>g.trophy)};
+  assert.equal(award({ohio:ohioReceipt},"contract","c0-0","reserve"),null);
+});
