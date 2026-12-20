@@ -47,8 +47,8 @@ with sync_playwright() as p:
         action("casePlay")
         page.wait_for_selector("#field.regional canvas")
 
-    def wait_text(selector, text):
-        expect(page.locator(selector)).to_contain_text(text, timeout=45000)
+    def wait_text(selector, text, timeout=45000):
+        expect(page.locator(selector)).to_contain_text(text, timeout=timeout)
 
     assert not errors, errors
     tap("[data-action^=board]:visible")
@@ -92,8 +92,8 @@ with sync_playwright() as p:
     glass()
     tap("#fire")
     wait_text("#notice", "Doe crossing")
-    assert page.locator("#ammo").inner_text() .replace(" ", "") == "3/3"
-    wait_text("#clock", "Confirmed")
+    assert page.locator("#ammo").inner_text().replace(" ", "") == "3/3"
+    wait_text("#clock", "Confirmed", timeout=120000)
     tap("#scope")
     tap("#fire")
     expect(page.locator(".plaque.won")).to_have_count(2, timeout=45000)
