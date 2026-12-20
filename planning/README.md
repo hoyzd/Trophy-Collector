@@ -88,3 +88,35 @@ node planning/test-narrative-journal.mjs
 Commits: chapter cards 4cc5dd2, fixtures 8442b64, narrative journal 5caa1e6, atomic settlement and route checks 1dfc6fa, River Devil specification 74e3a06, narrative fixtures 2ac6399. An initial update call had an invalid extra argument; it was rejected and the corrected write succeeded. Final new retained assertions: **692**, cumulative **1,821**. These are synthetic deterministic checks run against canonical V4 source in the isolated JS evaluator, not native Node, browser, actual animation or production testing. No release.
 
 Campaign draft coverage in this pack: **320 / 2,000** ordinary assignments (eight of 50 regions), excluding Ohio's separate development. Remaining 1,680 are not individually authored in this pack. Keep unfinished definitions and proposed runtime IDs off production. Continue to prioritize Ohio and Reserve for playable integration.
+
+
+## Delta and frontier milestone
+
+Added 200 authored regular-assignment drafts, five complete 40-contract candidate campaigns:
+
+| Region | Species used | Recovery assignments |
+|---|---:|---:|
+| Okavango Delta | 11 | 11 |
+| Canada | 11 | 13 |
+| Kalahari | 11 | 11 |
+| Congo (west-congo) | 11 | 11 |
+| Alaska | 10 | 13 |
+
+New files and changes:
+- [v4DeltaFrontierChapterCards.js](v4DeltaFrontierChapterCards.js): 25 chapter intros/conclusions and 200 authored assignment records with clues, equipment and locations.
+- [v4DraftCompiler.js](v4DraftCompiler.js): supports all planned equipment classes, shed collection and explicit authenticated field conditions. Age, behavior, range, time and other permitted facts cannot override species or site. Rejects invalid and contradictory conditions.
+- [test-delta-frontier-chapters.mjs](test-delta-frontier-chapters.mjs): 1,095 fixture assertions; 59 weapon-required assignments and 28 checks rejecting missing conditional evidence.
+- [v4DraftPack.js](v4DraftPack.js): unified draft-only import entry point, stable legacy indices, duplicate region rejection, ordered catalog, dependency inventory by region. No auto-publication.
+- [test-draft-pack.mjs](test-draft-pack.mjs): 124 cross-pack assertions including all 520 objective schemas, unique IDs, five gates per draft, roster variety, preserved runtime indices, and reachability audit of 170 required-equipment assignments.
+
+New retained checks: 1,219. Cumulative retained checks: 3,040 (synthetic JS fixtures against the canonical engine; not a browser test count). Content coverage: **520 of 2,000 draft ordinary assignments, 13 of 50 regional campaigns**, excluding Ohio's separate active implementation. 1,480 assignments remain unprepared in this pack. All are draft content, not playable expansions. The 170 recovery assignments in the pack require actual weapons, resident wildlife, field evidence and tested encounter availability before publication.
+
+Implementation order remains Ohio first, then Reserve and the contiguous region sequence. Preserve all original region indices and legacy case IDs. Maintain the existing separate East Congo content. Use the dependency report to avoid opening contracts before their assets, conditions, evidence and weapon unlocks are physically achievable. The traditional spear and handgun series are game concepts; all equipment remains subject to fictional gameplay implementation and review.
+
+Run in the canonical integration checkout:
+```sh
+node planning/test-delta-frontier-chapters.mjs
+node planning/test-draft-pack.mjs
+```
+
+Commits: compiler 6ac41c8, chapter cards 0496e25, tests c73299c, unified pack 6d07d41, pack tests 465cf18. A preliminary malformed patch script was rejected without writing; corrected compiler update succeeded. No native Node, WebGL, device or deployment testing in this batch. No production or expansion-v2 edits.
