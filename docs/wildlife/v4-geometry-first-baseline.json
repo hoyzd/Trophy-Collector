@@ -1,0 +1,209 @@
+{
+  "note": "Staged generator comparison, no live rarity thresholds. Fixed mature male age and September, no record anchor. Farm gross inches are a game measurement, not official B&C final.",
+  "reports": [
+    {
+      "species": "Whitetail",
+      "method": "geometry-raw-v1",
+      "cohort": "male-hard-60m-farm-geometry1",
+      "training": 1500,
+      "holdout": 1500,
+      "thresholds": [
+        267.88,
+        313.24800000000005,
+        351.582,
+        391.776,
+        421.48,
+        478.87000000000006
+      ],
+      "counts": [
+        663,
+        477,
+        216,
+        112,
+        19,
+        13,
+        0
+      ],
+      "frequencies": [
+        0.442,
+        0.318,
+        0.144,
+        0.07466666666666667,
+        0.012666666666666666,
+        0.008666666666666666,
+        0
+      ],
+      "highestTierWithheld": true
+    },
+    {
+      "species": "Mule",
+      "method": "geometry-raw-v1",
+      "cohort": "male-hard-60m-geometry1",
+      "training": 1500,
+      "holdout": 1500,
+      "thresholds": [
+        394.04,
+        513.7560000000001,
+        601.5459999999999,
+        685.138,
+        749.1239999999999,
+        898.506
+      ],
+      "counts": [
+        652,
+        470,
+        236,
+        94,
+        28,
+        20,
+        0
+      ],
+      "frequencies": [
+        0.43466666666666665,
+        0.31333333333333335,
+        0.15733333333333333,
+        0.06266666666666666,
+        0.018666666666666668,
+        0.013333333333333334,
+        0
+      ],
+      "highestTierWithheld": true
+    },
+    {
+      "species": "Elk",
+      "method": "geometry-raw-v1",
+      "cohort": "male-hard-84m-geometry1",
+      "training": 1500,
+      "holdout": 1500,
+      "thresholds": [
+        916.95,
+        1076.752,
+        1190.4719999999998,
+        1336.454,
+        1444.1799999999998,
+        1546.43
+      ],
+      "counts": [
+        643,
+        463,
+        221,
+        113,
+        37,
+        23,
+        0
+      ],
+      "frequencies": [
+        0.42866666666666664,
+        0.30866666666666664,
+        0.14733333333333334,
+        0.07533333333333334,
+        0.024666666666666667,
+        0.015333333333333332,
+        0
+      ],
+      "highestTierWithheld": true
+    },
+    {
+      "species": "Moose",
+      "method": "geometry-raw-v1",
+      "cohort": "male-hard-96m-geometry1",
+      "training": 1500,
+      "holdout": 1500,
+      "thresholds": [
+        646.73,
+        756.0339999999999,
+        839.6080000000001,
+        941.438,
+        991.43,
+        1118.884
+      ],
+      "counts": [
+        665,
+        499,
+        218,
+        92,
+        15,
+        11,
+        0
+      ],
+      "frequencies": [
+        0.44333333333333336,
+        0.33266666666666667,
+        0.14533333333333334,
+        0.06133333333333333,
+        0.01,
+        0.007333333333333333,
+        0
+      ],
+      "highestTierWithheld": true
+    },
+    {
+      "species": "Whitetail",
+      "method": "farm-gross-inches-v1",
+      "cohort": "male-hard-60m-farm",
+      "training": 1500,
+      "holdout": 1500,
+      "thresholds": [
+        114,
+        134,
+        149,
+        169,
+        186,
+        210
+      ],
+      "counts": [
+        717,
+        453,
+        198,
+        100,
+        20,
+        12,
+        0
+      ],
+      "frequencies": [
+        0.478,
+        0.302,
+        0.132,
+        0.06666666666666667,
+        0.013333333333333334,
+        0.008,
+        0
+      ],
+      "highestTierWithheld": true
+    },
+    {
+      "species": "Whitetail",
+      "method": "farm-gross-inches-v1",
+      "cohort": "male-hard-60m-farm-geometry1",
+      "training": 1500,
+      "holdout": 1500,
+      "thresholds": [
+        141,
+        164,
+        183,
+        202,
+        214,
+        245
+      ],
+      "counts": [
+        654,
+        493,
+        213,
+        111,
+        16,
+        13,
+        0
+      ],
+      "frequencies": [
+        0.436,
+        0.32866666666666666,
+        0.142,
+        0.074,
+        0.010666666666666666,
+        0.008666666666666666,
+        0
+      ],
+      "highestTierWithheld": true
+    }
+  ]
+}
