@@ -106,6 +106,13 @@ export function sound(kind,volume=1,size=1,type) {
     }
     return;
   }
+  if(kind==="call" && type==="elk"){
+    const base=419*size;
+    note(base*.48,base,.07*volume,.34);
+    note(base,base*1.37,.082*volume,.47,.19);
+    note(base*1.34,base*.54,.055*volume,.54,.53);
+    return;
+  }
   if(kind==="call"){
     const pitch=({mane:90,cat:270,deer:147,elephant:820,bird:540,croc:72,pig:128,bull:115})[type]||205;
     const base=pitch*(.9+Math.random()*.25)/size;
