@@ -136,10 +136,56 @@ export const secondShadow=[
    after:"Your count matches mine. That flash of white below the bank moved after both deer left. Come down to the creek."}
 ].map(assignment);
 
+// Ruth's flood ledger leads to The Plow. Each clue belongs to an actual
+// observation or recovery. Neither camera pins nor season changes are required.
+export const highWater=[
+  {id:"ohio.feed-survey",title:"The empty hopper",guide:0,site:2,reward:175,
+   intro:"I filled that hopper yesterday. This morning I could see daylight through the damn thing. Stay by the pile and give me a head count.",
+   task:"Identify three different deer at the feeding area in one outing. Use Map to set out corn or a feeder.",
+   count:3,rules:[glass({site:2})],updates:["That one’s in the book. I’ll watch the back trail.","Two down. Look for a third face before we blame the deer."],
+   after:"Even if all three brought friends, they couldn’t put a dent like that in a steel drum."},
+  {id:"ohio.ridge-shed",title:"The fence post",guide:1,site:4,reward:180,
+   intro:"There’s a top rail missing from the old pen. Bucks rub up here every fall. Get me evidence of a rack before we write that off.",
+   task:"On High ridge, collect a shed or identify a buck logged by a trail camera. Set the camera in Map.",
+   rules:[glass({site:4,sex:"Male",minCameraSites:1}),rule("shed",{site:4})],
+   after:"Bucks use the hill all right. But something pushed the bottom rail uphill, against the current."},
+  {id:"ohio.heavy-timber",title:"Deep in the mud",guide:0,site:3,reward:205,
+   intro:"My boot sinks halfway to the ankle in those prints. I need a weight for comparison. I’ll bring the big scale.",
+   task:"Recover a whitetail weighing at least 165 lb. Check the estimated weight before committing.",
+   rules:[harvest({minWeightKg:165*.45359237})],
+   after:"Even that much deer barely breaks the crust. Whatever’s been here weighs a hell of a lot more."},
+  {id:"ohio.long-look",title:"Across the cut",guide:1,site:4,reward:170,
+   intro:"Every time we walk the bottom, the far end goes quiet. Stay on the ridge. I want to watch the whole cut without tipping anything off.",
+   task:"Glass a whitetail at least 200 yards away from High ridge. Look beyond the first hedgerow.",
+   rules:[glass({site:4,minDistanceM:200*.9144})],
+   after:"I can see a trench in the beans from here. It stops at the old north pen."},
+  {id:"ohio.hard-antler",title:"Three winters",guide:0,site:0,reward:205,
+   intro:"I took my bow out of the case last night. First time in three years. Found a bit of broken shaft in the lining. Leave that old buck with the shoulder scar be.",
+   task:"Recover a hard-antlered buck or a two-year-old buck in any season.",
+   rules:[harvest({sex:"Male",stage:"Hard"}),harvest({sex:"Male",minAge:2,maxAge:2.99})],
+   after:"Thank you for leaving me the time. There’s more to that arrow than I’ve let on."},
+  {id:"ohio.crossing-tracks",title:"Above the flood line",guide:1,site:5,reward:210,
+   intro:"I’ve got Ruth’s flood notes. She drew a line from the ford to the trail above the barn. See if deer still take that route.",
+   task:"Glass hoofprints on dry land at Willow ford and the travel corridor in one outing. Travel with Map.",
+   all:true,steps:["Willow ford","Travel corridor"],rules:[rule("track",{site:5}),rule("track",{site:3})],
+   after:"Her line fits. There’s another run parallel to it, low enough to go under the wire."},
+  {id:"ohio.field-pair",title:"Two rows gone",guide:0,site:0,reward:230,
+   intro:"Somebody’s been tearing up my beans. One row nipped off neat, the next dug up by the roots. We need two for the pantry. Let’s take them off the far line.",
+   task:"Recover two different whitetails at least 70 yards away in the crop field in one outing.",
+   count:2,rules:[harvest({site:0,minDistanceM:70*.9144})],
+   after:"That settles the browsing. The roots are another story. Found a piece of an old ear tag in the dirt."},
+  {id:"ohio.clouded-ridge",title:"The north pen",guide:1,site:4,reward:185,
+   intro:"Earl saw something move below the north pen. In this glare all he could make out was a dark back. Check the ridge when the sun’s in, or get a camera match.",
+   task:"On High ridge, glass a deer under cloudy skies or one recorded by a trail camera. Enable cameras in Map.",
+   rules:[glass({site:4,weather:"Cloudy"}),glass({site:4,minCameraSites:1})],
+   after:"Ruth kept the sale slips in a flour tin. Earl’s coming up with the tin and a dented feed bucket. I think he knows."}
+].map(assignment);
+
 export const books=[
   {title:"Ruth’s field book",jobs:opening,trophy:"ohio.copper-king"},
   {title:"The missing lamb",jobs:missingLamb,trophy:"ohio.scragg"},
-  {title:"A second shadow",jobs:secondShadow,trophy:"ohio.silver-streak"}
+  {title:"A second shadow",jobs:secondShadow,trophy:"ohio.silver-streak"},
+  {title:"High water",jobs:highWater,trophy:"ohio.the-plow"}
 ];
 export const catalog=books.flatMap(b=>b.jobs);
 export const definitions=[{id:"ohio",staged:true,gates:books.map(b=>({

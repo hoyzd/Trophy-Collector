@@ -238,6 +238,7 @@ export function play(el, h, s, done, save, review) {
   }
   let assignmentLabel,assignmentProgress=h.survey?"Survey":"Hunt";
   const goal=h.contract?.objective.requirements[0];
+  const cameraGoal=h.contract?.objective.requirements.find(r=>r.where?.minCameraSites)?.where.minCameraSites;
   function recordProof(proof){
     if(!h.started||h.completed)return;
     const result=h.session.submit(proof);
@@ -245,6 +246,8 @@ export function play(el, h, s, done, save, review) {
     if(result.failed)return notify("Protected wildlife · Assignment failed");
     if(result.pending)return notify("Could not record the assignment");
     if(!result.complete){
+      const update=h.contract.updates?.[result.count-1];
+      if(update&&assignmentProgress!==result.count+" / "+result.target)say(update);
       assignmentProgress=result.count+" / "+result.target;
       const hint=result.remaining?.length?"Next · "+result.remaining.join(", "):
         result.sites?.length?"Read · "+result.sites.map(site=>locations[site]).join(", "):"Recorded";
@@ -259,7 +262,7 @@ export function play(el, h, s, done, save, review) {
     say(h.survey?"That’s the one. Contract complete · +"+h.contract.reward+" CR":"Recovery recorded · +"+h.contract.reward+" CR. Pause and leave when you’re ready.");
   }
   const proof=h.session&&createFieldEvidence({world:wildlife,account,region:h.c,sessionId:h.session.sessionId,
-    cameras:!!goal?.where?.minCameraSites,
+    cameras:!!cameraGoal,
     readConditions:conditions,species,emit:recordProof});
   const active=new Set();
   const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
@@ -1022,7 +1025,7 @@ export function play(el, h, s, done, save, review) {
         sky:farm?conditions(wildlife):undefined,distanceM:nearest,rangefinder:!!ranging,
         broadside:Math.abs(dir.z*Math.cos(yaw)+dir.x*Math.sin(yaw)),
         behavior,watched:!!farm?.watch&&farm.watch===target.record?.seed,
-        status:!target.target?"Protected":goal?.where?.minCameraSites?proof.cameraCount(target)+" / "+goal.where.minCameraSites+" cameras":h.survey?"Survey only":h.free?"":target.genes.score<h.minimum?"Below minimum":"Eligible"});
+        status:!target.target?"Protected":cameraGoal?Math.min(cameraGoal,proof.cameraCount(target))+" / "+cameraGoal+(cameraGoal===1?" camera":" cameras"):h.survey?"Survey only":h.free?"":target.genes.score<h.minimum?"Below minimum":"Eligible"});
       return;
     }
     if($("inspection").classList.contains("fieldProfile"))reader.clear();

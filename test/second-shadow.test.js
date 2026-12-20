@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {fresh,restore} from "../src/game.js";
-import {books,secondShadow,startOpening,openingGate,reconcileOhioTrophies,openingReceipt} from "../src/ohioContracts.js";
+import {books,highWater,secondShadow,startOpening,openingGate,reconcileOhioTrophies,openingReceipt} from "../src/ohioContracts.js";
 import {selectedMission} from "../src/regionalHub.js";
 import {beginCase,collectCase,cases,evidence,investigate} from "../src/story.js";
 
@@ -11,12 +11,12 @@ function win(s,i){
   assert.ok(collectCase(a,{regional:true,confirmed:true,c:7,slot:i,gun:0},{zones:["Body"],distance:20}));
   reconcileOhioTrophies(s);
 }
-function enter(){
+function enter(index=2){
   const s=fresh();
   s.v4Campaign={version:1,legacyRegions:[],receipts:{ohio:{version:1,contracts:[],trophies:[]}}};
-  for(const i of [0,1]){
+  for(let i=0;i<index;i++){
     openingReceipt(s).contracts.push(...books[i].jobs.map(j=>j.id));
-    assert.equal(startOpening(s,secondShadow[0].id,"field"),undefined);
+    assert.equal(startOpening(s,books[index].jobs[0].id,"field"),undefined);
     win(s,i);
   }
   return restore(JSON.stringify(s));
@@ -74,4 +74,49 @@ test("no reliance on mist or shed season and no carrying partial surveys across 
   assert.equal(first.submit(event({site:0,sex:"Male"},1)).complete,false);
   const next=startOpening(restore(JSON.stringify(s)),secondShadow[7].id,"field");
   assert.deepEqual(next.submit(event({site:1,sex:"Female"},2)).remaining,["Crop field buck"]);
+});
+
+test("High water requires real counts, weights, ranges, seasons and both crossings before The Plow",()=>{
+  let s=enter(3);
+  const hit={kind:"harvest"},track={kind:"track"};
+  const steps=[
+    [{site:1},{site:2},{site:2},{site:2}],
+    [{site:4,sex:"Female",cameraSites:[0]},{site:4,sex:"Male",cameraSites:[0]}],
+    [{...hit,weightKg:74},{...hit,weightKg:75}],
+    [{site:4,distanceM:182},{site:4,distanceM:183}],
+    [{...hit,sex:"Male",age:4,stage:"Velvet"},{...hit,sex:"Male",age:4,stage:"Hard"}],
+    [{...track,site:1},{...track,site:5},{...track,site:3}],
+    [{...hit,site:0,distanceM:63},{...hit,site:0,distanceM:65},{...hit,site:0,distanceM:76}],
+    [{site:4,weather:"Mist"},{site:4,weather:"Cloudy"}]
+  ];
+  for(const [i,job] of highWater.entries()){
+    assert.match(openingGate(s,7),new RegExp(i+"/8"));
+    assert.equal(selectedMission(s,7,0).id,job.id);
+    const before=s.freeHunt.credits,session=startOpening(s,job.id,"field");
+    const [invalid,...actions]=steps[i];
+    assert.equal(session.submit(event(invalid,99)),undefined);
+    for(const [j,action] of actions.entries()){
+      const result=session.submit(event(action,j));
+      if(j<actions.length-1){
+        assert.equal(s.freeHunt.credits,before);
+        assert.equal(result.complete,false);
+        assert.equal(session.submit(event({...action,animalId:"deer"+j},36)),undefined);
+        if(i===5)assert.deepEqual(result.remaining,["Travel corridor"]);
+      }else assert.equal(result.complete,true);
+    }
+    assert.equal(s.freeHunt.credits,before+job.reward);
+    assert.equal(startOpening(s,job.id,"replay"),undefined);
+    s=restore(JSON.stringify(s));
+  }
+  assert.equal(openingGate(s,7),"");
+  win(s,3);
+  assert.deepEqual(openingReceipt(s).trophies,books.slice(0,4).map(b=>b.trophy));
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+  assert.equal(openingReceipt(s).contracts.length,32);
+});
+test("alternate fourth chapter proofs use a real shed, young buck or camera record",()=>{
+  const state=enter(3);
+  for(const [i,proof] of [[1,{site:4,kind:"shed"}],[4,{kind:"harvest",age:2,sex:"Male",stage:"Velvet"}],[7,{site:4,cameraSites:[2]}]]){
+    assert.ok(startOpening(state,highWater[i].id,"field").submit(event(proof,0)).complete);
+  }
 });

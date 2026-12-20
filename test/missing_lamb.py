@@ -1,4 +1,4 @@
-"""Offline field traces and second or third chapter finale after seven seeded proofs."""
+"""Offline field traces and field book finales after seven seeded proofs."""
 import os
 from playwright.sync_api import sync_playwright,expect
 
@@ -14,14 +14,16 @@ with sync_playwright() as pw:
     tracks=os.getenv("TEST_TRACKS")=="1"
     shadow=os.getenv("TEST_SHADOW")=="1"
     mission="ohio.mud-print" if tracks else "ohio.clear-glass" if shadow else "ohio.camera-ridge"
-    bonus=135 if tracks else 175 if shadow else 210
+    water=os.getenv("TEST_WATER")=="1"
+    if water: mission="ohio.clouded-ridge"
+    bonus=185 if water else 135 if tracks else 175 if shadow else 210
     page.evaluate("""async mission=>{
       const {fresh,regions,restore}=await import("./src/game.js");
       const {beginCase,cases,evidence,investigate,collectCase}=await import("./src/story.js");
       const {habitat}=await import("./src/population.js");
       const {books}=await import("./src/ohioContracts.js");
       const s=fresh(),a=s.freeHunt,w=habitat(a,7,regions[7],"7".repeat(32));
-      const chapter=mission==="ohio.clear-glass"?2:1;
+      const chapter=books.findIndex(b=>b.jobs.some(j=>j.id===mission));
       for(let i=0;i<chapter;i++){
         const c=cases(7)[i];
         beginCase(a,7);evidence(a,7,i,c.site);investigate(a,7,c.answer);
@@ -76,15 +78,17 @@ with sync_playwright() as pw:
         page.tap(".depart")
         page.wait_for_selector(".transfer",state="detached")
         page.tap("#binoculars")
+    elif water:
+        expect(page.locator("#inspection")).to_contain_text("1 / 1 camera",timeout=90000)
     else:
         expect(page.locator("#inspection")).to_contain_text("2 / 2 cameras",timeout=90000)
-    page.wait_for_function("n=>JSON.parse(localStorage['trophy.v2']).v4Campaign.receipts.ohio.contracts.length===n",arg=24 if shadow else 16)
+    page.wait_for_function("n=>JSON.parse(localStorage['trophy.v2']).v4Campaign.receipts.ohio.contracts.length===n",arg=32 if water else 24 if shadow else 16)
     expect(page.locator("dialog.talk")).to_contain_text(f"+{bonus} CR",timeout=90000)
     page.reload()
     tap("board7")
     expect(page.locator(".caseNotes")).to_contain_text("Start mission")
     assert state()["freeHunt"]["credits"]==before+bonus and not state()["freeHunt"]["harvests"]
-    assert state()["v4Campaign"]["receipts"]["ohio"]["trophies"]==(["ohio.copper-king","ohio.scragg"] if shadow else ["ohio.copper-king"])
+    assert state()["v4Campaign"]["receipts"]["ohio"]["trophies"]==["ohio.copper-king","ohio.scragg","ohio.silver-streak"][:3 if water else 2 if shadow else 1]
     assert not errors,errors
     print(mission,"offline field observation, one bonus and trophy gate passed")
     browser.close()
