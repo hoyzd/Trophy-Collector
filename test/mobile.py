@@ -6,13 +6,27 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path='/usr/bin/chromium',
         args=['--enable-unsafe-swiftshader'])
     page = browser.new_page(viewport={'width':844,'height':390},
-        has_touch=True, is_mobile=True, device_scale_factor=.5)
+        has_touch=True, is_mobile=True, device_scale_factor=.5, service_workers="block")
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
+    # Hold the camera on a moving rig through the normal raycast and damage path.
+    # Fixed pixel offsets were calibrated against the earlier primitive models.
+    def camera(route):
+        response=route.fetch()
+        js=response.text().replace("  function aim() {", """  function aim() {
+        const actor=herd.find(a=>a.target);
+        if(actor && window.follow){
+          const v=actor.meshes?actor.root.localToWorld(actor.torso.position.clone()):actor.torso.getWorldPosition(new T.Vector3());
+          v.sub(camera.position);
+          camera.rotation.set(Math.atan2(v.y,Math.hypot(v.x,v.z)), Math.atan2(-v.x,-v.z),0);
+          camera.updateMatrixWorld();
+          return;
+        }""")
+        route.fulfill(response=response,body=js)
+    page.route("**/src/hunt.js",camera)
     page.goto(os.getenv('GAME_URL','http://127.0.0.1:3000/'))
-    page.evaluate('navigator.serviceWorker.ready')
     page.set_viewport_size({"width":390,"height":844})
-    tap_selector = ".routes [data-action=page7]"
+    tap_selector = ".routes [data-action=campShop]"
     page.locator(tap_selector).tap()
     assert page.locator("main").evaluate("e=>e.scrollWidth <= e.clientWidth")
     page.locator("nav [data-action=page8]").tap()
@@ -32,10 +46,8 @@ with sync_playwright() as p:
       };
     }''')
     tap('.start')
-    page.mouse.move(400,180)
-    page.mouse.down()
-    page.mouse.move(444,186)
-    page.mouse.up()
+    page.evaluate("window.follow=true")
+    page.wait_for_selector("#ammo:not(:empty)")
     page.wait_for_timeout(120)
     tap("#binoculars")
     page.wait_for_function("document.querySelector('#inspection').textContent.includes('Impala')")
@@ -66,15 +78,18 @@ with sync_playwright() as p:
     page.reload()
     page.wait_for_selector(".routes")
     assert page.evaluate("JSON.parse(localStorage['trophy.v2']).next") == 10
-    tap(".routes [data-action=page6]")
+    tap(".routes [data-action=campShop]")
+    tap("[data-action=walletCampaign]")
     tap("[data-action=supply1]")
     assert page.evaluate("JSON.parse(localStorage['trophy.v2']).stock.clip") == 1
     tap("nav [data-action=page8]")
-    tap('.routes [data-action=page2]')
+    tap('.routes [data-action=campArsenal]')
+    tap('[data-action=walletCampaign]')
     tap('[data-action=upgrade0]')
     assert page.evaluate("JSON.parse(localStorage['trophy.v2']).gear[0][0]") == 1
     tap('nav [data-action=page0]')
     tap('.start')
+    page.wait_for_selector("#ammo:not(:empty)")
     assert 'King of Embers' in page.locator('.hud').text_content()
     tap('#scope')
     assert page.locator('.scoped').count()==1
@@ -103,10 +118,8 @@ with sync_playwright() as p:
     page.reload()
     tap('.routes [data-action=page0]')
     tap('.start')
-    page.mouse.move(400,180)
-    page.mouse.down()
-    page.mouse.move(346,174)
-    page.mouse.up()
+    page.evaluate("window.follow=true")
+    page.wait_for_selector("#ammo:not(:empty)")
     page.wait_for_timeout(120)
     tap('#fire')
     page.wait_for_selector('.summary')
@@ -114,12 +127,18 @@ with sync_playwright() as p:
     print('Legendary completion passed')
     tap("[data-cmd=exit]")
     tap("[data-action=classic0]")
-    assert page.locator(".plaque").count()==5 and "King of Embers" in page.text_content(".crown")
+    assert page.locator(".plaque").count()==5 and "King of Embers" in page.text_content(".caseNotes")
+    assert "0/5" in page.text_content(".boardTop") and "?" in page.text_content(".crown")
     tap("[data-action=board0]")
     assert page.locator(".plaque.won").count()==0
+    saved=page.context.storage_state()
+    page=browser.new_page(storage_state=saved)
+    page.goto(os.getenv("GAME_URL","http://127.0.0.1:3000/"))
+    page.wait_for_function("!!navigator.serviceWorker.controller")
     page.context.set_offline(True)
     page.reload()
     page.wait_for_selector('h1')
     assert not errors, errors
+    assert page.evaluate("JSON.parse(localStorage['trophy.v2']).next")==11
     print('Offline reload passed')
     browser.close()

@@ -1,3 +1,5 @@
+> Historical checkpoint. [V4 handoff](V4_HANDOFF.md) and [V4 roadmap](V4_MASTER_ROADMAP.md) supersede the priorities and campaign structure below.
+
 # Trophy Collector continuation prompt
 
 Copy the text below into a new development session.
@@ -16,7 +18,7 @@ Continue Trophy Collector in hoyzd/Trophy-Collector on expansion-v2. Read Git st
 
 ## Current direction
 
-Resume regional campaign development. Start with Sam Gray’s Cervid Reserve and reuse the existing whitetail, mule deer, elk and moose assets, shared animation, shooting, weapon ownership, rewards and Trophy Board. The first two improved cases are Thicket Prince with a physical shed survey and Switchback with a protected doe crossing during the dedicated hunt. The two cases and Ohio inheritance shipped in production commit ac3189d. Read V3.md for their validation. Last Echo, North Fork and Thunder Crown now add a two-bull survey, track investigation and paired-fragment finale. All five cases pass browser progression and save checks. Next, source appropriately licensed elk and moose rigs and improve the Reserve’s habitats using shared Ohio systems. Test from the actual board through earning and reloading trophies. Keep the approved visual style and preserve existing regions and economy. A new standalone map should wait until its models, environment, five cases, story, rewards and Free Hunt can all ship together.
+Resume regional campaign development. Start with Sam Gray’s Cervid Reserve and reuse the existing whitetail, mule deer, elk and moose assets, shared animation, shooting, weapon ownership, rewards and Trophy Board. The first two improved cases are Thicket Prince with a physical shed survey and Switchback with a protected doe crossing during the dedicated hunt. The first two cases and Ohio inheritance shipped in ac3189d. The full five-case Reserve campaign shipped in e606d4f. Read V3.md for their validation. Last Echo, North Fork and Thunder Crown now add a two-bull survey, track investigation and paired-fragment finale. All five cases pass browser progression and save checks. Next, source appropriately licensed elk and moose rigs and improve the Reserve’s habitats using shared Ohio systems. Test from the actual board through earning and reloading trophies. Keep the approved visual style and preserve existing regions and economy. A new standalone map should wait until its models, environment, five cases, story, rewards and Free Hunt can all ship together.
 
 ## Remaining roadmap
 

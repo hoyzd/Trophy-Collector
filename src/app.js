@@ -1,3 +1,5 @@
+import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
+import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
 import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
 import {canid,loadCanid} from "./canid.js";
@@ -191,22 +193,46 @@ function preparation() {
   <h2>Harvests · ${a.harvests.length}</h2><div class="grid">${a.harvests.slice(-30).reverse().map(r=>
     `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
 }
+const regionPreference="trophy.lastRegion";
+let atlasRegion=hunts[Math.min(s.next,hunts.length-1)].c;
+try {
+  const remembered=localStorage.getItem(regionPreference);
+  if(remembered!==null && order.includes(Number(remembered)))atlasRegion=Number(remembered);
+} catch {}
+let lastRegion=atlasRegion, atlasActivity, atlasMission, atlasGear;
+function rememberRegion(c){
+  if(!order.includes(c))return;
+  lastRegion=c;
+  try{localStorage.setItem(regionPreference,String(c))}catch{}
+}
+function openAtlas(c){
+  if(!order.includes(c))return;
+  atlasRegion=c;
+  atlasActivity=c>=6?1:0;
+  atlasMission=atlasGear=undefined;
+  return render(12);
+}
 function hub() {
-  const links = [[2,"Armory","Armory"],[6,"shop","Supply shop"],[7,"pack","Inventory"],
-    [3,"Trophies","Lodge"],[4,"rank","Career"],[5,"settings","Settings"]];
-  return `<div class="camp routes">
-    <div class="welcome">
-      <small>${chapters[current.c]} · Chapter ${pad(current.c+1)}</small>
+  const entries=[
+    ["Campaign","Region Selection","page13"],["Armory","Arsenal","campArsenal"],
+    ["shop","Equipment Shop","campShop"],["Trophies","Trophy Lodge","page3"],
+    ["rank","Legendary Expeditions","page14"],["settings","Settings","page5"]
+  ];
+  return `<div class="camp routes fieldCamp">
+    <div class="campIdentity">
+      <span class="campSeal">${icon("logo")}</span>
       <h1>Trophy <b>Collector</b></h1>
-      <div class="season"><progress max="66" value="${s.next}" aria-label="Campaign"></progress>${s.next} / 66 hunts</div>
-      ${boardLink(ohio)}
-      <div class="departures">
-      ${btn(icon("Campaign")+`<span>Campaign<em>${s.next===66?"Replay finale":chapters[current.c]}</em></span>`+icon("arrow"),"page0","gold")}
-      ${btn(icon("aim")+'<span>Free Hunt<em>Ohio &amp; reserves</em></span>'+icon("arrow"),"page9","free-route")}
-      </div>
+      ${btn('<span>Continue<small>'+regionName(lastRegion)+'</small></span>'+icon("arrow"),"atlasContinue","campContinue")}
     </div>
-    <div class="dock">${links.map(([id, symbol, title]) =>
-      btn(icon(symbol) + title, "page" + id)).join("")}</div>
+    <div class="campIndex">
+      ${entries.map(([mark,title,action])=>btn(icon(mark)+'<span>'+title+(action==="page5"?campBuild():"")+'</span>' +icon("arrow"),action)).join("")}
+    </div>
+    <div class="campQuick">
+      ${btn("Classic Campaign","page0")}
+      ${btn("Free Hunt","page9")}
+      ${btn("Regional Trophy Board","board7")}
+      ${btn("Career","page4")}
+    </div>
   </div>`;
 }
 
@@ -241,13 +267,34 @@ function equipment(shop = false) {
       (shop ? "" : owned) + "</div></div>";
 }
 
+function atlasWallet(){
+  const mode=tab===12&&selectedMission(s,atlasRegion,atlasActivity,atlasMission).mode==="campaign"?"Campaign":"Field";
+  const wallet=mode==="Campaign"?s:s.freeHunt;
+  return `<span>${mode} · Rk ${pad(Math.floor(Math.sqrt(wallet.xp/125))+1)}</span>
+    <b>${money(wallet.credits)} CR</b><b title="Field Trophy Credits">${fieldBalance()} TC</b>`;
+}
+function accountTabs(){
+  return '<div class="accountTabs" aria-label="Equipment account">'+
+    btn("Campaign","walletCampaign",!freeMode?"gold":"")+btn("Free Hunt","walletField",freeMode?"gold":"")+'</div>';
+}
 function render(page = 8) {
   stop();
-  if (page===9 || page===10 || page===11) freeMode=true;
+  if(page===12)rememberRegion(atlasRegion);
+  if(page===9)rememberRegion(region);
+  if(page===11)rememberRegion(boardId);
+  if (page===9 || page===10 || page===11 || page===12 || page===13 || page===14) freeMode=true;
   else if (![2,6,7].includes(page)) freeMode=false;
   const wallet=account();
   tab = page;
-  document.body.className = page === 0 || page === 8 ? "home" : "";
+  document.body.className=page===8?"home fieldHome":page===0?"home":page>=12?"atlasMode":"";
+  if(page>=12){
+    main.innerHTML=`<header class="atlasTop">${btn('‹ '+(page===14?"Region":"Camp"),page===14?"atlasContinue":"page8","atlasBack")}
+      <strong>${icon("logo")} <span>Trophy Collector</span></strong>
+      <div class="wallet atlasWallet">${atlasWallet()}</div></header>
+      <section class="atlasScreen">${page===12?regionalHub(s,atlasRegion,atlasActivity,atlasMission,atlasGear):
+        page===13?regionalSelection(s,lastRegion):expeditionPage(s)}</section>`;
+    return;
+  }
   current = hunts[Math.min(s.next, 65)];
   let rank = Math.floor(Math.sqrt(wallet.xp / 125)) + 1;
   const navigation = freeMode
@@ -257,8 +304,8 @@ function render(page = 8) {
     `<button data-action="page${id}" ${page === id ? 'aria-current="page"' : ""}>${icon(symbol)}${title}</button>`;
   main.innerHTML = `<header><strong>${icon("logo")} ${page===8?"Hunting camp":"TROPHY <b>COLLECTOR</b>"}</strong>
  <div class="wallet">${icon("rank")} <span>Rank ${pad(rank)}</span><i></i>${icon("coin")} ${money(wallet.credits)} <button data-action="page5" class="settings" aria-label="Settings">${icon("settings")}</button></div></header>
- <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article class="page${page}"><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; Rank ${pad(rank)}</small><h2>${titles[page]}</h2>${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation, fieldBook, boardPage][page]()}</article>`}</section>
- ${page === 8 ? "" : `<nav>${navItem([8, "Camp", "logo"])}${navigation.map(navItem).join("")}</nav>`}`;
+ <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article class="page${page}"><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; Rank ${pad(rank)}</small><h2>${titles[page]}</h2>${[2,6,7].includes(page)?accountTabs():""}${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation, fieldBook, boardPage][page]()}</article>`}</section>
+ ${page === 8 ? "" : `<nav>${navItem([8, "Camp", "logo"])}${navItem([12,"Region","Campaign"])}${navigation.map(navItem).join("")}</nav>`}`;
   if (tab === 9 && region !== 0 && region !== ohio) {
     const strip=main.querySelector(".destinations");
     const card=strip.querySelector("[aria-pressed=true]");
@@ -413,7 +460,7 @@ function slider() {
   return `<label>Aim sensitivity <input type="range" min=".3" max="2" step=".05" value="${s.sensitivity}"></label>`;
 }
 function settings() {
-  return `${slider()} ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
+  return `${updatePanel()}${slider()} ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
 <p><a href="src/story/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Canid rig adapted from Animated Wolf Scene by Roo · CC BY 4.0</a></p>
 <h2>Local save</h2>${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
 <h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap 4× for the scope or 8× for binoculars (B). Gold eligibility text marks qualifying targets. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
@@ -451,6 +498,7 @@ function finishTrial(h,error,hit){
 
 async function start(h) {
   if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
+  rememberRegion(h.c);
   document.body.className = "playing";
   main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="lessPower" aria-label="Reduce magnification" hidden>−</button>':""}
@@ -534,7 +582,7 @@ async function start(h) {
       main.innerHTML = `<article class="summary"><small>${chapters[h.c]} / ${h.title}</small><h2>${error || "Hunt complete"}</h2>
  ${result ? `<h3>+${result.credits} CR &nbsp; +${result.xp} XP</h3>${badges(s).filter((a) => a[1]).length > earned ? "<p>★ Achievement unlocked</p>" : ""}${result.reports.some(r=>r.genes?.score>previous)?"<p>★ New best score</p>":""}${rifles.map((name,i)=>beforeXP<rifleXP[i]&&rifleXP[i]<=s.xp?`<p>★ ${name} unlocked in Armory</p>`:"").join("")}
  ${result.reports.map(r=>report(r,"c"+s.reports.indexOf(r))).join("")}` : btn("Retry", "hunt" + h.n, "gold")}
- ${result&&h.boss?btn("View regional plaque","classic"+h.c):""}
+ ${result&&h.boss?btn("View classic trophy","classic"+h.c):""}
  ${btn("Return to camp", "page8", result ? "gold" : "")}</article>`;
       if(result){
         const best=result.reports.reduce((a,b)=>a.genes.score>=b.genes.score?a:b);
@@ -555,6 +603,11 @@ main.oninput = (e) => {
   }
 };
 main.onchange = async (e) => {
+  if(e.target.id==="atlasMission"&&tab===12){
+    atlasMission=e.target.value;
+    atlasGear=undefined;
+    return updateAtlasBrief("select");
+  }
   if(e.target.matches('.kit[aria-label="scope"]') && tab===9 && region===ohio){
     const gun=main.querySelector("#weapon").value;
     (s.freeHunt.mounts??={})[gun]=e.target.value;
@@ -598,11 +651,100 @@ main.onchange = async (e) => {
     alert("Invalid save file");
   }
 };
-main.onclick = async (e) => {
-  let a = e.target.closest("button")?.dataset.action;
+function playRegionalCase(c){
+  const wallet=s.freeHunt,p=progress(wallet,c);
+  if(p.complete)return;
+  boardId=c;
+  selected=undefined;
+  freeMode=true;
+  if(!p.stage)return dialogue(p.entry,"intro",()=>{
+    beginCase(wallet,c);save();return start(assignment(s,c));
+  });
+  if(p.stage===2){
+    render(11);
+    if(hasEvidence(p.entry))return readClue(p.entry);
+    if(investigate(wallet,c))save();
+    return render(11);
+  }
+  if(c===ohio&&p.index===4&&p.stage===3&&!ready(wallet))return render(11);
+  return start(assignment(s,c));
+}
+function updateAtlasBrief(focus){
+  const map=main.querySelector(".regionalAtlas");
+  const display=regionalHub(s,atlasRegion,atlasActivity,atlasMission,atlasGear);
+  const fragment=document.createRange().createContextualFragment(display);
+  const replacement=fragment.querySelector(".atlasBrief");
+  map.querySelector(".atlasBrief").replaceWith(replacement);
+  main.querySelector(".atlasWallet").innerHTML=atlasWallet();
+  if(focus==="select")replacement.querySelector("select")?.focus({preventScroll:true});
+  if(focus==="gear")replacement.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+}
+main.onclick = async (e) => handleAction(e.target.closest("button")?.dataset.action,e);
+async function handleAction(a,e) {
   if (!a) return;
+  if(a==="checkRelease")return checkRelease();
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
+  if(a==="atlasContinue" || a==="page12"){
+    return lastRegion===atlasRegion&&atlasActivity!==undefined?render(12):openAtlas(lastRegion);
+  }
+  if(a.startsWith("atlasRegion"))return openAtlas(n);
+  if(a==="atlasPrev"||a==="atlasNext"){
+    const offset=a==="atlasPrev"?-1:1;
+    return openAtlas(order[(order.indexOf(atlasRegion)+offset+order.length)%order.length]);
+  }
+  if(a==="campArsenal"){
+    freeMode=true;
+    g=s.freeHunt.gun;
+    return render(2);
+  }
+  if([2,6,7].includes(tab)&&(a==="walletCampaign"||a==="walletField")){
+    freeMode=a==="walletField";
+    g=account().gun;
+    return render(tab);
+  }
+  if(a==="campShop"){
+    freeMode=true;
+    category="essentials";
+    return render(6);
+  }
+  if(a==="atlasGhost"&&tab===14)return start(pursuit(s));
+  if(a==="atlasGhostReport"&&tab===14)return handleAction("inspectf"+s.freeHunt.harvests.indexOf(ghostReport(s.freeHunt)),e);
+  if(tab===12){
+    if(a.startsWith("atlasActivity")){
+      atlasActivity=n;
+      atlasMission=atlasGear=undefined;
+      main.querySelectorAll(".atlasPin").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.action===a)));
+      return updateAtlasBrief();
+    }
+    if(a==="atlasGo"){
+      const mission=selectedMission(s,atlasRegion,atlasActivity,atlasMission);
+      if(mission.gate&&!mission.cta)return;
+      if(mission.route==="atlasCase")return playRegionalCase(atlasRegion);
+      return handleAction(mission.route,e);
+    }
+    if(a.startsWith("atlasTrial")){
+      const entry=trials.find(t=>t.gun===n&&specialists[n].region===atlasRegion);
+      if(entry)return dialogue(entry,"intro",()=>start(trialHunt(entry,regions)));
+      return;
+    }
+    if(a.startsWith("atlasContract"))return handleAction("specialist"+n,e);
+    if(a==="atlasGearShop"||a.startsWith("atlasGearCompare")){
+      const mission=selectedMission(s,atlasRegion,atlasActivity,atlasMission);
+      freeMode=mission.mode==="field";
+      if(atlasGear==="scope"||atlasGear==="optics"){
+        category=atlasGear==="scope"?"scope":"essentials";
+        return render(6);
+      }
+      g=a.startsWith("atlasGearCompare")?n:mission.loan?mission.gun:account().gun;
+      return render(2);
+    }
+    if(a.startsWith("atlasGear")){
+      const item=a.slice("atlasGear".length);
+      atlasGear=atlasGear===item?undefined:item;
+      return updateAtlasBrief("gear");
+    }
+  }
   if(a.startsWith("classic")&&order.includes(n)){
     boardId=n;selected="classic";return render(11);
   }
@@ -653,17 +795,7 @@ main.onclick = async (e) => {
       return openTrophy({r,g:r.genes,spec,boss:true,score:r.genes.score,mode:entry.name,caseName:entry.name},save,build);
     }
     if(a==="caseTalk")return dialogue(p.entry,"intro",()=>{});
-    if(a==="casePlay"&&!p.complete){
-      if(!p.stage)return dialogue(p.entry,"intro",()=>{
-        beginCase(wallet,boardId);save();return start(assignment(s,boardId));
-      });
-      if(p.stage===2){
-        if(hasEvidence(p.entry))return readClue(p.entry);
-        if(investigate(wallet,boardId))save();
-        return render(11);
-      }
-      return start(assignment(s,boardId));
-    }
+    if(a==="casePlay")return playRegionalCase(boardId);
   }
   if(a.startsWith("group") && tab===10){
     const top=main.querySelector("section").scrollTop;
@@ -676,7 +808,7 @@ main.onclick = async (e) => {
     if(entry)return dialogue(entry,"intro",()=>start(trialHunt(entry,regions)));
     return;
   }
-  if(a.startsWith("specialist") && freeMode && (tab===10||tab===2) && specialists[n]){
+  if(a.startsWith("specialist") && freeMode && (tab===10||tab===2||tab===12) && specialists[n]){
     g=n;
     if(!s.freeHunt.gear[n])return render(2);
     region=specialists[n].region;
@@ -764,7 +896,7 @@ main.onclick = async (e) => {
     if(h && main.querySelector("#fieldLead"))h.leads=remainingTargets(s.freeHunt,allSpecies,h.gun);
     return start(h);
   }
-  if (a.startsWith("hunt")) return start(hunts[n]);
+  if (a.startsWith("hunt")) {freeMode=false;return start(hunts[n]);}
   if (a.startsWith("supply")) {
     const top=main.querySelector("section").scrollTop;
     if (purchase(account(), supplies[n])) {
@@ -801,7 +933,4 @@ main.onclick = async (e) => {
   render(2);
 };
 render();
-if ("serviceWorker" in navigator)
-  navigator.serviceWorker
-    .register("./sw.js")
-    .catch(() => console.warn("Offline cache unavailable"));
+startUpdates();
