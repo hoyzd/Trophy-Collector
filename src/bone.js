@@ -3,6 +3,7 @@
 // No part of this sampled volume is serialized in animal or trophy data.
 import * as T from "../vendor/three.module.min.js";
 import { formation, boneRadius } from "./trophy.js";
+import {stampRenderedCrown} from "./v4RenderedCrown.js";
 
 export function skin(parts, velvet, high, mule, shade) {
   const bounds = new T.Box3();
@@ -245,5 +246,7 @@ export function fusedCrown(parent, spec, g, sideOnly, high = false, surfaces) {
     );
     root.add(mesh);
   }
+  // Transferred surfaces require their own exact worker provenance.
+  if(!surfaces)stampRenderedCrown(root,spec,g,paths,{source:"fused-sync",sideOnly});
   return root;
 }
