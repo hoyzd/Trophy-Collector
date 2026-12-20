@@ -1,4 +1,5 @@
-import {validOpening} from "./ohioContracts.js";
+import {definitions,validOpening} from "./ohioContracts.js";
+import {migrateCampaignSave} from "./v4CampaignSave.js";
 import {validMounts} from "./supplies.js";
 import {locations} from "./farm.js";
 import {validTrials} from "./trials.js";
@@ -281,10 +282,17 @@ export function restore(raw) {
   for (const a of [s,s.freeHunt]) {
     if (a?.stock && Object.hasOwn(a.stock,"belt") && Object.hasOwn(a.stock,"clip")) a.stock = {...emptyStock(), ...a.stock};
   }
+  // Transfer the unreleased pilot once without changing either wallet.
+  if (s.freeHunt?.campaignV4 && !Object.hasOwn(s,"v4Campaign")) {
+    const migrated=migrateCampaignSave(s,definitions,{existingPlayer:true});
+    if(!migrated)throw Error("Invalid pilot save");
+    s.v4Campaign=migrated.v4Campaign;
+    s.v4Campaign.receipts.ohio=s.freeHunt.campaignV4.ohio;
+  }
   if (
     s.version !== 2 ||
     !validAccount(s) ||
-    !validAccount(s.freeHunt,true) || !validOpening(s.freeHunt) ||
+    !validAccount(s.freeHunt,true) || !validOpening(s) ||
     !validTrials(s.freeHunt,species,validReport,ratings) ||
     ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>

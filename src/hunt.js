@@ -1,5 +1,5 @@
-import {fieldSession,makeObserver,harvestProof} from "./fieldContracts.js";
-import {completeOpening} from "./ohioContracts.js";
+import {makeObserver} from "./fieldContracts.js";
+import {harvestEvent} from "./v4Objectives.js";
 import {guides,objective,evidence,finalReport} from "./story.js";
 import {landing,shedSign,reserveEvidence,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
@@ -235,23 +235,21 @@ export function play(el, h, s, done, save, review) {
       };
     }
   }
-  const submit=h.contract&&fieldSession(h.contract,job=>{
-    if(!h.started || !completeOpening(account,job))return false;
+  function recordProof(proof){
+    if(!h.started||h.completed)return;
+    const result=h.session.submit(proof);
+    if(!result)return;
+    if(!result.complete)return notify(result.count+" / "+result.target+" · Different animals");
     h.completed=true;
     save();
-    if(job.survey)finish=2.4;
-    say("That’s the one. Contract complete · +"+job.reward+" CR");
-    return true;
-  });
-  function recordProof(proof){
-    const result=submit(proof);
-    if(result&&!result.complete)notify(result.count+" / "+result.target+" · Different animals");
+    if(h.survey)finish=2.4;
+    say("That’s the one. Contract complete · +"+h.contract.reward+" CR");
   }
-  const scout=h.contract?.survey&&makeObserver(h.contract,recordProof);
+  const scout=h.contract?.survey&&makeObserver(h.session.sessionId,recordProof);
   const active=new Set();
   const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
     farm?item=>item.c===h.c&&item.site===farm.site:undefined,
-    submit?item=>recordProof({kind:"shed",c:item.c,animal:item.species,site:item.site,seed:item.genes.seed}):undefined):null;
+    h.session?item=>recordProof({kind:"shed",region:item.c,species:item.species,site:item.site,animalId:item.genes.seed,sessionId:h.session.sessionId,id:"shed/"+item.genes.seed}):undefined):null;
   const visible=a=>!farm||a.root.visible;
   function optics(){
     $("binoculars").textContent=glass?"Exit":binocularPower+"×";
@@ -746,7 +744,7 @@ export function play(el, h, s, done, save, review) {
       a.expires=t+14;
       const report=harvest(account,h,a,distance);
       if(!report)return;
-      if(submit)recordProof(harvestProof(report,a.spec.name));
+      if(h.session)recordProof(harvestEvent(report,species,h.session.sessionId,"harvest/"+a.genes.seed));
       save();
       sound("win");
       const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
@@ -832,7 +830,7 @@ export function play(el, h, s, done, save, review) {
       $("rangeRead").classList.toggle("held",!target);
     }
     if(!glass)return;
-    if(scout&&!h.completed)scout(target,{c:h.c,site:farm.site,meters:nearest},t);
+    if(scout&&!h.completed)scout(target,{region:h.c,site:farm.site,distanceM:nearest},t);
     const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
     if(channel&&!channel.identify(target)){
       $("inspection").textContent=h.survey?(target?.target?"Hold steady":"Follow the wake"):
@@ -1527,9 +1525,9 @@ export function play(el, h, s, done, save, review) {
   }
   if(h.contract){
     const label=document.createElement("p");
-    label.textContent=h.contract.objective;
+    label.textContent=h.contract.task;
     $("pausePanel").querySelector("h2").after(label);
-    say(h.contract.objective);
+    say(h.contract.task);
   }
   if(h.framing)optics();
   if(h.regional)el.classList.add("regional");

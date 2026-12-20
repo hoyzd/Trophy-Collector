@@ -25,6 +25,7 @@ with sync_playwright() as p:
     def tap(selector): page.locator(selector).first.tap()
     def action(name): tap(f'[data-action="{name}"]')
     def state(): return page.evaluate("JSON.parse(localStorage['trophy.v2']).freeHunt")
+    def book(): return page.evaluate("JSON.parse(localStorage['trophy.v2']).v4Campaign.receipts.ohio.contracts")
     def launch():
         action("atlasGo")
         tap(".responses button:last-child")
@@ -38,7 +39,7 @@ with sync_playwright() as p:
     page.keyboard.press("Space")
     assert initial==page.text_content("#ammo")
     tap("#binoculars")
-    page.wait_for_function("JSON.parse(localStorage['trophy.v2']).freeHunt.campaignV4.ohio.contracts.length===1")
+    page.wait_for_function("JSON.parse(localStorage['trophy.v2']).v4Campaign.receipts.ohio.contracts.length===1")
     expect(page.locator("dialog.talk")).to_contain_text("+80 CR",timeout=90000)
     tap(".responses button:first-child")
     first=state()
@@ -56,7 +57,7 @@ with sync_playwright() as p:
     tap("#fire")
     page.wait_for_function("JSON.parse(localStorage['trophy.v2']).freeHunt.harvests.length===1")
     after=state()
-    assert after["campaignV4"]["ohio"]["contracts"]==["ohio.margin","ohio.orchard"]
+    assert book()==["ohio.margin","ohio.orchard"]
     r=after["harvests"][0]
     assert after["credits"]==80+160+r["reward"] and r["genes"]["sex"]=="Female"
     tap("#pause")
@@ -64,6 +65,6 @@ with sync_playwright() as p:
     expect(page.locator("dialog.talk")).to_contain_text("+160 CR")
     page.reload()
     action("atlasContinue")
-    assert state()["campaignV4"]==after["campaignV4"] and not errors,errors
+    assert book()==["ohio.margin","ohio.orchard"] and not errors,errors
     print("Offline contract, actual harvest, stored trophy and reload passed")
     browser.close()

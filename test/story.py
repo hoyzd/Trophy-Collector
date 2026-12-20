@@ -43,7 +43,21 @@ with sync_playwright() as pw:
     action('plaque4')
     assert not page.locator('[data-action=casePlay]').count()
     action('plaque0')
-    action('casePlay')
+    assert not page.locator('[data-action=casePlay]').count()
+    action("atlasBook")
+    assert page.locator("#atlasMission").count()==1
+    # Fixture for the campaign immediately after earning all eight receipts.
+    page.evaluate("""async()=>{
+      const {fresh,restore}=await import("./src/game.js");
+      const {opening}=await import("./src/ohioContracts.js");
+      const state=fresh();
+      state.v4Campaign={version:1,legacyRegions:[],receipts:{ohio:{
+        version:1,contracts:opening.map(c=>c.id),trophies:[]}}};
+      localStorage["trophy.v2"]=JSON.stringify(restore(JSON.stringify(state)));
+    }""")
+    page.reload()
+    board()
+    action("casePlay")
     shot("intro")
     tap(".responses button:last-child")
     page.wait_for_selector(".surveyRun")
@@ -130,6 +144,7 @@ with sync_playwright() as pw:
         page.wait_for_selector(".plaqueBoard")
         shot("won"+str(i))
         assert len(save()["story"]["7"]["trophies"])==i+1
+        assert page.evaluate("JSON.parse(localStorage['trophy.v2']).v4Campaign.receipts.ohio.trophies")==["ohio.copper-king"]
         if i==2:
             r=save()["story"]["7"]["trophies"][i]
             assert r["rig"]=="streak-2" and len(r["contact"])==4

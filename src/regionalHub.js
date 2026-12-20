@@ -1,4 +1,4 @@
-import {opening,openingReceipt} from "./ohioContracts.js";
+import {opening,openingGate,openingReceipt} from "./ohioContracts.js";
 import {hunts,regions,rifles,species,stats,cost,upgradeStep,unlocked} from "./game.js";
 import {cases,names,order,objective,progress,finalReport,lastPage} from "./story.js";
 import {series,permitCost} from "./series.js";
@@ -44,6 +44,9 @@ function regionalCase(state,c){
     return {id:"trophy",title:prize.name,animal:prize.animal,print:index,description:"All five regional plaques are earned.",
       objective:"Return to the Trophy Board to inspect your trophies.",route:"board"+c,cta:"Trophy Board",mode:"field"};
   }
+  const locked=openingGate(state,c);
+  if(locked)return {id:"trophy",title:entry.title,description:"Earl has a lead on the old fence line.",
+    gate:locked,route:"atlasBook",cta:"FIELD BOOK",mode:"field"};
   const revealed=p.stage>=2, final=c===ohio&&p.index===4;
   const dedicated=p.stage===3 && (!final||ready(a));
   let gate="";
@@ -78,12 +81,12 @@ export function dossier(state,c){
   const done=classic.filter(h=>h.n<state.next).length;
   const loaners=trials.filter(e=>specialists[e.gun].region===c);
   const activities=[];
-  const book=c===ohio?openingReceipt(a):null;
+  const book=c===ohio?openingReceipt(state):null;
   if(book){
     const entries=opening.map(job=>{
       const finished=book.contracts.includes(job.id);
       return {id:job.id,title:(finished?"✓ ":"")+job.title,animal:"Whitetail",
-        description:finished?job.after:job.intro,objective:job.objective,
+        description:finished?job.after:job.intro,objective:job.task,
         reward:finished?"Recorded":rewardText(job.reward,job.xp),mode:"field",
         route:"fieldContract",survey:job.survey,freePrep:!job.survey,power:78,
         gate:finished?"Already credited. No repeat payout.":""};

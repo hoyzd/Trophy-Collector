@@ -37,8 +37,9 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     context.on("weberror",lambda e:errors.append(str(e.error)))
     original=build(game)
     # Exercise an installed production v2 client, including its legacy global
-    # caches.match behavior. Only these runtime files differed on that release.
-    legacy=("sw.js","src/app.js","src/board.js","style.css")
+    # caches.match behavior. Restore all changed modules in that release's graph.
+    legacy=check_output(["git","diff","--name-only","--diff-filter=M","e606d4f","--",
+        "sw.js","src/*.js","index.html","style.css","manifest.webmanifest"],text=True).splitlines()
     for name in legacy:
         (game/name).write_bytes(check_output(["git","show","e606d4f:"+name]))
     page.goto(url)

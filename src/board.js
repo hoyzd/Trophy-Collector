@@ -1,3 +1,4 @@
+import {openingGate} from "./ohioContracts.js";
 import {objective,hasEvidence,cases,progress,file,finalReport,guides,names,order,briefing} from "./story.js";
 import {ohio} from "./farm.js";
 import {permitCost,series,surveyMask} from "./series.js";
@@ -52,6 +53,9 @@ export function board(state,c,selected){
       ${!p.complete?button("Next lead","plaque"+p.index):button("Free Hunt","visit"+c)}`;
   }else if(active!==p.index){
     panel=`<small>Undiscovered</small><h3>Sealed entry</h3><p>Follow the open lead to discover this trophy.</p>${button("Current lead","plaque"+p.index,"gold")}`;
+  }else if(openingGate(state,c)){
+    panel=`<small>Case 01 / 05 · Earl Mercer</small><h3>${e.title}</h3>
+      <p>${openingGate(state,c)}</p>${button("Open field book","atlasBook","gold")}`;
   }else{
     const stage=p.stage,final=c===ohio&&active===4;
     let task=button(["Start mission","Resume survey",hasEvidence(e)?"Examine clues":"Follow lead","Start hunt"][stage],"casePlay","gold");

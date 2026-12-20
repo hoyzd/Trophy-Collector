@@ -1,4 +1,4 @@
-import {opening,startOpening,openingReceipt} from "./ohioContracts.js";
+import {opening,openingGate,startOpening,openingReceipt,reconcileCopperKing} from "./ohioContracts.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
@@ -17,7 +17,7 @@ import {habitat} from "./population.js";
 import {calendar,seasonName} from "./population.js";
 import {catalogue,records} from "./records.js";
 import {examine} from "./examine.js";
-import {rarities} from "./genetics.js";
+import {seedId,rarities} from "./genetics.js";
 import { plan, localSpecies } from "./free.js";
 import { fieldSupplies, matches, selectedScope } from "./supplies.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
@@ -209,7 +209,7 @@ function rememberRegion(c){
 function openAtlas(c){
   if(!order.includes(c))return;
   atlasRegion=c;
-  atlasActivity=c===6||c===ohio&&openingReceipt(s.freeHunt).contracts.length===opening.length?1:0;
+  atlasActivity=c===6||c===ohio&&openingReceipt(s).contracts.length===opening.length?1:0;
   atlasMission=atlasGear=undefined;
   return render(12);
 }
@@ -498,18 +498,22 @@ function finishTrial(h,error,hit){
 }
 
 function startFieldContract(id){
-  const a=s.freeHunt,job=startOpening(a,id);
-  if(!job || !freeMode || atlasRegion!==ohio || tab!==12)return;
+  if(!freeMode || atlasRegion!==ohio || tab!==12)return;
+  const a=s.freeHunt;
   const gear=[selectedScope(a,a.gun),...["range2","range1","tripod1"].filter(key=>
     a.stock[key] && !(key==="range1"&&a.stock.range2))].filter(Boolean);
   const h=plan(s,"ohio",gear,a.gun);
   if(!h)return;
+  const session=startOpening(s,id,seedId());
+  if(!session)return;
+  const {job}=session;
   const w=habitat(a,ohio,h.species);
   w.farm.site=job.site;
   save();
-  return start({...h,contract:job,entry:job,survey:job.survey});
+  return start({...h,contract:job,session,entry:job,survey:job.survey});
 }
 async function start(h) {
+  if(h?.regional && openingGate(s,h.c))return openAtlas(h.c);
   if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
   rememberRegion(h.c);
   document.body.className = "playing";
@@ -563,6 +567,7 @@ async function start(h) {
         }
         const won=!error&&collectCase(s.freeHunt,h,kills[0]);
         if(won){
+          if(h.c===ohio&&h.slot===0)reconcileCopperKing(s);
           save();sound("win");toast="Trophy secured · +1 TC";
         }else if(error && error!=="Hunt abandoned"){
           render(11);
@@ -670,6 +675,7 @@ main.onchange = async (e) => {
   }
 };
 function playRegionalCase(c){
+  if(openingGate(s,c))return openAtlas(c);
   const wallet=s.freeHunt,p=progress(wallet,c);
   if(p.complete)return;
   boardId=c;
@@ -706,6 +712,7 @@ async function handleAction(a,e) {
   if(a==="atlasContinue" || a==="page12"){
     return lastRegion===atlasRegion&&atlasActivity!==undefined?render(12):openAtlas(lastRegion);
   }
+  if(a==="atlasBook")return openAtlas(ohio);
   if(a.startsWith("atlasRegion"))return openAtlas(n);
   if(a==="atlasPrev"||a==="atlasNext"){
     const offset=a==="atlasPrev"?-1:1;

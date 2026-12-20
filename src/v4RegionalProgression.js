@@ -1,6 +1,6 @@
 // V4 regional progression: pure rules, independent of wallet and save mutation.
 // Definitions contain only playable, authored contracts and required trophy IDs.
-// This module is deliberately not wired to live routes until the content is ready.
+// An explicitly staged, unfinished region never opens a later destination.
 export const CONTRACTS_PER_GATE = 8;
 export const REQUIRED_GATES = 5;
 export const CONTRACTS_PER_REGION = CONTRACTS_PER_GATE * REQUIRED_GATES;
@@ -11,7 +11,8 @@ function validId(id) {
 
 export function validateRegion(definition) {
   if (!definition || !validId(definition.id) || !Array.isArray(definition.gates) ||
-      definition.gates.length !== REQUIRED_GATES) return false;
+      (definition.gates.length !== REQUIRED_GATES &&
+        !(definition.staged === true && definition.gates.length > 0 && definition.gates.length < REQUIRED_GATES))) return false;
   const ids = new Set();
   const add = id => {
     if (!validId(id) || ids.has(id)) return false;
@@ -41,7 +42,7 @@ export function regionalProgress(definition, receipt = {}) {
     open = complete;
     return {available, completedContracts, trophyAvailable, trophyEarned, complete};
   });
-  return {contracts, trophies, gates, complete: gates.every(gate => gate.complete)};
+  return {contracts, trophies, gates, complete: gates.length===REQUIRED_GATES && gates.every(gate => gate.complete)};
 }
 
 // Campaign access follows region order. Legacy access is grandfathered for
