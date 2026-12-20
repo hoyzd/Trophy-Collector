@@ -11,6 +11,7 @@ import {locations,conditions,updateFarm,fleeing,flush,provision,crossing,positio
 import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {tracks} from "./tracks.js";
+import {createFieldEvidence} from "./v4FieldEvidence.js";
 import {stalking,openLane,pursuitRole} from "./predators.js";
 import {pose,turn,collapse} from "./motion.js";
 import {decode} from "./dna.js";
@@ -130,6 +131,9 @@ export function play(el, h, s, done, save, review) {
   const wildlife=h.hide??h.ghost??(h.free?habitat(account,h.c,h.species):null);
   let earned=h.free?series(s,species).earned:0;
   const farm=h.ohio?wildlife.farm:null;
+  // Optional integration seam for the canonical campaign controller; ordinary hunts are unchanged.
+  const fieldEvidence=h.free&&farm&&!h.ghost&&!h.regional&&typeof h.onFieldProof==="function"?
+    createFieldEvidence({world:wildlife,account,region:h.c,sessionId:h.fieldSessionId,readConditions:conditions,species,emit:h.onFieldProof}):null;
   const equipment = slot => h.kit?.find(item=>item.slot===slot);
   const cover = equipment("cover")?.base;
   const equipped = h.free || h.trial ? h.gun : account.gun;
@@ -235,7 +239,7 @@ export function play(el, h, s, done, save, review) {
   }
   const active=new Set();
   const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
-    farm?item=>item.c===h.c&&item.site===farm.site:undefined,undefined,animate.blocked):null;
+    farm?item=>item.c===h.c&&item.site===farm.site:undefined,fieldEvidence?item=>fieldEvidence.shed(item):undefined,animate.blocked):null;
   const visible=a=>!farm||a.root.visible;
   function optics(){
     $("binoculars").textContent=glass?"Exit":binocularPower+"×";
@@ -730,6 +734,7 @@ export function play(el, h, s, done, save, review) {
       a.expires=t+14;
       const report=harvest(account,h,a,distance);
       if(!report)return;
+      fieldEvidence?.recover(report);
       save();
       sound("win");
       const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
@@ -803,9 +808,10 @@ export function play(el, h, s, done, save, review) {
     return {target,nearest};
   }
   function scan() {
-    if(hide||h.found)return;
+    if(hide||h.found){fieldEvidence?.reset();return}
     if(glass)sheds?.scan(camera,glass);
     const {target,nearest}=inSight();
+    if(fieldEvidence)fieldEvidence.observe(target,nearest,t,glass&&!!target);
     if(ranging){
       const pro=ranging.tier===2;
       if(target){
@@ -988,7 +994,7 @@ export function play(el, h, s, done, save, review) {
       (behavior?behavior+" · ":"")+(farm?.watch && farm.watch===target.record?.seed?"★ Watched · ":"")+
       (target.record?.injury?"Wounded · ":farm && target.mode==="bedded"?"Bedded · ":"")+(target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
       (!target.target ? " · Protected" : h.survey ? " · Survey only" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
-      : (farm && trail.read(camera,t)) || "Center an animal to inspect";
+      : (farm && trail.read(camera,t,fieldEvidence?.trackReader)) || "Center an animal to inspect";
   }
   function scope() {
     if (glass) return;
