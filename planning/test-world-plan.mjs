@@ -26,6 +26,7 @@ check(!world.access([staged],{},"reserve").enter,"future region");
 check(world.access([staged],{},"reserve").preview,"locked preview");
 check(!world.access([staged,r],{},"ohio").enter,"invalid staged prefix");
 check(!world.access([r],{},"reserve").enter,"wrong first");
+check(!world.access([o,{...r,draft:true}],{ohio:full(o)},"reserve").enter,"draft cannot accidentally publish");
 check(!world.access([o,s],{},"serengeti").enter,"skipped region");
 check(!world.access([o,r],{},"reserve").enter,"locked reserve");
 check(!world.access([o,r],{ohio:{...full(o),contracts:[]}},"reserve").enter,"trophy shortcut");
