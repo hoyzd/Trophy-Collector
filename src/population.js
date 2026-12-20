@@ -2,7 +2,7 @@ import {validInjury,recoverySeconds} from "./impact.js";
 import {genome,randomStream,validDNA} from "./dna.js";
 import {genetics,seedId,traits,validGenes,validMetrics} from "./genetics.js";
 import {formation,measure} from "./trophy.js";
-import {locations,ohio,updateFarm,validFarm,bed} from "./farm.js";
+import {locations,ohio,updateFarm,validFarm,bed,watch} from "./farm.js";
 import {reserve} from "./reserve.js";
 
 export const monthSeconds=30, capacity=9;
@@ -116,7 +116,7 @@ export function retire(w,c,spec,seed){
   const group=w.regions[c][spec.name],i=group.findIndex(a=>a.seed===seed);
   if(i<0)return false;
   group.splice(i,1);
-  if(c===ohio && w.farm.watch===seed)delete w.farm.watch;
+  if(c===ohio && w.farm.watch===seed)watch(w,null);
   return true;
 }
 function shed(w,spec,a,tick){

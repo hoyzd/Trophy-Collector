@@ -901,6 +901,9 @@ summary {cursor:pointer; color:var(--gold);padding:12px 0;border-bottom:1px soli
 .atlas .camlog button,#field .camlog button {justify-content:space-between;gap:6px}
 .atlas .camlog [aria-pressed=true] b {color:inherit}
 .atlas .watchTrail [data-watch],#field .watchTrail [data-watch] {color:var(--gold);border-color:#c99b52}
+.atlas .watchTrail [data-route],#field .watchTrail [data-route] {
+  display:grid;gap:2px;min-height:44px;text-align:left;justify-items:start}
+.watchTrail [data-route] span {color:#c2cebc;font-variant-numeric:tabular-nums}
 .atlas .propertyMap .lastCamera span,#field .propertyMap .lastCamera span {outline:3px solid #ffcb6a;outline-offset:2px}
 .farmActions span {font-size:12px}
 #field #farmMap {inset:0;background:#08140fd9;z-index:12;overflow:auto;padding:4vh 4vw;touch-action:pan-y}

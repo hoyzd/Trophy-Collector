@@ -14,8 +14,13 @@ const site = (n) => Number.isInteger(n) && n >= 0 && n < locations.length;
 const time = (n) => Number.isFinite(n) && Math.abs(n) < 2e10;
 const hex = (s) => typeof s === "string" && /^[0-9a-f]{32}$/.test(s);
 
+const daylightHour=at=>6+((at+90)%180)/15;
+export function farmTime(at){
+  const minutes=Math.floor(daylightHour(at)*60);
+  return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
+}
 export function conditions(w, at = w.seconds) {
-  const hour = 6 + ((at + 90) % 180) / 15;
+  const hour=daylightHour(at);
   const weather = ["Clear", "Mist", "Cloudy"][
     Math.floor(randomStream(w.key + "/sky/" + Math.floor(at / 60))() * 3)
   ];
@@ -24,12 +29,7 @@ export function conditions(w, at = w.seconds) {
     wind,
     hour,
     weather,
-    label:
-      String(Math.floor(hour)).padStart(2, "0") +
-      ":" +
-      String(Math.floor((hour % 1) * 60)).padStart(2, "0") +
-      " · " +
-      weather,
+    label:farmTime(at)+" · "+weather,
   };
 }
 // The wind arrow points downwind relative to the observation point.
@@ -426,6 +426,7 @@ export function flush(a, now, speed) {
   }
   wake(trip,now);
   for(const key of ["travel","listen","pause","turn","peer","spar","decision"])delete trip[key];
+  trip.entered??=trip.start;
   trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;
   trip.wait = trip.rise ? Math.max(0,trip.rise.at+.82-now) : 0;
   delete trip.alertUntil;
@@ -435,17 +436,25 @@ export function flush(a, now, speed) {
 // camera, never a resident's current or future trip. Logs are newest first.
 export function cameraTrail(w,seed=w.farm.watch){
   if(!seed)return [];
+  if(seed===w.farm.watch && w.farm.trail)return w.farm.trail;
   const visits=[];
   w.farm.plots.forEach((plot,site)=>{
-    const last=plot.log.find(v=>v.seed===seed);
-    if(last)visits.push({site,at:last.at});
+    const records=plot.log.filter(v=>v.seed===seed);
+    if(records.length)visits.push({site,at:records[0].at,count:records.length});
   });
   return visits.sort((a,b)=>b.at-a.at);
 }
 export function watch(w,seed){
-  if(!seed || seed===w.farm.watch)delete w.farm.watch;
-  else if(cameraTrail(w,seed).length && w.regions[ohio].Whitetail.some(a=>a.seed===seed))
+  if(!seed || seed===w.farm.watch){
+    delete w.farm.watch;
+    delete w.farm.trail;
+    return;
+  }
+  const visits=cameraTrail(w,seed);
+  if(visits.length && w.regions[ohio].Whitetail.some(a=>a.seed===seed)){
     w.farm.watch=seed;
+    w.farm.trail=visits;
+  }
 }
 export function updateFarm(w, now = w.seconds) {
   const group = w.regions[ohio]?.Whitetail;
@@ -466,7 +475,10 @@ export function updateFarm(w, now = w.seconds) {
   while(farm.plots.length<locations.length)
     farm.plots.push({blind:false,stand:false,corn:false,feeder:false,camera:false,log:[]});
   let sighting;
-  if(farm.watch && !group.some(a=>a.seed===farm.watch))delete farm.watch;
+  if(farm.watch){
+    if(!group.some(a=>a.seed===farm.watch))watch(w,null);
+    else farm.trail??=cameraTrail(w);
+  }
   const counts=locations.map(()=>0), leaving=locations.map(()=>Infinity), ready=[];
   for(const a of group){
     if(!a.trip){
@@ -550,12 +562,20 @@ export function updateFarm(w, now = w.seconds) {
     if(a.trip.until!==undefined)continue;
     feed(w,a,now);
     const p = farm.plots[a.trip.site];
-    if (
-      p.camera &&
-      now >= a.trip.start &&
-      !p.log.some((v) => v.seed === a.seed && v.at >= a.trip.start)
-    ) {
-      if(farm.watch===a.seed)sighting=a.trip.site;
+    if(p.camera && now>=a.trip.start){
+      // An alarm changes the route clock, but the crossing is the same.
+      const entered=a.trip.entered??a.trip.start;
+      if(p.log.some(v=>v.seed===a.seed && v.at>=entered))continue;
+      if(farm.watch===a.seed){
+        const index=farm.trail.findIndex(v=>v.site===a.trip.site);
+        const prior=farm.trail[index];
+        if(prior && prior.at>=entered)continue;
+        sighting=a.trip.site;
+        // One row per site while pinned. Keep the last verified visit even
+        // when the nine most recent camera frames are all other animals.
+        if(prior)farm.trail.splice(index,1);
+        farm.trail.unshift({site:sighting,at:now,count:(prior?.count??0)+1});
+      }
       p.log.unshift({ seed: a.seed, at: now, sex: a.sex });
       p.log.length = Math.min(9, p.log.length);
     }
@@ -571,6 +591,10 @@ export function validFarm(w) {
     (f.rackFrom===undefined || Number.isSafeInteger(f.rackFrom)) &&
     (f.legacySeason===undefined || Number.isSafeInteger(f.legacySeason)) &&
     site(f.site) && (f.watch===undefined || hex(f.watch)) &&
+    (f.trail===undefined || (f.watch && Array.isArray(f.trail) && f.trail.length<=locations.length &&
+      f.trail.every((v,i)=>site(v?.site) && time(v.at) && v.at>=0 && v.at<=w.seconds &&
+        Number.isSafeInteger(v.count) && v.count>0 && (!i || f.trail[i-1].at>=v.at)) &&
+      new Set(f.trail.map(v=>v.site)).size===f.trail.length)) &&
     Array.isArray(f.plots) &&
     (f.plots.length===locations.length || (f.census!==2 && f.plots.length===4 && f.site<4)) &&
     f.plots.every(
@@ -598,7 +622,7 @@ export function validFarm(w) {
         time(r.until) && r.until<=w.seconds+160 && Object.keys(r).length===2;
       return (
         r &&
-        site(r.site) &&
+        site(r.site) && (r.entered===undefined || time(r.entered) && r.entered<=w.seconds) &&
         ([r.entry,r.exit].every(n=>n===undefined) ||
           (!r.water && [r.entry,r.exit].every(n=>Number.isFinite(n)&&Math.abs(n)<=r.span*.145))) &&
         (r.travel===undefined || (r.travel===true && r.span!==undefined && r.speed<=2 && r.wait>0)) &&
