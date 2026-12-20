@@ -6,6 +6,12 @@ import {genome,decode,pigment,randomStream,validDNA} from "./dna.js";
 export const GEOMETRY_GENERATOR_VERSION=1;
 const frac=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0&&x<=1;
 const validSeed=x=>typeof x==="string"&&/^[a-f0-9]{32}$/.test(x);
+// Most animals remain ordinary. The continuous inherited growth locus
+// creates a long physical tail without sampling a rarity tier.
+export function physicalQuality(d){
+ const structure=.28*d.build+.28*d.beam+.24*d.mass+.20*d.width;
+ return .06+.20*structure+.74*d.potential**5;
+}
 export function geometryFirstGenes(spec,seed,life={}){
  const refs=traits[spec?.name];
  if(!refs||!validSeed(seed)||!Number.isFinite(spec.size)||spec.size<=0||
@@ -23,7 +29,7 @@ export function geometryFirstGenes(spec,seed,life={}){
  const sex=life.sex??"Male",female=sex==="Female",condition=.57+.23*health+.20*nutrition;
  // Continuous inherited physical traits feed development directly. No rarity
  // roll, prep multiplier, or named-boss tier can enlarge the geometry.
- const quality=.24*d.build+.24*d.beam+.18*d.mass+.16*d.width+.18*d.potential;
+ const quality=physicalQuality(d);
  const size=(life.size??1)*(.856+.164*d.build+quality*.27)*
    (.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
  const g={unit:spec.size*size,version:2,seed,dna,sex,tier:0,potential:0,coat:pigment(spec,d),size,
