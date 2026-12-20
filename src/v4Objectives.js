@@ -5,17 +5,19 @@ const kinds = new Set(["harvest", "sighting", "shed", "track", "evidence"]);
 const finite = n => typeof n === "number" && Number.isFinite(n);
 const id = x => typeof x === "string" && x.length > 0;
 const nonnegative = n => finite(n) && n >= 0;
+const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const filters = {
-  species: id, sex: id, site: Number.isSafeInteger, weapon: Number.isSafeInteger,
-  minAge: nonnegative, minPoints: nonnegative, minScore: nonnegative,
-  minDistanceM: nonnegative, maxDistanceM: nonnegative, minCameraSites: nonnegative
+  species:id,sex:id,site:natural,weapon:natural,coat:id,stage:id,form:id,weather:id,
+  evidenceId:id,minAge:nonnegative,maxAge:nonnegative,minPoints:natural,minScore:nonnegative,
+  minWeightKg:nonnegative,minDistanceM:nonnegative,maxDistanceM:nonnegative,
+  minCameraSites:natural,maxHits:natural,minHour:n=>nonnegative(n)&&n<24,maxHour:n=>nonnegative(n)&&n<=24
 };
 const distinctFields = new Set(["animalId", "site", "species", "evidenceId"]);
 
 export function validObjective(objective) {
   if (!objective || !Array.isArray(objective.requirements) || !objective.requirements.length ||
       (objective.protect !== undefined && (!Array.isArray(objective.protect) ||
-        !objective.protect.every(id)))) return false;
+        !Array.from(objective.protect).every(id)))) return false;
   return Array.from(objective.requirements).every(r => {
     if (!r || !kinds.has(r.kind) || !Number.isSafeInteger(r.count) || r.count < 1 ||
         (r.distinctBy !== undefined && !distinctFields.has(r.distinctBy))) return false;
@@ -23,21 +25,22 @@ export function validObjective(objective) {
     if (typeof where !== "object" || Array.isArray(where) ||
         !Object.entries(where).every(([key, value]) =>
           Object.hasOwn(filters, key) && filters[key](value))) return false;
-    return !(where.minDistanceM !== undefined && where.maxDistanceM !== undefined &&
-      where.minDistanceM > where.maxDistanceM);
+    return [["minDistanceM","maxDistanceM"],["minAge","maxAge"],["minHour","maxHour"]].every(([min,max])=>
+      where[min]===undefined||where[max]===undefined||where[min]<=where[max]);
   });
 }
 
 function matches(event, where) {
-  for (const key of ["species", "sex", "site", "weapon"]) {
+  for (const key of ["species","sex","site","weapon","coat","stage","form","weather","evidenceId"]) {
     if (where[key] !== undefined && event[key] !== where[key]) return false;
   }
   for (const [key, field] of [["minAge","age"],["minPoints","points"],
-    ["minScore","score"],["minDistanceM","distanceM"]]) {
+    ["minScore","score"],["minDistanceM","distanceM"],["minWeightKg","weightKg"],["minHour","hour"]]) {
     if (where[key] !== undefined && (!nonnegative(event[field]) || event[field] < where[key])) return false;
   }
-  if (where.maxDistanceM !== undefined &&
-      (!nonnegative(event.distanceM) || event.distanceM > where.maxDistanceM)) return false;
+  for(const [key,field] of [["maxDistanceM","distanceM"],["maxAge","age"],["maxHour","hour"],["maxHits","hits"]]){
+    if(where[key]!==undefined&&(!nonnegative(event[field])||event[field]>where[key]))return false;
+  }
   if (where.minCameraSites !== undefined) {
     const sites = Array.isArray(event.cameraSites) ?
       new Set(event.cameraSites.filter(s => Number.isSafeInteger(s) && s >= 0)) : new Set();
@@ -83,6 +86,8 @@ export function harvestEvent(report, species, sessionId, eventId) {
   return {kind:"harvest", id:eventId, sessionId, region:report.c,
     animalId:genes.seed, species:species[report.id].name, sex:genes.sex,
     age:genes.age, points:genes.metrics?.points, score:genes.score,
+    weightKg:genes.kg,coat:genes.coat,stage:genes.stage,form:genes.form,
+    hits:Array.isArray(report.zones)?report.zones.length:undefined,
     site:report.site, weapon:report.gun, distanceM:report.distance,
     cameraSites:Array.isArray(report.cameraSites) ? [...report.cameraSites] : []};
 }
