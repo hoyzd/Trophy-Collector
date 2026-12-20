@@ -101,3 +101,38 @@ test("a watched deer's trail uses only recorded visits, persists and retires wit
   report.cameraSites=[1,1];
   assert.throws(()=>restore(JSON.stringify(s)));
 });
+
+test("a pin keeps verified camera history through flight, full logs, reload and retirement",async()=>{
+  const {watch,cameraTrail}=await import("../src/farm.js");
+  const {retire}=await import("../src/population.js");
+  const {s,w,group}=fixture(),a=group[0],plot=w.farm.plots[0];
+  configure(w,0,"camera");
+  updateFarm(w);
+  watch(w,a.seed);
+  const original=structuredClone(cameraTrail(w));
+  assert.equal(original[0].count,1);
+  delete w.farm.trail; // saved watch from before camera history
+  updateFarm(w);
+  assert.deepEqual(cameraTrail(w),original);
+  w.seconds+=1;
+  flush(a,w.seconds,3);
+  updateFarm(w);
+  assert.deepEqual(cameraTrail(w),original);
+  // Other sightings have rotated this animal out of the nine-frame camera.
+  plot.log=group.slice(1,10).map(({seed,sex})=>({seed,sex,at:w.seconds}));
+  updateFarm(w);
+  assert.deepEqual(cameraTrail(w),original);
+  const saved=restore(JSON.stringify(s)),world=saved.freeHunt.wildlife;
+  const buck=world.regions[7].Whitetail[0];
+  assert.deepEqual(cameraTrail(world),original);
+  delete buck.trip.entered;
+  buck.trip.start=++world.seconds;
+  updateFarm(world);
+  assert.equal(cameraTrail(world)[0].count,2);
+  const malformed=structuredClone(saved);
+  malformed.freeHunt.wildlife.farm.trail.push(original[0]);
+  assert.throws(()=>restore(JSON.stringify(malformed)));
+  retire(world,7,regions[7][0],buck.seed);
+  assert.equal(world.farm.watch,undefined);
+  assert.equal(world.farm.trail,undefined);
+});

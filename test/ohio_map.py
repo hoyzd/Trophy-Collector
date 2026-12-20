@@ -39,6 +39,9 @@ with sync_playwright() as p:
     page.set_viewport_size({"width":375,"height":812})
     assert page.evaluate("document.querySelector('section').scrollWidth<=innerWidth")
     assert page.locator(".watchTrail").is_visible()
+    note=page.locator(".watchTrail [data-route='0']")
+    assert "1 visit" in note.inner_text() and "06:00" in note.inner_text()
+    assert note.bounding_box()["height"]>=44
     def markers():
         assert page.evaluate("""()=>{
           const boxes=Array.from(document.querySelectorAll('[data-place]'),e=>e.getBoundingClientRect());

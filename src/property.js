@@ -1,7 +1,7 @@
 import {habitats,parcel} from "./landscape.js";
 import {
   locations, portions, pressure,
-  conditions,
+  conditions, farmTime,
   configure,
   equipment,
   updateFarm, ohio, cameraTrail, watch,
@@ -36,7 +36,10 @@ export function property(host, w, save, travel) {
     const plot = w.farm.plots[selected];
     const risk=pressure(plot,w.seconds);
     const trail=cameraTrail(w),pin=w.farm.watch;
-    const elapsed=at=>Math.max(0,Math.floor(w.seconds-at))+"s ago";
+    const elapsed=at=>{
+      const seconds=Math.max(0,Math.floor(w.seconds-at));
+      return (seconds<60?seconds+"s":Math.floor(seconds/60)+"m "+seconds%60+"s")+" ago";
+    };
     const log=plot.camera?plot.log.map(v=>{
       const active=w.regions[ohio].Whitetail.some(a=>a.seed===v.seed);
       const watching=v.seed===pin;
@@ -61,7 +64,10 @@ export function property(host, w, save, travel) {
       ${travel ? '<button class="backFarm">Back</button>' : ""}<span>${weatherLabel(conditions(w))}</span></div>
       </div>
       ${pin?`<div class="watchTrail"><button data-watch="">★ ${pin.slice(0,8)} · Unpin</button>
-        ${trail.map(({site,at},i)=>`<button data-route="${site}">${i===0?"Latest · ":""}${locations[site]} · ${elapsed(at)}</button>`).join("")||"Awaiting new camera sightings"}</div>`:""}
+        ${trail.map(({site,at,count},i)=>`<button data-route="${site}">
+          <b>${i===0?"Latest · ":""}${locations[site]}</b>
+          <span>${farmTime(at)} · ${elapsed(at)} · ${count} visit${count===1?"":"s"}</span>
+        </button>`).join("")||"Awaiting new camera sightings"}</div>`:""}
       </div>`;
     for(const b of host.querySelectorAll("[data-watch]"))
       b.onclick=()=>{

@@ -7,7 +7,7 @@ import {survey,series,notePursuit,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
 import {farmPose,reservePose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
-import {locations,conditions,updateFarm,flush,provision,crossing,disturb,remember,perception,alertDeer} from "./farm.js";
+import {locations,conditions,updateFarm,fleeing,flush,provision,crossing,disturb,remember,perception,alertDeer} from "./farm.js";
 import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {tracks} from "./tracks.js";
@@ -585,7 +585,7 @@ export function play(el, h, s, done, save, review) {
       else if(!gun.silent || a.root.position.length()<65){
         const trip=a.record.trip;
         remember(a.record,wildlife.seconds);
-        if(gun.silent && trip.speed<=1 && !(trip.alertUntil>wildlife.seconds))
+        if(gun.silent && !fleeing(trip) && !(trip.alertUntil>wildlife.seconds))
           alertDeer(trip,wildlife.seconds,4);
         else flush(a.record,wildlife.seconds,3.2*(1-a.limp));
       }
@@ -1057,7 +1057,7 @@ export function play(el, h, s, done, save, review) {
         if(a.hp<=0)return down(a,a.lastDistance);
       }
       if(farm){
-        if(creek&&!h.found&&a.record.trip.water&&a.record.trip.speed<=1&&Math.abs(p.x)<3){
+        if(creek&&!h.found&&a.record.trip.water&&!fleeing(a.record.trip)&&Math.abs(p.x)<3){
           if(a.heardFox===undefined){
             a.heardFox=t;
             alertDeer(a.record.trip,wildlife.seconds,2);
@@ -1293,7 +1293,7 @@ export function play(el, h, s, done, save, review) {
         }
         if(sweep)pan=0;
         for(const a of herd){
-          if(!visible(a)||a.mode==="down"||a.record.trip.speed>1)continue;
+          if(!visible(a)||a.mode==="down"||fleeing(a.record.trip))continue;
           const p=a.root.position;
           if(p.lengthSq()>60*60)continue;
           let seen=false;

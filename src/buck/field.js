@@ -1,7 +1,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { tuck,restHeight } from "./stride.js";
 import { traceTorso } from "../impact.js";
-import { position,bank } from "../farm.js";
+import { position,bank,fleeing } from "../farm.js";
 
 // A hit has already intersected the deformed triangles. Use the dominant
 // bone to attach its mark so a moving neck carries the contact with it.
@@ -129,7 +129,7 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
   const p=a.root.position;
   const speed = q.speed;
   a.velocity = speed;
-  if(!mode)a.mode = speed > 1 ? "flee" : speed ? "walk" : "watch";
+  if(!mode)a.mode=!speed?"watch":fleeing(trip)?"flee":speed>1.42?"trot":"walk";
   const walking = a.walking ?? (speed ? 1 : 0);
   a.walking = T.MathUtils.damp(walking, speed ? 1 : 0, 9, dt);
   a.stride =
@@ -181,7 +181,7 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
     const jolt=Math.sin(Math.PI*a.hurt/.42)*(a.reaction??1);
     a.neck.rotation.z+=jolt*.27;
     a.head.rotation.y+=(a.hitSide??1)*jolt*.18;
-    if(a.genes.farmRack && speed>1 && !q.fold){
+    if(a.genes.farmRack && fleeing(trip) && !q.fold){
       // Short bound or a foreleg check, blended back into the escape stride.
       const reflex=parseInt(a.genes.seed.slice(-2),16)%3;
       if(reflex===1){
