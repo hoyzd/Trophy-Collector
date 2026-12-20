@@ -1,0 +1,73 @@
+{
+  "note": "Candidate generator retuned before release; previous geometry-first baseline is superseded for this candidate. 3000 training + 3000 held-out per generator. Game gross, not official net.",
+  "reports": [
+    {
+      "species": "Whitetail",
+      "method": "farm-gross-inches-v1",
+      "cohort": "male-hard-60m-farm",
+      "training": 3000,
+      "holdout": 3000,
+      "thresholds": [
+        114,
+        133,
+        149,
+        169,
+        189,
+        251
+      ],
+      "counts": [
+        1418,
+        893,
+        424,
+        203,
+        46,
+        16,
+        0
+      ],
+      "frequencies": [
+        0.4726666666666667,
+        0.2976666666666667,
+        0.14133333333333334,
+        0.06766666666666667,
+        0.015333333333333332,
+        0.005333333333333333,
+        0
+      ],
+      "highestTierWithheld": true
+    },
+    {
+      "species": "Whitetail",
+      "method": "farm-gross-inches-v1",
+      "cohort": "male-hard-60m-farm-geometry1",
+      "training": 3000,
+      "holdout": 3000,
+      "thresholds": [
+        118,
+        137,
+        152,
+        172,
+        191,
+        261
+      ],
+      "counts": [
+        1346,
+        982,
+        416,
+        200,
+        42,
+        14,
+        0
+      ],
+      "frequencies": [
+        0.44866666666666666,
+        0.3273333333333333,
+        0.13866666666666666,
+        0.06666666666666667,
+        0.014,
+        0.004666666666666667,
+        0
+      ],
+      "highestTierWithheld": true
+    }
+  ]
+}
