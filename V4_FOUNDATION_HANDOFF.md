@@ -33,3 +33,9 @@
 - [90a911a](https://github.com/hoyzd/Trophy-Collector/commit/90a911a6753bcfdaf88d9f1bc642044f0ee83ab0) contains seven targeted tests. All seven passed using fetched committed source and assertion bodies in an isolated JS harness, not a full Node/npm/browser run.
 - Production main 0170eb5 now has Codex's verified atlas/archive/cache release according to expansion-v2 V4_HANDOFF.md at 14a19dc. Do not merge our duplicate board/worker edits; the new production build uses a generated manifest and npm run build before npm test. Codex is preparing to reuse foundation progression work. No production writes from this checkpoint.
 - Next: authored Ohio opening chapter objectives and mission-specific award binding, additive save migration preserving all eight existing Free Hunt destinations. Do not expose objectives until real game events and routes are connected and tested.
+
+
+## 2026-12-20 — additional checkpoint 4/50, authored opening Ohio chapter
+- [a76d4d6](https://github.com/hoyzd/Trophy-Collector/commit/a76d4d6d0e56850dd97e87c62a946d638912f6fb) adds eight authored objectives leading to Copper King in src/v4OhioOpening.js. Uses existing Ohio region/site IDs, Earl and Mara, stored harvest traits and same-animal camera records. Scouting contracts protect deer; the opening chapter is staged and not yet exposed. No claim that the eight contracts are playable end to end.
+- [34a6e3f](https://github.com/hoyzd/Trophy-Collector/commit/34a6e3ff5336a7e0bb3e70f3792def50a01520b0) tests eight distinct IDs, the first two scouting tasks and every harvest constraint. All three test bodies passed in isolated JS against fetched committed modules; full Node/browser not run.
+- Next: bind each mission's real event source to its exact contract, add versioned migration with legacy access, and connect a tested playable opening chapter with Codex's current integration. No release from this branch. Do not publish incomplete content.
