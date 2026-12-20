@@ -1,24 +1,34 @@
-// Camera evidence comes from the persisted farm log or watched trail.
-// Never read current animal positions or create sightings from a selected ID.
+// Camera evidence comes from persisted farm logs or the watched trail, never current positions.
 const finite=n=>typeof n==="number"&&Number.isFinite(n)&&n>=0;
-export function cameraProof(world,{seed,sessionId,region=7}={}){
+const text=x=>typeof x==="string"&&x.length>0;
+function visitsFor(world,seed,region){
  const farm=world?.farm;
- if(region!==7||typeof seed!=="string"||!seed||typeof sessionId!=="string"||!sessionId||
-    !Array.isArray(farm?.plots)||!finite(world.seconds))return [];
  const visits=new Map();
- for(const [site,plot] of farm.plots.entries()){
-  for(const log of plot?.log??[]){
-   if(log.seed===seed&&finite(log.at)&&log.at<=world.seconds)
-    visits.set(site,Math.max(visits.get(site)??0,log.at));
-  }
+ if(region!==7||!text(seed)||!Array.isArray(farm?.plots)||!finite(world.seconds))return visits;
+ const count=Math.min(6,farm.plots.length);
+ const add=(site,at)=>{
+  if(Number.isSafeInteger(site)&&site>=0&&site<count&&finite(at)&&at<=world.seconds)
+    visits.set(site,Math.max(visits.get(site)??0,at));
+ };
+ for(let site=0;site<count;site++){
+  const log=farm.plots[site]?.log;
+  if(!Array.isArray(log))continue;
+  for(const row of log)if(row?.seed===seed)add(site,row.at);
  }
  if(farm.watch===seed&&Array.isArray(farm.trail)){
-  for(const log of farm.trail)if(Number.isSafeInteger(log.site)&&log.site>=0&&log.site<farm.plots.length&&
-    finite(log.at)&&log.at<=world.seconds&&Number.isSafeInteger(log.count)&&log.count>0)
-     visits.set(log.site,Math.max(visits.get(log.site)??0,log.at));
+  for(const row of farm.trail)if(Number.isSafeInteger(row?.count)&&row.count>0)add(row.site,row.at);
  }
- return [...visits].sort((a,b)=>a[0]-b[0]).map(([site,time])=>({
+ return visits;
+}
+export function cameraProof(world,{seed,sessionId,region=7}={}){
+ if(!text(sessionId))return [];
+ return [...visitsFor(world,seed,region)].sort((a,b)=>a[0]-b[0]).map(([site,time])=>({
   id:"camera/"+seed+"/"+site,evidenceId:"camera/"+seed+"/"+site,kind:"evidence",evidenceType:"camera",
   sessionId,region,site,animalId:seed,species:"Whitetail",time
  }));
+}
+// Snapshot BEFORE retirement clears the watched trail; distinct sites only.
+// Historic captures remain valid even when a camera is no longer installed.
+export function recoveredCameraSites(world,seed,region=7){
+ return [...visitsFor(world,seed,region)].sort((a,b)=>a[1]-b[1]||a[0]-b[0]).map(([site])=>site);
 }
