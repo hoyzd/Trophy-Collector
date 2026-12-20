@@ -27,7 +27,7 @@ export function createEquipmentPolicy(catalog, plan, engine) {
   }
   function canPurchase(equipmentId,balance,definitions,receipts,world){
     const p=entries.get(equipmentId);
-    return !!p&&p.kind!=="exclusive"&&natural(balance)&&balance>=p.price&&unlocked(equipmentId,definitions,receipts,world);
+    return !!p&&p.kind==="model"&&natural(balance)&&balance>=p.price&&unlocked(equipmentId,definitions,receipts,world);
   }
   // Already legitimately owned equipment remains owned; grandfathering
   // ownership never unlocks a new class purchase or a campaign region.
