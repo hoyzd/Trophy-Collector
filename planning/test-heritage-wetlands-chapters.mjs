@@ -48,4 +48,16 @@ check(jobs.some(j=>j.regionId==="montana"&&j.requiredClass==="falling-block"),"M
 check(jobs.some(j=>j.regionId==="australian-outback"&&j.requiredClass==="slingshot"),"Outback heritage");
 check(jobs.some(j=>j.regionId==="louisiana"&&j.requiredClass==="air-rifle"&&j.objective.requirements[0].where.species==="Nutria"),"Louisiana invasive series");
 check(jobs.some(j=>j.regionId==="siberia"&&j.requiredClass==="straight-pull"),"Siberia straight pull");
+const testRegion=worldCatalog.find(r=>r.id==="australian-outback");
+for(const mutate of [
+  a=>{a[0].jobs[0][0]="dust-feather"},
+  a=>{a[0].jobs[0][9]={minHour:24}},
+  a=>{a[0].jobs[0][9]={maxHour:25}}
+]){
+  const cards=JSON.parse(JSON.stringify(heritageWetlandsChapterCards["australian-outback"]));
+  mutate(cards);
+  let rejected=false;
+  try{compileDraft(testRegion,cards)}catch{rejected=true}
+  check(rejected,"compiler rejects trophy collision or invalid hour");
+}
 console.log(checks+" assertions; "+req.length+" mandatory assignments audited.");
