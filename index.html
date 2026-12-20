@@ -15,7 +15,13 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main></main>
-    <script type="module" src="./src/app.js"></script>
+    <main>
+      <section id="loadError" role="alert" hidden style="margin:auto;padding:1.5rem;text-align:center">
+        <h1>Trophy Collector</h1>
+        <p>Some game files couldn’t load. Check your connection and try again.</p>
+        <button class="gold" onclick="location.reload()">Try again</button>
+      </section>
+    </main>
+    <script type="module" src="./src/app.js" onerror="document.getElementById('loadError').hidden=false"></script>
   </body>
 </html>
