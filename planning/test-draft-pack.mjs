@@ -1,0 +1,31 @@
+import {worldCatalog} from "./v4WorldCatalog.js";
+import {loadDraftPack,dependencyReport,legacyIndices} from "./v4DraftPack.js";
+import {equipmentPlan} from "./v4EquipmentPlan.js";
+import {createEquipmentPolicy} from "./v4EquipmentPolicy.js";
+import * as engine from "../src/v4RegionalProgression.js";
+import {validObjective} from "../src/v4Objectives.js";
+let checks=0;
+const check=(v,m)=>{if(!v)throw Error(m);checks++};
+const pack=loadDraftPack(), report=dependencyReport(pack);
+check(pack.jobs.length===520,"520 drafts");
+check(pack.drafts.length===13,"13 regions");
+check(pack.missing.length===37&&pack.missing.includes("ohio"),"remaining pack coverage");
+check(new Set(pack.jobs.map(j=>j.id)).size===520,"all IDs unique");
+check(pack.drafts.map(d=>d.definition.id).join(",")===worldCatalog.filter(r=>!pack.missing.includes(r.id)).map(r=>r.id).join(","),"campaign order preserved");
+check(Object.keys(report).length===13,"dependency index");
+const policy=createEquipmentPolicy(worldCatalog,equipmentPlan,engine);
+const req=pack.jobs.filter(j=>j.requiredClass).map(j=>({id:j.id,region:j.regionId,beforeGate:j.chapter,requiredClass:j.requiredClass,modelId:j.requiredClass+".starter"}));
+check(policy.audit(req).length===0,"entire pack gear audit "+JSON.stringify(policy.audit(req)));
+for(const d of pack.drafts){
+  const id=d.definition.id, region=worldCatalog.find(r=>r.id===id);
+  check(d.definition.draft===true,"unpublished "+id);
+  check(engine.validateRegion(d.definition),"gate schema "+id);
+  check(d.jobs.length===40&&report[id].contracts===40,"count "+id);
+  check(d.definition.gates.every((g,i)=>g.trophy===region.chapters[i].trophy.id),"trophy identity "+id);
+  check(d.jobs.every(j=>j.region===(legacyIndices[id]??null)),"runtime IDs "+id);
+  check(d.jobs.every(j=>j.readiness==="draft"&&j.dependencies.length>0),"readiness "+id);
+  check(report[id].dependencies.every(p=>p.contracts>=1&&p.contracts<=40),"dependency totals "+id);
+  check(d.jobs.every(j=>validObjective(j.objective)),"all objective schemas "+id);
+  check(new Set(d.jobs.flatMap(j=>j.objective.requirements.map(r=>r.where.species))).size>=10,"roster variety "+id);
+}
+console.log(checks+" pack assertions; "+req.length+" required weapon assignments audited.");
