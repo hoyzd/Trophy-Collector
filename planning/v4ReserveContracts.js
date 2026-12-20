@@ -1,5 +1,5 @@
-// Authored candidate Region 2 campaign using existing four resident cervids and canonical objective schema.
-// Draft only: do not publish until actual site routing, proof, weapon, seeded encounter and trophy integration tests pass.
+// Authored Region 2 candidate campaign, canonical V4 objective schema; extra residents and sites must be implemented first.
+// DRAFT ONLY: no publication until actual site routing, proofs, equipment, seeded encounter and trophy integration tests pass.
 export const reserveContracts = [
   {
     "id": "reserve.fallen-shed",
@@ -21,7 +21,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -47,27 +54,33 @@ export const reserveContracts = [
     "region": 6,
     "chapter": 1,
     "site": 0,
-    "series": "survey",
-    "title": "Quiet beneath the stand",
+    "series": "shotgun",
+    "title": "Under the old stand",
     "guide": 3,
-    "intro": "Sam: The old stand creaks in a wind. I want a count, not a photograph of the same deer twice.",
-    "task": "Identify two distinct whitetails in one outing.",
-    "after": "Two animals, two lines in the notebook.",
+    "intro": "Sam: Dad always heard grouse drumming under this stand. Let's put two birds in the camp kitchen.",
+    "task": "Recover two distinct ruffed grouse using the equipped shotgun.",
+    "after": "That's a different sound in the woods. We'll keep the stand quiet for the deer now.",
     "reward": 192,
     "xp": 50,
-    "survey": true,
+    "survey": false,
     "objective": {
       "protect": [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
-          "kind": "sighting",
+          "kind": "harvest",
           "where": {
-            "species": "Whitetail"
+            "species": "Ruffed grouse"
           },
           "count": 2,
           "distinctBy": "animalId"
@@ -77,8 +90,10 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
-    ]
+      "verified-shotgun-unlock-and-bird/small-game-gameplay",
+      "new-validated-resident:Ruffed grouse"
+    ],
+    "requiredClass": "shotgun"
   },
   {
     "id": "reserve.thicket-doe",
@@ -100,7 +115,14 @@ export const reserveContracts = [
       "protect": [
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -140,7 +162,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -165,29 +194,33 @@ export const reserveContracts = [
     "region": 6,
     "chapter": 1,
     "site": 5,
-    "series": "survey",
-    "title": "The meadow count",
+    "series": "shotgun",
+    "title": "The meadow edge",
     "guide": 3,
-    "intro": "Sam: Watch the open meadow long enough to see whether the deer really use it for feeding.",
-    "task": "Observe a whitetail feeding at Meadow spring.",
-    "after": "That meadow still gives them a place to settle.",
+    "intro": "Sam: The brush is moving along the meadow. The kitchen has asked for a hare, not another deer.",
+    "task": "Recover a snowshoe hare.",
+    "after": "Small game has its own trails. Keep the notes beside the deer count.",
     "reward": 228,
     "xp": 50,
-    "survey": true,
+    "survey": false,
     "objective": {
       "protect": [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Red squirrel"
       ],
       "requirements": [
         {
-          "kind": "sighting",
+          "kind": "harvest",
           "where": {
-            "species": "Whitetail",
-            "site": 5,
-            "mode": "feeding"
+            "species": "Snowshoe hare"
           },
           "count": 1,
           "distinctBy": "animalId"
@@ -197,8 +230,10 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
-    ]
+      "verified-shotgun-unlock-and-bird/small-game-gameplay",
+      "new-validated-resident:Snowshoe hare"
+    ],
+    "requiredClass": "shotgun"
   },
   {
     "id": "reserve.ridge-glass",
@@ -209,9 +244,9 @@ export const reserveContracts = [
     "series": "survey",
     "title": "Across the clearing",
     "guide": 3,
-    "intro": "Sam: Dad's old glass was cloudy. See if yours can distinguish a deer across the pass.",
-    "task": "Identify a whitetail at a measured distance of at least 75 metres.",
-    "after": "Clear enough to put a mark on the map.",
+    "intro": "Sam: The pass has deer in the distance and squirrels right beside us. Record both scales of the reserve.",
+    "task": "Identify a whitetail at least 75 metres away and a red squirrel.",
+    "after": "There's more going on here than the rack at the end of the trail.",
     "reward": 240,
     "xp": 50,
     "survey": true,
@@ -220,7 +255,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -231,13 +273,22 @@ export const reserveContracts = [
           },
           "count": 1,
           "distinctBy": "animalId"
+        },
+        {
+          "kind": "sighting",
+          "where": {
+            "species": "Red squirrel"
+          },
+          "count": 1,
+          "distinctBy": "animalId"
         }
       ]
     },
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
+      "authenticated-reserve-field-profile",
+      "new-validated-resident:Red squirrel"
     ]
   },
   {
@@ -260,7 +311,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -284,8 +342,8 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-track-proof",
-      "authenticated-reserve-field-profile"
+      "authenticated-reserve-field-profile",
+      "authenticated-reserve-track-proof"
     ]
   },
   {
@@ -308,7 +366,14 @@ export const reserveContracts = [
       "protect": [
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -347,7 +412,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -373,29 +445,35 @@ export const reserveContracts = [
     "region": 6,
     "chapter": 2,
     "site": 1,
-    "series": "survey",
-    "title": "Two at the cut",
+    "series": "rifle",
+    "title": "The other trail",
     "guide": 3,
-    "intro": "Sam: A doe and buck passed the bend. Make sure the notebook records different animals.",
-    "task": "Identify two distinct mule deer.",
-    "after": "Two separate animals. That's a better count.",
+    "intro": "Sam: There are little canine tracks along the bend. The management team has assigned one coyote recovery.",
+    "task": "Recover one coyote.",
+    "after": "The deer use a separate route from that predator. Mark them both.",
     "reward": 232,
     "xp": 50,
-    "survey": true,
+    "survey": false,
     "objective": {
       "protect": [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
-          "kind": "sighting",
+          "kind": "harvest",
           "where": {
-            "species": "Mule"
+            "species": "Coyote"
           },
-          "count": 2,
+          "count": 1,
           "distinctBy": "animalId"
         }
       ]
@@ -403,8 +481,9 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
-    ]
+      "new-validated-resident:Coyote"
+    ],
+    "requiredClass": "rifle"
   },
   {
     "id": "reserve.mule-prints",
@@ -426,7 +505,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -465,7 +551,14 @@ export const reserveContracts = [
       "protect": [
         "Whitetail",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -491,28 +584,35 @@ export const reserveContracts = [
     "region": 6,
     "chapter": 2,
     "site": 5,
-    "series": "survey",
+    "series": "rifle",
     "title": "The grass shelf",
     "guide": 3,
-    "intro": "Sam: That little grass shelf is more important than it looks. Watch a deer actually feed there.",
-    "task": "Observe a feeding mule deer.",
-    "after": "That shelf deserves its own mark.",
+    "intro": "Sam: We counted the young deer below. Our next management record is an older male from the upland herd.",
+    "task": "Recover a mature male mule deer.",
+    "after": "We'll compare his measurements to Dad's notes.",
     "reward": 268,
     "xp": 50,
-    "survey": true,
+    "survey": false,
     "objective": {
       "protect": [
         "Whitetail",
-        "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
-          "kind": "sighting",
+          "kind": "harvest",
           "where": {
             "species": "Mule",
-            "mode": "feeding"
+            "sex": "Male",
+            "minAge": 3
           },
           "count": 1,
           "distinctBy": "animalId"
@@ -521,9 +621,9 @@ export const reserveContracts = [
     },
     "readiness": "draft",
     "dependencies": [
-      "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
-    ]
+      "reserve-viewpoint-routing"
+    ],
+    "requiredClass": "rifle"
   },
   {
     "id": "reserve.mule-buck",
@@ -545,7 +645,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -586,7 +693,14 @@ export const reserveContracts = [
       "protect": [
         "Whitetail",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -625,7 +739,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -674,7 +795,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -701,11 +829,11 @@ export const reserveContracts = [
     "chapter": 3,
     "site": 2,
     "series": "survey",
-    "title": "Not the same bull",
+    "title": "At the berry edge",
     "guide": 3,
-    "intro": "Sam: I keep hearing two answers. Confirm two distinct elk, not one moving through the trees.",
-    "task": "Identify two distinct elk.",
-    "after": "Two animals. We still need to place the voices.",
+    "intro": "Sam: The berry slope draws a bear as well as the herd. Identify both before we investigate the calls.",
+    "task": "Identify a black bear and an elk during one outing.",
+    "after": "Two very different animals sharing one hillside.",
     "reward": 272,
     "xp": 50,
     "survey": true,
@@ -714,15 +842,30 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
           "kind": "sighting",
           "where": {
+            "species": "Black bear"
+          },
+          "count": 1,
+          "distinctBy": "animalId"
+        },
+        {
+          "kind": "sighting",
+          "where": {
             "species": "Elk"
           },
-          "count": 2,
+          "count": 1,
           "distinctBy": "animalId"
         }
       ]
@@ -730,7 +873,8 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
+      "authenticated-reserve-field-profile",
+      "new-validated-resident:Black bear"
     ]
   },
   {
@@ -753,7 +897,14 @@ export const reserveContracts = [
       "protect": [
         "Whitetail",
         "Mule",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -794,7 +945,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -819,28 +977,34 @@ export const reserveContracts = [
     "region": 6,
     "chapter": 3,
     "site": 2,
-    "series": "survey",
+    "series": "crossbow",
     "title": "Before the calls",
     "guide": 3,
-    "intro": "Sam: Watch how the herd behaves before the evening calls start.",
-    "task": "Observe a feeding elk.",
-    "after": "They were settled until the other sound came back.",
+    "intro": "Sam: Red deer use the far meadow in our reserve. This crossbow contract is for one mature animal.",
+    "task": "Recover a mature red deer using the equipped crossbow.",
+    "after": "Different antlers, different movement. That's a useful comparison.",
     "reward": 308,
     "xp": 50,
-    "survey": true,
+    "survey": false,
     "objective": {
       "protect": [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
-          "kind": "sighting",
+          "kind": "harvest",
           "where": {
-            "species": "Elk",
-            "mode": "feeding"
+            "species": "Red deer",
+            "minAge": 2
           },
           "count": 1,
           "distinctBy": "animalId"
@@ -850,8 +1014,10 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
-    ]
+      "crossbow-gameplay-and-story-unlock",
+      "new-validated-resident:Red deer"
+    ],
+    "requiredClass": "crossbow"
   },
   {
     "id": "reserve.elk-woodline",
@@ -873,7 +1039,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -897,8 +1070,8 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-track-proof",
-      "authenticated-reserve-field-profile"
+      "authenticated-reserve-field-profile",
+      "authenticated-reserve-track-proof"
     ]
   },
   {
@@ -921,7 +1094,14 @@ export const reserveContracts = [
       "protect": [
         "Whitetail",
         "Mule",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -961,7 +1141,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1001,7 +1188,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1041,7 +1235,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1081,7 +1282,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1106,28 +1314,34 @@ export const reserveContracts = [
     "region": 6,
     "chapter": 4,
     "site": 3,
-    "series": "survey",
-    "title": "Along the willows",
+    "series": "rifle",
+    "title": "The willow neighbors",
     "guide": 3,
-    "intro": "Sam: The willows are cropped low. Watch a moose actually feed.",
-    "task": "Observe a feeding moose.",
-    "after": "We'll keep this bank marked as a feeding site.",
+    "intro": "Sam: The fallow group came down to the willows after the rain. Record a mature animal, then return to the moose survey.",
+    "task": "Recover a mature fallow deer.",
+    "after": "The palms are nothing like the moose's, even from a distance.",
     "reward": 336,
     "xp": 50,
-    "survey": true,
+    "survey": false,
     "objective": {
       "protect": [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
-          "kind": "sighting",
+          "kind": "harvest",
           "where": {
-            "species": "Moose",
-            "mode": "feeding"
+            "species": "Fallow deer",
+            "minAge": 2
           },
           "count": 1,
           "distinctBy": "animalId"
@@ -1137,8 +1351,9 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
-    ]
+      "new-validated-resident:Fallow deer"
+    ],
+    "requiredClass": "rifle"
   },
   {
     "id": "reserve.moose-pair",
@@ -1146,29 +1361,36 @@ export const reserveContracts = [
     "region": 6,
     "chapter": 4,
     "site": 3,
-    "series": "survey",
-    "title": "A quiet count",
+    "series": "rifle",
+    "title": "The neighboring ridge",
     "guide": 3,
-    "intro": "Sam: The marsh held more than one animal last week. Confirm two identities.",
-    "task": "Identify two distinct moose.",
-    "after": "Two identities, not two photographs of one bull.",
+    "intro": "Sam: The berry ridge has a separate management assignment. Record one mature bear before we go back to North Fork.",
+    "task": "Recover a mature black bear.",
+    "after": "The bear's movement is worth keeping in a separate field record.",
     "reward": 348,
     "xp": 50,
-    "survey": true,
+    "survey": false,
     "objective": {
       "protect": [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
-          "kind": "sighting",
+          "kind": "harvest",
           "where": {
-            "species": "Moose"
+            "species": "Black bear",
+            "minAge": 3
           },
-          "count": 2,
+          "count": 1,
           "distinctBy": "animalId"
         }
       ]
@@ -1176,8 +1398,9 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
-    ]
+      "new-validated-resident:Black bear"
+    ],
+    "requiredClass": "rifle"
   },
   {
     "id": "reserve.moose-palm",
@@ -1188,9 +1411,9 @@ export const reserveContracts = [
     "series": "survey",
     "title": "The first broad palm",
     "guide": 3,
-    "intro": "Sam: Look for a male with developed antlers; we need a real observation, not a record score.",
-    "task": "Identify a male moose with at least two antler points.",
-    "after": "That's the broad outline I remember.",
+    "intro": "Sam: Glass both types of palm without confusing their measurements.",
+    "task": "Identify a male moose with at least two antler points and a male fallow deer.",
+    "after": "Two very different crowns. Keep the records separate.",
     "reward": 360,
     "xp": 50,
     "survey": true,
@@ -1199,7 +1422,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1211,13 +1441,23 @@ export const reserveContracts = [
           },
           "count": 1,
           "distinctBy": "animalId"
+        },
+        {
+          "kind": "sighting",
+          "where": {
+            "species": "Fallow deer",
+            "sex": "Male"
+          },
+          "count": 1,
+          "distinctBy": "animalId"
         }
       ]
     },
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
+      "authenticated-reserve-field-profile",
+      "new-validated-resident:Fallow deer"
     ]
   },
   {
@@ -1240,7 +1480,14 @@ export const reserveContracts = [
       "protect": [
         "Whitetail",
         "Mule",
-        "Elk"
+        "Elk",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1279,7 +1526,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1304,8 +1558,8 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-track-proof",
-      "authenticated-reserve-field-profile"
+      "authenticated-reserve-field-profile",
+      "authenticated-reserve-track-proof"
     ]
   },
   {
@@ -1314,25 +1568,31 @@ export const reserveContracts = [
     "region": 6,
     "chapter": 5,
     "site": 4,
-    "series": "survey",
+    "series": "rifle",
     "title": "The last pencil mark",
     "guide": 3,
-    "intro": "Sam: There is only one mark left. Find an elk above the pass.",
-    "task": "Identify an elk at High pass.",
-    "after": "We're standing where Dad drew the last line.",
+    "intro": "Sam: Dad's last mark is up by the pass. The survey crew needs one elk recovery to finish its ledger.",
+    "task": "Recover an elk at High pass.",
+    "after": "One field record left beside the last pencil mark.",
     "reward": 340,
     "xp": 50,
-    "survey": true,
+    "survey": false,
     "objective": {
       "protect": [
         "Whitetail",
         "Mule",
-        "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
-          "kind": "sighting",
+          "kind": "harvest",
           "where": {
             "species": "Elk",
             "site": 4
@@ -1344,9 +1604,9 @@ export const reserveContracts = [
     },
     "readiness": "draft",
     "dependencies": [
-      "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
-    ]
+      "reserve-viewpoint-routing"
+    ],
+    "requiredClass": "rifle"
   },
   {
     "id": "reserve.four-trails",
@@ -1368,7 +1628,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1420,18 +1687,24 @@ export const reserveContracts = [
     "series": "special",
     "title": "Dad's fragment",
     "guide": 3,
-    "intro": "Sam: The old fragment has a distinctive curve. Collect a new elk shed for the comparison.",
-    "task": "Collect an elk shed.",
-    "after": "Now there are two pieces beside the map.",
+    "intro": "Sam: Find a new elk shed for the comparison; the management crew also needs a coyote recovery along the upper trail.",
+    "task": "Collect an elk shed and recover one coyote in the same outing.",
+    "after": "The two records are independent. The fragment belongs next to Dad's map.",
     "reward": 364,
     "xp": 50,
-    "survey": true,
+    "survey": false,
     "objective": {
       "protect": [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1441,14 +1714,24 @@ export const reserveContracts = [
           },
           "count": 1,
           "distinctBy": "animalId"
+        },
+        {
+          "kind": "harvest",
+          "where": {
+            "species": "Coyote"
+          },
+          "count": 1,
+          "distinctBy": "animalId"
         }
       ]
     },
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-shed-collection"
-    ]
+      "authenticated-reserve-shed-collection",
+      "new-validated-resident:Coyote"
+    ],
+    "requiredClass": "rifle"
   },
   {
     "id": "reserve.elk-bull",
@@ -1470,7 +1753,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1511,7 +1801,14 @@ export const reserveContracts = [
       "protect": [
         "Whitetail",
         "Mule",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1537,28 +1834,34 @@ export const reserveContracts = [
     "region": 6,
     "chapter": 5,
     "site": 4,
-    "series": "survey",
+    "series": "rifle",
     "title": "From the high pass",
     "guide": 3,
-    "intro": "Sam: The old glass could barely see the far ridge. Confirm an elk at distance.",
-    "task": "Identify an elk at least 100 metres away.",
-    "after": "The ridge is finally clear in the field book.",
+    "intro": "Sam: The ridge opens into the red deer meadow. Our final range record is one confirmed recovery.",
+    "task": "Recover a red deer at a measured distance of at least 75 metres.",
+    "after": "The ledger has the actual distance this time.",
     "reward": 400,
     "xp": 50,
-    "survey": true,
+    "survey": false,
     "objective": {
       "protect": [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
-          "kind": "sighting",
+          "kind": "harvest",
           "where": {
-            "species": "Elk",
-            "minDistanceM": 100
+            "species": "Red deer",
+            "minDistanceM": 75
           },
           "count": 1,
           "distinctBy": "animalId"
@@ -1568,8 +1871,9 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-field-profile"
-    ]
+      "new-validated-resident:Red deer"
+    ],
+    "requiredClass": "rifle"
   },
   {
     "id": "reserve.crown-trail",
@@ -1591,7 +1895,14 @@ export const reserveContracts = [
         "Whitetail",
         "Mule",
         "Elk",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
@@ -1617,8 +1928,8 @@ export const reserveContracts = [
     "readiness": "draft",
     "dependencies": [
       "reserve-viewpoint-routing",
-      "authenticated-reserve-track-proof",
-      "authenticated-reserve-field-profile"
+      "authenticated-reserve-field-profile",
+      "authenticated-reserve-track-proof"
     ]
   },
   {
@@ -1641,7 +1952,14 @@ export const reserveContracts = [
       "protect": [
         "Whitetail",
         "Mule",
-        "Moose"
+        "Moose",
+        "Fallow deer",
+        "Red deer",
+        "Black bear",
+        "Coyote",
+        "Ruffed grouse",
+        "Snowshoe hare",
+        "Red squirrel"
       ],
       "requirements": [
         {
