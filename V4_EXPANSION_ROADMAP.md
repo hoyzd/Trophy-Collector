@@ -119,3 +119,8 @@ This expands the long-term roadmap; it does **not** order a 50-map implementatio
 Prioritize Ohio first: shared atlas mission route, canonical 40 IDs/5 trophies, strict launch gates, diverse roster, real evidence/recovery, affordable story-unlocked equipment, actual bow integration, Survivor/Protector, legacy migration and tests. Then convert Reserve, verify strict sequential locking, and add the remaining regions in staged playable increments. Reuse systems and ensure a species/equipment/content matrix, progression reachability, save safety, offline and touch tests before each release.
 
 This document is documentation-only; no gameplay code or production release is included in its commit.
+
+
+## Implementation pack — follow-up work
+
+Read [planning/README.md](planning/README.md) for the structured 50-region catalog, 250 trophy chapter briefs, 300 viewpoint names, story-gated equipment schedule, strict progression and purchase policies, 40 authored Cervid Reserve mission drafts, and regression suites. These are staged planning/integration files, not live content. Verified 221 retained deterministic fixture assertions against the canonical V4 engine; full integration and playtesting still required.
