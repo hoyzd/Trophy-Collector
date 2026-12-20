@@ -159,7 +159,7 @@ export function play(el, h, s, done, save, review) {
     if(!trails[i]){
       const layer=new T.Group();
       scene.add(layer);
-      trails[i]={layer,markers:tracks(layer,animate)};
+      trails[i]={layer,markers:tracks(layer,animate,{region:h.c,site:i})};
     }
     for(const item of trails)if(item)item.layer.visible=item===trails[i];
     trail=trails[i].markers;
