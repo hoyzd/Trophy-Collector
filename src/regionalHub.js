@@ -1,4 +1,4 @@
-import {opening,openingGate,openingReceipt} from "./ohioContracts.js";
+import {catalog,currentBook,openingGate,openingReceipt} from "./ohioContracts.js";
 import {hunts,regions,rifles,species,stats,cost,upgradeStep,unlocked} from "./game.js";
 import {cases,names,order,objective,progress,finalReport,lastPage} from "./story.js";
 import {series,permitCost} from "./series.js";
@@ -45,7 +45,7 @@ function regionalCase(state,c){
       objective:"Return to the Trophy Board to inspect your trophies.",route:"board"+c,cta:"Trophy Board",mode:"field"};
   }
   const locked=openingGate(state,c);
-  if(locked)return {id:"trophy",title:entry.title,description:"Earl has a lead on the old fence line.",
+  if(locked)return {id:"trophy",title:entry.title,description:p.index?"Mara needs field evidence from the farm.":"Earl has a lead on the old fence line.",
     gate:locked,route:"atlasBook",cta:"FIELD BOOK",mode:"field"};
   const revealed=p.stage>=2, final=c===ohio&&p.index===4;
   const dedicated=p.stage===3 && (!final||ready(a));
@@ -83,7 +83,8 @@ export function dossier(state,c){
   const activities=[];
   const book=c===ohio?openingReceipt(state):null;
   if(book){
-    const entries=opening.map(job=>{
+    const chapter=currentBook(book);
+    const entries=chapter.jobs.map(job=>{
       const finished=book.contracts.includes(job.id);
       return {id:job.id,title:(finished?"✓ ":"")+job.title,animal:"Whitetail",
         description:finished?job.after:job.intro,objective:job.task,
@@ -91,7 +92,7 @@ export function dossier(state,c){
         route:"fieldContract",survey:job.survey,freePrep:!job.survey,power:78,
         gate:finished?"Already credited. No repeat payout.":""};
     });
-    activities.push(activity(0,"Ruth’s field book",entries,book.contracts.length,opening.length));
+    activities.push(activity(0,chapter.title,entries,chapter.jobs.filter(j=>book.contracts.includes(j.id)).length,entries.length));
   }
   if(classic.length){
     activities.push(activity(0,seriesTitle[0],classic.map(h=>classicMission(state,h)),done,classic.length));
@@ -118,7 +119,7 @@ export function dossier(state,c){
     cta:t.gun&&!a.gear[t.gun]?"VIEW REQUIRED WEAPON":"GO HUNT"
   })),tasks.filter(t=>t.done).length,tasks.length));
   const earned=(book?.contracts.length??0)+done+trophies+tasks.filter(t=>t.done).length+loaners.filter(e=>trialReport(a,e.gun)).length;
-  const total=(book?opening.length:0)+classic.length+5+tasks.length+loaners.length;
+  const total=(book?catalog.length:0)+classic.length+5+tasks.length+loaners.length;
   return {activities,earned,total,percent:Math.floor(earned/total*100),locked:!!classic.length&&state.next<classic[0].n};
 }
 

@@ -236,19 +236,28 @@ export function play(el, h, s, done, save, review) {
       };
     }
   }
+  let assignmentLabel,assignmentProgress=h.survey?"Survey":"Hunt";
+  const goal=h.contract?.objective.requirements[0];
   function recordProof(proof){
     if(!h.started||h.completed)return;
     const result=h.session.submit(proof);
     if(!result)return;
     if(result.failed)return notify("Protected wildlife · Assignment failed");
     if(result.pending)return notify("Could not record the assignment");
-    if(!result.complete)return notify(result.count+" / "+result.target+" · Recorded");
+    if(!result.complete){
+      assignmentProgress=result.count+" / "+result.target;
+      assignmentLabel.textContent=h.contract.task+" · "+assignmentProgress+" recorded this outing.";
+      return notify(assignmentProgress+" · Recorded");
+    }
+    assignmentProgress="✓ Recorded";
+    assignmentLabel.textContent="Assignment complete · +"+h.contract.reward+" CR · +"+h.contract.xp+" XP. Leave the hunt to debrief.";
     h.completed=true;
     save();
     if(h.survey)finish=2.4;
-    say("That’s the one. Contract complete · +"+h.contract.reward+" CR");
+    say(h.survey?"That’s the one. Contract complete · +"+h.contract.reward+" CR":"Recovery recorded · +"+h.contract.reward+" CR. Pause and leave when you’re ready.");
   }
   const proof=h.session&&createFieldEvidence({world:wildlife,account,region:h.c,sessionId:h.session.sessionId,
+    cameras:!!goal?.where?.minCameraSites,
     readConditions:conditions,species,emit:recordProof});
   const active=new Set();
   const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
@@ -1011,7 +1020,7 @@ export function play(el, h, s, done, save, review) {
         sky:farm?conditions(wildlife):undefined,distanceM:nearest,rangefinder:!!ranging,
         broadside:Math.abs(dir.z*Math.cos(yaw)+dir.x*Math.sin(yaw)),
         behavior,watched:!!farm?.watch&&farm.watch===target.record?.seed,
-        status:!target.target?"Protected":h.survey?"Survey only":h.free?"":target.genes.score<h.minimum?"Below minimum":"Eligible"});
+        status:!target.target?"Protected":goal?.where?.minCameraSites?proof.cameraCount(target)+" / "+goal.where.minCameraSites+" cameras":h.survey?"Survey only":h.free?"":target.genes.score<h.minimum?"Below minimum":"Eligible"});
       return;
     }
     if($("inspection").classList.contains("fieldProfile"))reader.clear();
@@ -1474,7 +1483,7 @@ export function play(el, h, s, done, save, review) {
           ? "FLEEING"
           : "";
     $("clock").textContent =
-      h.ghost ? (h.collected?"★":h.identified?"Confirmed":"Scan buck") : h.free ? account.credits+" CR · M"+(calendar(wildlife).month+1) : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
+      h.contract ? assignmentProgress : h.ghost ? (h.collected?"★":h.identified?"Confirmed":"Scan buck") : h.free ? account.credits+" CR · M"+(calendar(wildlife).month+1) : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
     if(hide){
       ray.setFromCamera(zero,camera);
       const already=h.confirmed;
@@ -1539,9 +1548,10 @@ export function play(el, h, s, done, save, review) {
     }
   }
   if(h.contract){
-    const label=document.createElement("p");
-    label.textContent=h.contract.task;
-    $("pausePanel").querySelector("h2").after(label);
+    assignmentLabel=document.createElement("p");
+    assignmentLabel.textContent=h.contract.task;
+    if(goal.count>1)assignmentProgress="0 / "+goal.count;
+    $("pausePanel").querySelector("h2").after(assignmentLabel);
     say(h.contract.task);
   }
   if(h.framing)optics();

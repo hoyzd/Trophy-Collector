@@ -1,10 +1,11 @@
+import {recoveredCameraSites} from "./v4CameraProof.js";
 import {harvestEvent} from "./v4Objectives.js";
 import {shedProof} from "./v4ShedProof.js";
 // Mission evidence is separate from the approximate public binocular profile.
 // Only the hunt's confirmed ray, persisted farm clock and actual recovered records qualify.
 const text=x=>typeof x==="string"&&x.length>0;
 const finite=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
-export function createFieldEvidence({world,account,region,sessionId,readConditions,species,emit}={}){
+export function createFieldEvidence({world,account,region,sessionId,readConditions,species,emit,cameras=false}={}){
  if(region!==7||!world?.farm||!text(sessionId)||typeof readConditions!=="function"||typeof emit!=="function")return null;
  let subject,since,last,lastGlass,serial=0;
  const emitted=new Set();
@@ -42,6 +43,7 @@ export function createFieldEvidence({world,account,region,sessionId,readConditio
   lastGlass=id;
   return submit({id,kind:"sighting",sessionId,region,site:ctx.site,animalId:g.seed,species:actor.spec.name,
    sex:g.sex,age:g.age,points:g.metrics?.points,score:g.score,weightKg:g.kg,
+   ...(cameras?{cameraSites:recoveredCameraSites(world,g.seed,region)}:{}),
    form:g.form,stage:g.stage,coat:g.coat,mode:actor.mode,distanceM},ctx);
  }
  function recover(report){
@@ -52,5 +54,8 @@ export function createFieldEvidence({world,account,region,sessionId,readConditio
   const ctx=context();
   return ctx?submit(shedProof(world,item,ctx),ctx):null;
  }
- return {observe,reset,recover,shed,trackReader:{sessionId,submit:proof=>submit(proof)}};
+ function cameraCount(actor){
+  return recoveredCameraSites(world,actor?.record?.seed,region).length;
+ }
+ return {observe,reset,recover,shed,cameraCount,trackReader:{sessionId,submit:proof=>submit(proof)}};
 }

@@ -112,6 +112,15 @@ with sync_playwright() as pw:
         print("Reduced motion passed" if reduced else "Skip passed" if skip else "Offline recovery from interrupted 3D playback passed")
         raise SystemExit
     for i in range(4):
+        if i==1:
+            action("plaque1")
+            assert not page.locator("[data-action=casePlay]").count()
+            page.evaluate("""async()=>{
+              const {missingLamb}=await import("./src/ohioContracts.js");
+              const s=JSON.parse(localStorage["trophy.v2"]);
+              s.v4Campaign.receipts.ohio.contracts.push(...missingLamb.map(j=>j.id));
+              localStorage["trophy.v2"]=JSON.stringify(s);
+            }""")
         if i:
             # Test each stakeout independently of resident movement.
             page.evaluate("""async i=>{
@@ -144,7 +153,7 @@ with sync_playwright() as pw:
         page.wait_for_selector(".plaqueBoard")
         shot("won"+str(i))
         assert len(save()["story"]["7"]["trophies"])==i+1
-        assert page.evaluate("JSON.parse(localStorage['trophy.v2']).v4Campaign.receipts.ohio.trophies")==["ohio.copper-king"]
+        assert page.evaluate("JSON.parse(localStorage['trophy.v2']).v4Campaign.receipts.ohio.trophies")==["ohio.copper-king","ohio.scragg"][:i+1]
         if i==2:
             r=save()["story"]["7"]["trophies"][i]
             assert r["rig"]=="streak-2" and len(r["contact"])==4

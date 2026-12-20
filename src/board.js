@@ -54,7 +54,7 @@ export function board(state,c,selected){
   }else if(active!==p.index){
     panel=`<small>Undiscovered</small><h3>Sealed entry</h3><p>Follow the open lead to discover this trophy.</p>${button("Current lead","plaque"+p.index,"gold")}`;
   }else if(openingGate(state,c)){
-    panel=`<small>Case 01 / 05 · Earl Mercer</small><h3>${e.title}</h3>
+    panel=`<small>Case ${number(active+1)} / 05 · ${name}</small><h3>${e.title}</h3>
       <p>${openingGate(state,c)}</p>${button("Open field book","atlasBook","gold")}`;
   }else{
     const stage=p.stage,final=c===ohio&&active===4;

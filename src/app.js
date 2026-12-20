@@ -1,4 +1,4 @@
-import {opening,openingGate,startOpening,openingReceipt,reconcileCopperKing} from "./ohioContracts.js";
+import {catalog,bookFinished,openingGate,startOpening,openingReceipt,reconcileOhioTrophies} from "./ohioContracts.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
@@ -209,7 +209,7 @@ function rememberRegion(c){
 function openAtlas(c){
   if(!order.includes(c))return;
   atlasRegion=c;
-  atlasActivity=c===6||c===ohio&&openingReceipt(s).contracts.length===opening.length?1:0;
+  atlasActivity=c===6||c===ohio&&bookFinished(openingReceipt(s))?1:0;
   atlasMission=atlasGear=undefined;
   return render(12);
 }
@@ -567,7 +567,7 @@ async function start(h) {
         }
         const won=!error&&collectCase(s.freeHunt,h,kills[0]);
         if(won){
-          if(h.c===ohio&&h.slot===0)reconcileCopperKing(s);
+          if(h.c===ohio)reconcileOhioTrophies(s);
           save();sound("win");toast="Trophy secured · +1 TC";
         }else if(error && error!=="Hunt abandoned"){
           render(11);
@@ -746,7 +746,7 @@ async function handleAction(a,e) {
       const mission=selectedMission(s,atlasRegion,atlasActivity,atlasMission);
       if(mission.gate&&!mission.cta)return;
       if(mission.route==="fieldContract"){
-        const job=opening.find(j=>j.id===mission.id);
+        const job=catalog.find(j=>j.id===mission.id);
         if(job)return dialogue(job,"intro",()=>startFieldContract(job.id));
         return;
       }

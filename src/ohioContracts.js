@@ -8,6 +8,14 @@ import {emptyRegionalReceipt,regionalProgress} from "./v4RegionalProgression.js"
 const rule=(kind,where)=>({kind,where:{species:"Whitetail",...where}});
 const glass=facts=>rule("sighting",facts);
 const harvest=facts=>rule("harvest",facts);
+function assignment({rules,count=1,...job}){
+  const survey=!rules.some(r=>r.kind==="harvest");
+  return {...job,xp:40,survey,regionId:"ohio",region:ohio,objective:{
+    any:rules.length>1,protect:survey?["Whitetail"]:[],
+    requirements:rules.map(r=>({...r,count,distinctBy:"animalId"}))
+  }};
+}
+
 export const opening=[
   {id:"ohio.margin",title:"Notes in the margin",site:0,guide:0,
    intro:"Ruth drew a little ear of corn every time the deer beat me to a row. Damn near filled the whole margin.",
@@ -44,22 +52,66 @@ export const opening=[
    task:"Recover a whitetail in the travel corridor with a single recorded hit.",
    rules:[harvest({site:3,hits:1})],reward:190,
    after:"There’s a feather on the fence again. Get Ruth’s book. I know which page we need."}
-].map(({rules,count=1,...job})=>{
-  const survey=!rules.some(r=>r.kind==="harvest");
-  return {...job,xp:40,survey,regionId:"ohio",region:ohio,objective:{
-    any:rules.length>1,protect:survey?["Whitetail"]:[],
-    requirements:rules.map(r=>({...r,count,distinctBy:"animalId"}))
-  }};
-});
+].map(assignment);
 
-export const definitions=[{id:"ohio",staged:true,gates:[
-  {contracts:opening.map(j=>j.id),trophy:"ohio.copper-king"}
-]}];
+// Adapted from v4-foundation c965f2e's Ohio catalog and guide briefings.
+// Keep its IDs, locations and bonuses. A live two-camera match is evidence
+// even when the player elects to leave a watched animal alive.
+export const missingLamb=[
+  {id:"ohio.fence-check",title:"Fence check",guide:0,site:3,reward:120,
+   intro:"One lamb short. Found a tuft of wool on the bottom wire. Before I go banging on the neighbor’s door, check who else fits through that gap.",
+   task:"Glass a whitetail on the travel corridor.",rules:[glass({site:3})],
+   after:"A deer steps right over it. Whatever crawled under left hair on the barbs."},
+  {id:"ohio.ridge-watch",title:"Ridge watch",guide:1,site:4,reward:145,
+   intro:"Earl reckons something ran two deer across the ridge at dawn. The trail camera clock’s an hour slow. Could’ve been the same deer twice.",
+   task:"Identify two different deer from High ridge in one outing.",rules:[glass({site:4})],count:2,
+   after:"Two individuals. I’ll line those frames up with the camera at the barn."},
+  {id:"ohio.mud-print",title:"Mud print",guide:1,site:1,reward:135,
+   intro:"Fresh mud on both banks. Watch where a deer steps, then let it walk on. I need a clean print for scale.",
+   task:"Center binoculars on hoofprints on dry ground at Creek bottom before they fade.",
+   rules:[rule("track",{site:1})],after:"Those are split hooves. The other set has four toes and two little nail marks."},
+  {id:"ohio.last-light",title:"Last light",guide:0,site:2,reward:150,
+   intro:"The sheep bunch up by the barn every afternoon now. Used to be I could set my watch by the deer coming to feed.",
+   task:"Glass a deer at the feeding area from 16:00 until dusk on the farm clock.",rules:[glass({site:2,minHour:16})],
+   after:"Still coming in. Whatever’s worrying the sheep is sticking close to the barn."},
+  {id:"ohio.corridor-pair",title:"Corridor pair",guide:1,site:3,reward:190,
+   intro:"Earl promised venison to two families down the road. Take the south trail. I’ll check the fence while you’re out.",
+   task:"Recover two different whitetails on the travel corridor in one outing.",rules:[harvest({site:3})],count:2,
+   after:"I’ve got both tags. And a strip of gray guard hair caught in the wire."},
+  {id:"ohio.close-cover",title:"Close cover",guide:0,site:1,reward:155,
+   intro:"I took a long shot through a gap down there three winters ago. I still think about that buck. Wait for a clear, close one.",
+   task:"Harvest a whitetail within 65 yards at Creek bottom.",rules:[harvest({site:1,maxDistanceM:65*.9144})],
+   after:"That’s how I should’ve done it. Don’t ask me about the arrow tonight."},
+  {id:"ohio.feeding-doe",title:"The orchard fence",guide:0,site:2,reward:165,
+   intro:"The does are squeezing through the same hole in that orchard fence again. Take one at the feed pile. Leave the little ones.",
+   task:"Harvest a doe aged two years or older at the feeding area.",rules:[harvest({site:2,sex:"Female",minAge:2})],
+   after:"Got the fence mended. Found a drag mark going the other way, back toward the ridge."},
+  {id:"ohio.camera-ridge",title:"Crossed signals",guide:1,site:4,reward:210,
+   intro:"Turn on trail cameras at the ridge and along the approaches. A deer on two cameras gives me a time check. Then I can isolate whatever followed it.",
+   task:"Use Map to set cameras at multiple sites. Glass a deer on High ridge logged at two different sites.",
+   rules:[glass({site:4,minCameraSites:2})],
+   after:"Clocks agree now. Look at the next frame. That’s no farm dog. Meet me on the south ridge."}
+].map(assignment);
+
+export const books=[
+  {title:"Ruth’s field book",jobs:opening,trophy:"ohio.copper-king"},
+  {title:"The missing lamb",jobs:missingLamb,trophy:"ohio.scragg"}
+];
+export const catalog=books.flatMap(b=>b.jobs);
+export const definitions=[{id:"ohio",staged:true,gates:books.map(b=>({
+  contracts:b.jobs.map(j=>j.id),trophy:b.trophy
+}))}];
+export function currentBook(receipt){
+  return books[Math.min(receipt.trophies.length,books.length-1)];
+}
+export function bookFinished(receipt){
+  return currentBook(receipt).jobs.every(j=>receipt.contracts.includes(j.id));
+}
 export function validOpening(state){
   if(!Object.hasOwn(state,"v4Campaign"))return true;
   if(!validCampaignState(state.v4Campaign,definitions))return false;
   const trophies=state.v4Campaign.receipts.ohio?.trophies;
-  return !trophies?.length || !!state.freeHunt.story?.[ohio]?.trophies?.[0];
+  return !trophies?.length || trophies.every(id=>!!state.freeHunt.story?.[ohio]?.trophies?.[books.findIndex(b=>b.trophy===id)]);
 }
 
 // This view does not mutate saves. A historic report only qualifies for the
@@ -92,28 +144,34 @@ export function openingReceipt(state){
 
 export function openingGate(state,c){
   const history=state.freeHunt.story?.[c];
-  // Existing active surveys, hunts and harvested bosses remain accessible.
-  if(c!==ohio || history?.stage || history?.trophies.length)return "";
+  // A case in progress is never revoked. Prior story owners without
+  // receipts can continue on the legacy path, without new career credit.
+  const slot=history?.trophies.length??0;
+  if(c!==ohio || history?.stage || !books[slot])return "";
   const receipt=openingReceipt(state);
-  const gate=regionalProgress(definitions[0],receipt)?.gates[0];
+  if(slot>receipt.trophies.length)return "";
+  const gate=regionalProgress(definitions[0],receipt)?.gates[slot];
   if(gate?.trophyAvailable)return "";
-  return "Finish Ruth’s field book to open this lead · "+(gate?.completedContracts??0)+"/"+opening.length;
+  return "Finish "+books[slot].title+" to open this lead · "+(gate?.completedContracts??0)+"/"+books[slot].jobs.length;
 }
 
 export function startOpening(state,id,sessionId){
-  const job=opening.find(j=>j.id===id);
+  const job=catalog.find(j=>j.id===id);
   if(!job||!validOpening(state))return;
   const a=state.freeHunt;
   const migrated=migrateCampaignSave(state,definitions,{existingPlayer:!!(state.next||a.wildlife||a.story||a.harvests.length)});
   if(!migrated)return;
   if(!state.v4Campaign)migrated.v4Campaign.receipts.ohio=openingReceipt(state);
-  return fieldSession(state,migrated,definitions,opening,job,sessionId,reconcileCopperKing);
+  return fieldSession(state,migrated,definitions,catalog,job,sessionId,reconcileOhioTrophies);
 }
 
-// Reuse the actual first regional trophy. Even an archived Copper King may
-// only occupy this gate after the eight contracts. No repeated payment.
-export function reconcileCopperKing(state){
-  if(!state.v4Campaign || !state.freeHunt.story?.[ohio]?.trophies?.[0])return;
-  const updated=storeCampaignAward(state,definitions,"ohio","trophy","ohio.copper-king");
-  if(updated)state.v4Campaign=updated.v4Campaign;
+// Link only actual trophies whose own chapter has been completed. The
+// original award already paid for the hunt, including for returning players.
+export function reconcileOhioTrophies(state){
+  if(!state.v4Campaign)return;
+  for(const [i,book] of books.entries()){
+    if(!state.freeHunt.story?.[ohio]?.trophies?.[i])break;
+    const updated=storeCampaignAward(state,definitions,"ohio","trophy",book.trophy);
+    if(updated)state.v4Campaign=updated.v4Campaign;
+  }
 }
