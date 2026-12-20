@@ -18,8 +18,8 @@ export function validateRegion(definition) {
     ids.add(id);
     return true;
   };
-  return definition.gates.every(gate => gate && Array.isArray(gate.contracts) &&
-    gate.contracts.length === CONTRACTS_PER_GATE && gate.contracts.every(add) &&
+  return Array.from(definition.gates).every(gate => gate && Array.isArray(gate.contracts) &&
+    gate.contracts.length === CONTRACTS_PER_GATE && Array.from(gate.contracts).every(add) &&
     add(gate.trophy));
 }
 
@@ -48,7 +48,7 @@ export function regionalProgress(definition, receipt = {}) {
 // revisiting/free hunt only; it never marks new campaign gates complete.
 export function regionalAccess(definitions, receipts, target, legacyRegions = []) {
   if (!Array.isArray(definitions) || !definitions.length ||
-      !definitions.every(validateRegion) ||
+      !Array.from(definitions).every(validateRegion) ||
       new Set(definitions.map(region => region.id)).size !== definitions.length) return null;
   const index = definitions.findIndex(region => region.id === target);
   if (index < 0) return null;
@@ -56,4 +56,51 @@ export function regionalAccess(definitions, receipts, target, legacyRegions = []
   const campaign = definitions.slice(0, index).every(region => regionalProgress(region, receiptFor(region.id)).complete);
   const legacy = Array.isArray(legacyRegions) && legacyRegions.includes(target);
   return {campaign, freeHunt: campaign || legacy, legacy, progress: regionalProgress(definitions[index], receiptFor(target))};
+}
+
+// Versioned additive receipts for future V4 save integration.
+// Legacy save objects are not modified or inferred to have V4 completions.
+export const REGIONAL_RECEIPT_VERSION = 1;
+
+export function emptyRegionalReceipt() {
+  return {version: REGIONAL_RECEIPT_VERSION, contracts: [], trophies: []};
+}
+
+export function validRegionalReceipt(definition, receipt) {
+  if (!validateRegion(definition) || !receipt ||
+      receipt.version !== REGIONAL_RECEIPT_VERSION ||
+      !Array.isArray(receipt.contracts) || !Array.isArray(receipt.trophies)) return false;
+  const allowedContracts = new Set(definition.gates.flatMap(g => g.contracts));
+  const allowedTrophies = new Set(definition.gates.map(g => g.trophy));
+  const validList = (list, allowed) => new Set(list).size === list.length &&
+    Array.from(list).every(id => allowed.has(id));
+  if (!validList(receipt.contracts, allowedContracts) ||
+      !validList(receipt.trophies, allowedTrophies)) return false;
+  // A saved future-gate completion is inconsistent even if its ID is known.
+  const progress = regionalProgress(definition, receipt);
+  return progress.gates.every(g => (!g.completedContracts || g.available) &&
+    (!g.trophyEarned || g.trophyAvailable));
+}
+
+// Call only after the gameplay objective evaluator confirms success.
+// This checks identity, ordering, and duplicate awards, not physical objectives.
+// No wallet or save mutation: the caller may persist an accepted receipt atomically.
+export function awardRegionalCompletion(definitions, receipts, regionId, kind, id) {
+  const access = regionalAccess(definitions, receipts, regionId);
+  if (!access?.campaign || (kind !== "contract" && kind !== "trophy")) return null;
+  const definition = definitions.find(region => region.id === regionId);
+  const current = Object.prototype.hasOwnProperty.call(receipts ?? {}, regionId)
+    ? receipts[regionId] : emptyRegionalReceipt();
+  if (!validRegionalReceipt(definition, current)) return null;
+  const key = kind === "contract" ? "contracts" : "trophies";
+  if (current[key].includes(id)) return null;
+  const index = definition.gates.findIndex(gate => kind === "contract" ?
+    gate.contracts.includes(id) : gate.trophy === id);
+  if (index < 0) return null;
+  const gate = access.progress.gates[index];
+  if (kind === "contract" ? !gate.available : !gate.trophyAvailable) return null;
+  const receipt = {version: REGIONAL_RECEIPT_VERSION,
+    contracts: [...current.contracts], trophies: [...current.trophies]};
+  receipt[key].push(id);
+  return receipt;
 }
