@@ -2,7 +2,7 @@
 
 Read [V4_MASTER_ROADMAP.md](V4_MASTER_ROADMAP.md). Check git status, fetch and inspect commits before editing. Check for concurrent work. Use expansion-v2 only for development. A separate assistant has v4-foundation, never overwrite its commits. The updated authorization permits verified production releases until explicitly stopped. The same thread resumes every five hours from Dec 20 2026 at 7:34 PM America/New_York. Skip overlapping runs, never assume capacity replenished or buy credits.
 
-- Development 3117047 on expansion-v2. Earlier release history cc600b1 follows e1c006e, which synchronizes the identical local d005150 and GitHub 5931c9f release trees. Reconciled 17a47b4 with e606d4f at 640cea5, verified identical tree despite 34/2 history divergence. Documentation-only commits follow code checkpoints.
+- Development 4591f7a on expansion-v2. Earlier release history cc600b1 follows e1c006e, which synchronizes the identical local d005150 and GitHub 5931c9f release trees. Reconciled 17a47b4 with e606d4f at 640cea5, verified identical tree despite 34/2 history divergence. Documentation-only commits follow code checkpoints.
 - **Verified in production** main 0336a95, build 4.ae8820ae3e6a. [Publish game 50641449801](https://github.com/hoyzd/Trophy-Collector/actions/runs/50641449801) passed on rerun after an artifact lookup failure. test/verify_release.py matched all 125 payloads, worker, offline directory and Ohio setup against 0336a95.
 - Previous production 0170eb5, build 4.c85cb70b5ca1, [Publish game 50639007091](https://github.com/hoyzd/Trophy-Collector/actions/runs/50639007091). Live Chromium test/verify_release.py matched sw.js and all 122 staged payloads against the release, then reopened offline through the eight-region directory and Ohio setup. Previous recovery e606d4f.
 - 7ac0d4e keeps classic trophies in a separate detail panel, never a regional plaque. All 11 hunts per African chapter are in the hunting series. src/board.js, src/app.js, src/regionalHub.js, test/story.test.js, test/regional-hub.test.js and test/mobile.py. No migration, new animal assets or license changes. See docs/wildlife/REVIEW.md for limits.
@@ -22,11 +22,14 @@ Phases 1 and 2 tested locally. Build 4.c85cb70b5ca1. npm run build writes the in
 
 Keep incomplete campaign conversion off main. 32 contracts, further gates, The Survivor and The Protector remain. Deploy only tested standalone improvements with npm run build, npm test and live python test/verify_release.py https://hoyzd.github.io/Trophy-Collector/.
 Next three tasks
-1. Integrate v4-foundation c965f2e contract controller, atomic award, authenticated field evidence and real track visibility. Retain the existing pilot IDs.
-2. Extend the mission hooks for track and camera evidence. Use authenticated farm time and weather. Adapt the missing lamb chapter before adding a second gate.
+1. Adapt The missing lamb from c965f2e with the existing opening IDs, unlock behind Copper King, gate Scragg and test legacy grandfathering.
+2. Browser test actual tracks, camera evidence and contract awards in the second chapter, then check save restoration.
 3. Validate all remaining physical field book objectives on seeded browser hunts. Check feeding access and field guidance for starter equipment.
 
 ## Binocular profile milestone
 3bcf35f on expansion-v2, isolated release candidate on 0170eb5, build 4.ae8820ae3e6a. Integrated the v4-foundation field-estimate and geometry adapters through b5821ba in src/fieldProfile.js, src/v4Binoculars.js, src/v4Phenotype.js, src/hunt.js and style.css. No new art, licenses, currency or save fields. Live scans use the generator's existing measurements, never reconstructing a rack. Special narrative actors retain scripted cues. Full phenotype archiving, physical markings and rarity display remain open. The canonical development log lives on expansion-v2.
 
 41 Node files passed on development and 34 on the isolated production candidate. Touch Chromium test/ohio.py verified a watched buck with estimates, then a 172-inch measured recovery, impact, exact identity, offline reload and camera history. Corrected joystick overlap and zoom controls covering the animal, then inspected 844×390 and 568×320 captures. test/gear.py passed shop, glass, range, zoom, feeder and exit. Software rendering only.
+
+## Evidence integration · 4591f7a
+Integrated compatible code from v4-foundation through c965f2e. src/v4*Proof.js, v4FieldEvidence, v4ContractController, v4ContractReward, hunt, tracks, sheds, fieldContracts, series, free, game and ohioContracts. Real farm weather and time, site, sustained ray, harvest, track and collected-shed validation. In-memory receipt and bonuses update together before the existing save call. An additive passiveCamera marker distinguishes unpinned trail history from the legacy watched challenge. No historical rewrites. 51 Node files passed including real Three.js footprint projection behind cover. Touch Chromium test/field_contracts.py passed protected survey and offline recovery on the controller integration. Await additional campaign testing before release.
