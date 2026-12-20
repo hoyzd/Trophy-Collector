@@ -1,0 +1,141 @@
+{
+  "note": "Current generator baseline; not approved live thresholds. 1500 training and 1500 held-out per cohort. Existing generator still uses legacy potential before geometry. No record anchor; top tier withheld.",
+  "reports": [
+    {
+      "species": "Whitetail",
+      "method": "geometry-raw-v1",
+      "cohort": "male-hard-60m-farm",
+      "training": 1500,
+      "holdout": 1500,
+      "thresholds": [
+        216.896,
+        257.052,
+        291.182,
+        333.13800000000003,
+        366.70399999999995,
+        421.294
+      ],
+      "counts": [
+        688,
+        459,
+        222,
+        104,
+        15,
+        12,
+        0
+      ],
+      "frequencies": [
+        0.45866666666666667,
+        0.306,
+        0.148,
+        0.06933333333333333,
+        0.01,
+        0.008,
+        0
+      ],
+      "highestTierWithheld": true
+    },
+    {
+      "species": "Mule",
+      "method": "geometry-raw-v1",
+      "cohort": "male-hard-60m",
+      "training": 1500,
+      "holdout": 1500,
+      "thresholds": [
+        306.028,
+        399.65,
+        482.80600000000004,
+        564.102,
+        646.8659999999999,
+        752.0020000000001
+      ],
+      "counts": [
+        628,
+        497,
+        206,
+        129,
+        27,
+        13,
+        0
+      ],
+      "frequencies": [
+        0.4186666666666667,
+        0.3313333333333333,
+        0.13733333333333334,
+        0.086,
+        0.018,
+        0.008666666666666666,
+        0
+      ],
+      "highestTierWithheld": true
+    },
+    {
+      "species": "Elk",
+      "method": "geometry-raw-v1",
+      "cohort": "male-hard-84m",
+      "training": 1500,
+      "holdout": 1500,
+      "thresholds": [
+        722.786,
+        861.7339999999999,
+        982.51,
+        1106.774,
+        1233.17,
+        1425.894
+      ],
+      "counts": [
+        639,
+        453,
+        254,
+        101,
+        31,
+        22,
+        0
+      ],
+      "frequencies": [
+        0.426,
+        0.302,
+        0.16933333333333334,
+        0.06733333333333333,
+        0.020666666666666667,
+        0.014666666666666666,
+        0
+      ],
+      "highestTierWithheld": true
+    },
+    {
+      "species": "Moose",
+      "method": "geometry-raw-v1",
+      "cohort": "male-hard-96m",
+      "training": 1500,
+      "holdout": 1500,
+      "thresholds": [
+        515.778,
+        610.3560000000001,
+        695.0619999999999,
+        782.4079999999999,
+        848.724,
+        968.2300000000001
+      ],
+      "counts": [
+        667,
+        487,
+        232,
+        79,
+        15,
+        20,
+        0
+      ],
+      "frequencies": [
+        0.44466666666666665,
+        0.32466666666666666,
+        0.15466666666666667,
+        0.05266666666666667,
+        0.01,
+        0.013333333333333334,
+        0
+      ],
+      "highestTierWithheld": true
+    }
+  ]
+}
