@@ -63,3 +63,28 @@ node planning/test-runtime-binding.mjs
 Commits: compiler e3f905e; chapter cards a2816e3; regional tests 220c63a; binding 98fc4ec; binding tests d54297f.
 
 Remaining: complete Ohio's actual playable conversion first, implement the Reserve prerequisites, then integrate Serengeti and the subsequent regions according to the approved order. Do not publish Florida, Texas or Mississippi just because their draft content exists. The other regional contract designs are still outstanding, with 200 of 2,000 in this pack (Ohio's separate work is not counted).
+
+
+## Mountain, river and black-powder milestone
+
+120 additional authored assignment drafts (three complete 40-contract draft campaigns), preserving the active Codex Ohio finale untouched. Codex development was 2d4d31a8c4a7b178ec3e90f75ef48baefbfdba23 when this work started.
+
+| File | Purpose |
+|---|---|
+| [v4MountainRiverChapterCards.js](v4MountainRiverChapterCards.js) | Colorado, Brazil and Kenyan Rift Valley: 15 chapter intros/conclusions, 120 authored assignment records, equipment restrictions, named locations and clue links; Colorado 11 species/14 recovery assignments, Brazil 11/12, Kenya 14/11. |
+| [test-mountain-river-chapters.mjs](test-mountain-river-chapters.mjs) | 644 assertions against canonical V4 receipt and objective engine, with 37 mandatory weapon assignments audited. Includes three Kenyan muzzleloader assignments and the Brazil protected introduction objective. |
+| [v4NarrativeJournal.js](v4NarrativeJournal.js) | Reusable versioned, pure encounter journal: protected first scene, authenticated completed scene event, distinct clues, dedicated hunt route approval, exact named actor and session, reload/retry handling and one-time resolution. |
+| [v4RiverDevilStory.js](v4RiverDevilStory.js) | Brazil story spec and exact mission/clue/trophy identity cross-references, two-deer apparent assignment, protected anaconda interruption, later investigation and eventual dedicated trophy hunt. |
+| [test-narrative-journal.mjs](test-narrative-journal.mjs) | 48 deterministic assertions including protected intro, no premature harvest, failed settlement rollback, no replay after reload, duplicate clue rejection, canonical gate requirement, exact recovery actor/session, and actual compiled mission proof links. |
+
+Integration: The River Devil intro is a protected scene/evidence contract, not a real two-deer harvest completion. The UI may initially present the apparent routine two-deer assignment, then transition before firing. The authored animation and actual scene controller must emit the evidence only after the scene finishes. No fictitious player harvest, penalty or charge. Persist the narrative journal and canonical verified contract receipt together via the existing save transaction; use the pure settlement helper to avoid revealing the journal before a rejected settlement. Clue events must come from authenticated physical evidence and be committed with the corresponding verified contract receipt; neither journal phase nor a UI click is proof of a harvest or trophy. Named actor damage and recovery are allowed only during the exact dedicated hunt session; ordinary resident anacondas are distinct. On successful dedicated recovery persist the canonical trophy receipt and resolved journal together. A retry or reload must not duplicate payouts. Actual 3D scene animation, animal-to-animal interaction, route integration and touch/offline playtests remain necessary. Apply the reusable journal to other authored introductory sightings only after adapting their own stable IDs and evidence.
+
+Run in the canonical integration checkout:
+```sh
+node planning/test-mountain-river-chapters.mjs
+node planning/test-narrative-journal.mjs
+```
+
+Commits: chapter cards 4cc5dd2, fixtures 8442b64, narrative journal 5caa1e6, atomic settlement and route checks 1dfc6fa, River Devil specification 74e3a06, narrative fixtures 2ac6399. An initial update call had an invalid extra argument; it was rejected and the corrected write succeeded. Final new retained assertions: **692**, cumulative **1,821**. These are synthetic deterministic checks run against canonical V4 source in the isolated JS evaluator, not native Node, browser, actual animation or production testing. No release.
+
+Campaign draft coverage in this pack: **320 / 2,000** ordinary assignments (eight of 50 regions), excluding Ohio's separate development. Remaining 1,680 are not individually authored in this pack. Keep unfinished definitions and proposed runtime IDs off production. Continue to prioritize Ohio and Reserve for playable integration.
