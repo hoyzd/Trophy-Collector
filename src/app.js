@@ -1,3 +1,4 @@
+import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
 import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
@@ -224,7 +225,7 @@ function hub() {
       ${btn('<span>Continue<small>'+regionName(lastRegion)+'</small></span>'+icon("arrow"),"atlasContinue","campContinue")}
     </div>
     <div class="campIndex">
-      ${entries.map(([mark,title,action])=>btn(icon(mark)+'<span>'+title+'</span>'+icon("arrow"),action)).join("")}
+      ${entries.map(([mark,title,action])=>btn(icon(mark)+'<span>'+title+(action==="page5"?campBuild():"")+'</span>' +icon("arrow"),action)).join("")}
     </div>
     <div class="campQuick">
       ${btn("Classic Campaign","page0")}
@@ -459,7 +460,7 @@ function slider() {
   return `<label>Aim sensitivity <input type="range" min=".3" max="2" step=".05" value="${s.sensitivity}"></label>`;
 }
 function settings() {
-  return `${slider()} ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
+  return `${updatePanel()}${slider()} ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
 <p><a href="src/story/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Canid rig adapted from Animated Wolf Scene by Roo · CC BY 4.0</a></p>
 <h2>Local save</h2>${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
 <h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap 4× for the scope or 8× for binoculars (B). Gold eligibility text marks qualifying targets. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
@@ -681,6 +682,7 @@ function updateAtlasBrief(focus){
 main.onclick = async (e) => handleAction(e.target.closest("button")?.dataset.action,e);
 async function handleAction(a,e) {
   if (!a) return;
+  if(a==="checkRelease")return checkRelease();
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
   if(a==="atlasContinue" || a==="page12"){
@@ -931,7 +933,4 @@ async function handleAction(a,e) {
   render(2);
 };
 render();
-if ("serviceWorker" in navigator)
-  navigator.serviceWorker
-    .register("./sw.js")
-    .catch(() => console.warn("Offline cache unavailable"));
+startUpdates();
