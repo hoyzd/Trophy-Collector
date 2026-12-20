@@ -6,7 +6,7 @@ export function light(scene) {
   sun.position.set(-6, 9, 4);
   scene.add(sun);
 }
-export function world(scene, c, mission, clearChannel=false) {
+export function world(scene, c, mission, clearChannel=false, scenery) {
   light(scene);
   let forest = c > 3,
     wet = c === 2 || forest,
@@ -193,6 +193,24 @@ export function world(scene, c, mission, clearChannel=false) {
   ];
   if(clearChannel&&Math.abs(rock[0])<8&&rock[2]>-26)rock[2]-=12;
   if(rock[4]>.33&&rock[2]>-26)obstacles.push({x:rock[0],z:rock[2],r:.76});return rock});
+  const cover=[];
+  function prop(asset,x,z,width,h,depth,yaw){
+    if(!asset)return;
+    const m=new T.Mesh(asset.geometry,asset.material);
+    m.position.set(x,height(x,z)+h/2,z);
+    m.scale.set(width,h,depth);
+    m.rotation.y=yaw;
+    scene.add(m);
+    cover.push(m);
+  }
+  if(scenery){
+    if(mission===0)prop(scenery.timber,-.62,-9.25,1.18,.28,.36,-.23);
+    for(const side of [-1,1]){
+      prop(scenery.stone,side*5.7,-10.8,1.44,.88,1.17,side*.31);
+      prop(scenery.fern,side*4.8,-9.1,.88,.48,.78,side*.48);
+      prop(scenery.fern,side*7.1,-14.1,1.36,.65,.91,side*.23);
+    }
+  }
   let water = new T.Group();
   scene.add(water);
   const ripple = new T.MeshBasicMaterial({
@@ -276,7 +294,7 @@ export function world(scene, c, mission, clearChannel=false) {
     blocked(ray,distance){
       const old=ray.far;
       ray.far=distance;
-      const hit=ray.intersectObjects([trunks,rocks],false).length>0;
+      const hit=ray.intersectObjects([trunks,rocks,...cover],false).length>0;
       ray.far=old;
       return hit;
     },
