@@ -2,7 +2,7 @@
 
 Read [V4_MASTER_ROADMAP.md](V4_MASTER_ROADMAP.md). Check git status, fetch and inspect commits before editing. Check for concurrent work. Use expansion-v2 only for development. A separate assistant has v4-foundation, never overwrite its commits. The updated authorization permits verified production releases until explicitly stopped. The same thread resumes every five hours from Dec 20 2026 at 7:34 PM America/New_York. Skip overlapping runs, never assume capacity replenished or buy credits.
 
-- Development 4591f7a on expansion-v2. Earlier release history cc600b1 follows e1c006e, which synchronizes the identical local d005150 and GitHub 5931c9f release trees. Reconciled 17a47b4 with e606d4f at 640cea5, verified identical tree despite 34/2 history divergence. Documentation-only commits follow code checkpoints.
+- Development dfa040c on expansion-v2. Earlier release history cc600b1 follows e1c006e, which synchronizes the identical local d005150 and GitHub 5931c9f release trees. Reconciled 17a47b4 with e606d4f at 640cea5, verified identical tree despite 34/2 history divergence. Documentation-only commits follow code checkpoints.
 - **Verified in production** main 0336a95, build 4.ae8820ae3e6a. [Publish game 50641449801](https://github.com/hoyzd/Trophy-Collector/actions/runs/50641449801) passed on rerun after an artifact lookup failure. test/verify_release.py matched all 125 payloads, worker, offline directory and Ohio setup against 0336a95.
 - Previous production 0170eb5, build 4.c85cb70b5ca1, [Publish game 50639007091](https://github.com/hoyzd/Trophy-Collector/actions/runs/50639007091). Live Chromium test/verify_release.py matched sw.js and all 122 staged payloads against the release, then reopened offline through the eight-region directory and Ohio setup. Previous recovery e606d4f.
 - 7ac0d4e keeps classic trophies in a separate detail panel, never a regional plaque. All 11 hunts per African chapter are in the hunting series. src/board.js, src/app.js, src/regionalHub.js, test/story.test.js, test/regional-hub.test.js and test/mobile.py. No migration, new animal assets or license changes. See docs/wildlife/REVIEW.md for limits.
@@ -20,11 +20,13 @@ Phases 1 and 2 tested locally. Build 4.c85cb70b5ca1. npm run build writes the in
 
 - test/story.py exercised the fresh lock, then seeded eight receipts for the protected introduction, all four Ohio stakeout wins, Silver Streak inspection, single Copper King receipt, offline restore and White Ghost lock. Passed.
 
-Keep incomplete campaign conversion off main. 32 contracts, further gates, The Survivor and The Protector remain. Deploy only tested standalone improvements with npm run build, npm test and live python test/verify_release.py https://hoyzd.github.io/Trophy-Collector/.
+## The missing lamb · dfa040c · tested on development
+Adapted c965f2e's second book in src/ohioContracts.js, app, board, regionalHub, hunt and v4FieldEvidence. Eight assignments after Copper King, with a live two-camera identification instead of killing the watched deer. Scragg requires all eight, with existing active and won cases grandfathered. Reuses v1 campaign receipts. No migration or new assets. 52 Node files passed including missing-lamb.test.js. Offline touch Chromium test/missing_lamb.py verified real hoofprint reading (TEST_TRACKS=1) and a seeded seven-receipt ridge survey with matching history, HUD, bonus, reload and Scragg gate. test/field_contracts.py and test/story.py passed including the four stakeouts with prerequisite receipts seeded, protected encounters, offline restore and final lock. Not a full unseeded playthrough.
+Keep incomplete campaign conversion off main. 24 contracts, three gates, The Survivor and The Protector remain. Deploy only tested standalone improvements with npm run build, npm test and live python test/verify_release.py https://hoyzd.github.io/Trophy-Collector/.
 Next three tasks
-1. Adapt The missing lamb from c965f2e with the existing opening IDs, unlock behind Copper King, gate Scragg and test legacy grandfathering.
-2. Browser test actual tracks, camera evidence and contract awards in the second chapter, then check save restoration.
-3. Validate all remaining physical field book objectives on seeded browser hunts. Check feeding access and field guidance for starter equipment.
+1. Validate v4-foundation crown geometry against the live antler worker and harvest model.
+2. Adapt the Silver Streak chapter to actual in-world evidence and preserve legacy unlocks.
+3. Validate remaining physical field book objectives and starter equipment access on seeded browser hunts.
 
 ## Binocular profile milestone
 3bcf35f on expansion-v2, isolated release candidate on 0170eb5, build 4.ae8820ae3e6a. Integrated the v4-foundation field-estimate and geometry adapters through b5821ba in src/fieldProfile.js, src/v4Binoculars.js, src/v4Phenotype.js, src/hunt.js and style.css. No new art, licenses, currency or save fields. Live scans use the generator's existing measurements, never reconstructing a rack. Special narrative actors retain scripted cues. Full phenotype archiving, physical markings and rarity display remain open. The canonical development log lives on expansion-v2.
