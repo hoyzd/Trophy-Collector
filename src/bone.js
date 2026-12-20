@@ -4,7 +4,7 @@
 import * as T from "../vendor/three.module.min.js";
 import { formation, boneRadius } from "./trophy.js";
 
-function skin(parts, velvet, high, mule, shade) {
+export function skin(parts, velvet, high, mule, shade) {
   const bounds = new T.Box3();
   for (const p of parts)
     for (const v of p.path) bounds.expandByPoint(new T.Vector3(...v));
@@ -207,7 +207,14 @@ function skin(parts, velvet, high, mule, shade) {
   geo.computeVertexNormals();
   return geo;
 }
-export function fusedCrown(parent, spec, g, sideOnly, high = false) {
+function transferredGeometry(buffers){
+  const geo=new T.BufferGeometry();
+  for(const name of ["position","normal","color"])
+    geo.setAttribute(name,new T.BufferAttribute(buffers[name],3));
+  geo.setIndex(new T.BufferAttribute(buffers.index,1));
+  return geo;
+}
+export function fusedCrown(parent, spec, g, sideOnly, high = false, surfaces) {
   const root = new T.Group();
   root.scale.setScalar(0.01 / g.unit);
   parent.add(root);
@@ -228,7 +235,7 @@ export function fusedCrown(parent, spec, g, sideOnly, high = false) {
     const parts = paths.filter((p) => p.side === side);
     if (!parts.length) continue;
     const velvet = g.stage === "Velvet";
-    const geo = skin(parts, velvet, high, spec.name === "Mule",g.farmRack?g.shade:undefined);
+    const geo = surfaces?.[side] ? transferredGeometry(surfaces[side]) : skin(parts, velvet, high, spec.name === "Mule",g.farmRack?g.shade:undefined);
     const mesh = new T.Mesh(
       geo,
       new T.MeshStandardMaterial({

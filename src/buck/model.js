@@ -20,7 +20,7 @@ export async function prepare(high = true) {
       throw err;
     });
   const glb = await source;
-  return function create(scene, spec, boss, g) {
+  return function create(scene, spec, boss, g, surfaces) {
     const shape=builds[spec.name];
     const mule = spec.name === "Mule";
     const root = rigInstance(glb.scene,new T.Sphere(new T.Vector3(0,.75,0),1.45)),
@@ -184,7 +184,7 @@ export async function prepare(high = true) {
         meshes.find((m) => m.material.normalMap),
         g,
       );
-    const crownRoot = shape ? crown(socket,spec,g,boss) : fusedCrown(socket, spec, g, undefined, high);
+    const crownRoot = shape ? crown(socket,spec,g,boss) : fusedCrown(socket, spec, g, undefined, high, surfaces);
     if(shape){
       crownRoot.scale.setScalar(.01/g.unit);
       // Horn lofts normally share a cached material. Give the rig its own
