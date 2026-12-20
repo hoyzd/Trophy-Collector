@@ -34,40 +34,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Eastern wild turkey",
           "name": "Copper King",
-          "clue": "Ruth's double-bearded turkey"
-        }
+          "clue": "Ruth's double-bearded turkey",
+          "id": "ohio.copper-king"
+        },
+        "index": 1
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Coyote",
           "name": "Scragg",
-          "clue": "The missing lamb and split shoulder scar"
-        }
+          "clue": "The missing lamb and split shoulder scar",
+          "id": "ohio.scragg"
+        },
+        "index": 2
       },
       {
         "series": "shotgun",
         "trophy": {
           "species": "Red fox",
           "name": "Silver Streak",
-          "clue": "Silver guard hairs at the creek"
-        }
+          "clue": "Silver guard hairs at the creek",
+          "id": "ohio.silver-streak"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
           "species": "Feral hog",
           "name": "The Plow",
-          "clue": "Escaped prize boar with notched ear"
-        }
+          "clue": "Escaped prize boar with notched ear",
+          "id": "ohio.the-plow"
+        },
+        "index": 4
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Whitetail",
           "name": "The Survivor",
-          "clue": "Earl's healed broken-arrow buck"
-        }
+          "clue": "Earl's healed broken-arrow buck",
+          "id": "ohio.the-survivor"
+        },
+        "index": 5
       }
     ],
     "arc": "Ruth's field book leads Earl and Mara from farm surveys to the mistake Earl must finally confront."
@@ -103,40 +113,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Whitetail",
           "name": "Thicket Prince",
-          "clue": "Father's forked shed"
-        }
+          "clue": "Father's forked shed",
+          "id": "reserve.thicket-prince"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Mule",
           "name": "Switchback",
-          "clue": "A doubled-back trail"
-        }
+          "clue": "A doubled-back trail",
+          "id": "reserve.switchback"
+        },
+        "index": 2
       },
       {
         "series": "crossbow",
         "trophy": {
           "species": "Elk",
           "name": "Last Echo",
-          "clue": "Two overlapping calls"
-        }
+          "clue": "Two overlapping calls",
+          "id": "reserve.last-echo"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
           "species": "Moose",
           "name": "North Fork",
-          "clue": "Wide prints in mud"
-        }
+          "clue": "Wide prints in mud",
+          "id": "reserve.north-fork"
+        },
+        "index": 4
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Elk",
           "name": "Thunder Crown",
-          "clue": "The old tine fragment"
-        }
+          "clue": "The old tine fragment",
+          "id": "reserve.thunder-crown"
+        },
+        "index": 5
       }
     ],
     "arc": "Sam revisits five pencil marks on his father's old map and rediscovers their shared trails."
@@ -173,40 +193,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Gazelle",
           "name": "High Step",
-          "clue": "Chipped hoof across the wash"
-        }
+          "clue": "Chipped hoof across the wash",
+          "id": "serengeti.high-step"
+        },
+        "index": 1
       },
       {
         "series": "special",
         "trophy": {
           "species": "Warthog",
           "name": "Red Earth",
-          "clue": "Clay-stained tusks"
-        }
+          "clue": "Clay-stained tusks",
+          "id": "serengeti.red-earth"
+        },
+        "index": 2
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Wildebeest",
           "name": "Dust Bell",
-          "clue": "A torn bell strap"
-        }
+          "clue": "A torn bell strap",
+          "id": "serengeti.dust-bell"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Zebra",
           "name": "Ink River",
-          "clue": "Lightning stripe at the bank"
-        }
+          "clue": "Lightning stripe at the bank",
+          "id": "serengeti.ink-river"
+        },
+        "index": 4
       },
       {
         "series": "double-rifle",
         "trophy": {
           "species": "Lion",
           "name": "The Night Watch",
-          "clue": "Bell near camp"
-        }
+          "clue": "Bell near camp",
+          "id": "serengeti.the-night-watch"
+        },
+        "index": 5
       }
     ],
     "arc": "A missing cattle bell becomes a trail across the savanna. Preserve the separate one-eyed Maneater arc."
@@ -242,40 +272,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Mule deer",
           "name": "Aspen Split",
-          "clue": "Split tine near a carved tree"
-        }
+          "clue": "Split tine near a carved tree",
+          "id": "colorado.aspen-split"
+        },
+        "index": 1
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Elk",
           "name": "Frost Bugler",
-          "clue": "Late call in the bowl"
-        }
+          "clue": "Late call in the bowl",
+          "id": "colorado.frost-bugler"
+        },
+        "index": 2
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Bighorn sheep",
           "name": "Stone Ladder",
-          "clue": "Chipped curl above talus"
-        }
+          "clue": "Chipped curl above talus",
+          "id": "colorado.stone-ladder"
+        },
+        "index": 3
       },
       {
         "series": "pistol",
         "trophy": {
           "species": "Black bear",
           "name": "Coal Patch",
-          "clue": "Pale chest patch at berry slope"
-        }
+          "clue": "Pale chest patch at berry slope",
+          "id": "colorado.coal-patch"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Mountain lion",
           "name": "The Ridge Walker",
-          "clue": "Tracks outside an abandoned lookout"
-        }
+          "clue": "Tracks outside an abandoned lookout",
+          "id": "colorado.the-ridge-walker"
+        },
+        "index": 5
       }
     ],
     "arc": "June restores her shuttered mountain lookout and resolves the mysterious tracks around it."
@@ -311,40 +351,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Green iguana",
           "name": "Canal Crown",
-          "clue": "Unusually bright crest by the wall"
-        }
+          "clue": "Unusually bright crest by the wall",
+          "id": "florida.canal-crown"
+        },
+        "index": 1
       },
       {
         "series": "shotgun",
         "trophy": {
           "species": "Feral hog",
           "name": "Root Breaker",
-          "clue": "Recurring damaged seedlings"
-        }
+          "clue": "Recurring damaged seedlings",
+          "id": "florida.root-breaker"
+        },
+        "index": 2
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Osceola turkey",
           "name": "Palmetto Fan",
-          "clue": "Distinctive fan silhouette"
-        }
+          "clue": "Distinctive fan silhouette",
+          "id": "florida.palmetto-fan"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
           "species": "Burmese python",
           "name": "The Drainpipe",
-          "clue": "Repeated shed skins"
-        }
+          "clue": "Repeated shed skins",
+          "id": "florida.the-drainpipe"
+        },
+        "index": 4
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "American alligator",
           "name": "Old Floodgate",
-          "clue": "Scarred back near sluice"
-        }
+          "clue": "Scarred back near sluice",
+          "id": "florida.old-floodgate"
+        },
+        "index": 5
       }
     ],
     "arc": "A wetland restoration project uncovers escalating invasive wildlife problems, beginning with Uninvited Guests."
@@ -380,40 +430,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Lechwe",
           "name": "Floodmark",
-          "clue": "Last dry island"
-        }
+          "clue": "Last dry island",
+          "id": "okavango.floodmark"
+        },
+        "index": 1
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Waterbuck",
           "name": "The Ferryman",
-          "clue": "Hair on ferry rope"
-        }
+          "clue": "Hair on ferry rope",
+          "id": "okavango.the-ferryman"
+        },
+        "index": 2
       },
       {
         "series": "special",
         "trophy": {
           "species": "Crocodile",
           "name": "Dead Water",
-          "clue": "Wake across the ferry line"
-        }
+          "clue": "Wake across the ferry line",
+          "id": "okavango.dead-water"
+        },
+        "index": 3
       },
       {
         "series": "double-rifle",
         "trophy": {
           "species": "Hippo",
           "name": "Drumline",
-          "clue": "Damaged hull"
-        }
+          "clue": "Damaged hull",
+          "id": "okavango.drumline"
+        },
+        "index": 4
       },
       {
         "series": "heavy-rifle",
         "trophy": {
           "species": "Elephant",
           "name": "The Delta Queen",
-          "clue": "Old family migration path"
-        }
+          "clue": "Old family migration path",
+          "id": "okavango.the-delta-queen"
+        },
+        "index": 5
       }
     ],
     "arc": "The flooded ferry route links the five existing cases; preserve original evidence and dialogue."
@@ -449,40 +509,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Brocket deer",
           "name": "Red Bank",
-          "clue": "Red clay on the legs"
-        }
+          "clue": "Red clay on the legs",
+          "id": "brazil.red-bank"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Capybara",
           "name": "Reed Admiral",
-          "clue": "Unusual pale patch"
-        }
+          "clue": "Unusual pale patch",
+          "id": "brazil.reed-admiral"
+        },
+        "index": 2
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Collared peccary",
           "name": "Root Ledger",
-          "clue": "Distinct broken tusk"
-        }
+          "clue": "Distinct broken tusk",
+          "id": "brazil.root-ledger"
+        },
+        "index": 3
       },
       {
         "series": "pistol",
         "trophy": {
           "species": "Jaguar",
           "name": "Shadow Crossing",
-          "clue": "Rosette pattern on camera"
-        }
+          "clue": "Rosette pattern on camera",
+          "id": "brazil.shadow-crossing"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Green anaconda",
           "name": "River Devil",
-          "clue": "A vanished deer and recurring wake"
-        }
+          "clue": "A vanished deer and recurring wake",
+          "id": "brazil.river-devil"
+        },
+        "index": 5
       }
     ],
     "arc": "The routine deer contract is interrupted by the River Devil dragging a deer underwater; a protected introduction becomes the final investigation."
@@ -518,40 +588,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Caribou",
           "name": "Tundra Lantern",
-          "clue": "Distinct branched crown at dusk"
-        }
+          "clue": "Distinct branched crown at dusk",
+          "id": "canada.tundra-lantern"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Moose",
           "name": "Willow Giant",
-          "clue": "Broad tracks by the lake"
-        }
+          "clue": "Broad tracks by the lake",
+          "id": "canada.willow-giant"
+        },
+        "index": 2
       },
       {
         "series": "straight-pull",
         "trophy": {
           "species": "Canada lynx",
           "name": "Snow Velvet",
-          "clue": "Unusual ear tuft"
-        }
+          "clue": "Unusual ear tuft",
+          "id": "canada.snow-velvet"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Gray wolf",
           "name": "Ashline",
-          "clue": "Pale muzzle on camera"
-        }
+          "clue": "Pale muzzle on camera",
+          "id": "canada.ashline"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Grizzly",
           "name": "The Cabin Keeper",
-          "clue": "Scar across a shoulder"
-        }
+          "clue": "Scar across a shoulder",
+          "id": "canada.the-cabin-keeper"
+        },
+        "index": 5
       }
     ],
     "arc": "Nora follows an old winter trail to a cabin her family once maintained."
@@ -587,40 +667,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Oryx",
           "name": "Long Shadow",
-          "clue": "Twin lines in salt"
-        }
+          "clue": "Twin lines in salt",
+          "id": "kalahari.long-shadow"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Springbok",
           "name": "The Dancer",
-          "clue": "Fence-clearing tracks"
-        }
+          "clue": "Fence-clearing tracks",
+          "id": "kalahari.the-dancer"
+        },
+        "index": 2
       },
       {
         "series": "special",
         "trophy": {
           "species": "Ostrich",
           "name": "Dust Storm",
-          "clue": "Feather in the grille"
-        }
+          "clue": "Feather in the grille",
+          "id": "kalahari.dust-storm"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Cheetah",
           "name": "The Streak",
-          "clue": "Released collar"
-        }
+          "clue": "Released collar",
+          "id": "kalahari.the-streak"
+        },
+        "index": 4
       },
       {
         "series": "heavy-rifle",
         "trophy": {
           "species": "Rhino",
           "name": "Flint",
-          "clue": "Polished stump"
-        }
+          "clue": "Polished stump",
+          "id": "kalahari.flint"
+        },
+        "index": 5
       }
     ],
     "arc": "Retain the existing dry-season breakdown and collar story while building a broader cast of wildlife."
@@ -656,40 +746,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Axis deer",
           "name": "Spotted Crown",
-          "clue": "Distinct antler fork"
-        }
+          "clue": "Distinct antler fork",
+          "id": "texas.spotted-crown"
+        },
+        "index": 1
       },
       {
         "series": "shotgun",
         "trophy": {
           "species": "Rio Grande turkey",
           "name": "Copper Spur",
-          "clue": "Uneven spurs"
-        }
+          "clue": "Uneven spurs",
+          "id": "texas.copper-spur"
+        },
+        "index": 2
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Whitetail",
           "name": "Fence Rake",
-          "clue": "Wide rack at the fence"
-        }
+          "clue": "Wide rack at the fence",
+          "id": "texas.fence-rake"
+        },
+        "index": 3
       },
       {
         "series": "ar",
         "trophy": {
           "species": "Coyote",
           "name": "Dust Runner",
-          "clue": "Light muzzle on camera"
-        }
+          "clue": "Light muzzle on camera",
+          "id": "texas.dust-runner"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Feral hog",
           "name": "The Bulldozer",
-          "clue": "Recurring damaged ranch ground"
-        }
+          "clue": "Recurring damaged ranch ground",
+          "id": "texas.the-bulldozer"
+        },
+        "index": 5
       }
     ],
     "arc": "Wade's damaged ranch leads to a sustained hog management series and the identification of one old boar."
@@ -725,40 +825,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Duiker",
           "name": "The Whisper",
-          "clue": "Fallen fruit moving"
-        }
+          "clue": "Fallen fruit moving",
+          "id": "west-congo.the-whisper"
+        },
+        "index": 1
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Bongo",
           "name": "Ember",
-          "clue": "Paired grooves in fresh silt"
-        }
+          "clue": "Paired grooves in fresh silt",
+          "id": "west-congo.ember"
+        },
+        "index": 2
       },
       {
         "series": "special",
         "trophy": {
           "species": "Okapi",
           "name": "Cartographer",
-          "clue": "Striped legs at a blocked trail"
-        }
+          "clue": "Striped legs at a blocked trail",
+          "id": "west-congo.cartographer"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Bushpig",
           "name": "Night Shift",
-          "clue": "Empty root crate"
-        }
+          "clue": "Empty root crate",
+          "id": "west-congo.night-shift"
+        },
+        "index": 4
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Leopard",
           "name": "Canopy King",
-          "clue": "A carcass in the tree fork"
-        }
+          "clue": "A carcass in the tree fork",
+          "id": "west-congo.canopy-king"
+        },
+        "index": 5
       }
     ],
     "arc": "Preserve the existing western logging-road cases; eastern Congo archive and clinic story remain distinct legacy content; optional Silverback storyline."
@@ -793,40 +903,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Caribou",
           "name": "Ice Branch",
-          "clue": "Unusual crown silhouette"
-        }
+          "clue": "Unusual crown silhouette",
+          "id": "alaska.ice-branch"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Dall sheep",
           "name": "White Spiral",
-          "clue": "Broken outer curl"
-        }
+          "clue": "Broken outer curl",
+          "id": "alaska.white-spiral"
+        },
+        "index": 2
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Moose",
           "name": "Alder Crown",
-          "clue": "Broad asymmetric palms"
-        }
+          "clue": "Broad asymmetric palms",
+          "id": "alaska.alder-crown"
+        },
+        "index": 3
       },
       {
         "series": "revolver",
         "trophy": {
           "species": "Gray wolf",
           "name": "Sleet",
-          "clue": "Silver muzzle in storm"
-        }
+          "clue": "Silver muzzle in storm",
+          "id": "alaska.sleet"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Kodiak bear",
           "name": "King of the Tide",
-          "clue": "Distinct scar beside stream"
-        }
+          "clue": "Distinct scar beside stream",
+          "id": "alaska.king-of-the-tide"
+        },
+        "index": 5
       }
     ],
     "arc": "Ivy's supply cache disappears along a shifting river; the final bear encounter resolves the interrupted supply route."
@@ -861,40 +981,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Emu",
           "name": "Dust Feather",
-          "clue": "Distinct feather patch"
-        }
+          "clue": "Distinct feather patch",
+          "id": "australian-outback.dust-feather"
+        },
+        "index": 1
       },
       {
         "series": "air-rifle",
         "trophy": {
           "species": "Feral goat",
           "name": "Red Horn",
-          "clue": "Asymmetric horn"
-        }
+          "clue": "Asymmetric horn",
+          "id": "australian-outback.red-horn"
+        },
+        "index": 2
       },
       {
         "series": "special",
         "trophy": {
           "species": "Red kangaroo",
           "name": "Long Stride",
-          "clue": "Scarred ear"
-        }
+          "clue": "Scarred ear",
+          "id": "australian-outback.long-stride"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Dingo",
           "name": "Sand Wraith",
-          "clue": "Pale tail marking"
-        }
+          "clue": "Pale tail marking",
+          "id": "australian-outback.sand-wraith"
+        },
+        "index": 4
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Feral camel",
           "name": "The Long Walk",
-          "clue": "Old tracks between dams"
-        }
+          "clue": "Old tracks between dams",
+          "id": "australian-outback.the-long-walk"
+        },
+        "index": 5
       }
     ],
     "arc": "Tess investigates wildlife movements as water points dry out across the station."
@@ -930,40 +1060,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Mule deer",
           "name": "Lodgepole Fork",
-          "clue": "Twinned fork at old blaze"
-        }
+          "clue": "Twinned fork at old blaze",
+          "id": "montana.lodgepole-fork"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Elk",
           "name": "Bronze Bugler",
-          "clue": "Distinct call from meadow"
-        }
+          "clue": "Distinct call from meadow",
+          "id": "montana.bronze-bugler"
+        },
+        "index": 2
       },
       {
         "series": "falling-block",
         "trophy": {
           "species": "Mountain goat",
           "name": "Cloud Step",
-          "clue": "Broken horn tip"
-        }
+          "clue": "Broken horn tip",
+          "id": "montana.cloud-step"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Gray wolf",
           "name": "Slate",
-          "clue": "Gray saddle patch"
-        }
+          "clue": "Gray saddle patch",
+          "id": "montana.slate"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Grizzly",
           "name": "The Frontier King",
-          "clue": "Old claw marks at cabin"
-        }
+          "clue": "Old claw marks at cabin",
+          "id": "montana.the-frontier-king"
+        },
+        "index": 5
       }
     ],
     "arc": "Cal rebuilds a family camp along a historic trail; heritage series unlocks a collectible lever-action."
@@ -998,40 +1138,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Sable",
           "name": "Black Silk",
-          "clue": "Unusual dark coat"
-        }
+          "clue": "Unusual dark coat",
+          "id": "siberia.black-silk"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
-          "species": "Musk deer",
+          "species": "Siberian musk deer",
           "name": "Birch Ghost",
-          "clue": "Distinct pale throat"
-        }
+          "clue": "Distinct pale throat",
+          "id": "siberia.birch-ghost"
+        },
+        "index": 2
       },
       {
         "series": "straight-pull",
         "trophy": {
           "species": "Moose",
           "name": "Taiga Crown",
-          "clue": "Uneven palms"
-        }
+          "clue": "Uneven palms",
+          "id": "siberia.taiga-crown"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
           "species": "Wild boar",
           "name": "Ivory Terror",
-          "clue": "Deep rooting and curved tusks"
-        }
+          "clue": "Deep rooting and curved tusks",
+          "id": "siberia.ivory-terror"
+        },
+        "index": 4
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Brown bear",
           "name": "Winter Gate",
-          "clue": "Old tracks near the river"
-        }
+          "clue": "Old tracks near the river",
+          "id": "siberia.winter-gate"
+        },
+        "index": 5
       }
     ],
     "arc": "Anya reconstructs the route of a long-abandoned forest survey through changing snow."
@@ -1067,40 +1217,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Nutria",
           "name": "Levee Chewer",
-          "clue": "Fresh bank damage"
-        }
+          "clue": "Fresh bank damage",
+          "id": "louisiana.levee-chewer"
+        },
+        "index": 1
       },
       {
         "series": "air-rifle",
         "trophy": {
           "species": "Wood duck",
           "name": "Cypress Jewel",
-          "clue": "Distinct plumage"
-        }
+          "clue": "Distinct plumage",
+          "id": "louisiana.cypress-jewel"
+        },
+        "index": 2
       },
       {
         "series": "ar",
         "trophy": {
           "species": "Feral hog",
           "name": "Mud King",
-          "clue": "Bent trail marker"
-        }
+          "clue": "Bent trail marker",
+          "id": "louisiana.mud-king"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Bobcat",
           "name": "Willow Shade",
-          "clue": "Pale flank spot"
-        }
+          "clue": "Pale flank spot",
+          "id": "louisiana.willow-shade"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "American alligator",
           "name": "Bayou Anchor",
-          "clue": "Scarred tail at landing"
-        }
+          "clue": "Scarred tail at landing",
+          "id": "louisiana.bayou-anchor"
+        },
+        "index": 5
       }
     ],
     "arc": "A damaged levee and flooded camp lead Remy through waterfowl and wetland management."
@@ -1135,40 +1295,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Fallow deer",
           "name": "Fern Palm",
-          "clue": "Uneven palms"
-        }
+          "clue": "Uneven palms",
+          "id": "new-zealand.fern-palm"
+        },
+        "index": 1
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Chamois",
           "name": "Cloud Needle",
-          "clue": "Distinct horn curve"
-        }
+          "clue": "Distinct horn curve",
+          "id": "new-zealand.cloud-needle"
+        },
+        "index": 2
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Himalayan tahr",
           "name": "Golden Mantle",
-          "clue": "Old bull at scree"
-        }
+          "clue": "Old bull at scree",
+          "id": "new-zealand.golden-mantle"
+        },
+        "index": 3
       },
       {
         "series": "falling-block",
         "trophy": {
           "species": "Feral goat",
           "name": "Stone Hook",
-          "clue": "Chipped horn"
-        }
+          "clue": "Chipped horn",
+          "id": "new-zealand.stone-hook"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Red deer",
           "name": "Crimson Crown",
-          "clue": "Exceptional non-typical rack"
-        }
+          "clue": "Exceptional non-typical rack",
+          "id": "new-zealand.crimson-crown"
+        },
+        "index": 5
       }
     ],
     "arc": "Aroha charts the high basins and documents a stag that appears in old lodge records."
@@ -1203,40 +1373,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Blue sheep",
           "name": "Blue Stone",
-          "clue": "Unusual horn sweep"
-        }
+          "clue": "Unusual horn sweep",
+          "id": "himalayas.blue-stone"
+        },
+        "index": 1
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Musk deer",
           "name": "Juniper Shade",
-          "clue": "Distinct throat patch"
-        }
+          "clue": "Distinct throat patch",
+          "id": "himalayas.juniper-shade"
+        },
+        "index": 2
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Himalayan tahr",
           "name": "High Mantle",
-          "clue": "Dark mane"
-        }
+          "clue": "Dark mane",
+          "id": "himalayas.high-mantle"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
           "species": "Wild yak",
           "name": "Glacier Ox",
-          "clue": "One damaged horn"
-        }
+          "clue": "One damaged horn",
+          "id": "himalayas.glacier-ox"
+        },
+        "index": 4
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Snow leopard",
           "name": "Mountain Phantom",
-          "clue": "Recurring pawprints above the pass"
-        }
+          "clue": "Recurring pawprints above the pass",
+          "id": "himalayas.mountain-phantom"
+        },
+        "index": 5
       }
     ],
     "arc": "Pema's weather-station route becomes a high-altitude wildlife chronicle."
@@ -1269,42 +1449,52 @@ export const worldCatalog = [
       {
         "series": "survey",
         "trophy": {
-          "species": "Guinea fowl",
+          "species": "Helmeted guinea fowl",
           "name": "Spotted Drum",
-          "clue": "Distinct crest"
-        }
+          "clue": "Distinct crest",
+          "id": "madagascar.spotted-drum"
+        },
+        "index": 1
       },
       {
         "series": "small-game",
         "trophy": {
           "species": "Bushpig",
           "name": "Red Root",
-          "clue": "Chipped ear"
-        }
+          "clue": "Chipped ear",
+          "id": "madagascar.red-root"
+        },
+        "index": 2
       },
       {
         "series": "special",
         "trophy": {
-          "species": "Tenrec",
+          "species": "Greater hedgehog tenrec",
           "name": "Spine Patch",
-          "clue": "Unusual coat pattern"
-        }
+          "clue": "Unusual coat pattern",
+          "id": "madagascar.spine-patch"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
-          "species": "Lemur",
+          "species": "Ring-tailed lemur",
           "name": "Ringkeeper",
-          "clue": "Distinct tail bands"
-        }
+          "clue": "Distinct tail bands",
+          "id": "madagascar.ringkeeper"
+        },
+        "index": 4
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Fossa",
           "name": "Baobab Shadow",
-          "clue": "Camera silhouette at dusk"
-        }
+          "clue": "Camera silhouette at dusk",
+          "id": "madagascar.baobab-shadow"
+        },
+        "index": 5
       }
     ],
     "arc": "Mialy's survey stations document transitions from dry woodland to rainforest; fictional permits clearly separated."
@@ -1339,40 +1529,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Coues deer",
           "name": "Cactus Fork",
-          "clue": "Distinct brow tine"
-        }
+          "clue": "Distinct brow tine",
+          "id": "arizona.cactus-fork"
+        },
+        "index": 1
       },
       {
         "series": "pistol",
         "trophy": {
           "species": "Collared peccary",
           "name": "Desert Shield",
-          "clue": "Old shoulder scar"
-        }
+          "clue": "Old shoulder scar",
+          "id": "arizona.desert-shield"
+        },
+        "index": 2
       },
       {
         "series": "shotgun",
         "trophy": {
           "species": "Gambel's quail",
           "name": "Crown Dot",
-          "clue": "Distinct crest"
-        }
+          "clue": "Distinct crest",
+          "id": "arizona.crown-dot"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
-          "species": "Bighorn sheep",
+          "species": "Desert bighorn sheep",
           "name": "Canyon Spiral",
-          "clue": "Deep curl"
-        }
+          "clue": "Deep curl",
+          "id": "arizona.canyon-spiral"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Mountain lion",
           "name": "Red Rim",
-          "clue": "Recurring prints along canyon edge"
-        }
+          "clue": "Recurring prints along canyon edge",
+          "id": "arizona.red-rim"
+        },
+        "index": 5
       }
     ],
     "arc": "Mateo follows a chain of springs through a drought and a broken trail marker."
@@ -1407,40 +1607,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Roe deer",
           "name": "Heather Fork",
-          "clue": "Uneven points"
-        }
+          "clue": "Uneven points",
+          "id": "scotland.heather-fork"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Red grouse",
           "name": "Moor Ember",
-          "clue": "Distinct plumage"
-        }
+          "clue": "Distinct plumage",
+          "id": "scotland.moor-ember"
+        },
+        "index": 2
       },
       {
         "series": "longbow",
         "trophy": {
           "species": "Mountain hare",
           "name": "White Heather",
-          "clue": "Seasonal coat"
-        }
+          "clue": "Seasonal coat",
+          "id": "scotland.white-heather"
+        },
+        "index": 3
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Red fox",
           "name": "Peat Brush",
-          "clue": "Pale tail tip"
-        }
+          "clue": "Pale tail tip",
+          "id": "scotland.peat-brush"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Red deer",
           "name": "The Glen Crown",
-          "clue": "Old crown stag at the pass"
-        }
+          "clue": "Old crown stag at the pass",
+          "id": "scotland.the-glen-crown"
+        },
+        "index": 5
       }
     ],
     "arc": "Eilidh reopens an old sporting lodge and retraces its illustrated estate ledger."
@@ -1475,40 +1685,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Guanaco",
           "name": "Wind Sail",
-          "clue": "Distinct neck patch"
-        }
+          "clue": "Distinct neck patch",
+          "id": "patagonia.wind-sail"
+        },
+        "index": 1
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Lesser rhea",
           "name": "Grass Runner",
-          "clue": "Unusual feather pattern"
-        }
+          "clue": "Unusual feather pattern",
+          "id": "patagonia.grass-runner"
+        },
+        "index": 2
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Feral hog",
           "name": "Root Sail",
-          "clue": "Split ear"
-        }
+          "clue": "Split ear",
+          "id": "patagonia.root-sail"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
           "species": "Red deer",
           "name": "Southern Crown",
-          "clue": "Asymmetric antlers"
-        }
+          "clue": "Asymmetric antlers",
+          "id": "patagonia.southern-crown"
+        },
+        "index": 4
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Puma",
           "name": "Windline",
-          "clue": "Pawprints by a survey marker"
-        }
+          "clue": "Pawprints by a survey marker",
+          "id": "patagonia.windline"
+        },
+        "index": 5
       }
     ],
     "arc": "Lucia's lost wind survey links open steppe to sheltered forest."
@@ -1544,40 +1764,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Chital",
           "name": "Spotted Banner",
-          "clue": "Distinct rack"
-        }
+          "clue": "Distinct rack",
+          "id": "india.spotted-banner"
+        },
+        "index": 1
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Sambar",
           "name": "Dark Fork",
-          "clue": "Old antler break"
-        }
+          "clue": "Old antler break",
+          "id": "india.dark-fork"
+        },
+        "index": 2
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Nilgai",
           "name": "Blue Sentinel",
-          "clue": "Pale flank"
-        }
+          "clue": "Pale flank",
+          "id": "india.blue-sentinel"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
           "species": "Gaur",
           "name": "Iron Brow",
-          "clue": "Uneven horn"
-        }
+          "clue": "Uneven horn",
+          "id": "india.iron-brow"
+        },
+        "index": 4
       },
       {
         "series": "heavy-rifle",
         "trophy": {
           "species": "Tiger",
           "name": "Black Sultan",
-          "clue": "Fictional melanistic coat"
-        }
+          "clue": "Fictional melanistic coat",
+          "id": "india.black-sultan"
+        },
+        "index": 5
       }
     ],
     "arc": "Dev's camera records reveal an unusual coat and a missing survey station; use fictional game permits."
@@ -1612,40 +1842,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Black bear",
           "name": "Berry Patch",
-          "clue": "Cream chest mark"
-        }
+          "clue": "Cream chest mark",
+          "id": "yukon.berry-patch"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Caribou",
           "name": "Pale Branch",
-          "clue": "Uneven brow palms"
-        }
+          "clue": "Uneven brow palms",
+          "id": "yukon.pale-branch"
+        },
+        "index": 2
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Dall sheep",
           "name": "White Arch",
-          "clue": "Chipped curl"
-        }
+          "clue": "Chipped curl",
+          "id": "yukon.white-arch"
+        },
+        "index": 3
       },
       {
         "series": "revolver",
         "trophy": {
           "species": "Moose",
           "name": "River Palm",
-          "clue": "Distinct wide palms"
-        }
+          "clue": "Distinct wide palms",
+          "id": "yukon.river-palm"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Gray wolf",
           "name": "The Long Trail",
-          "clue": "Recurring pack-camera identity"
-        }
+          "clue": "Recurring pack-camera identity",
+          "id": "yukon.the-long-trail"
+        },
+        "index": 5
       }
     ],
     "arc": "Mack reconstructs a missing route map from river and tundra observations."
@@ -1680,40 +1920,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Dorcas gazelle",
           "name": "Mirage",
-          "clue": "Pale facial stripe"
-        }
+          "clue": "Pale facial stripe",
+          "id": "egypt.mirage"
+        },
+        "index": 1
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Cape hare",
           "name": "Sand Stitch",
-          "clue": "Distinct ear"
-        }
+          "clue": "Distinct ear",
+          "id": "egypt.sand-stitch"
+        },
+        "index": 2
       },
       {
         "series": "air-rifle",
         "trophy": {
           "species": "Striped hyena",
           "name": "Dune Stripe",
-          "clue": "Distinct stripe pattern"
-        }
+          "clue": "Distinct stripe pattern",
+          "id": "egypt.dune-stripe"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Barbary sheep",
           "name": "Red Mane",
-          "clue": "Older shaggy ram"
-        }
+          "clue": "Older shaggy ram",
+          "id": "egypt.red-mane"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Nubian ibex",
           "name": "The Wadi Crown",
-          "clue": "Long backward horns"
-        }
+          "clue": "Long backward horns",
+          "id": "egypt.the-wadi-crown"
+        },
+        "index": 5
       }
     ],
     "arc": "Nadia's old well records reveal a seasonal route through the wadis."
@@ -1748,40 +1998,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Roe deer",
           "name": "Beech Fork",
-          "clue": "Asymmetric crown"
-        }
+          "clue": "Asymmetric crown",
+          "id": "black-forest.beech-fork"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Red fox",
           "name": "Copper Brush",
-          "clue": "Dark tail band"
-        }
+          "clue": "Dark tail band",
+          "id": "black-forest.copper-brush"
+        },
+        "index": 2
       },
       {
         "series": "crossbow",
         "trophy": {
           "species": "Fallow deer",
           "name": "Forest Palm",
-          "clue": "Wide palm"
-        }
+          "clue": "Wide palm",
+          "id": "black-forest.forest-palm"
+        },
+        "index": 3
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Wild boar",
           "name": "The Mast King",
-          "clue": "Recurring root beds"
-        }
+          "clue": "Recurring root beds",
+          "id": "black-forest.the-mast-king"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Red deer",
           "name": "Clocktower Crown",
-          "clue": "Distinct tine beside old road"
-        }
+          "clue": "Distinct tine beside old road",
+          "id": "black-forest.clocktower-crown"
+        },
+        "index": 5
       }
     ],
     "arc": "Lena traces wildlife around a reclaimed logging route and family clockmaker's old forest diary."
@@ -1816,40 +2076,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Coues deer",
           "name": "Agave Fork",
-          "clue": "Uneven brow"
-        }
+          "clue": "Uneven brow",
+          "id": "mexico.agave-fork"
+        },
+        "index": 1
       },
       {
         "series": "shotgun",
         "trophy": {
           "species": "Wild turkey",
           "name": "Sierra Fan",
-          "clue": "Distinct feather band"
-        }
+          "clue": "Distinct feather band",
+          "id": "mexico.sierra-fan"
+        },
+        "index": 2
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Collared peccary",
           "name": "Rock Shield",
-          "clue": "Scarred shoulder"
-        }
+          "clue": "Scarred shoulder",
+          "id": "mexico.rock-shield"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
           "species": "Black bear",
           "name": "Pine Ember",
-          "clue": "Pale chest"
-        }
+          "clue": "Pale chest",
+          "id": "mexico.pine-ember"
+        },
+        "index": 4
       },
       {
         "series": "pistol",
         "trophy": {
           "species": "Jaguar",
           "name": "The Canyon Rosette",
-          "clue": "Recognizable camera pattern"
-        }
+          "clue": "Recognizable camera pattern",
+          "id": "mexico.the-canyon-rosette"
+        },
+        "index": 5
       }
     ],
     "arc": "Rafael surveys old canyon routes and identifies the cat repeatedly appearing near his camera posts."
@@ -1884,40 +2154,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Muntjac",
           "name": "Rattan Horn",
-          "clue": "Distinct small crown"
-        }
+          "clue": "Distinct small crown",
+          "id": "indonesia.rattan-horn"
+        },
+        "index": 1
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Sambar",
           "name": "River Fork",
-          "clue": "Broken tine"
-        }
+          "clue": "Broken tine",
+          "id": "indonesia.river-fork"
+        },
+        "index": 2
       },
       {
         "series": "special",
         "trophy": {
           "species": "Sun bear",
           "name": "Crescent",
-          "clue": "Unique chest marking"
-        }
+          "clue": "Unique chest marking",
+          "id": "indonesia.crescent"
+        },
+        "index": 3
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Reticulated python",
           "name": "Rain Pattern",
-          "clue": "Recognizable scales"
-        }
+          "clue": "Recognizable scales",
+          "id": "indonesia.rain-pattern"
+        },
+        "index": 4
       },
       {
         "series": "pistol",
         "trophy": {
           "species": "Sumatran tiger",
           "name": "Rain King",
-          "clue": "Distinct flank stripe"
-        }
+          "clue": "Distinct flank stripe",
+          "id": "indonesia.rain-king"
+        },
+        "index": 5
       }
     ],
     "arc": "Sari replaces washed-out camera posts and pieces together a recurring tiger's route."
@@ -1952,40 +2232,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Pronghorn",
           "name": "Sage Crown",
-          "clue": "Uneven prongs"
-        }
+          "clue": "Uneven prongs",
+          "id": "wyoming.sage-crown"
+        },
+        "index": 1
       },
       {
         "series": "small-game",
         "trophy": {
           "species": "Mule deer",
           "name": "Draw Fork",
-          "clue": "Forked brow"
-        }
+          "clue": "Forked brow",
+          "id": "wyoming.draw-fork"
+        },
+        "index": 2
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Elk",
           "name": "Windmill Bugler",
-          "clue": "Distinct call"
-        }
+          "clue": "Distinct call",
+          "id": "wyoming.windmill-bugler"
+        },
+        "index": 3
       },
       {
         "series": "falling-block",
         "trophy": {
           "species": "Coyote",
           "name": "Prairie Ash",
-          "clue": "Pale muzzle"
-        }
+          "clue": "Pale muzzle",
+          "id": "wyoming.prairie-ash"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Bison",
           "name": "The Old Range",
-          "clue": "Scarred horn and old trail"
-        }
+          "clue": "Scarred horn and old trail",
+          "id": "wyoming.the-old-range"
+        },
+        "index": 5
       }
     ],
     "arc": "Dale follows survey stakes from an old ranch boundary to a forgotten grassland route."
@@ -2021,40 +2311,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Nyala",
           "name": "Copper Spiral",
-          "clue": "Distinct horn curve"
-        }
+          "clue": "Distinct horn curve",
+          "id": "bushveld.copper-spiral"
+        },
+        "index": 1
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Kudu",
           "name": "The Twisted Stair",
-          "clue": "Large spiral pair"
-        }
+          "clue": "Large spiral pair",
+          "id": "bushveld.the-twisted-stair"
+        },
+        "index": 2
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Sable antelope",
           "name": "Black Arc",
-          "clue": "Uneven sweep"
-        }
+          "clue": "Uneven sweep",
+          "id": "bushveld.black-arc"
+        },
+        "index": 3
       },
       {
         "series": "double-rifle",
         "trophy": {
           "species": "African buffalo",
           "name": "Iron Boss",
-          "clue": "Distinct horn boss"
-        }
+          "clue": "Distinct horn boss",
+          "id": "bushveld.iron-boss"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "White rhino",
           "name": "The Stone Sentinel",
-          "clue": "Old rubbing post"
-        }
+          "clue": "Old rubbing post",
+          "id": "bushveld.the-stone-sentinel"
+        },
+        "index": 5
       }
     ],
     "arc": "Thandi follows a historic water network through thornveld and restores abandoned survey markers."
@@ -2089,40 +2389,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Mongolian gazelle",
           "name": "Grass Arrow",
-          "clue": "Distinct ear"
-        }
+          "clue": "Distinct ear",
+          "id": "mongolia.grass-arrow"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Marmot",
           "name": "Steppe Watch",
-          "clue": "Unusual coat"
-        }
+          "clue": "Unusual coat",
+          "id": "mongolia.steppe-watch"
+        },
+        "index": 2
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Siberian ibex",
           "name": "Rock Saber",
-          "clue": "Chipped tip"
-        }
+          "clue": "Chipped tip",
+          "id": "mongolia.rock-saber"
+        },
+        "index": 3
       },
       {
         "series": "longbow",
         "trophy": {
           "species": "Argali",
           "name": "Sky Curl",
-          "clue": "Broad asymmetric spiral"
-        }
+          "clue": "Broad asymmetric spiral",
+          "id": "mongolia.sky-curl"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Gray wolf",
           "name": "Wind Keeper",
-          "clue": "Recognizable saddle coat"
-        }
+          "clue": "Recognizable saddle coat",
+          "id": "mongolia.wind-keeper"
+        },
+        "index": 5
       }
     ],
     "arc": "Bat's family route across the steppe becomes a survey of seasonal migrations."
@@ -2157,40 +2467,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Ruffed grouse",
           "name": "Fern Drum",
-          "clue": "Distinct plumage"
-        }
+          "clue": "Distinct plumage",
+          "id": "appalachia.fern-drum"
+        },
+        "index": 1
       },
       {
         "series": "shotgun",
         "trophy": {
           "species": "Eastern wild turkey",
           "name": "Ridge Fan",
-          "clue": "Unusual tail band"
-        }
+          "clue": "Unusual tail band",
+          "id": "appalachia.ridge-fan"
+        },
+        "index": 2
       },
       {
         "series": "longbow",
         "trophy": {
           "species": "Whitetail",
           "name": "Orchard Crown",
-          "clue": "Forked rack"
-        }
+          "clue": "Forked rack",
+          "id": "appalachia.orchard-crown"
+        },
+        "index": 3
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Bobcat",
           "name": "Hollow Shade",
-          "clue": "Distinct flank markings"
-        }
+          "clue": "Distinct flank markings",
+          "id": "appalachia.hollow-shade"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Black bear",
           "name": "The Founder's Legacy",
-          "clue": "Chest mark beside old homestead"
-        }
+          "clue": "Chest mark beside old homestead",
+          "id": "appalachia.the-founders-legacy"
+        },
+        "index": 5
       }
     ],
     "arc": "Rowan restores an old family homestead and its pioneer-era field journal."
@@ -2223,42 +2543,52 @@ export const worldCatalog = [
       {
         "series": "survey",
         "trophy": {
-          "species": "Wallaby",
+          "species": "Bennett's wallaby",
           "name": "Fern Jumper",
-          "clue": "Distinct ear"
-        }
+          "clue": "Distinct ear",
+          "id": "tasmania.fern-jumper"
+        },
+        "index": 1
       },
       {
         "series": "air-rifle",
         "trophy": {
           "species": "Fallow deer",
           "name": "Island Palm",
-          "clue": "Uneven palm"
-        }
+          "clue": "Uneven palm",
+          "id": "tasmania.island-palm"
+        },
+        "index": 2
       },
       {
         "series": "small-game",
         "trophy": {
           "species": "Wombat",
           "name": "Grass Burrow",
-          "clue": "Recognizable coat"
-        }
+          "clue": "Recognizable coat",
+          "id": "tasmania.grass-burrow"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
-          "species": "Quoll",
+          "species": "Eastern quoll",
           "name": "Star Patch",
-          "clue": "Distinct spots"
-        }
+          "clue": "Distinct spots",
+          "id": "tasmania.star-patch"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Tasmanian devil",
           "name": "Night Ember",
-          "clue": "Unique chest band"
-        }
+          "clue": "Unique chest band",
+          "id": "tasmania.night-ember"
+        },
+        "index": 5
       }
     ],
     "arc": "Mara records nocturnal camera visitors while a storm damages the island's trails."
@@ -2293,40 +2623,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Roe deer",
           "name": "Birch Fork",
-          "clue": "Unequal points"
-        }
+          "clue": "Unequal points",
+          "id": "norway.birch-fork"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Reindeer",
           "name": "Fjord Crown",
-          "clue": "Distinct brow palm"
-        }
+          "clue": "Distinct brow palm",
+          "id": "norway.fjord-crown"
+        },
+        "index": 2
       },
       {
         "series": "shotgun",
         "trophy": {
           "species": "Red deer",
           "name": "Snow Stag",
-          "clue": "Asymmetric crown"
-        }
+          "clue": "Asymmetric crown",
+          "id": "norway.snow-stag"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
-          "species": "Lynx",
+          "species": "Eurasian lynx",
           "name": "Ice Tuft",
-          "clue": "Distinct ear tufts"
-        }
+          "clue": "Distinct ear tufts",
+          "id": "norway.ice-tuft"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Moose",
           "name": "North Lantern",
-          "clue": "Broad palms at twilight"
-        }
+          "clue": "Broad palms at twilight",
+          "id": "norway.north-lantern"
+        },
+        "index": 5
       }
     ],
     "arc": "Ingrid follows an old mountain rescue route and its weather-marked shelters."
@@ -2365,40 +2705,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Impala",
           "name": "The Acrobat",
-          "clue": "Matched chipped hoof prints"
-        }
+          "clue": "Matched chipped hoof prints",
+          "id": "rift-valley.the-acrobat"
+        },
+        "index": 1
       },
       {
         "series": "muzzleloader",
         "trophy": {
           "species": "Kudu",
           "name": "Corkscrew",
-          "clue": "Spiral bark scratches"
-        }
+          "clue": "Spiral bark scratches",
+          "id": "rift-valley.corkscrew"
+        },
+        "index": 2
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Eland",
           "name": "The Passenger",
-          "clue": "Salt-truck tracks"
-        }
+          "clue": "Salt-truck tracks",
+          "id": "rift-valley.the-passenger"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
           "species": "Leopard",
           "name": "Sundown",
-          "clue": "Branch above lookout"
-        }
+          "clue": "Branch above lookout",
+          "id": "rift-valley.sundown"
+        },
+        "index": 4
       },
       {
         "series": "heavy-rifle",
         "trophy": {
           "species": "Buffalo",
           "name": "The Tollkeeper",
-          "clue": "Blocked bus road"
-        }
+          "clue": "Blocked bus road",
+          "id": "rift-valley.the-tollkeeper"
+        },
+        "index": 5
       }
     ],
     "arc": "Retain the existing pass and school bus storyline; extend it with the approved black-powder series."
@@ -2433,40 +2783,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "California quail",
           "name": "Valley Crest",
-          "clue": "Distinct plume"
-        }
+          "clue": "Distinct plume",
+          "id": "california.valley-crest"
+        },
+        "index": 1
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Blacktail deer",
           "name": "Oak Fork",
-          "clue": "Unequal fork"
-        }
+          "clue": "Unequal fork",
+          "id": "california.oak-fork"
+        },
+        "index": 2
       },
       {
         "series": "ar",
         "trophy": {
           "species": "Feral hog",
           "name": "Chaparral Root",
-          "clue": "Notched ear"
-        }
+          "clue": "Notched ear",
+          "id": "california.chaparral-root"
+        },
+        "index": 3
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Tule elk",
           "name": "Coastal Crown",
-          "clue": "Broad crown"
-        }
+          "clue": "Broad crown",
+          "id": "california.coastal-crown"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Mountain lion",
           "name": "Bluff Walker",
-          "clue": "Recurring camera prints"
-        }
+          "clue": "Recurring camera prints",
+          "id": "california.bluff-walker"
+        },
+        "index": 5
       }
     ],
     "arc": "Sofia tracks wildlife through seasonal fog and a coastal corridor restoration."
@@ -2501,40 +2861,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Goitered gazelle",
           "name": "Saxaul Horn",
-          "clue": "Distinct horn"
-        }
+          "clue": "Distinct horn",
+          "id": "central-asian-desert.saxaul-horn"
+        },
+        "index": 1
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Corsac fox",
           "name": "Dust Brush",
-          "clue": "Pale tail"
-        }
+          "clue": "Pale tail",
+          "id": "central-asian-desert.dust-brush"
+        },
+        "index": 2
       },
       {
         "series": "recurve",
         "trophy": {
           "species": "Saiga",
           "name": "Wind Nose",
-          "clue": "Distinct horn symmetry"
-        }
+          "clue": "Distinct horn symmetry",
+          "id": "central-asian-desert.wind-nose"
+        },
+        "index": 3
       },
       {
         "series": "air-rifle",
         "trophy": {
           "species": "Wild camel",
           "name": "Salt Caravan",
-          "clue": "Recognizable old coat"
-        }
+          "clue": "Recognizable old coat",
+          "id": "central-asian-desert.salt-caravan"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Asian wild ass",
           "name": "The Last Spring",
-          "clue": "Recurring waterhole visitor"
-        }
+          "clue": "Recurring waterhole visitor",
+          "id": "central-asian-desert.the-last-spring"
+        },
+        "index": 5
       }
     ],
     "arc": "Aida reconstructs historic spring records through a season of changing water access."
@@ -2569,40 +2939,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Red-legged partridge",
           "name": "Red Spur",
-          "clue": "Distinct leg color"
-        }
+          "clue": "Distinct leg color",
+          "id": "spain.red-spur"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Mouflon",
           "name": "Oak Spiral",
-          "clue": "Curled horn"
-        }
+          "clue": "Curled horn",
+          "id": "spain.oak-spiral"
+        },
+        "index": 2
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Wild boar",
           "name": "Olive Root",
-          "clue": "Broken tusk"
-        }
+          "clue": "Broken tusk",
+          "id": "spain.olive-root"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Red deer",
           "name": "Dehesa Crown",
-          "clue": "Unusual tines"
-        }
+          "clue": "Unusual tines",
+          "id": "spain.dehesa-crown"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Iberian ibex",
           "name": "The Crag King",
-          "clue": "Asymmetric horn sweep"
-        }
+          "clue": "Asymmetric horn sweep",
+          "id": "spain.the-crag-king"
+        },
+        "index": 5
       }
     ],
     "arc": "Isabel restores her family's hillside trail and seasonal observation log."
@@ -2639,40 +3019,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Wood duck",
           "name": "Timber Jewel",
-          "clue": "Distinct plumage"
-        }
+          "clue": "Distinct plumage",
+          "id": "mississippi.timber-jewel"
+        },
+        "index": 1
       },
       {
         "series": "shotgun",
         "trophy": {
           "species": "Mallard",
           "name": "Green Banner",
-          "clue": "Recognizable feather pattern"
-        }
+          "clue": "Recognizable feather pattern",
+          "id": "mississippi.green-banner"
+        },
+        "index": 2
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Eastern wild turkey",
           "name": "Oak Drummer",
-          "clue": "Unequal beard"
-        }
+          "clue": "Unequal beard",
+          "id": "mississippi.oak-drummer"
+        },
+        "index": 3
       },
       {
         "series": "ar",
         "trophy": {
           "species": "Feral hog",
           "name": "Levee Breaker",
-          "clue": "Recurring root damage"
-        }
+          "clue": "Recurring root damage",
+          "id": "mississippi.levee-breaker"
+        },
+        "index": 4
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Whitetail",
           "name": "Delta Crown",
-          "clue": "Distinct rack near oxbow"
-        }
+          "clue": "Distinct rack near oxbow",
+          "id": "mississippi.delta-crown"
+        },
+        "index": 5
       }
     ],
     "arc": "Ellis rebuilds his flood-damaged duck blind and follows shifting birds and wildlife as water recedes."
@@ -2707,40 +3097,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Bearded pig",
           "name": "Peat Bristle",
-          "clue": "Distinct beard"
-        }
+          "clue": "Distinct beard",
+          "id": "borneo.peat-bristle"
+        },
+        "index": 1
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Muntjac",
           "name": "Forest Bell",
-          "clue": "Distinct antler fork"
-        }
+          "clue": "Distinct antler fork",
+          "id": "borneo.forest-bell"
+        },
+        "index": 2
       },
       {
         "series": "special",
         "trophy": {
           "species": "Sun bear",
           "name": "Golden Crescent",
-          "clue": "Chest crescent"
-        }
+          "clue": "Chest crescent",
+          "id": "borneo.golden-crescent"
+        },
+        "index": 3
       },
       {
         "series": "blowgun",
         "trophy": {
           "species": "Sambar",
           "name": "River Crown",
-          "clue": "Broken tine"
-        }
+          "clue": "Broken tine",
+          "id": "borneo.river-crown"
+        },
+        "index": 4
       },
       {
         "series": "rifle",
         "trophy": {
-          "species": "Clouded leopard",
+          "species": "Sunda clouded leopard",
           "name": "Canopy Clouds",
-          "clue": "Recognizable markings"
-        }
+          "clue": "Recognizable markings",
+          "id": "borneo.canopy-clouds"
+        },
+        "index": 5
       }
     ],
     "arc": "Nina's fallen camera network documents a peat-swamp wildlife corridor; protect survey species."
@@ -2775,40 +3175,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Elk",
           "name": "Cedar Bugler",
-          "clue": "Distinct call"
-        }
+          "clue": "Distinct call",
+          "id": "british-columbia.cedar-bugler"
+        },
+        "index": 1
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Mountain goat",
           "name": "Cloud Horn",
-          "clue": "Chipped tip"
-        }
+          "clue": "Chipped tip",
+          "id": "british-columbia.cloud-horn"
+        },
+        "index": 2
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Black bear",
           "name": "River Patch",
-          "clue": "Chest marking"
-        }
+          "clue": "Chest marking",
+          "id": "british-columbia.river-patch"
+        },
+        "index": 3
       },
       {
         "series": "straight-pull",
         "trophy": {
           "species": "Mountain lion",
           "name": "Cedar Shadow",
-          "clue": "Distinct camera pattern"
-        }
+          "clue": "Distinct camera pattern",
+          "id": "british-columbia.cedar-shadow"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Grizzly",
           "name": "The Salmon Gate",
-          "clue": "Old scar near river"
-        }
+          "clue": "Old scar near river",
+          "id": "british-columbia.the-salmon-gate"
+        },
+        "index": 5
       }
     ],
     "arc": "Avery maps the seasonal transition from salmon runs to alpine snow."
@@ -2843,40 +3253,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Bushbuck",
           "name": "Juniper Twist",
-          "clue": "Distinct horn"
-        }
+          "clue": "Distinct horn",
+          "id": "ethiopia.juniper-twist"
+        },
+        "index": 1
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Gelada",
           "name": "Red Heart",
-          "clue": "Recognizable chest patch"
-        }
+          "clue": "Recognizable chest patch",
+          "id": "ethiopia.red-heart"
+        },
+        "index": 2
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Mountain nyala",
           "name": "Heather Crown",
-          "clue": "Large spiral horns"
-        }
+          "clue": "Large spiral horns",
+          "id": "ethiopia.heather-crown"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
           "species": "Walia ibex",
           "name": "Cliff Lantern",
-          "clue": "Uneven horn"
-        }
+          "clue": "Uneven horn",
+          "id": "ethiopia.cliff-lantern"
+        },
+        "index": 4
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Spotted hyena",
           "name": "Plateau Echo",
-          "clue": "Recurring call and camera identity"
-        }
+          "clue": "Recurring call and camera identity",
+          "id": "ethiopia.plateau-echo"
+        },
+        "index": 5
       }
     ],
     "arc": "Mekdes restores elevation survey markers and documents distinct highland animal communities."
@@ -2911,40 +3331,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Arctic fox",
           "name": "White Brush",
-          "clue": "Distinct seasonal coat"
-        }
+          "clue": "Distinct seasonal coat",
+          "id": "greenland.white-brush"
+        },
+        "index": 1
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Arctic hare",
           "name": "Snow Stitch",
-          "clue": "Recognizable ear mark"
-        }
+          "clue": "Recognizable ear mark",
+          "id": "greenland.snow-stitch"
+        },
+        "index": 2
       },
       {
         "series": "shotgun",
         "trophy": {
           "species": "Reindeer",
           "name": "Ice Crown",
-          "clue": "Broad brow palms"
-        }
+          "clue": "Broad brow palms",
+          "id": "greenland.ice-crown"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Musk ox",
           "name": "Tundra Shield",
-          "clue": "Distinct horn boss"
-        }
+          "clue": "Distinct horn boss",
+          "id": "greenland.tundra-shield"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Polar bear",
           "name": "The Ice Wanderer",
-          "clue": "Recurring track identity"
-        }
+          "clue": "Recurring track identity",
+          "id": "greenland.the-ice-wanderer"
+        },
+        "index": 5
       }
     ],
     "arc": "Nivi records changing seasonal routes across a fictional Arctic expedition."
@@ -2979,40 +3409,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Sika deer",
           "name": "Cedar Crown",
-          "clue": "Distinct antlers"
-        }
+          "clue": "Distinct antlers",
+          "id": "japan.cedar-crown"
+        },
+        "index": 1
       },
       {
         "series": "shotgun",
         "trophy": {
           "species": "Copper pheasant",
           "name": "Copper Banner",
-          "clue": "Unusual tail pattern"
-        }
+          "clue": "Unusual tail pattern",
+          "id": "japan.copper-banner"
+        },
+        "index": 2
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Japanese serow",
           "name": "Stone Horn",
-          "clue": "Distinct horn"
-        }
+          "clue": "Distinct horn",
+          "id": "japan.stone-horn"
+        },
+        "index": 3
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Wild boar",
           "name": "Terrace Root",
-          "clue": "Damaged terrace"
-        }
+          "clue": "Damaged terrace",
+          "id": "japan.terrace-root"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Asian black bear",
           "name": "Moon Crest",
-          "clue": "Distinct chest crescent"
-        }
+          "clue": "Distinct chest crescent",
+          "id": "japan.moon-crest"
+        },
+        "index": 5
       }
     ],
     "arc": "Ren's seasonal mountain diary leads from terrace damage to high forest camera stations."
@@ -3047,40 +3487,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Chukar",
           "name": "Rock Crest",
-          "clue": "Distinct plumage"
-        }
+          "clue": "Distinct plumage",
+          "id": "pakistan.rock-crest"
+        },
+        "index": 1
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Urial",
           "name": "Red Curl",
-          "clue": "Uneven spiral"
-        }
+          "clue": "Uneven spiral",
+          "id": "pakistan.red-curl"
+        },
+        "index": 2
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Siberian ibex",
           "name": "Snow Saber",
-          "clue": "Broken tip"
-        }
+          "clue": "Broken tip",
+          "id": "pakistan.snow-saber"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
           "species": "Markhor",
           "name": "The Spiral Crown",
-          "clue": "Distinct corkscrew horns"
-        }
+          "clue": "Distinct corkscrew horns",
+          "id": "pakistan.the-spiral-crown"
+        },
+        "index": 4
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Snow leopard",
           "name": "White Ravine",
-          "clue": "Recognizable rosettes"
-        }
+          "clue": "Recognizable rosettes",
+          "id": "pakistan.white-ravine"
+        },
+        "index": 5
       }
     ],
     "arc": "Hassan follows historic elevation markers to a remote wildlife corridor."
@@ -3115,40 +3565,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Magpie goose",
           "name": "Flood Banner",
-          "clue": "Distinct plumage"
-        }
+          "clue": "Distinct plumage",
+          "id": "australian-wetlands.flood-banner"
+        },
+        "index": 1
       },
       {
         "series": "ar",
         "trophy": {
           "species": "Feral pig",
           "name": "Mud Tiller",
-          "clue": "Notched ear"
-        }
+          "clue": "Notched ear",
+          "id": "australian-wetlands.mud-tiller"
+        },
+        "index": 2
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Water buffalo",
           "name": "The Black Sweep",
-          "clue": "Wide horns"
-        }
+          "clue": "Wide horns",
+          "id": "australian-wetlands.the-black-sweep"
+        },
+        "index": 3
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Feral cattle",
           "name": "Flood Horn",
-          "clue": "Distinct horn"
-        }
+          "clue": "Distinct horn",
+          "id": "australian-wetlands.flood-horn"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Saltwater crocodile",
           "name": "Saltwater King",
-          "clue": "Scarred back near landing"
-        }
+          "clue": "Scarred back near landing",
+          "id": "australian-wetlands.saltwater-king"
+        },
+        "index": 5
       }
     ],
     "arc": "A flooded station landing becomes a long investigation of changing water levels and one enormous crocodile."
@@ -3183,40 +3643,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Roe deer",
           "name": "Beech Star",
-          "clue": "Distinct points"
-        }
+          "clue": "Distinct points",
+          "id": "romania.beech-star"
+        },
+        "index": 1
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Chamois",
           "name": "Carpathian Hook",
-          "clue": "Uneven horns"
-        }
+          "clue": "Uneven horns",
+          "id": "romania.carpathian-hook"
+        },
+        "index": 2
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Wild boar",
           "name": "Orchard Root",
-          "clue": "Broken tusk"
-        }
+          "clue": "Broken tusk",
+          "id": "romania.orchard-root"
+        },
+        "index": 3
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Red deer",
           "name": "Castle Crown",
-          "clue": "Asymmetric antlers"
-        }
+          "clue": "Asymmetric antlers",
+          "id": "romania.castle-crown"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Brown bear",
           "name": "The High Pass",
-          "clue": "Old scar at pass"
-        }
+          "clue": "Old scar at pass",
+          "id": "romania.the-high-pass"
+        },
+        "index": 5
       }
     ],
     "arc": "Mira documents the rewilding of an old mountain pasture and its forgotten trail."
@@ -3251,40 +3721,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Pronghorn",
           "name": "Salt Prong",
-          "clue": "Uneven prongs"
-        }
+          "clue": "Uneven prongs",
+          "id": "nevada.salt-prong"
+        },
+        "index": 1
       },
       {
         "series": "pistol",
         "trophy": {
           "species": "Chukar",
           "name": "Red Rock",
-          "clue": "Distinct plumage"
-        }
+          "clue": "Distinct plumage",
+          "id": "nevada.red-rock"
+        },
+        "index": 2
       },
       {
         "series": "shotgun",
         "trophy": {
           "species": "Mule deer",
           "name": "Pinyon Fork",
-          "clue": "Distinct rack"
-        }
+          "clue": "Distinct rack",
+          "id": "nevada.pinyon-fork"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
-          "species": "Bighorn sheep",
+          "species": "Desert bighorn sheep",
           "name": "Basin Spiral",
-          "clue": "Chipped curl"
-        }
+          "clue": "Chipped curl",
+          "id": "nevada.basin-spiral"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Mountain lion",
           "name": "The Dry Crossing",
-          "clue": "Recurring tracks between springs"
-        }
+          "clue": "Recurring tracks between springs",
+          "id": "nevada.the-dry-crossing"
+        },
+        "index": 5
       }
     ],
     "arc": "Jesse restores a series of spring survey markers after a dry season."
@@ -3319,40 +3799,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Whitetail",
           "name": "Palm Fork",
-          "clue": "Distinct rack"
-        }
+          "clue": "Distinct rack",
+          "id": "venezuela.palm-fork"
+        },
+        "index": 1
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Capybara",
           "name": "Marsh Admiral",
-          "clue": "Distinct coat patch"
-        }
+          "clue": "Distinct coat patch",
+          "id": "venezuela.marsh-admiral"
+        },
+        "index": 2
       },
       {
         "series": "rifle",
         "trophy": {
           "species": "Collared peccary",
           "name": "Forest Shield",
-          "clue": "Shoulder mark"
-        }
+          "clue": "Shoulder mark",
+          "id": "venezuela.forest-shield"
+        },
+        "index": 3
       },
       {
         "series": "special",
         "trophy": {
-          "species": "Caiman",
+          "species": "Spectacled caiman",
           "name": "River Plate",
-          "clue": "Distinct scute damage"
-        }
+          "clue": "Distinct scute damage",
+          "id": "venezuela.river-plate"
+        },
+        "index": 4
       },
       {
         "series": "pistol",
         "trophy": {
           "species": "Jaguar",
           "name": "The Llanos Shadow",
-          "clue": "Recurring rosette camera identity"
-        }
+          "clue": "Recurring rosette camera identity",
+          "id": "venezuela.the-llanos-shadow"
+        },
+        "index": 5
       }
     ],
     "arc": "Marisol follows the annual flood cycle and documents a recurring jaguar corridor, distinct from Brazil's anaconda arc."
@@ -3387,40 +3877,50 @@ export const worldCatalog = [
         "trophy": {
           "species": "Red fox",
           "name": "Ash Brush",
-          "clue": "Distinct dark tail"
-        }
+          "clue": "Distinct dark tail",
+          "id": "kamchatka.ash-brush"
+        },
+        "index": 1
       },
       {
         "series": "survey",
         "trophy": {
           "species": "Sable",
           "name": "Volcanic Silk",
-          "clue": "Unusual coat"
-        }
+          "clue": "Unusual coat",
+          "id": "kamchatka.volcanic-silk"
+        },
+        "index": 2
       },
       {
         "series": "straight-pull",
         "trophy": {
           "species": "Snow sheep",
           "name": "Obsidian Curl",
-          "clue": "Distinct horn"
-        }
+          "clue": "Distinct horn",
+          "id": "kamchatka.obsidian-curl"
+        },
+        "index": 3
       },
       {
         "series": "bow",
         "trophy": {
           "species": "Moose",
           "name": "Birch King",
-          "clue": "Wide palms"
-        }
+          "clue": "Wide palms",
+          "id": "kamchatka.birch-king"
+        },
+        "index": 4
       },
       {
         "series": "special",
         "trophy": {
           "species": "Brown bear",
           "name": "Bone Collector",
-          "clue": "Old scar at river"
-        }
+          "clue": "Old scar at river",
+          "id": "kamchatka.bone-collector"
+        },
+        "index": 5
       }
     ],
     "arc": "Yelena traces a former survey route from volcanic slopes to the salmon run and the final great bear."
