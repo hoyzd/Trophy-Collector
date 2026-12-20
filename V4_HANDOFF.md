@@ -1,9 +1,10 @@
 # V4 continuation · December 20, 2026
 
-Read [V4_MASTER_ROADMAP.md](V4_MASTER_ROADMAP.md). Check git status, fetch and inspect commits before editing. Check for concurrent work. Use expansion-v2 only for development. A separate assistant has v4-foundation, never overwrite its commits. The updated authorization permits verified production releases until explicitly stopped. The same thread resumes every five hours from Dec 20 2026 at 2:35 PM America/New_York. Skip overlapping runs, never assume capacity replenished or buy credits.
+Read [V4_MASTER_ROADMAP.md](V4_MASTER_ROADMAP.md). Check git status, fetch and inspect commits before editing. Check for concurrent work. Use expansion-v2 only for development. A separate assistant has v4-foundation, never overwrite its commits. The updated authorization permits verified production releases until explicitly stopped. The same thread resumes every five hours from Dec 20 2026 at 7:34 PM America/New_York. Skip overlapping runs, never assume capacity replenished or buy credits.
 
-- Development 87b2597 on expansion-v2. Earlier release history cc600b1 follows e1c006e, which synchronizes the identical local d005150 and GitHub 5931c9f release trees. Reconciled 17a47b4 with e606d4f at 640cea5, verified identical tree despite 34/2 history divergence. Documentation-only commits follow code checkpoints.
-- **Verified in production** main 0170eb5, build 4.c85cb70b5ca1, [Publish game 50639007091](https://github.com/hoyzd/Trophy-Collector/actions/runs/50639007091). Live Chromium test/verify_release.py matched sw.js and all 122 staged payloads against the release, then reopened offline through the eight-region directory and Ohio setup. Previous recovery e606d4f.
+- Development 3117047 on expansion-v2. Earlier release history cc600b1 follows e1c006e, which synchronizes the identical local d005150 and GitHub 5931c9f release trees. Reconciled 17a47b4 with e606d4f at 640cea5, verified identical tree despite 34/2 history divergence. Documentation-only commits follow code checkpoints.
+- **Verified in production** main 0336a95, build 4.ae8820ae3e6a. [Publish game 50641449801](https://github.com/hoyzd/Trophy-Collector/actions/runs/50641449801) passed on rerun after an artifact lookup failure. test/verify_release.py matched all 125 payloads, worker, offline directory and Ohio setup against 0336a95.
+- Previous production 0170eb5, build 4.c85cb70b5ca1, [Publish game 50639007091](https://github.com/hoyzd/Trophy-Collector/actions/runs/50639007091). Live Chromium test/verify_release.py matched sw.js and all 122 staged payloads against the release, then reopened offline through the eight-region directory and Ohio setup. Previous recovery e606d4f.
 - 7ac0d4e keeps classic trophies in a separate detail panel, never a regional plaque. All 11 hunts per African chapter are in the hunting series. src/board.js, src/app.js, src/regionalHub.js, test/story.test.js, test/regional-hub.test.js and test/mobile.py. No migration, new animal assets or license changes. See docs/wildlife/REVIEW.md for limits.
 
 ## V4 deployment and UI
@@ -21,7 +22,7 @@ Phases 1 and 2 tested locally. Build 4.c85cb70b5ca1. npm run build writes the in
 
 Keep incomplete campaign conversion off main. 32 contracts, further gates, The Survivor and The Protector remain. Deploy only tested standalone improvements with npm run build, npm test and live python test/verify_release.py https://hoyzd.github.io/Trophy-Collector/.
 Next three tasks
-1. Integrate compatible v4-foundation phenotype and binocular estimates without recomputing geometry or altering historical records. Test actual glasses and landscape layout.
+1. Integrate v4-foundation c965f2e contract controller, atomic award, authenticated field evidence and real track visibility. Retain the existing pilot IDs.
 2. Extend the mission hooks for track and camera evidence. Use authenticated farm time and weather. Adapt the missing lamb chapter before adding a second gate.
 3. Validate all remaining physical field book objectives on seeded browser hunts. Check feeding access and field guidance for starter equipment.
 
