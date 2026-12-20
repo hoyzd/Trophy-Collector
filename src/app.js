@@ -478,7 +478,7 @@ async function start(h) {
       const host=document.querySelector("#field");
       host.querySelector("#notice").textContent="Loading wildlife…";
       const cast=h.free?regions[h.c]:[...new Set([h.animal,...bystanders(h)])];
-      const scenery=h.regional&&h.c===6&&(h.slot===0||h.slot===1);
+      const scenery=h.regional&&h.c===6;
       const [build,props]=await Promise.all([fieldBuilder(cast),scenery?
         import("./assets.js").then(({loadScenery})=>loadScenery(["timber.glb","fern.glb","stone.glb"])):
         undefined]);

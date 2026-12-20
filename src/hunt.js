@@ -1,5 +1,5 @@
 import {guides,objective,evidence,finalReport} from "./story.js";
-import {landing,shedSign,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
+import {landing,shedSign,reserveEvidence,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {groupContacts,shellEffect,shells} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
@@ -376,6 +376,13 @@ export function play(el, h, s, done, save, review) {
       dir: h.free ? -Math.sign(x) : x < 0 ? -1 : 1,
     });
     if(h.trial)a.timer=h.time;
+    if(h.echo&&!target){
+      a.root.position.set(-5.3,0,-20);
+      a.root.rotation.y=0;
+      a.dir=-1;
+      a.mode="watch";
+      a.timer=h.time;
+    }
     if(h.band&&!target){
       a.root.position.set(index ? .72 : -6.95,0,index?-21:-23.6);
       a.timer=h.time;
@@ -410,7 +417,7 @@ export function play(el, h, s, done, save, review) {
       // Frame the animal's height while leaving the lateral aim to the hunter.
       const center=a.meshes?a.root.localToWorld(a.torso.position.clone()):a.torso.getWorldPosition(new T.Vector3());
       pitch=Math.atan2(center.y-camera.position.y,-center.z);
-      if(!h.trial)a.timer=h.band||h.clearLane?h.time:7;
+      if(!h.trial)a.timer=h.band||h.clearLane||h.echo?h.time:7;
     }
     herd.push(a);
   }
@@ -419,6 +426,11 @@ export function play(el, h, s, done, save, review) {
     if(h.survey&&h.entry.sign==="shed"){
       herd[0].timer=h.time;
       sign=shedSign(scene,herd[0],animate.height);
+    }else if(h.survey&&["mud","tines"].includes(h.entry.sign)){
+      const actor=herd[0];
+      actor.timer=h.time;
+      if(h.entry.sign==="mud")actor.mode="drink";
+      sign=reserveEvidence(scene,actor,h.entry.sign,animate.height);
     }else if(h.survey&&h.entry.sign==="collar"){
       herd[0].timer=h.time;
       sign=collarSign(scene,herd[0],animate.height);
@@ -431,7 +443,7 @@ export function play(el, h, s, done, save, review) {
     }else if(h.survey&&h.entry.sign==="bell"){
       herd[0].timer=h.time;
       sign=bellSign(scene,herd[0],animate.height);
-    }else if(h.survey&&h.entry.sign&&herd[0].bone){
+    }else if(h.survey&&["fruit","salt"].includes(h.entry.sign)&&herd[0].bone){
       const actor=herd[0];
       actor.timer=h.time;
       actor.velocity=0;
@@ -817,7 +829,7 @@ export function play(el, h, s, done, save, review) {
     if(sign?.locate&&!sign.acquired){
       if(sign.locate(ray,animate.blocked)){
         say(sign.found??"It’s open. No blood. Look up and left, by the waterhole.");
-        notify(sign.label?"Shed found":"Collar found");
+        notify(sign.notice??(sign.label?"Shed found":"Collar found"));
         $("inspection").textContent=sign.label??"Streak · Find the pale cheetah";
       }else $("inspection").textContent=sign.clue??"Find the amber light · Low near the center";
       return;
@@ -836,6 +848,16 @@ export function play(el, h, s, done, save, review) {
           return;
         }
       }
+    }
+    if(h.echo&&!h.echoLocated){
+      if(target && !target.target){
+        h.echoLocated=true;
+        sound("call",.55,1.12,"elk");
+        say("That’s the higher answer. Now glass the dark bull on the other side.");
+      }
+      $("inspection").textContent=h.echoLocated?"Answering bull noted · Find Last Echo":
+        "Glass the answering bull on the left";
+      return;
     }
     if(h.trial&&!finish){
       const e=h.entry;
@@ -889,9 +911,13 @@ export function play(el, h, s, done, save, review) {
         else if(farm)say(["There! Across the ditch.","Look east. Something’s on their trail.","I see the tracks too.","There’s a notch in that ear.","Watch the wire. He’s headed for the corn."][h.slot]);
         else if(h.sighting){
           if(!reduced&&h.entry.sign!=="clay")target.scentAt=t;
-          if(!reduced&&(h.entry.sign==="shed"||h.entry.clearLane)){
+          if(!reduced&&(h.c===6&&(h.entry.sign||h.entry.clearLane))){
             target.listenAt=t;
             target.boltAt=t+1.1;
+          }
+          if(h.echo&&!reduced){
+            const answering=herd.find(a=>!a.target);
+            answering.boltAt=t+.65;
           }
           if(h.band&&!reduced){
             // The sentinel catches a sound. The grazers lift their heads in
@@ -913,7 +939,7 @@ export function play(el, h, s, done, save, review) {
           film=ridge?ridgeFilm(h,target,...args):crossingFilm(h,...args);
         }
         notify("Sighting recorded");
-        if(h.entry.sign!=="bell"&&(!ridge||reduced))sound("call",.65,1,farm?["gobbler","coyote","fox","pig","deer"][h.slot]:target.spec.type);
+        if(h.entry.sign!=="bell"&&(!ridge||reduced))sound("call",.65,1,farm?["gobbler","coyote","fox","pig","deer"][h.slot]:target.spec.name==="Elk"?"elk":target.spec.type);
         return;
       }
       if(h.clearLane&&!h.confirmed){

@@ -1,4 +1,4 @@
-import {crown} from "./anatomy.js";
+import {crown,loft} from "./anatomy.js";
 import {genetics} from "./genetics.js";
 import * as T from "../vendor/three.module.min.js";
 import {loadCanid,onTrail,scragg,silver} from "./canid.js";
@@ -31,7 +31,10 @@ export function assignment(s,c){
   if(c!==ohio){
     const animal=regions[c].find(r=>r.name===entry.animal);
     // Frame the whole trophy for identification, including long horn tips.
-    const framing=entry.sign==="collar"?{distance:15,glass:3}:
+    const framing=entry.sign==="echo"?{distance:24,glass:3}:
+      entry.sign==="mud"?{distance:20,glass:3}:
+      entry.sign==="tines"?{distance:27,glass:3}:
+      entry.sign==="collar"?{distance:15,glass:3}:
       entry.sign==="bell"?{distance:18,glass:3}:
       animal.name==="Wildebeest"?{distance:21,glass:3}:
       animal.name==="Warthog"?{distance:15,glass:3}:
@@ -40,7 +43,10 @@ export function assignment(s,c){
       antelopes[animal.name]&&(animal.name==="Eland"||["twist","spear"].includes(animal.type))?{distance:24,glass:2}:
       animal.name==="Duiker"?{distance:15,glass:3}:
       antelopes[animal.name]?{distance:20,glass:3}:undefined;
-    const sighting=entry.sign==="shed"?"There’s that fork. Watch him slip past the stand.":
+    const sighting=entry.sign==="echo"?"That lower call is Last Echo. The other bull’s already backing out.":
+      entry.sign==="mud"?"There he is, right above the prints. Watch him leave the bank.":
+      entry.sign==="tines"?"Same dark ridge on the tine. Dad was right about this pass.":
+      entry.sign==="shed"?"There’s that fork. Watch him slip past the stand.":
       entry.clearLane?"There he goes. Downhill, just as Dad drew him.":
       entry.sign==="collar"?"There! God, I thought we’d lost him. Look at him move.":
       entry.sign==="bell"?"That’s our bell. Easy. He’s looking straight at us.":
@@ -54,8 +60,9 @@ export function assignment(s,c){
       "See him reach? My mother used to stop right here and wait for him to pass."):undefined;
     const band=survey&&animal.name==="Zebra";
     const clearLane=entry.clearLane&&!survey;
-    const guestProfile=clearLane?genetics(animal,"bb7126e329ace10b2c9bc057d1ab6307",0,false,{sex:"Female",months:54}):undefined;
-    return {...base,animal,framing,sighting,band,clearLane,guestProfile,guests:band?[animal,animal]:clearLane?[animal]:undefined,i:[0,4,8,3,10][slot],boss:!survey,
+    const echo=survey&&entry.sign==="echo";
+    const guestProfile=clearLane?genetics(animal,"bb7126e329ace10b2c9bc057d1ab6307",0,false,{sex:"Female",months:54}):echo?genetics(animal,"c4f91c1221fd4a52bac0fac3fe4cc629",0,false,{months:62}):undefined;
+    return {...base,animal,framing,sighting,band,clearLane,echo,guestProfile,guests:band?[animal,animal]:clearLane||echo?[animal]:undefined,i:[0,4,8,3,10][slot],boss:!survey,
       profile:survey&&!entry.channel&&!framing&&entry.sign!=="shed"?null:champion(animal,c,slot),hp:Math.round(55+animal.size*23),pay:0};
   }
   const kit=["scope2","scope1","range2","range1","tripod1"].filter(id=>a.stock[id] &&
@@ -613,6 +620,80 @@ export function shedSign(scene,actor,height){
     dispose(){
       rack.removeFromParent();
       rack.traverse(o=>o.geometry?.dispose());
+    }
+  };
+}
+
+// Ground clues use the same blocked sightline check as wildlife.
+export function reserveEvidence(scene,actor,kind,height){
+  const positions=kind==="mud"?[[-.46,-15.4]]:[[-.95,-9.7],[1.24,-10.2]];
+  const group=new T.Group();
+  scene.add(group);
+  const clues=positions.map(([x,z],i)=>{
+    const root=new T.Group();
+    group.add(root);
+    if(kind==="mud"){
+      const geo=new T.CircleGeometry(1,12),mat=new T.MeshBasicMaterial({color:0x463526});
+      const impressions=new T.InstancedMesh(geo,mat,8);
+      const pose=new T.Object3D();
+      for(let j=0;j<8;j++){
+        const px=x+(j%2)*.126-Math.floor(j/2)*.21;
+        const pz=z-Math.floor(j/2)*.49+(j%2)*.035;
+        pose.position.set(px,height(px,pz)+.028,pz);
+        pose.rotation.set(-Math.PI/2,0,-.29);
+        pose.scale.set(.052,.171,1);
+        pose.updateMatrix();
+        impressions.setMatrixAt(j,pose.matrix);
+      }
+      root.add(impressions);
+    }else{
+      const branch=formation(actor.spec,actor.genes,1).filter(p=>p.kind==="Tine").at(-1);
+      let length=.28;
+      let rows=[[0,0,0,.017,.015],[.11,.04,0,.014,.012],[.22,.095,0,.01,.009],[.28,.13,0,.004,.004]];
+      if(branch){
+        const path=branch.path.slice(Math.floor(branch.path.length*.46));
+        const base=path[0];
+        rows=path.map(([u,v,w],j)=>[(v-base[1])*.01,(u-base[0])*.01,(w-base[2])*.01,
+          .015*(1-j/path.length),.013*(1-j/path.length)]);
+        length=rows.at(-1)[0];
+      }
+      const piece=loft(root,i?"#e0c89b":"#a98d62",rows,"Evidence",10,"bone");
+      piece.rotation.x=Math.PI*.5;
+      if(i===0){
+        const tag=new T.Mesh(new T.BoxGeometry(.125,.015,.075),new T.MeshStandardMaterial({color:0xb67c3d}));
+        tag.position.set(length*.31,.028,.095);
+        root.add(tag);
+      }
+      root.position.set(x,height(x,z)+.08,z);
+    }
+    const center=new T.Box3().setFromObject(root).getCenter(new T.Vector3());
+    return {center,seen:false};
+  });
+  const mud=kind==="mud";
+  return {
+    clue:mud?"Find the paired hoof marks below the bank.":"Look low. Find the tagged fragment and the fresh tine.",
+    found:mud?"Fresh tracks. Follow them up to the bull.":"Same curve, same ridge. Look up where Dad marked the pass.",
+    label:mud?"Fresh tracks · Glass the moose":"Both fragments found · Glass the elk",
+    notice:mud?"Tracks recorded":"Tine fragments matched",
+    acquired:false,
+    locate(ray,blocked){
+      for(const item of clues){
+        if(item.seen || ray.ray.distanceToPoint(item.center)>(mud?.65:.4))continue;
+        if(blocked(ray,item.center.distanceTo(ray.ray.origin)))continue;
+        item.seen=true;
+        if(!mud)this.clue=item===clues[0]?"Tagged fragment found · Find the fresh tine on the right.":
+          "Fresh tine found · Find Dad’s tagged fragment on the left.";
+      }
+      return this.acquired=clues.every(item=>item.seen);
+    },
+    update(){},
+    dispose(){
+      group.removeFromParent();
+      group.traverse(o=>{
+        o.geometry?.dispose();
+        if(o.isInstancedMesh)o.dispose();
+        if(o.material?.isMeshBasicMaterial||o.geometry?.type==="BoxGeometry")o.material.dispose();
+      });
     }
   };
 }

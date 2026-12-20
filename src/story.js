@@ -91,15 +91,15 @@ const ranges=[
  "Elephant|Old Cathedral|The carpenter found an elephant path above the bridge. This is the one my mother took to the clinic the night I was born.|The canopy stays unbroken on both sides. The gap moves slowly as a great back bends the young trees down.|The forest filled in behind him before we could even pack."],
  ["Whitetail|Thicket Prince|Dad left me a map with five pencil marks. I haven’t sat his old stand in ten years. Start where the trail opens. Look low for a shed beside the fallen timber.|That shed has an extra branch above the brow. The pale buck has the same fork. Dad used to find his sheds all along that stand.|That was my father’s favorite stand. First good buck out of it in ten years.",
  "Mule|Switchback|Second mark’s a hairpin bend. Dad drew a mule buck facing downhill. Everyone in camp swears he drew it backwards.|He doubled back over his own trail. The doe took the lower cut. When you come back for him, give her time to cross.|He had half the valley chasing him uphill. Dad would’ve liked that one.",
- "Elk|Last Echo|You were right about the bend. From up there I heard an elk answer long after the herd went quiet.|Count the voices. The second answer starts before the first call ends. There are two bulls in that bowl.|One voice left in the bowl. You can hear him carry all the way to camp.",
- "Moose|North Fork|Dad marked a willow thicket next. Take the low trail. You’ll see broken tips higher than either of us can reach.|The pond is still, but water’s dripping off those broken willows. The tracks lead out of the shallows.|I hung a willow tip above Dad’s old map. There’s one trail left.",
- "Elk|Thunder Crown|One pencil mark left. Dad found a broken tine at this pass. This morning I found its match.|The broken tine and the piece I found fit together like torn paper. The date on Dad’s tag is six years ago today.|I thought I came up here to see that rack. Mostly I wanted one more day on this trail with him."]];
+ "Elk|Last Echo|You were right about the bend. From up there I heard an elk answer long after the herd went quiet. Glass the answering bull on the left, then find the dark bull above the bowl.|Count the voices. The second answer starts before the first call ends. There are two bulls in that bowl.|One voice left in the bowl. You can hear him carry all the way to camp.",
+ "Moose|North Fork|Dad marked a willow thicket next. Take the low trail. Glass the big hoofprints in the mud before you look up at the bank.|Those wide prints lead straight out of the shallows. North Fork stopped at the bank before he took off through the trees.|I hung a willow tip above Dad’s old map. There’s one trail left.",
+ "Elk|Thunder Crown|One pencil mark left. I put Dad’s old tine fragment beside the one I found this morning. Glass both pieces below the pass, then look up the ridge.|Dad’s tagged fragment is six years old today. The fresh one has that same curve and dark ridge. When the bull turned, I knew which way he’d go.|I thought I came up here to see that rack. Mostly I wanted one more day on this trail with him."]];
 
 export function cases(c){
   if(c===ohio)return farmCases;
   return ranges[c].map((line,i)=>{
     const [animal,name,lead,event,after]=line.split("|");
-    const sign=c===6&&i===0?"shed":animal==="Wildebeest"?"strap":animal==="Warthog"?"clay":animal==="Cheetah"?"collar":animal==="Lion"?"bell":animal==="Duiker"?"fruit":animal==="Eland"?"salt":undefined;
+    const sign=c===6?["shed",undefined,"echo","mud","tines"][i]:animal==="Wildebeest"?"strap":animal==="Warthog"?"clay":animal==="Cheetah"?"collar":animal==="Lion"?"bell":animal==="Duiker"?"fruit":animal==="Eland"?"salt":undefined;
     return {animal,name,sign,clearLane:c===6&&i===1,channel:animal==="Crocodile",bound:["Gazelle","Impala","Springbok"].includes(animal),guide:c===6?3:2,title:["First sign","Out of sight","A broken trail","The crossing","Last light"][i],
       intro:lead,event,
       tactic:c===6&&i===1?"Confirm the buck through binoculars and wait for the doe to clear the cut.":sign==="strap"?"He’s shed the strap. Check the ink-black hide and wide hooks before you shoot.":sign==="clay"?"Confirm the clay-stained shoulders and the long ivory pair. The grazers are off limits.":animal==="Crocodile"?"Follow him onto the bank. Confirm with binoculars once he is clear of the water.":"Confirm the marked "+animal.toLowerCase()+" through binoculars. Leave other wildlife untouched.",
@@ -132,6 +132,9 @@ export function evidence(a,c,slot,site){
 }
 export const hasEvidence=e=>!!(e.camera||e.ledger);
 export function objective(e){
+  if(e.sign==="echo")return "Glass the answering elk on the left. Then identify the dark bull.";
+  if(e.sign==="mud")return "Glass the hoofprints at the edge of the shallows, then find the moose.";
+  if(e.sign==="tines")return "Glass Dad’s tagged fragment and the fresh tine. Then find the bull above them.";
   if(e.sign==="shed")return "Find the shed beside the fallen timber with binoculars. Then glass the pale buck.";
   if(e.sign==="collar")return "Find the amber light on the ground with binoculars. Then look for the cat.";
   if(e.sign==="bell")return "Find the dark mane. Keep your binoculars on the lion until he turns.";

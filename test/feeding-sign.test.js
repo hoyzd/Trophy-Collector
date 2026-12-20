@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "../vendor/three.module.min.js";
-import {bellSign,collarSign,feedingSign,shedSign,strapSign} from "../src/episodes.js";
+import {bellSign,collarSign,feedingSign,reserveEvidence,shedSign,strapSign} from "../src/episodes.js";
 import {regions} from "../src/game.js";
 import {cases,champion} from "../src/story.js";
 
@@ -163,5 +163,23 @@ test("the Thicket Prince shed is grounded and requires a clear binocular sightli
   assert.equal(sign.locate(ray,()=>false),true);
   assert.equal(sign.acquired,true);
   sign.dispose();
+  assert.equal(scene.children.length,0);
+});
+
+test("Thunder Crown requires both fragments on unblocked sightlines",()=>{
+  const scene=new T.Scene(),spec=regions[6].find(s=>s.name==="Elk");
+  const clues=reserveEvidence(scene,{spec,genes:champion(spec,6,4)},"tines",()=>0);
+  const origin=new T.Vector3(0,1.46,0);
+  const ray=new T.Raycaster();
+  const aim=mesh=>ray.set(origin,new T.Box3().setFromObject(mesh).getCenter(new T.Vector3()).sub(origin).normalize());
+  const [left,right]=scene.children[0].children;
+  aim(left);
+  assert.equal(clues.locate(ray,()=>true),false);
+  assert.match(clues.clue,/Find the tagged/);
+  assert.equal(clues.locate(ray,()=>false),false);
+  assert.match(clues.clue,/fresh tine on the right/);
+  aim(right);
+  assert.equal(clues.locate(ray,()=>false),true);
+  clues.dispose();
   assert.equal(scene.children.length,0);
 });

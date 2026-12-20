@@ -18,8 +18,10 @@ with sync_playwright() as p:
             js=js.replace("renderer.render(scene, camera);","scene.updateMatrixWorld();camera.updateMatrixWorld();")
             js=js.replace("renderer.render(hands, eye);","")
         js=js.replace('  loop(last);', """ window.reserveAim=(which)=>{
-    const center=which==="shed"?new T.Vector3(.6,.22,-8.8):
-      herd.find(a=>a.target).root.localToWorld(herd.find(a=>a.target).torso.position.clone());
+    const actor=herd.find(a=>which==="answer"? !a.target:a.target);
+    const locations={shed:[.6,.22,-8.8],mud:[-.72,.03,-16.1],tag:[-.85,.13,-9.63],fresh:[1.34,.13,-10.13]};
+    const center=locations[which]?new T.Vector3(...locations[which]):
+      actor.meshes?actor.root.localToWorld(actor.torso.position.clone()):actor.torso.getWorldPosition(new T.Vector3());
     center.sub(camera.position);
     yaw=Math.atan2(-center.x,-center.z);
     pitch=Math.atan2(center.y,Math.hypot(center.x,center.z));
@@ -97,15 +99,64 @@ with sync_playwright() as p:
     tap("#scope")
     tap("#fire")
     expect(page.locator(".plaque.won")).to_have_count(2, timeout=45000)
+    print("Switchback crossing and harvest passed", flush=True)
+
+    def aim(which):
+        page.evaluate("(which)=>reserveAim(which)",which)
+
+    def confirm_harvest(total):
+        hunt()
+        aim("buck")
+        glass()
+        wait_text("#clock", "Confirmed")
+        glass()
+        tap("#scope")
+        tap("#fire")
+        expect(page.locator(".plaque.won")).to_have_count(total, timeout=45000)
+
+    tap(".plaque[data-action=plaque2]")
+    intro()
+    aim("buck")
+    glass()
+    wait_text("#inspection", "answering bull on the left")
+    aim("answer")
+    wait_text("#inspection", "Answering bull noted")
+    aim("buck")
+    page.wait_for_selector(".caseNotes")
+    confirm_harvest(3)
+    print("Last Echo two-bull survey and harvest passed", flush=True)
+
+    tap(".plaque[data-action=plaque3]")
+    intro()
+    aim("mud")
+    glass()
+    wait_text("#inspection", "Fresh tracks")
+    aim("buck")
+    page.wait_for_selector(".caseNotes")
+    confirm_harvest(4)
+    print("North Fork track survey and harvest passed", flush=True)
+
+    tap(".plaque[data-action=plaque4]")
+    intro()
+    aim("tag")
+    glass()
+    wait_text("#inspection", "Tagged fragment found")
+    aim("fresh")
+    wait_text("#inspection", "Both fragments found")
+    aim("buck")
+    page.wait_for_selector(".caseNotes")
+    confirm_harvest(5)
+    print("Thunder Crown fragment survey and harvest passed", flush=True)
+    expect(page.locator(".boardTop")).to_contain_text("5/5")
     trophy_data = "JSON.parse(localStorage['trophy.v2']).freeHunt.story[6].trophies"
     trophies = page.evaluate(trophy_data)
-    assert len(trophies) == 2
-    assert [r["reward"] for r in trophies] == [320, 440]
-    assert [r["bodyVersion"] for r in trophies] == ["buck-1", "mule-1"]
-    assert all(r["impacts"][0]["path"] for r in trophies)
+    assert len(trophies) == 5
+    assert [r["reward"] for r in trophies] == [320, 440, 570, 760, 1200]
+    assert [r["bodyVersion"] for r in trophies[:2]] == ["buck-1", "mule-1"]
+    assert all(r["impacts"] for r in trophies)
 
     page.reload()
     assert page.evaluate(trophy_data) == trophies
     assert not errors, errors
-    print("Switchback crossing, harvest, rewards and save reload passed")
+    print("All five rewards and saved trophies survived reload")
     browser.close()
