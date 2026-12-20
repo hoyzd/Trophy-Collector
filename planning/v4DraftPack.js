@@ -6,10 +6,12 @@ import {regionalChapterCards} from "./v4RegionalChapterCards.js";
 import {mountainRiverChapterCards} from "./v4MountainRiverChapterCards.js";
 import {deltaFrontierChapterCards} from "./v4DeltaFrontierChapterCards.js";
 import {heritageWetlandsChapterCards} from "./v4HeritageWetlandsChapterCards.js";
+import {highlandIslandChapterCards} from "./v4HighlandIslandChapterCards.js";
+import {moorSteppeChapterCards} from "./v4MoorSteppeChapterCards.js";
 import {compileDraft} from "./v4DraftCompiler.js";
 
 export const legacyIndices=Object.freeze({ohio:7,reserve:6,serengeti:0,"rift-valley":1,okavango:2,kalahari:3,"west-congo":4,"east-congo":5});
-const cardSets=[regionalChapterCards,mountainRiverChapterCards,deltaFrontierChapterCards,heritageWetlandsChapterCards];
+const cardSets=[regionalChapterCards,mountainRiverChapterCards,deltaFrontierChapterCards,heritageWetlandsChapterCards,highlandIslandChapterCards,moorSteppeChapterCards];
 export function loadDraftPack(){
   const byRegion=new Map();
   byRegion.set("reserve",{jobs:reserveContracts,definition:reserveDraftDefinition});
