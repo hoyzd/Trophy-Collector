@@ -1,8 +1,9 @@
 // Staged named encounter requirements. These IDs describe intended visible
 // traits, not proof that the corresponding asset or game mechanic exists.
+export const SURVIVOR_ARROW_EVIDENCE="ohio.survivor.broken-arrow";
 export const legendDefinitions=Object.freeze([
  {id:"ohio.the-survivor",region:"ohio",bossIdentity:"ohio.survivor.v1",required:true,
-  evidenceIds:["survivor.scar-trail","survivor.arrow-fragment","survivor.camera"],
+  evidenceIds:["survivor.scar-trail",SURVIVOR_ARROW_EVIDENCE,"survivor.camera"],
   marks:["healed-shoulder","embedded-broken-arrow"],gear:["compound-bow"]},
  {id:"ohio.the-protector",region:"ohio",bossIdentity:"ohio.protector.v1",required:false,
   evidenceIds:["protector.brush","protector.crossing","protector.camera"],
