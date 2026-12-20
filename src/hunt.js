@@ -7,7 +7,7 @@ import {survey,series,notePursuit,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
 import {farmPose,reservePose,fall,skinHit} from "./buck/field.js";
 import {ohioWorld} from "./ohioWorld.js";
-import {locations,conditions,updateFarm,fleeing,flush,provision,crossing,disturb,remember,perception,alertDeer} from "./farm.js";
+import {locations,conditions,updateFarm,fleeing,flush,provision,crossing,position,disturb,remember,perception,alertDeer} from "./farm.js";
 import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {tracks} from "./tracks.js";
@@ -453,6 +453,9 @@ export function play(el, h, s, done, save, review) {
     });
     herd.splice(herd.indexOf(a),1);
   }
+  // The monthly clock belongs to the simulation. Only stage expensive rig
+  // work, never the trip, injury or genetic state in the save.
+  const arrivals=[];
   function syncFarm(){
     if(wildlife.seconds<nextFarm)return;
     nextFarm=wildlife.seconds+.25;
@@ -469,9 +472,27 @@ export function play(el, h, s, done, save, review) {
       }
       if(!group.includes(a.record)||(!crossing(a.record.trip,farm.site,wildlife.seconds)&&!a.bleed))removeAnimal(a);
     }
-    for(const record of group)
-      if(crossing(record.trip,farm.site,wildlife.seconds)&&!active.has(record.seed))
-        spawn(h.species[0],0,!h.ghost || record.seed===ghostSeed,record);
+    // Rebuild the short list on each sync, including immediately after travel.
+    arrivals.length=0;
+    for(const record of group){
+      if(!crossing(record.trip,farm.site,wildlife.seconds)||active.has(record.seed))continue;
+      if(h.ghost||h.regional)spawn(h.species[0],0,!h.ghost || record.seed===ghostSeed,record);
+      else if(record.injury)arrivals.unshift(record);
+      else arrivals.push(record);
+    }
+  }
+  function buildFarmVisitor(){
+    // One new or replacement rig per frame. Keep the previous rig, genes
+    // and contact volumes together until the replacement is ready.
+    const record=arrivals.shift();
+    if(record)return spawn(h.species[0],0,true,record);
+    for(const a of herd){
+      if(!a.needsRig)continue;
+      a.needsRig=false;
+      if(a.mode==="down"||a.record.injury)continue;
+      refreshVisitor(a);
+      return;
+    }
   }
   function refreshVisitor(a){
     // Preserve the pose, transform and behavioral state through season changes.
@@ -480,7 +501,9 @@ export function play(el, h, s, done, save, review) {
     if(farm && a.impacts.length){a.impacts=[];a.zones=[];a.limp=0;a.hp=78;}
     const genes=express(wildlife,a.spec,a.record);
     const model=(h.build??animal)(scene,a.spec,false,genes);
+    // A newly built rig must pose before the distance throttle can skip it.
     model.root.position.copy(a.root.position);
+    if(farm)model.root.visible=false;
     model.root.rotation.copy(a.root.rotation);
     if(!farm&&!model.meshes){
       for(const part of ["body","head","neck"])model[part].rotation.copy(a[part].rotation);
@@ -541,6 +564,14 @@ export function play(el, h, s, done, save, review) {
     mark.userData.mark=true;
     part.add(mark);
   }
+  function alarmVisitor(record,distance,limp){
+    if(gun.silent && distance>=65)return;
+    const trip=record.trip;
+    remember(record,wildlife.seconds);
+    if(gun.silent && !fleeing(trip) && !(trip.alertUntil>wildlife.seconds))
+      alertDeer(trip,wildlife.seconds,4);
+    else flush(record,wildlife.seconds,3.2*(1-limp));
+  }
   function fire() {
     if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
     if(h.survey)return notify("Survey · Use binoculars");
@@ -576,19 +607,18 @@ export function play(el, h, s, done, save, review) {
       }
       return end("");
     }
+    // Deer waiting for a rig can hear the shot but cannot be hit unseen.
+    for(const record of arrivals){
+      const q=position(record.trip,wildlife.seconds);
+      if(q.here)alarmVisitor(record,Math.hypot(q.x,q.z),record.injury?condition(record.injury,wildlife.seconds,78).limp:0);
+    }
     const activeActors=[];
     for (let a of herd) {
       if (a.mode === "down"||!visible(a)) continue;
       a.root.updateMatrixWorld(true);
       if(a.stalk){delete a.stalk;a.quietUntil=t+13}
       if(!farm)alarm(a,gun.silent || (model?.report==="rimfire" && a.root.position.length()>16));
-      else if(!gun.silent || a.root.position.length()<65){
-        const trip=a.record.trip;
-        remember(a.record,wildlife.seconds);
-        if(gun.silent && !fleeing(trip) && !(trip.alertUntil>wildlife.seconds))
-          alertDeer(trip,wildlife.seconds,4);
-        else flush(a.record,wildlife.seconds,3.2*(1-a.limp));
-      }
+      else alarmVisitor(a.record,a.root.position.length(),a.limp);
       activeActors.push(a);
     }
     const pattern=shells[h.shell??"slug"].pattern;
@@ -1049,7 +1079,7 @@ export function play(el, h, s, done, save, review) {
         if(wildlife.seconds-injury.at>=recoverySeconds){
           delete a.record.injury;
           a.impacts=[];a.zones=[];
-          refreshVisitor(a);
+          a.needsRig=true;
         }
       }else if(a.bleed>0){
         a.hp-=a.bleed*dt;
@@ -1222,12 +1252,16 @@ export function play(el, h, s, done, save, review) {
       if(!h.ghost && wildlife.seconds%monthSeconds+dt>=monthSeconds){
         advance(wildlife,dt,species,active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
         nextFarm=0;
-        for(const a of herd)if(!farm||wildlife.regions[h.c].Whitetail.includes(a.record))refreshVisitor(a);
+        for(const a of herd){
+          if(farm)a.needsRig=true;
+          else refreshVisitor(a);
+        }
         sheds?.sync();
         save();
       }else wildlife.seconds+=dt;
       if(farm){
         syncFarm();
+        buildFarmVisitor();
         if(h.ghost){
           const buck=wildlife.regions[h.c].Whitetail.find(r=>r.seed===ghostSeed);
           if(buck && wildlife.seconds>=(buck.trip.start+2*buck.trip.span/buck.trip.speed+buck.trip.wait))
