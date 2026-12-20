@@ -16,7 +16,7 @@ export function createWorldAccess(catalog, engine) {
     return Array.isArray(definitions) && definitions.length > 0 &&
       definitions.length <= ids.length &&
       Array.from(definitions).every((d,i) => d?.id === ids[i] &&
-        validateRegion(d) && (!d.staged || i === definitions.length - 1));
+        d.draft !== true && validateRegion(d) && (!d.staged || i === definitions.length - 1));
   }
   function access(definitions, receipts, target) {
     const index = ids.indexOf(target);
