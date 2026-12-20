@@ -42,3 +42,20 @@ export function renderedCrown(root,spec,genes){
     entry.proof.year!==(genes.year??null)||!entry.proof.complete)return null;
  return entry.proof;
 }
+
+export function workerCrownPaths(surfaces,spec,genes,sideOnly){
+ const proof=surfaces?.proof;
+ if(sideOnly!==undefined||!proof||proof.identity!==genes?.seed||proof.species!==spec?.name||
+    proof.stage!==(genes.stage??null)||proof.year!==(genes.year??null))return null;
+ const parts=immutableCrownPaths(proof.paths);
+ if(!parts)return null;
+ for(const side of [-1,1]){
+  const b=surfaces[side],expected=parts.some(p=>p.side===side);
+  if(expected!==!!b)return null;
+  if(b&&(!ArrayBuffer.isView(b.position)||!b.position.length||b.position.length%3||
+    !ArrayBuffer.isView(b.normal)||b.normal.length!==b.position.length||
+    !ArrayBuffer.isView(b.color)||b.color.length!==b.position.length||
+    !ArrayBuffer.isView(b.index)||!b.index.length||b.index.length%3))return null;
+ }
+ return parts;
+}
