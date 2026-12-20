@@ -92,7 +92,7 @@ export const heritageWetlandsChapterCards = {
           null
         ],
         [
-          "dust-feather",
+          "dust-feather-clue",
           "Dust Feather",
           "evidence",
           "Emu",
@@ -245,7 +245,7 @@ export const heritageWetlandsChapterCards = {
           2,
           1,
           "slingshot",
-          "Optional-style fictional equipment challenge within the required chapter.",
+          "Fictional heritage small-game assignment; provide a fair starter and retry.",
           null,
           null
         ],
