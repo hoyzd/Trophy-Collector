@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-reserve63";
+const cacheName = "trophy-v2-regional64";
 const files = [
   "./",
   "index.html",
@@ -7,7 +7,7 @@ const files = [
   "vendor/three.module.min.js",
   "src/farm.js","src/predators.js",
   "src/series.js", "src/specialists.js", "src/shells.js", "src/trials.js",
-  "src/story.js","src/board.js","src/episodes.js","src/story/contours.svg",
+  "src/story.js","src/board.js","src/regionalHub.js","src/ui/field-chart.webp","src/ui/rifle.webp","src/ui/shotgun.webp","src/ui/whitetail.webp","src/ui/giraffe.webp","src/episodes.js","src/story/contours.svg",
   "src/wildlife.js","src/lion.js","src/zebra.js","src/hippo.js","src/rhino.js","src/elephant.js",
   "src/rig.js","src/canid.js","src/story/README.md","src/story/fence0.webp","src/story/fence1.webp","src/story/fence2.webp",
   "src/story/guide0.webp","src/story/guide1.webp","src/story/guide2.webp","src/story/guide3.webp",
