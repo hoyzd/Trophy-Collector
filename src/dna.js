@@ -15,11 +15,21 @@ export function randomStream(seed) {
     return ((x ^ x >>> 14) >>> 0) / 4294967296;
   };
 }
-export function genome(seed,mother,father) {
+// A trophy sire more often passes the stronger of his two existing
+// variants. Keep the random stream, maternal alleles and mutations intact.
+const rackTraits=new Set(["beam","width","mass","points","tine","potential"]);
+export function genome(seed,mother,father,sireInches=0) {
+  const bias=.25*Math.min(1,Math.max(0,(sireInches-160)/40));
   const r=randomStream(seed+"/dna");
-  return loci.map((_,i)=>[mother,father].map(parent=>{
+  return loci.map((trait,i)=>[mother,father].map((parent,side)=>{
     if(!parent || r()<odds.mutation) return Math.floor(r()*256).toString(16).padStart(2,"0");
-    const start=4*i+(r()<.5?0:2);
+    let first=.5;
+    if(side===1 && bias && rackTraits.has(trait)){
+      const a=parseInt(parent.slice(4*i,4*i+2),16);
+      const b=parseInt(parent.slice(4*i+2,4*i+4),16);
+      first+=Math.sign(a-b)*bias;
+    }
+    const start=4*i+(r()<first?0:2);
     return parent.slice(start,start+2);
   }).join("")).join("");
 }

@@ -107,3 +107,30 @@ test("individual decisions, linked visits and alarms survive continuous travel",
   }
   for(const key of ["spar","social","turn","graze","scan","explore"])assert.ok(seen.has(key),key);
 });
+
+test("June offspring of a trophy resident use last fall's rack without changing existing deer",()=>{
+  const s=fresh(),w=farm(s),group=cohort(w);
+  group.length=24;
+  w.seconds=16*30;
+  for(const a of group){a.sex="Female";a.born=-63;}
+  const sire=group[0];
+  sire.sex="Male";
+  sire.seed=(5344).toString(16).padStart(32,"0");
+  sire.dna=genome(sire.seed);
+  const before=new Map(group.map(a=>[a.seed,a.dna]));
+  advance(w,30,species,new Set(before.keys()));
+  const fall=express({...w,seconds:9*30},spec,sire);
+  assert.ok(fall.score>=200);
+  let changed=0;
+  for(const a of group){
+    if(before.has(a.seed))assert.equal(a.dna,before.get(a.seed));
+    if(a.parents[1]!==sire.seed)continue;
+    const dam=before.get(a.parents[0]);
+    const ordinary=genome(a.seed,dam,sire.dna);
+    assert.equal(a.dna,genome(a.seed,dam,sire.dna,fall.score));
+    for(let i=0;i<a.dna.length;i+=4)assert.equal(a.dna.slice(i,i+2),ordinary.slice(i,i+2));
+    if(a.dna!==ordinary)changed++;
+  }
+  assert.ok(changed>0);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+});
