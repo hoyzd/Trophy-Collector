@@ -1,3 +1,4 @@
+import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
 import {marsh} from "./specialists.js";
 import {lastPage,file} from "./story.js";
 import {ghostSeed,ghostReport,surveyMask} from "./series.js";
@@ -76,6 +77,7 @@ export function harvest(account,h,a,distance) {
     account.field.frost=true;
     file(account,ohio).stage=0;
   }
-  account.harvests.push(report);
-  return report;
+  const archived=archiveRecoveredCrown(report,a,account.harvests);
+  account.harvests.push(archived);
+  return archived;
 }
