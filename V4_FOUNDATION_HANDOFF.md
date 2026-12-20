@@ -60,3 +60,54 @@ All changes are staged on v4-foundation, not wired into production. Main 0170eb5
 Validation: 27 new test cases plus 17 earlier tests (44 total) passed when re-fetching the committed modules and executing the test bodies in two isolated JS harness batches, with the actual existing trophy measure() function extracted for the phenotype tests. The initial combined retrieval exceeded the tool-call limit and was split; neither a real Node module loader nor npm/browser/CI/device tests were executed. The rarity distribution test is synthetic, not a simulation of actual wildlife and not a real-world record calibration. The phenotype snapshot covers measured paths/surface marks and is not a full renderer replacement or complete archived model format. The save extension expects an already validated legacy save and a trustworthy existing-player flag. Mission/encounter proof APIs require trusted game-generated events and canonical catalog entries; do not expose them directly to UI input.
 
 Next integration priorities: (1) connect real hunt callbacks and field observations to canonical mission sessions; test recovery, camera, sighting, track, shed and weather evidence sources and confirm each authored objective can be achieved in actual maps; (2) hook additive migration into the current save validator with old-save fixtures; (3) implement a genuinely playable Ohio opening chapter with actual UI and boss launch, and leave later gates hidden until supported. Survivor needs functional archery and physical wound/arrow evidence; do not advertise an unimplemented hunt. White Ghost records/permits must survive. (4) integrate geometry-based measurements into actual rendered phenotypes and archive versioning, obtain documented species/cohort-specific record references, simulate real mature populations before setting live rarity thresholds; (5) connect binocular and gear/story modules to the actual game, validate mobile UI and safe narrative actors. Reuse existing implementations from Codex when available. Run npm run build, npm test, browser and live release checks before deployment. No user authorization question is necessary for validated releases, but do not deploy incomplete or unverified systems. Continue beyond 50 until explicitly stopped subject to platform limits.
+
+
+## 2026-12-20 — large manual batch, checkpoints 15–41/50
+
+This batch comprises 59 implementation/test/data commits plus this handoff, not 60 fully integrated gameplay releases. Prior foundation head b5821ba1cf4cde5d1331612d07a01e1c0df85b19; code head 70fe4d9a35cccd4fe4b6fb335ff1246c3de7a45f. 24 source modules changed, 28 new test files, 3 calibration JSON files, and this handoff. Count 27 substantive checkpoints including the all-species validation matrix, excluding duplicate field-profile implementation as a separate feature. No direct deployment or production branch write from this session.
+
+### Implementation checkpoints (selective integration, in dependency order)
+
+| Area | Source commit(s) |
+|---|---|
+| Preserve actual crown geometry, taper, palm and damage | 6af5fc1 |
+| Existing-generator population sampling baseline | 73d3859, e13ac1f |
+| Documented cervid references and turkey scoring | 522e670 |
+| Geometry-first inherited phenotype candidate | ca6b904 |
+| Validated recovered trophy archive | 57b7a8a |
+| In-game bow draw/release/virtual collision controller | 9256b14 |
+| Pin generator revisions to residents | b995c65 |
+| Renderer-confirmed physical markings | cf8fa13 |
+| Separate calibration cohorts and farm gross | 792b0b3, b86dcf1 |
+| Separate crown/body measurement paths | 6e94922 |
+| Unique encounter rates and Wilson uncertainty | 43841e0 |
+| Tune candidate ordinary growth and upper tail | 3376655, 951f51b |
+| Deterministic eight-region weather | ef6becd |
+| Persistent decaying localized pressure | 0130a84 |
+| Species maturity cohorts | 1224fee |
+| Freeze crown measurement revision and per-side detail | 08079ab |
+| Capture snapshot using frozen measurement | 7cd9456 |
+| Lossless packed crown geometry | b0d32d4 |
+| Track evidence tied to actual observation | ffbfc66 |
+| Shed evidence tied to individual side/season | 2bcf773 |
+| Camera proof tied to persisted visits | f5dc309 |
+| Packed archive with body measurements | d31035c |
+| Versioned rarity receipts | 776d111 |
+| Named boss readiness and visible proof requirements | bc8b6f1 |
+| Required-gear affordability audit | 7d82ac3 |
+| Hide unsupported mission capabilities | 3fa67ed |
+| Symmetric offspring DNA and stable parent identities | 3989ec6 |
+| All 30 supported natural species regression matrix | 70fe4d9 |
+
+Alternative field profile adapter 7ab443e/6fb7cbc is available for reference only. Codex integrated its own field profile and our earlier binocular work independently during this run. Preserve its current fieldPhenotype export when integrating the new v4Phenotype.js and frozen crown measure. Do not replace working UI or merge the old board/service-worker files wholesale.
+
+### Validation and limitations
+
+- 28 new suites with 86 targeted test cases passed via isolated JS fixture execution against committed module contents (including 30 species-specific matrix tests covering 540 age/sex/season combinations). The final focused reruns passed 19 + 16 (including two earlier phenotype tests) + 11 + 12 test cases. The full project build, native Node test suite, browser/mobile validation, save migration and live smoke tests remain outstanding; the attempted git checkout could not resolve github.com in the runtime.
+- 42,000 generated sample observations: 12,000 legacy baseline, 18,000 candidate comparison, 12,000 final whitetail tuning. These are generated training/held-out samples, with seeds repeated between versions, not 42,000 unique real animals, and not a live ecology simulation. Fixed-age/sex/season cohorts cannot establish actual player encounter frequencies. The tuned whitetail 45th-percentile game gross cutoff is 118 inches versus 114 legacy (initial candidate 141). Earlier candidate baseline is superseded by final tuning. No live rarity thresholds approved. Official B&C records and game gross measurements are not interchangeable; the highest rarity remains withheld without a comparable documented record anchor.
+- The bow is a tested game-unit controller, not a playable weapon until rendered model, controls, equipment, collision and hunt integration exist. Physical markings, boss evidence and availability require actual model/renderer proof. Reconcile Survivor evidence IDs (ohio.survivor.broken-arrow versus survivor.arrow-fragment) before enabling the hunt. No fictional evidence should be accepted from UI input.
+- Track/shed/camera proofs, weather/pressure, archives and generator versioning are candidate modules, not wired into the current game. Preserve all old saves/records and verify storage limits, packed-geometry roundtrip, trusted live events, exact mission IDs and migration. Provisional species ages and weather effects need gameplay tuning.
+
+### Concurrent Codex work and next handoff
+
+Observed expansion-v2 5a0a3d74b837fc59e361be54cbc52355f72f07b0 and main 0336a952e566301022c94acc46270dbbee626645 (separate binocular release). Codex's first eight Ohio contracts/gate are implemented on its development branch; retain its canonical IDs and tested routes. No independent Pages smoke test for the concurrent release from this session. Coordinate selective integration against current main/expansion, connect real field hooks and save schema, add rendered bow/boss assets, test actual gameplay with legacy/new saves, run npm test/build and browser checks, then safely deploy validated increments only. Continue until explicitly stopped subject to platform limits; 50 is an interim milestone, not a stopping condition.
