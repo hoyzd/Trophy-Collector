@@ -1,3 +1,4 @@
+import {opening,startOpening,openingReceipt} from "./ohioContracts.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
@@ -208,7 +209,7 @@ function rememberRegion(c){
 function openAtlas(c){
   if(!order.includes(c))return;
   atlasRegion=c;
-  atlasActivity=c>=6?1:0;
+  atlasActivity=c===6||c===ohio&&openingReceipt(s.freeHunt).contracts.length===opening.length?1:0;
   atlasMission=atlasGear=undefined;
   return render(12);
 }
@@ -496,6 +497,18 @@ function finishTrial(h,error,hit){
   }
 }
 
+function startFieldContract(id){
+  const a=s.freeHunt,job=startOpening(a,id);
+  if(!job || !freeMode || atlasRegion!==ohio || tab!==12)return;
+  const gear=[selectedScope(a,a.gun),...["range2","range1","tripod1"].filter(key=>
+    a.stock[key] && !(key==="range1"&&a.stock.range2))].filter(Boolean);
+  const h=plan(s,"ohio",gear,a.gun);
+  if(!h)return;
+  const w=habitat(a,ohio,h.species);
+  w.farm.site=job.site;
+  save();
+  return start({...h,contract:job,entry:job,survey:job.survey});
+}
 async function start(h) {
   if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
   rememberRegion(h.c);
@@ -535,6 +548,11 @@ async function start(h) {
       if(!host.isConnected)return;
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
+      if(h.contract){
+        openAtlas(h.c);
+        if(h.completed)dialogue({...h.contract,intro:h.contract.after+"  +"+h.contract.reward+" CR · +"+h.contract.xp+" XP"},"intro",()=>{});
+        return;
+      }
       if(h.trial)return finishTrial(h,error,kills[0]);
       if(h.regional){
         selected=h.slot;
@@ -720,6 +738,11 @@ async function handleAction(a,e) {
     if(a==="atlasGo"){
       const mission=selectedMission(s,atlasRegion,atlasActivity,atlasMission);
       if(mission.gate&&!mission.cta)return;
+      if(mission.route==="fieldContract"){
+        const job=opening.find(j=>j.id===mission.id);
+        if(job)return dialogue(job,"intro",()=>startFieldContract(job.id));
+        return;
+      }
       if(mission.route==="atlasCase")return playRegionalCase(atlasRegion);
       return handleAction(mission.route,e);
     }

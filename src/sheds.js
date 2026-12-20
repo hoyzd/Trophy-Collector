@@ -23,7 +23,7 @@ function combine(group){
   group.removeFromParent();
   return mesh;
 }
-export function shedField(scene,w,button,save,notify,height,accept=item=>item.c===undefined){
+export function shedField(scene,w,button,save,notify,height,accept=item=>item.c===undefined,onCollect){
   const objects=new Map();
   let focused;
   function sync(){
@@ -60,7 +60,8 @@ export function shedField(scene,w,button,save,notify,height,accept=item=>item.c=
   button.onpointerdown=e=>{
     e.preventDefault();
     if(!focused)return;
-    notify(collect(w,focused));
+    const result=collect(w,focused);
+    if(result){notify(result);onCollect?.(focused)}
     sync();save();
   };
   sync();

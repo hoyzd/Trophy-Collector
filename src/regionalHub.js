@@ -1,3 +1,4 @@
+import {opening,openingReceipt} from "./ohioContracts.js";
 import {hunts,regions,rifles,species,stats,cost,upgradeStep,unlocked} from "./game.js";
 import {cases,names,order,objective,progress,finalReport,lastPage} from "./story.js";
 import {series,permitCost} from "./series.js";
@@ -77,6 +78,18 @@ export function dossier(state,c){
   const done=classic.filter(h=>h.n<state.next).length;
   const loaners=trials.filter(e=>specialists[e.gun].region===c);
   const activities=[];
+  const book=c===ohio?openingReceipt(a):null;
+  if(book){
+    const entries=opening.map(job=>{
+      const finished=book.contracts.includes(job.id);
+      return {id:job.id,title:(finished?"✓ ":"")+job.title,animal:"Whitetail",
+        description:finished?job.after:job.intro,objective:job.objective,
+        reward:finished?"Recorded":rewardText(job.reward,job.xp),mode:"field",
+        route:"fieldContract",survey:job.survey,freePrep:!job.survey,power:78,
+        gate:finished?"Already credited. No repeat payout.":""};
+    });
+    activities.push(activity(0,"Ruth’s field book",entries,book.contracts.length,opening.length));
+  }
   if(classic.length){
     activities.push(activity(0,seriesTitle[0],classic.map(h=>classicMission(state,h)),done,classic.length));
   }
@@ -101,8 +114,8 @@ export function dossier(state,c){
     gate:t.gun&&!a.gear[t.gun]?"Contract requires the "+rifles[t.gun]+". The loaner trial is separate.":"",
     cta:t.gun&&!a.gear[t.gun]?"VIEW REQUIRED WEAPON":"GO HUNT"
   })),tasks.filter(t=>t.done).length,tasks.length));
-  const earned=done+trophies+tasks.filter(t=>t.done).length+loaners.filter(e=>trialReport(a,e.gun)).length;
-  const total=classic.length+5+tasks.length+loaners.length;
+  const earned=(book?.contracts.length??0)+done+trophies+tasks.filter(t=>t.done).length+loaners.filter(e=>trialReport(a,e.gun)).length;
+  const total=(book?opening.length:0)+classic.length+5+tasks.length+loaners.length;
   return {activities,earned,total,percent:Math.floor(earned/total*100),locked:!!classic.length&&state.next<classic[0].n};
 }
 
@@ -142,7 +155,7 @@ export function recommendations(state,c,mission){
     rows.push({kind:"optics",label:"Binoculars",icon:"optics",actual:magnification+"×",
       status:"good",detail:"Binoculars are included. Use them to confirm wildlife or survey evidence."});
   }
-  if(gun===marsh || mission.loads){
+  if(!mission.survey && (gun===marsh || mission.loads)){
     const desired=mission.loads?.[mission.animal]??(mission.freePrep&&c===ohio?"slug":shell);
     rows.push({kind:"load",label:"Load",icon:"clip",actual:gun===marsh?shells[shell].label:"Rifle",
       desired:shells[desired].label,status:gun!==marsh?"low":shell===desired?"good":"warn",
@@ -246,7 +259,7 @@ export function regionalHub(state,c,active,picked,gearKey){
   </div>`;
 }
 function activeMission(state,activity,id){
-  return activity.entries.find(e=>e.id===id)??activity.entries.find(e=>e.route==="hunt"+state.next)??activity.entries[0];
+  return activity.entries.find(e=>e.id===id)??activity.entries.find(e=>e.route==="hunt"+state.next)??activity.entries.find(e=>!e.gate&&e.route==="fieldContract")??activity.entries[0];
 }
 export function selectedMission(state,c,activityId,missionId){
   const list=dossier(state,c).activities;

@@ -1,3 +1,4 @@
+import {validOpening} from "./ohioContracts.js";
 import {validMounts} from "./supplies.js";
 import {locations} from "./farm.js";
 import {validTrials} from "./trials.js";
@@ -283,7 +284,7 @@ export function restore(raw) {
   if (
     s.version !== 2 ||
     !validAccount(s) ||
-    !validAccount(s.freeHunt,true) ||
+    !validAccount(s.freeHunt,true) || !validOpening(s.freeHunt) ||
     !validTrials(s.freeHunt,species,validReport,ratings) ||
     ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>

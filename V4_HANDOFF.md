@@ -15,3 +15,9 @@ Current focus Phase 3, no campaign conversion live. Next three tasks
 1. Integrated v4RegionalProgression.js and two matching test files from v4-foundation 8244427. Added UI refusal for invalid predecessor receipts. Both targeted Node files passed, including 45 awards, duplicate prevention, locked and optional cases. No runtime wiring yet. Inspect only newer commits before more integration.
 2. Exercise exact legacy equivalence, out-of-order awards and advancement across region boundaries. Keep the two existing wallets and saved permits.
 3. Implement real field objectives and the opening Ohio chapter. Keep incomplete conversion work off production. Use npm run build before npm test and python test/verify_release.py https://hoyzd.github.io/Trophy-Collector/ after any release.
+
+## Development pilot after 2562530
+
+The first eight Ohio field book contracts on expansion-v2 use actual resident sightings, feeding behavior, antler points, shed collection and harvest records. The atlas starts each objective on the farm. Surveys prevent shooting. Progress and modest CR/XP bonuses save once. Tests passed in test/field-contracts.test.js and touch Chromium test/field_contracts.py covering protected crop scouting and an offline doe harvest, rewards and reload with a seeded resident. The latter exposed a CSS override that left the protected Fire button visible. Reused surveyRun and verified it hides correctly.
+
+**In progress, keep off production.** Newly fetched v4-foundation c2d11fc contains overlapping mission/objective/save work. Reconcile its validated components with this pilot before further expansion. The pilot's freeHunt.campaignV4 is an unpublished draft. Consolidate onto one canonical receipt format and retain exact evidence mapping. Keep the richer guide dialogue. The other opening closely duplicates legacy field series, so only adopt activities that fit. Real gates and remaining 32 contracts, The Survivor and The Protector remain open.

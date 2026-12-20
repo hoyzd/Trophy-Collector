@@ -1,3 +1,5 @@
+import {fieldSession,makeObserver,harvestProof} from "./fieldContracts.js";
+import {completeOpening} from "./ohioContracts.js";
 import {guides,objective,evidence,finalReport} from "./story.js";
 import {landing,shedSign,reserveEvidence,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
@@ -233,9 +235,23 @@ export function play(el, h, s, done, save, review) {
       };
     }
   }
+  const submit=h.contract&&fieldSession(h.contract,job=>{
+    if(!h.started || !completeOpening(account,job))return false;
+    h.completed=true;
+    save();
+    if(job.survey)finish=2.4;
+    say("That’s the one. Contract complete · +"+job.reward+" CR");
+    return true;
+  });
+  function recordProof(proof){
+    const result=submit(proof);
+    if(result&&!result.complete)notify(result.count+" / "+result.target+" · Different animals");
+  }
+  const scout=h.contract?.survey&&makeObserver(h.contract,recordProof);
   const active=new Set();
   const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
-    farm?item=>item.c===h.c&&item.site===farm.site:undefined):null;
+    farm?item=>item.c===h.c&&item.site===farm.site:undefined,
+    submit?item=>recordProof({kind:"shed",c:item.c,animal:item.species,site:item.site,seed:item.genes.seed}):undefined):null;
   const visible=a=>!farm||a.root.visible;
   function optics(){
     $("binoculars").textContent=glass?"Exit":binocularPower+"×";
@@ -250,7 +266,7 @@ export function play(el, h, s, done, save, review) {
   let channel,sign,hide,film,radio,until=0,observedAt;
   const creek=h.survey&&h.entry.stalk&&h.plate?.asset?creekWatch(h.plate.asset,scene,animate):null;
   function say(line){
-    if(!h.regional)return;
+    if(!h.regional&&!h.contract)return;
     if(!radio){
       const [name]=guides[h.entry.guide];
       radio=document.createElement("div");
@@ -289,7 +305,7 @@ export function play(el, h, s, done, save, review) {
   }
   let mapping=false,travelling=false;
   function openMap(){
-    if(h.ghost||h.regional||paused||ended||travelling)return;
+    if(h.ghost||h.regional||paused||ended||travelling||finish)return;
     mapping=paused=true;keys={};reset();drag=null;
     const map=$("farmMap");
     map.hidden=false;
@@ -730,6 +746,7 @@ export function play(el, h, s, done, save, review) {
       a.expires=t+14;
       const report=harvest(account,h,a,distance);
       if(!report)return;
+      if(submit)recordProof(harvestProof(report,a.spec.name));
       save();
       sound("win");
       const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
@@ -744,7 +761,7 @@ export function play(el, h, s, done, save, review) {
         pause(true);
         const view=review(report,record);
         const resume=()=>{
-          if(h.ghost)return end("");
+          if(h.ghost||h.completed)return end("");
           if(!wasPaused&&!document.hidden)pause(false);
         };
         if(view)view.dialog.addEventListener("close",resume,{once:true});
@@ -815,6 +832,7 @@ export function play(el, h, s, done, save, review) {
       $("rangeRead").classList.toggle("held",!target);
     }
     if(!glass)return;
+    if(scout&&!h.completed)scout(target,{c:h.c,site:farm.site,meters:nearest},t);
     const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
     if(channel&&!channel.identify(target)){
       $("inspection").textContent=h.survey?(target?.target?"Hold steady":"Follow the wake"):
@@ -1289,7 +1307,7 @@ export function play(el, h, s, done, save, review) {
     if(radio&&t>until)radio.hidden=true;
     creek?.move(dt,h.found);
     if(creek&&!glass)creek.reset();
-    if(!glass)observedAt=undefined;
+    if(!glass){observedAt=undefined;if(scout)scout(null)}
     sign?.pulse?.(t,reduced);
     if(sign&&h.found)sign.update(dt,reduced);
     animate(t,herd,!!farm && (zoom || glass));
@@ -1507,6 +1525,12 @@ export function play(el, h, s, done, save, review) {
       renderer.render(hands, eye);
     }
   }
+  if(h.contract){
+    const label=document.createElement("p");
+    label.textContent=h.contract.objective;
+    $("pausePanel").querySelector("h2").after(label);
+    say(h.contract.objective);
+  }
   if(h.framing)optics();
   if(h.regional)el.classList.add("regional");
   if(h.survey){
@@ -1515,7 +1539,7 @@ export function play(el, h, s, done, save, review) {
   }
   if(h.trial)notify(h.entry.cue);
   else if(h.regional&&!h.free)notify(h.survey?"Identify wildlife · Use binoculars":"Confirm your target with binoculars");
-  if(h.survey)say(h.entry.stalk&&!creek?"Watch the deer at the creek instead.":objective(h.entry));
+  if(h.survey&&!h.contract)say(h.entry.stalk&&!creek?"Watch the deer at the creek instead.":objective(h.entry));
   loop(last);
   if (h.free) {
     if (!deploy(account,h)) return end("Invalid setup");
