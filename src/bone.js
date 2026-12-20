@@ -3,6 +3,7 @@
 // No part of this sampled volume is serialized in animal or trophy data.
 import * as T from "../vendor/three.module.min.js";
 import { formation, boneRadius } from "./trophy.js";
+import {stampRenderedCrown,workerCrownPaths} from "./v4RenderedCrown.js";
 
 export function skin(parts, velvet, high, mule, shade) {
   const bounds = new T.Box3();
@@ -218,7 +219,10 @@ export function fusedCrown(parent, spec, g, sideOnly, high = false, surfaces) {
   const root = new T.Group();
   root.scale.setScalar(0.01 / g.unit);
   parent.add(root);
-  const paths = formation(spec, g, sideOnly);
+  const workerPaths=workerCrownPaths(surfaces,spec,g,sideOnly);
+  // Never combine a stale or partial surface with a fresh set of focus markers.
+  if(surfaces && !workerPaths)surfaces=undefined;
+  const paths = workerPaths??formation(spec, g, sideOnly);
   // Invisible point clouds supply exact per-segment framing in the real viewer.
   const marker = new T.PointsMaterial({ visible: false });
   for (const p of paths) {
@@ -245,5 +249,6 @@ export function fusedCrown(parent, spec, g, sideOnly, high = false, surfaces) {
     );
     root.add(mesh);
   }
+  stampRenderedCrown(root,spec,g,paths,{source:workerPaths?"fused-worker":"fused-sync",sideOnly});
   return root;
 }
