@@ -246,8 +246,10 @@ export function play(el, h, s, done, save, review) {
     if(result.pending)return notify("Could not record the assignment");
     if(!result.complete){
       assignmentProgress=result.count+" / "+result.target;
-      assignmentLabel.textContent=h.contract.task+" · "+assignmentProgress+" recorded this outing.";
-      return notify(assignmentProgress+" · Recorded");
+      const hint=result.remaining?.length?"Next · "+result.remaining.join(", "):
+        result.sites?.length?"Read · "+result.sites.map(site=>locations[site]).join(", "):"Recorded";
+      assignmentLabel.textContent=h.contract.task+" · "+assignmentProgress+" this outing. "+hint;
+      return notify(assignmentProgress+" · "+hint);
     }
     assignmentProgress="✓ Recorded";
     assignmentLabel.textContent="Assignment complete · +"+h.contract.reward+" CR · +"+h.contract.xp+" XP. Leave the hunt to debrief.";
@@ -1550,7 +1552,9 @@ export function play(el, h, s, done, save, review) {
   if(h.contract){
     assignmentLabel=document.createElement("p");
     assignmentLabel.textContent=h.contract.task;
-    if(goal.count>1)assignmentProgress="0 / "+goal.count;
+    const target=h.contract.objective.any ? goal.count :
+      h.contract.objective.requirements.reduce((n,r)=>n+r.count,0);
+    if(target>1)assignmentProgress="0 / "+target;
     $("pausePanel").querySelector("h2").after(assignmentLabel);
     say(h.contract.task);
   }

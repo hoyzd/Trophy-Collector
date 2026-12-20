@@ -8,11 +8,11 @@ import {emptyRegionalReceipt,regionalProgress} from "./v4RegionalProgression.js"
 const rule=(kind,where)=>({kind,where:{species:"Whitetail",...where}});
 const glass=facts=>rule("sighting",facts);
 const harvest=facts=>rule("harvest",facts);
-function assignment({rules,count=1,...job}){
+function assignment({rules,count=1,distinctBy="animalId",all=false,...job}){
   const survey=!rules.some(r=>r.kind==="harvest");
   return {...job,xp:40,survey,regionId:"ohio",region:ohio,objective:{
-    any:rules.length>1,protect:survey?["Whitetail"]:[],
-    requirements:rules.map(r=>({...r,count,distinctBy:"animalId"}))
+    any:!all&&rules.length>1,protect:survey?["Whitetail"]:[],
+    requirements:rules.map(r=>({...r,count,distinctBy}))
   }};
 }
 
@@ -93,9 +93,53 @@ export const missingLamb=[
    after:"Clocks agree now. Look at the next frame. That’s no farm dog. Meet me on the south ridge."}
 ].map(assignment);
 
+// Silver Streak. Keep the fieldwork playable outside shed season and on
+// clear days. Completing both halves of a survey requires one continuous outing.
+export const secondShadow=[
+  {id:"ohio.ford-watch",title:"Ford watch",guide:1,site:5,reward:145,
+   intro:"The latch held. Now Earl says Scragg’s back from the dead. Something small crosses behind the deer at the ford. Stay quiet and watch the bank.",
+   task:"Identify a whitetail at Willow ford without firing.",rules:[glass({site:5})],
+   after:"There’s the wake from the deer. That second little ripple is what I’m after."},
+  {id:"ohio.morning-mist",title:"Morning mist",guide:1,site:1,reward:165,
+   intro:"Dad could pick out an ear in fog I couldn’t see my boots through. I want to know how close the deer come to his old hide.",
+   task:"Glass a deer at Creek bottom in mist before 10:00, or within 45 yards in any weather.",
+   rules:[glass({site:1,weather:"Mist",minHour:6,maxHour:10}),glass({site:1,maxDistanceM:45*.9144})],
+   after:"They’re right on top of that old hide. Take a look underneath it next time."},
+  {id:"ohio.creek-shed",title:"Under the blind",guide:0,site:1,reward:175,
+   intro:"Ruth kept a six-point shed on the windowsill. She found it at the creek. Always wondered if the next buck used the same trail.",
+   task:"Collect a shed at Creek bottom or identify a buck with at least six points there.",
+   rules:[rule("shed",{site:1}),glass({site:1,sex:"Male",minPoints:6})],
+   after:"Ruth had an eye for a buck. Mara found a tuft of black hair down there, too."},
+  {id:"ohio.three-trails",title:"Three trails",guide:1,site:3,reward:200,
+   intro:"Dad’s trapping map shows three runs on this side of the creek. Half those trees are gone. Let’s see which trails still carry deer.",
+   task:"Glass hoofprints at three different locations in one outing. Use Map to travel. Look on dry ground just behind a walking deer.",
+   rules:[rule("track",{})],count:3,distinctBy:"site",
+   after:"Three live runs. All of them pass the culvert. Dad drew a little star there."},
+  {id:"ohio.light-rack",title:"Young timber",guide:0,site:0,reward:185,
+   intro:"A young buck’s been stripping bark off the new trees. Leave the old boy with the bad shoulder alone. I know that one.",
+   task:"Recover a buck aged two to four years. Check his age in binoculars first.",
+   rules:[harvest({sex:"Male",minAge:2,maxAge:4})],
+   after:"That’s the age I figured. The old one hardly ever comes out this early anymore."},
+  {id:"ohio.one-recovery",title:"One clean recovery",guide:1,site:2,reward:190,
+   intro:"The feed crew’s coming back in. One clean recovery before they get here. I’ll keep an eye on that culvert.",
+   task:"Recover a whitetail in the feeding area with one recorded hit.",rules:[harvest({site:2,hits:1})],
+   after:"The crew found fur on the pipe. Black at the roots, silver at the ends. Dad would’ve kept that in his hat."},
+  {id:"ohio.bank-and-field",title:"Bank and field",guide:0,site:5,reward:230,
+   intro:"One crew wants a deer for the church supper. The other’s filling the pantry. Split the pressure between the ford and the crops.",
+   task:"Recover a deer at Willow ford and another in the crop field in one outing. Switch with Map.",
+   all:true,steps:["Willow ford","Crop field"],rules:[harvest({site:5}),harvest({site:0})],
+   after:"Two good meals. Mara’s still down by that pipe. Told me to bring her dad’s field glasses."},
+  {id:"ohio.clear-glass",title:"Clear glass",guide:1,site:0,reward:175,
+   intro:"Dad ground a scratch into the left lens. For years I thought every doe had a white spot on her rump. Help me check two sightings before I trust this pair.",
+   task:"Identify a buck in the crop field and a doe at Creek bottom in one outing. Use Map to switch. Keep both alive.",
+   all:true,steps:["Crop field buck","Creek bottom doe"],rules:[glass({site:0,sex:"Male"}),glass({site:1,sex:"Female"})],
+   after:"Your count matches mine. That flash of white below the bank moved after both deer left. Come down to the creek."}
+].map(assignment);
+
 export const books=[
   {title:"Ruth’s field book",jobs:opening,trophy:"ohio.copper-king"},
-  {title:"The missing lamb",jobs:missingLamb,trophy:"ohio.scragg"}
+  {title:"The missing lamb",jobs:missingLamb,trophy:"ohio.scragg"},
+  {title:"A second shadow",jobs:secondShadow,trophy:"ohio.silver-streak"}
 ];
 export const catalog=books.flatMap(b=>b.jobs);
 export const definitions=[{id:"ohio",staged:true,gates:books.map(b=>({

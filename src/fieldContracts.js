@@ -22,6 +22,7 @@ export function fieldSession(state,migrated,definitions,catalog,job,sessionId,on
   state.v4Campaign=migrated.v4Campaign;
   active=state;
   const counted=new Set();
+  const sites=job.objective.requirements[0].distinctBy==="site"?new Set():null;
   function submit(proof){
     if(!proof)return;
     const protectedHit=proof.kind==="harvest"&&(proof.protected||job.objective.protect?.includes(proof.species));
@@ -38,7 +39,9 @@ export function fieldSession(state,migrated,definitions,catalog,job,sessionId,on
     if(result.complete||result.failed||result.pending)return result;
     const count=result.requirements.reduce((n,r)=>n+r.completed,0);
     const target=result.requirements.reduce((n,r)=>n+r.target,0);
-    return {count,target,complete:false};
+    const remaining=job.steps?.filter((_,i)=>!result.requirements[i].complete);
+    sites?.add(proof.site);
+    return {count,target,complete:false,remaining,sites:sites?[...sites]:undefined};
   }
   return {job,sessionId,submit};
 }
