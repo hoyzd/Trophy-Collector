@@ -1,4 +1,5 @@
 import {ohioOpeningChapter} from "./v4OhioOpening.js";
+import {SURVIVOR_ARROW_EVIDENCE} from "./v4LegendDefinitions.js";
 // Staged content; not advertised by the live atlas until all event hooks and
 // the Survivor's dedicated encounter, including archery, are playable.
 const make=(id,title,guide,description,requirements,protect)=>({
@@ -51,7 +52,7 @@ const chapters=[
   make("natural-rack","Natural rack",mara,"Recover a typical buck with at least eight points.",[harvest({sex:"Male",form:"Typical",minPoints:8})]),
   make("evening-crossing","Evening crossing",earl,"Identify a deer after 4 PM at the creek bottom.",[sight({site:1,minHour:16})],safe),
   make("three-cameras","Three cameras",mara,"Recover a deer recorded on three distinct trail cameras.",[harvest({minCameraSites:3})]),
-  make("earls-last-page","Earl's last page",earl,"Inspect the broken-arrow evidence during the investigation. Leave wildlife untouched.",[{kind:"evidence",count:1,where:{evidenceId:"ohio.survivor.broken-arrow"}}],safe)
+  make("earls-last-page","Earl's last page",earl,"Inspect the broken-arrow evidence during the investigation. Leave wildlife untouched.",[{kind:"evidence",count:1,where:{evidenceId:SURVIVOR_ARROW_EVIDENCE}}],safe)
  ]}
 ];
 export const ohioChapters=chapters;
