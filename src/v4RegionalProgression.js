@@ -88,7 +88,12 @@ export function validRegionalReceipt(definition, receipt) {
 export function awardRegionalCompletion(definitions, receipts, regionId, kind, id) {
   const access = regionalAccess(definitions, receipts, regionId);
   if (!access?.campaign || (kind !== "contract" && kind !== "trophy")) return null;
-  const definition = definitions.find(region => region.id === regionId);
+  const indexOfRegion = definitions.findIndex(region => region.id === regionId);
+  // Earlier regions must have real, valid versioned receipts, not merely matching IDs.
+  if (!definitions.slice(0, indexOfRegion).every(region =>
+    Object.prototype.hasOwnProperty.call(receipts ?? {}, region.id) &&
+    validRegionalReceipt(region, receipts[region.id]))) return null;
+  const definition = definitions[indexOfRegion];
   const current = Object.prototype.hasOwnProperty.call(receipts ?? {}, regionId)
     ? receipts[regionId] : emptyRegionalReceipt();
   if (!validRegionalReceipt(definition, current)) return null;
