@@ -1,4 +1,4 @@
-import {measure} from "./trophy.js";
+import {measureCrownV1} from "./v4CrownMeasure.js";
 // Capture the actual geometry handed to the renderer. Do not generate a new
 // animal from a seed when archiving a trophy. Legacy genes/score stay separate.
 export const PHENOTYPE_VERSION=1;
@@ -18,7 +18,7 @@ export function capturePhenotype(spec,genes,rendered){
  if(!text(spec?.name)||!text(genes?.seed)||!text(rendered?.bodyVersion)||!Array.isArray(rendered.parts)||rendered.parts.length>100)return null;
  const parts=Array.from(rendered.parts,copyPart);
  if(parts.some(p=>!p)||parts.length&&!parts.some(p=>primary.has(p.kind)))return null;
- const metrics=parts.length?measure(parts):null;
+ const metrics=parts.length?measureCrownV1(parts):null;
  if(metrics&&!Object.values(metrics).filter(v=>typeof v==="number").every(finite))return null;
  // Surface and damage only appear when the renderer explicitly supplies them.
  const surface=text(rendered.coat)?{coat:rendered.coat}:{};
