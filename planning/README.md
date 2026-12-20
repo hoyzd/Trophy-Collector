@@ -150,3 +150,36 @@ node planning/test-region-review.mjs
 ```
 
 Commit references: 864f92f (authored content), 0ac5c89 (clue ID fix), 72c876e (initial tests), 1f99d42 (compiler hardening), d28ec62 (unified pack), 29c0474 (review helper), 66f76c1 (review tests), b0bde93 (aggregate tests), 927c1db (retained compiler regressions). All changes staged in roadmap-50-regions only. No edit to main or expansion-v2, no production release. Do not treat a synthetic review manifest or the compiler's successful output as a readiness certificate. Preserve Ohio-first integration and all existing saves, map IDs, trophy receipts and equipment ownership.
+
+
+## Halfway content milestone — double previous batch
+
+Added 320 individually authored assignment drafts, twice the preceding 160-record batch. Eight additional complete 40-contract draft campaigns:
+
+| Region | Candidate species used | Recovery assignments |
+|---|---:|---:|
+| New Zealand Highlands | 10 | 13 |
+| Himalayan Mountains | 10 | 9 |
+| Madagascar | 10 | 10 |
+| Arizona Badlands | 10 | 14 |
+| Scottish Highlands | 10 | 14 |
+| Patagonia | 10 | 12 |
+| Indian Jungle | 11 | 11 |
+| Yukon Territory | 10 | 12 |
+
+- [v4HighlandIslandChapterCards.js](v4HighlandIslandChapterCards.js): New Zealand heritage falling-block series and Crimson Crown lead; Himalayan elevation surveys and Mountain Phantom investigation; Madagascar habitat-transition census; Arizona pistol, shotgun and bow series.
+- [v4MoorSteppeChapterCards.js](v4MoorSteppeChapterCards.js): Scotland over-under and traditional longbow series; Patagonia wind survey and ordinary management; Indian Jungle Black Sultan investigation; Yukon cabin-map storyline and handgun heritage series.
+- [test-highland-moor-chapters.mjs](test-highland-moor-chapters.mjs): 1,768 passing targeted fixture assertions, 95 required-equipment assignments audited, 37 missing-condition checks, no premature named tiger or snow leopard recovery, and protected primate surveys.
+- [v4DraftPack.js](v4DraftPack.js) / [test-draft-pack.mjs](test-draft-pack.mjs): 1,000 regular mission drafts across 25 regions, 232 aggregate assertions (72 more than the prior suite); all 320 equipment-required assignments pass the static starter-unlock audit. Stable legacy map indices preserved; all newly proposed indices remain null.
+
+**Coverage:** 1,000 / 2,000 ordinary mission drafts (50%), 25 / 50 regional campaign drafts, excluding the separate active Ohio implementation. The other 1,000 are not authored in this pack. All 250 trophy chapter concepts and 50 map concepts remain in the catalog, not implemented hunts or rendered locations. New retained fixture assertions: 1,840 (1,768 + 72 incremental aggregate assertions); cumulative 5,822, counting the replaced aggregate suite once. Targeted and aggregate suites ran against actual canonical V4 objective and progression source from 2d4d31a in an isolated JS evaluator. Older retained suites were not rerun this session. No native Node execution, browser testing, wildlife/geographic validation, rendered assets, in-game playthrough or release verification was performed for these drafts.
+
+Before integration, give each region distinct habitat layouts and animal behavior, validate common-name species mappings and fictional permits, check actual encounter/condition reachability, author physical clues and full named trophy encounters, and balance hunting vs survey pacing through playtesting. Maintain the strict eight-contract/five-trophy structure, verified story unlocks, and Ohio-first order. A chapter's declared weapon series describes the surrounding contracts; its trophy's actual equipment requirement needs a separate explicit tested design. No special-contract evidence or survey is itself a trophy receipt.
+
+Run in the canonical integration checkout:
+```sh
+node planning/test-highland-moor-chapters.mjs
+node planning/test-draft-pack.mjs
+```
+
+Commits: highland/island cards 39435f0, moor/steppe cards f71e629, new fixture suite eed4779, unified pack 89ccf85, aggregate tests c115870. All changes are on roadmap-50-regions only; expansion-v2 and main remain untouched by this session. Do not merge the planning branch wholesale or publish candidate definitions. Codex can selectively use these files, with the existing runtime binding and release-readiness checks, after completing the active Ohio finale.
