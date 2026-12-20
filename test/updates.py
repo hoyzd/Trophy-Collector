@@ -1,5 +1,6 @@
 """Serve independent releases under a Pages subpath in disposable storage."""
 from functools import partial
+from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import copytree, copy2
@@ -9,6 +10,15 @@ from threading import Thread
 from playwright.sync_api import sync_playwright, expect
 
 class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path=="/Trophy-Collector/src/v4Phenotype.js" and self.server.fail_entry:
+            self.server.fail_entry=False
+            return self.send_error(503)
+        if self.path==self.server.retry_css:
+            self.server.css_requests+=1
+            if self.server.css_requests==1:
+                return self.send_error(503)
+        super().do_GET()
     def log_message(self, *args):
         pass
     def end_headers(self):
@@ -28,6 +38,9 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     for name in ("dev/build.mjs","sw.js","index.html","style.css","manifest.webmanifest","small.png","icon.png","kudu.svg","savanna.jpg"):
         copy2(name,game/name)
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=root))
+    server.fail_entry=True
+    server.retry_css=False
+    server.css_requests=0
     Thread(target=server.serve_forever,daemon=True).start()
     url=f"http://127.0.0.1:{server.server_port}/Trophy-Collector/"
     browser=pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader"])
@@ -36,6 +49,16 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     errors=[]
     context.on("weberror",lambda e:errors.append(str(e.error)))
     original=build(game)
+    # Fresh tab with a failed transitive module load and no service worker yet.
+    cold=browser.new_context(viewport={"width":568,"height":320},has_touch=True,is_mobile=True,service_workers="block")
+    tab=cold.new_page()
+    tab.goto(url)
+    expect(tab.locator("#loadError")).to_be_visible()
+    assert tab.evaluate("localStorage.length")==0
+    tab.locator("#loadError button").tap()
+    expect(tab.locator("#campBuild")).to_contain_text(original)
+    cold.close()
+    print("Cold module 503 recovered from a touch retry without touching storage on failure")
     # Exercise an installed production v2 client, including its legacy global
     # caches.match behavior. Restore all changed modules in that release's graph.
     legacy=check_output(["git","diff","--name-only","--diff-filter=M","e606d4f","--",
@@ -118,10 +141,11 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     expect(page.locator("#campBuild")).to_contain_text(original)
     assert page.evaluate("localStorage['trophy.v2']")==saved
     print("Rejected stale HTTP 200, prior release and Ohio herd survived offline relaunch")
-    context.set_offline(False)
     # Change the candidate again so no browser backoff on the failed build is needed.
     css.write_text(correct+"\n/* Final */\n")
     updated=build(game)
+    server.retry_css="/Trophy-Collector/style.css?release="+sha256(css.read_bytes()).hexdigest()
+    context.set_offline(False)
     other=context.new_page()
     other.goto(url)
     page.locator(".routes [data-action=page5]").tap()
@@ -129,6 +153,8 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         button.tap()
     expect(button).to_have_text("Apply update",timeout=30000)
     assert page.evaluate(await_ready)
+    assert server.css_requests==2,server.css_requests
+    print("Transient 503 retried once before staging the verified candidate")
     page.bring_to_front()
     button.tap()
     expect(status).to_contain_text("Close other")
