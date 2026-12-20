@@ -235,7 +235,7 @@ export function play(el, h, s, done, save, review) {
   }
   const active=new Set();
   const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
-    farm?item=>item.c===h.c&&item.site===farm.site:undefined):null;
+    farm?item=>item.c===h.c&&item.site===farm.site:undefined,undefined,animate.blocked):null;
   const visible=a=>!farm||a.root.visible;
   function optics(){
     $("binoculars").textContent=glass?"Exit":binocularPower+"×";
