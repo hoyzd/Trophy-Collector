@@ -1,3 +1,4 @@
+import {renderedCrown} from "./v4RenderedCrown.js";
 import {capturePhenotype} from "./v4Phenotype.js";
 import {captureBodyDimensions} from "./v4TrophyMeasurement.js";
 import {packCrown,unpackCrown} from "./v4PackedCrown.js";
@@ -36,9 +37,10 @@ export function validArchivedPhenotype(report,spec){
 }
 export function archivedMeasurements(report,spec){
  if(!Object.hasOwn(report??{},"phenotype"))return {source:"legacy",metrics:report?.genes?.metrics??null};
- if(!validArchivedPhenotype(report,spec))return null;
+ const restored=restoreArchivedPhenotype(report,spec);
+ if(!restored)return null;
  // Clone this small measurement block for inspection; never mutate an archive.
- return {source:"captured",metrics:JSON.parse(JSON.stringify(report.phenotype.metrics))};
+ return {source:"captured",metrics:JSON.parse(JSON.stringify(restored.phenotype.metrics))};
 }
 
 // Optional compact serialization. Runtime consumers continue to receive the
@@ -55,4 +57,30 @@ export function restoreArchivedPhenotype(report,spec){
  if(!parts)return null;
  const restored={...report,phenotype:{...meta,parts}};
  return validArchivedPhenotype(restored,spec)?restored:null;
+}
+
+// Add optional, compact evidence only at the real Free Hunt settlement.
+// A missing/stale renderer proof must never prevent the ordinary reward.
+const archiveBudget=256*1024;
+const snapshotLimit=32*1024;
+export function archiveRecoveredCrown(report,actor,priorReports=[]){
+ if(!report||actor?.mode!=="down"||actor.paid!==true||report.genes!==actor.genes||
+    !text(actor.bodyVersion)||report.bodyVersion!==actor.bodyVersion||
+    !Array.isArray(priorReports))return report;
+ const proof=renderedCrown(actor.crownRoot,actor.spec,actor.genes);
+ if(!proof?.parts.length)return report;
+ const captured=archivePhenotype(report,actor.spec,{
+  identity:proof.identity,recovered:true,bodyVersion:actor.bodyVersion,parts:proof.parts
+ });
+ if(!captured)return report;
+ const packed=packArchivedPhenotype(captured,actor.spec);
+ if(!packed)return report;
+ const size=JSON.stringify(packed.phenotype).length;
+ if(size>snapshotLimit)return report;
+ let used=size;
+ for(const old of priorReports){
+  if(old?.phenotype)used+=JSON.stringify(old.phenotype).length;
+  if(used>archiveBudget)return report;
+ }
+ return packed;
 }
