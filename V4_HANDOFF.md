@@ -1,6 +1,6 @@
 # V4 continuation · December 20, 2026
 
-Read [V4_MASTER_ROADMAP.md](V4_MASTER_ROADMAP.md). Check git status, fetch and inspect commits before editing. Check for concurrent work. Use expansion-v2 only for development. A separate assistant has v4-foundation, never overwrite its commits. V4 release authority applies during the user's specified Dec 20–21 run only.
+Read [V4_MASTER_ROADMAP.md](V4_MASTER_ROADMAP.md). Check git status, fetch and inspect commits before editing. Check for concurrent work. Use expansion-v2 only for development. A separate assistant has v4-foundation, never overwrite its commits. The updated authorization permits verified production releases until explicitly stopped. The same thread resumes every five hours from Dec 20 2026 at 2:35 PM America/New_York. Skip overlapping runs, never assume capacity replenished or buy credits.
 
 - Development cc600b1 follows e1c006e, which synchronizes the identical local d005150 and GitHub 5931c9f release trees. Reconciled 17a47b4 with e606d4f at 640cea5, verified identical tree despite 34/2 history divergence. Documentation-only commits follow code checkpoints.
 - **Verified in production** main 0170eb5, build 4.c85cb70b5ca1, [Publish game 50639007091](https://github.com/hoyzd/Trophy-Collector/actions/runs/50639007091). Live Chromium test/verify_release.py matched sw.js and all 122 staged payloads against the release, then reopened offline through the eight-region directory and Ohio setup. Previous recovery e606d4f.
@@ -12,6 +12,6 @@ Phases 1 and 2 tested locally. Build 4.c85cb70b5ca1. npm run build writes the in
 31 Node files passed. Chromium test/updates.py staged a legacy e606d4f update, closed v2, relaunched offline, rejected a stale HTTP 200, protected two windows, applied a later build and restored an unchanged seeded Ohio save. test/mobile.py used camera assistance with actual rendered shots, v1 migration, equipment, touch controls, King of Embers and offline reload. test/regional_hub.py verified all eight preparations, Continue, gate and below-spec launch. Reviewed landscape captures at 568×320 and 844×390. No device or Safari results. Compact panels scroll. No change to the save schema.
 
 Current focus Phase 3, no campaign conversion live. Next three tasks
-1. Review and reuse the isolated progression work from v4-foundation (8244427 or later). Avoid its duplicate board and stale worker changes.
+1. Integrated v4RegionalProgression.js and two matching test files from v4-foundation 8244427. Added UI refusal for invalid predecessor receipts. Both targeted Node files passed, including 45 awards, duplicate prevention, locked and optional cases. No runtime wiring yet. Inspect only newer commits before more integration.
 2. Exercise exact legacy equivalence, out-of-order awards and advancement across region boundaries. Keep the two existing wallets and saved permits.
 3. Implement real field objectives and the opening Ohio chapter. Keep incomplete conversion work off production. Use npm run build before npm test and python test/verify_release.py https://hoyzd.github.io/Trophy-Collector/ after any release.
