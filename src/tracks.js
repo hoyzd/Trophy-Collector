@@ -1,8 +1,9 @@
 import * as T from "../vendor/three.module.min.js";
 import {sound} from "./audio.js";
+import {tagTrack,readTrackProof,selectVisibleTrack} from "./v4TrackProof.js";
 
 // One instanced draw call. Reuse slots, fading to the terrain before expiry.
-export function tracks(scene,terrain){
+export function tracks(scene,terrain,context={}){
   const effects=atmosphere(scene);
   const limit=144,slots=[],dummy=new T.Object3D();
   const batch=new T.InstancedMesh(new T.CircleGeometry(1,9),new T.MeshBasicMaterial(),limit);
@@ -10,9 +11,10 @@ export function tracks(scene,terrain){
   batch.count=0;
   batch.frustumCulled=false;
   scene.add(batch);
-  function add(t,x,z,yaw,r,w,color,duration,ripple=false){
-    const i=cursor++%limit;
-    slots[i]={x,z,yaw,r,w,t,duration,ripple,color};
+  function add(t,x,z,yaw,r,w,color,duration,ripple=false,actor){
+    const serial=cursor++,i=serial%limit;
+    const proof=tagTrack(actor,{slotId:String(serial),region:context.region,site:context.site,time:t,duration,ripple,blood:color===0x611e18});
+    slots[i]={x,z,yaw,r,w,t,duration,ripple,color,proof};
     batch.setColorAt(i,new T.Color(color));
     batch.instanceColor.needsUpdate=true;
     batch.count=slots.length;
@@ -27,25 +29,30 @@ export function tracks(scene,terrain){
       }
       const r=Math.min(.15,a.root.scale.x*.066);
       if(wet || a.velocity>2)effects.puff(p,t,wet?"water":"dust");
-      if(wet)add(t,x,z,yaw,r,r,0xbcd9bf,.46,true);
+      if(wet)add(t,x,z,yaw,r,r,0xbcd9bf,.46,true,a);
       else if(a.spec.horn||a.spec.type==="pig"){
-        for(const side of [-1,1])add(t,x+side*r*.38*Math.sin(yaw),z+side*r*.38*Math.cos(yaw),yaw,r,r*.31,0x554332,29);
-      }else add(t,x,z,yaw,r*1.1,r*.85,0x504335,21);
-      if(a.bleed>0)add(t,x+.12*Math.sin(t*52),z+.06*Math.cos(t*61),yaw,.02+.002*a.bleed,.025,0x611e18,38);
+        for(const side of [-1,1])add(t,x+side*r*.38*Math.sin(yaw),z+side*r*.38*Math.cos(yaw),yaw,r,r*.31,0x554332,29,false,a);
+      }else add(t,x,z,yaw,r*1.1,r*.85,0x504335,21,false,a);
+      if(a.bleed>0)add(t,x+.12*Math.sin(t*52),z+.06*Math.cos(t*61),yaw,.02+.002*a.bleed,.025,0x611e18,38,false,a);
     },
-    read(camera,t){
-      // Read only evidence under the binoculars. Never reveal a live position.
-      let best=.28, found;
-      const v=new T.Vector3();
-      for(const s of slots){
-        if(t-s.t>=s.duration || s.ripple)continue;
-        v.set(s.x,terrain.height(s.x,s.z)+.018,s.z).project(camera);
-        const d=Math.hypot(v.x,v.y);
-        if(v.z>=1 || v.z< -1 || d>=best)continue;
-        best=d;
-        found=s;
-      }
+    read(camera,t,evidence){
+      // Use the actual visible slot, including the terrain's existing sightline check.
+      const v=new T.Vector3(),origin=new T.Vector3(),direction=new T.Vector3();
+      const ray=new T.Raycaster();
+      camera.getWorldPosition(origin);
+      const point=s=>v.set(s.x,terrain.height(s.x,s.z)+.018,s.z);
+      const found=selectVisibleTrack(slots,t,s=>point(s).project(camera),s=>{
+        direction.copy(point(s)).sub(origin);
+        const distance=direction.length();
+        if(distance<=0)return false;
+        ray.set(origin,direction.normalize());
+        return !terrain.blocked?.(ray,distance);
+      });
       if(!found)return "";
+      if(typeof evidence?.submit==="function"){
+        const proof=readTrackProof(found.proof,{sessionId:evidence.sessionId,region:context.region,site:context.site,now:t,visible:true});
+        if(proof)evidence.submit(proof);
+      }
       const kind=found.color===0x611e18?"Blood sign":"Hoofprints";
       return kind+" · "+(t-found.t<10?"Fresh":"Fading")+" · "+(Math.cos(found.yaw)>0?"Right →":"← Left");
     },
