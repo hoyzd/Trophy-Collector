@@ -1,6 +1,7 @@
 import {deer} from "./reserve.js";
 import {crown} from "./anatomy.js";
 import {collect} from "./population.js";
+import {selectVisibleShed} from "./v4ShedProof.js";
 import * as T from "../vendor/three.module.min.js";
 // Each static field shed is a single mesh. Keep the individual parts in
 // the inspector, where the player can focus on any measured point.
@@ -23,7 +24,7 @@ function combine(group){
   group.removeFromParent();
   return mesh;
 }
-export function shedField(scene,w,button,save,notify,height,accept=item=>item.c===undefined,onCollect){
+export function shedField(scene,w,button,save,notify,height,accept=item=>item.c===undefined,onCollect,blocked){
   const objects=new Map();
   let focused;
   function sync(){
@@ -48,11 +49,16 @@ export function shedField(scene,w,button,save,notify,height,accept=item=>item.c=
   }
   function scan(camera,glass){
     focused=null;
-    let best=.57;
-    if(glass)for(const [item,mesh] of objects){
-      const p=mesh.userData.center.clone().project(camera);
-      const d=Math.hypot(p.x,p.y);
-      if(p.z<1&&d<best){best=d;focused=item}
+    if(glass){
+      const origin=new T.Vector3(),direction=new T.Vector3(),ray=new T.Raycaster();
+      camera.getWorldPosition(origin);
+      focused=selectVisibleShed(objects,mesh=>mesh.userData.center.clone().project(camera),mesh=>{
+        direction.copy(mesh.userData.center).sub(origin);
+        const distance=direction.length();
+        if(distance<=0)return false;
+        ray.set(origin,direction.normalize());
+        return !blocked?.(ray,distance);
+      });
     }
     button.hidden=!focused;
     if(focused)button.textContent="Collect · "+focused.species+" "+(focused.side<0?"L":"R");
@@ -60,9 +66,10 @@ export function shedField(scene,w,button,save,notify,height,accept=item=>item.c=
   button.onpointerdown=e=>{
     e.preventDefault();
     if(!focused)return;
-    const result=collect(w,focused);
-    if(result){notify(result);onCollect?.(focused)}
-    sync();save();
+    const item=focused;
+    const result=accept(item)&&collect(w,item);
+    if(result){notify(result);onCollect?.(item);save()}
+    sync();
   };
   sync();
   return {sync,scan};

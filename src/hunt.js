@@ -1,5 +1,4 @@
-import {makeObserver} from "./fieldContracts.js";
-import {harvestEvent} from "./v4Objectives.js";
+import {createFieldEvidence} from "./v4FieldEvidence.js";
 import {guides,objective,evidence,finalReport} from "./story.js";
 import {landing,shedSign,reserveEvidence,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {fieldReader} from "./fieldProfile.js";
@@ -162,7 +161,7 @@ export function play(el, h, s, done, save, review) {
     if(!trails[i]){
       const layer=new T.Group();
       scene.add(layer);
-      trails[i]={layer,markers:tracks(layer,animate)};
+      trails[i]={layer,markers:tracks(layer,animate,h.session?{region:h.c,site:i}:undefined)};
     }
     for(const item of trails)if(item)item.layer.visible=item===trails[i];
     trail=trails[i].markers;
@@ -241,17 +240,20 @@ export function play(el, h, s, done, save, review) {
     if(!h.started||h.completed)return;
     const result=h.session.submit(proof);
     if(!result)return;
-    if(!result.complete)return notify(result.count+" / "+result.target+" · Different animals");
+    if(result.failed)return notify("Protected wildlife · Assignment failed");
+    if(result.pending)return notify("Could not record the assignment");
+    if(!result.complete)return notify(result.count+" / "+result.target+" · Recorded");
     h.completed=true;
     save();
     if(h.survey)finish=2.4;
     say("That’s the one. Contract complete · +"+h.contract.reward+" CR");
   }
-  const scout=h.contract?.survey&&makeObserver(h.session.sessionId,recordProof);
+  const proof=h.session&&createFieldEvidence({world:wildlife,account,region:h.c,sessionId:h.session.sessionId,
+    readConditions:conditions,species,emit:recordProof});
   const active=new Set();
   const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
     farm?item=>item.c===h.c&&item.site===farm.site:undefined,
-    h.session?item=>recordProof({kind:"shed",region:item.c,species:item.species,site:item.site,animalId:item.genes.seed,sessionId:h.session.sessionId,id:"shed/"+item.genes.seed}):undefined):null;
+    proof?.shed,animate.blocked):null;
   const visible=a=>!farm||a.root.visible;
   function optics(){
     $("binoculars").textContent=glass?"Exit":binocularPower+"×";
@@ -311,7 +313,7 @@ export function play(el, h, s, done, save, review) {
     map.hidden=false;
     property(map,wildlife,save,index=>{
       const changed=farm.site!==index;
-      farm.site=index;map.hidden=true;mapping=false;
+      proof?.reset();farm.site=index;map.hidden=true;mapping=false;
       if(glass){glass=false;el.classList.remove("glassing");$("binoculars").textContent="8×"}
       zoom=false;el.classList.remove("scoped");$("scope").textContent=magnifications[powerIndex]+"×";
       reader.clear();
@@ -747,7 +749,7 @@ export function play(el, h, s, done, save, review) {
       a.expires=t+14;
       const report=harvest(account,h,a,distance);
       if(!report)return;
-      if(h.session)recordProof(harvestEvent(report,species,h.session.sessionId,"harvest/"+a.genes.seed));
+      proof?.recover(report);
       save();
       sound("win");
       const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
@@ -833,7 +835,7 @@ export function play(el, h, s, done, save, review) {
       $("rangeRead").classList.toggle("held",!target);
     }
     if(!glass)return;
-    if(scout&&!h.completed)scout(target,{region:h.c,site:farm.site,distanceM:nearest},t);
+    if(proof&&!h.completed&&h.survey)proof.observe(target,nearest,t,!!target);
     const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
     if(channel&&!channel.identify(target)){
       $("inspection").textContent=h.survey?(target?.target?"Hold steady":"Follow the wake"):
@@ -1017,7 +1019,7 @@ export function play(el, h, s, done, save, review) {
       (behavior?behavior+" · ":"")+(farm?.watch && farm.watch===target.record?.seed?"★ Watched · ":"")+
       (target.record?.injury?"Wounded · ":farm && target.mode==="bedded"?"Bedded · ":"")+(target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
       (!target.target ? " · Protected" : h.survey ? " · Survey only" : target.genes.score < h.minimum ? " · Below minimum" : " · Eligible")
-      : (farm && trail.read(camera,t)) || "Center an animal to inspect";
+      : (farm && trail.read(camera,t,proof?.trackReader)) || "Center an animal to inspect";
   }
   function scope() {
     if (glass) return;
@@ -1318,7 +1320,7 @@ export function play(el, h, s, done, save, review) {
     if(radio&&t>until)radio.hidden=true;
     creek?.move(dt,h.found);
     if(creek&&!glass)creek.reset();
-    if(!glass){observedAt=undefined;if(scout)scout(null)}
+    if(!glass){observedAt=undefined;proof?.reset()}
     sign?.pulse?.(t,reduced);
     if(sign&&h.found)sign.update(dt,reduced);
     animate(t,herd,!!farm && (zoom || glass));

@@ -62,7 +62,7 @@ export function series(state,species){
   }
   task(ohio,"First light","Harvest a whitetail at Big Buck Farm.",local.length,1,1);
   task(ohio,"Four corners","Identify deer with binoculars at four different farm locations.",sightings(a),4,2);
-  task(ohio,"On the trail","Watch a deer from a trail camera and harvest it with sightings on two different cameras.",has(local,r=>r.cameraSites?.length>=2),1,2);
+  task(ohio,"On the trail","Watch a deer from a trail camera and harvest it with sightings on two different cameras.",has(local,r=>!r.passiveCamera&&r.cameraSites?.length>=2),1,2);
   task(ohio,"Hedgerow","Harvest a buck in the travel corridor.",has(local,r=>r.site===3&&r.genes.sex==="Male"),1,1);
   task(ohio,"Far fence","Make a crop field harvest from 100 yards or farther.",has(local,r=>r.site===0&&r.distance>=92),1,2);
   task(ohio,"Old timber","Find and harvest a whitetail aged 5 or older.",has(local,r=>r.genes.age>=5),1,1);

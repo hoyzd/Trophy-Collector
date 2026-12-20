@@ -1,7 +1,8 @@
 import {marsh} from "./specialists.js";
 import {lastPage,file} from "./story.js";
 import {ghostSeed,ghostReport,surveyMask} from "./series.js";
-import {ohio,cameraTrail} from "./farm.js";
+import {ohio} from "./farm.js";
+import {recoveredCameraSites} from "./v4CameraProof.js";
 import {reserve} from "./reserve.js";
 import {retire} from "./population.js";
 import { regions, species, ratings, trophyXP } from "./game.js";
@@ -56,8 +57,9 @@ export function harvest(account,h,a,distance) {
   if ("next" in account || !h.started || !h.species.includes(a.spec) || a.paid) return;
   if(h.ghost && (!lastPage(account) || !account.field?.white || (surveyMask(account)&10)!==10 || !h.identified ||
     !a.target || a.genes.seed!==ghostSeed || ghostReport(account)))return;
-  const trail=h.ohio && !h.ghost && account.wildlife.farm.watch===a.record.seed
-    ? cameraTrail(account.wildlife).map(v=>v.site).reverse() : [];
+  const trail=h.ohio && !h.ghost && a.record?.seed===a.genes.seed
+    ? recoveredCameraSites(account.wildlife,a.record.seed,h.c) : [];
+  const passive=trail.length&&account.wildlife.farm.watch!==a.record.seed;
   if(a.record&&!retire(h.ghost??account.wildlife,h.c,a.spec,a.record.seed))return;
   a.paid=true;
   const reward=h.ghost?2000:Math.round(value(fieldValue(a.spec,a.genes),a.genes)*ratings[a.zones.at(-1)]/100);
@@ -69,6 +71,7 @@ export function harvest(account,h,a,distance) {
   if(report.gun===marsh)report.shell=a.impacts?.at(-1)?.shell??h.shell??"slug";
   if(a.bodyVersion)report.bodyVersion=a.bodyVersion;
   if(trail.length)report.cameraSites=trail;
+  if(passive)report.passiveCamera=true;
   if(h.ghost){
     report.legend="white";
     report.nickname="White Ghost";

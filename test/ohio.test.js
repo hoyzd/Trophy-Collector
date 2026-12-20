@@ -136,3 +136,21 @@ test("a pin keeps verified camera history through flight, full logs, reload and 
   assert.equal(world.farm.watch,undefined);
   assert.equal(world.farm.trail,undefined);
 });
+
+test("unwatched camera evidence survives recovery without granting the pinned-deer challenge",async()=>{
+  const {series}=await import("../src/series.js");
+  const {s,w,group}=fixture(),a=group[0];
+  for(const site of [0,3]){
+    configure(w,site,"camera");
+    Object.assign(a.trip,{site,start:++w.seconds});
+    updateFarm(w);
+  }
+  const h=plan(s,"ohio",[],0),spec=h.species[0];
+  deploy(s.freeHunt,h);
+  const r=harvest(s.freeHunt,h,{spec,record:a,genes:express(w,spec,a),zones:["Lungs"]},35);
+  assert.deepEqual(r.cameraSites,[0,3]);
+  assert.equal(r.passiveCamera,true);
+  const restored=restore(JSON.stringify(s));
+  assert.deepEqual(restored.freeHunt.harvests[0],r);
+  assert.equal(series(restored,species).tasks.find(t=>t.title==="On the trail").done,false);
+});

@@ -5,7 +5,7 @@ import {ohio} from "../src/farm.js";
 import {plan,deploy,harvest} from "../src/free.js";
 import {habitat,express} from "../src/population.js";
 import {opening,openingGate,openingReceipt,startOpening,reconcileCopperKing,definitions} from "../src/ohioContracts.js";
-import {makeObserver} from "../src/fieldContracts.js";
+import {createFieldEvidence} from "../src/v4FieldEvidence.js";
 import {regionalProgress} from "../src/v4RegionalProgression.js";
 import {matches} from "../src/v4Objectives.js";
 import {dossier,selectedMission} from "../src/regionalHub.js";
@@ -58,7 +58,9 @@ test("all eight jobs require matching evidence, one reward and a restorable save
 });
 test("a glance, a blocked ray, changing targets and partial facts cannot qualify",()=>{
   const events=[];
-  const scan=makeObserver("trip",proof=>events.push(proof));
+  const field=createFieldEvidence({region:ohio,world:{seconds:5,farm:{site:0}},sessionId:"trip",
+    readConditions:()=>({hour:7,weather:"Clear"}),emit:proof=>events.push(proof)});
+  const scan=(actor,ctx,time)=>field.observe(actor,20,time,!!ctx);
   const actor=seed=>({record:{seed},genes:{seed},spec:{name:"Whitetail"}});
   const a=actor("a"),b=actor("b");
   const ctx={c:7,site:0};

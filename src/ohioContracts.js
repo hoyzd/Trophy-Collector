@@ -1,7 +1,7 @@
 import {ohio} from "./farm.js";
-import {beginContract,finishContract,recordContractEvent} from "./v4MissionSession.js";
+import {fieldSession} from "./fieldContracts.js";
 import {migrateCampaignSave,validCampaignState,storeCampaignAward} from "./v4CampaignSave.js";
-import {evaluateObjective,matches,harvestEvent} from "./v4Objectives.js";
+import {evaluateObjective,harvestEvent} from "./v4Objectives.js";
 import {emptyRegionalReceipt,regionalProgress} from "./v4RegionalProgression.js";
 
 // Only real chapters enter the pilot. It cannot open a later region.
@@ -19,7 +19,7 @@ export const opening=[
    after:"There she is. I’ll keep him out of the creek till the fawns move on."},
   {id:"ohio.table",title:"An extra mouth",site:2,guide:0,
    intro:"Something’s picking the pile clean. Don’t count a deer just passing through. Wait till you see one put its head down.",
-   task:"Watch a deer feeding at the feeding area.",rules:[glass({site:2,mode:"feeding"})],reward:120,
+   task:"Glass a deer eating at the feeding area. If corn runs out, switch on the feeder in Map.",rules:[glass({site:2,mode:"feeding"})],reward:120,
    after:"That accounts for some of it. What’s making those three-toed tracks?"},
   {id:"ohio.tally",title:"Double entry",site:5,guide:1,
    intro:"Last flood we counted the same doe six times. Take the ford and check the creek if you lose sight of the herd.",
@@ -107,30 +107,7 @@ export function startOpening(state,id,sessionId){
   const migrated=migrateCampaignSave(state,definitions,{existingPlayer:!!(state.next||a.wildlife||a.story||a.harvests.length)});
   if(!migrated)return;
   if(!state.v4Campaign)migrated.v4Campaign.receipts.ohio=openingReceipt(state);
-  let session=beginContract(migrated,definitions,opening,"ohio",id,sessionId);
-  if(!session)return;
-  state.v4Campaign=migrated.v4Campaign;
-  function submit(proof){
-    if(!session||!proof||proof.legend||!proof.animalId||proof.region!==job.region)return;
-    if(!job.objective.requirements.some(r=>r.kind===proof.kind&&matches(proof,r.where)))return;
-    const next=recordContractEvent(session,proof);
-    if(!next)return;
-    session=next;
-    const result=evaluateObjective(job.objective,session);
-    if(!result?.complete){
-      const {completed,target}=result.requirements[0];
-      return {count:completed,target,complete:false};
-    }
-    const updated=finishContract(state,definitions,opening,session);
-    if(!updated)return;
-    session=null;
-    state.v4Campaign=updated.v4Campaign;
-    a.credits+=job.reward;
-    a.xp+=job.xp;
-    reconcileCopperKing(state);
-    return {complete:true};
-  }
-  return {job,sessionId,submit};
+  return fieldSession(state,migrated,definitions,opening,job,sessionId,reconcileCopperKing);
 }
 
 // Reuse the actual first regional trophy. Even an archived Copper King may

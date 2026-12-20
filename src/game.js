@@ -262,6 +262,7 @@ function validReport(r){
   if(!r || (r.xp!==undefined&&!nat(r.xp)) || (r.gun!==undefined&&(!nat(r.gun)||!rifles[r.gun])) || r.side!==undefined || (r.nickname!==undefined&&typeof r.nickname!=="string")||
     (r.date!==undefined&&!nat(r.date)))return false;
   const sites=r.cameraSites;
+  if(r.passiveCamera!==undefined&&(r.passiveCamera!==true||!sites))return false;
   if(sites!==undefined && (r.c!==7 || r.legend || !Array.isArray(sites) ||
     !sites.length || sites.length>locations.length || new Set(sites).size!==sites.length ||
     !sites.every(site=>Number.isInteger(site)&&Object.hasOwn(locations,site))))return false;
