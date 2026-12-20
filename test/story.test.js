@@ -59,7 +59,7 @@ test("legacy permits cannot skip the story and historical White Ghost remains ea
 
 import {board} from "../src/board.js";
 import {hunts,settle} from "../src/game.js";
-test("every campaign has a mystery board and classic legends mount without changing progress",()=>{
+test("every campaign has a mystery board and archived classic legends never occupy a regional plaque",()=>{
   const state=fresh();
   for(const c of order){
     const html=board(state,c);
@@ -74,7 +74,10 @@ test("every campaign has a mystery board and classic legends mount without chang
     const old=JSON.stringify(state);
     const html=board(state,h.c,"classic");
     assert.equal(html.match(/class="medal"/g).length,5);
-    assert.ok(html.includes(h.title)&&html.includes("crown won"));
+    assert.ok(html.includes(h.title)&&html.includes("0/5"));
+    assert.equal(html.match(/<span>\?<\/span>/g).length,5);
+    assert.ok(!html.includes("crown won"));
+    assert.equal(html.split("caseSide")[0].includes(h.title),false);
     assert.equal(html.includes("NaN"),false);
     assert.ok(cases(h.c).some(e=>e.animal===h.animal.name));
     assert.equal(JSON.stringify(state),old);

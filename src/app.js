@@ -581,7 +581,7 @@ async function start(h) {
       main.innerHTML = `<article class="summary"><small>${chapters[h.c]} / ${h.title}</small><h2>${error || "Hunt complete"}</h2>
  ${result ? `<h3>+${result.credits} CR &nbsp; +${result.xp} XP</h3>${badges(s).filter((a) => a[1]).length > earned ? "<p>★ Achievement unlocked</p>" : ""}${result.reports.some(r=>r.genes?.score>previous)?"<p>★ New best score</p>":""}${rifles.map((name,i)=>beforeXP<rifleXP[i]&&rifleXP[i]<=s.xp?`<p>★ ${name} unlocked in Armory</p>`:"").join("")}
  ${result.reports.map(r=>report(r,"c"+s.reports.indexOf(r))).join("")}` : btn("Retry", "hunt" + h.n, "gold")}
- ${result&&h.boss?btn("View regional plaque","classic"+h.c):""}
+ ${result&&h.boss?btn("View classic trophy","classic"+h.c):""}
  ${btn("Return to camp", "page8", result ? "gold" : "")}</article>`;
       if(result){
         const best=result.reports.reduce((a,b)=>a.genes.score>=b.genes.score?a:b);

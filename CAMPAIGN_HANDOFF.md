@@ -1,3 +1,5 @@
+> Historical checkpoint. [V4 handoff](V4_HANDOFF.md) and [V4 roadmap](V4_MASTER_ROADMAP.md) supersede the priorities and campaign structure below.
+
 # Trophy Collector continuation prompt
 
 Copy the text below into a new development session.

@@ -1,3 +1,5 @@
+> Historical checkpoint. [V4 handoff](V4_HANDOFF.md) and [V4 roadmap](V4_MASTER_ROADMAP.md) supersede the priorities and campaign structure below.
+
 # Ohio Living Wildlife · development log
 
 **Current handoff** — Read [V3.md](V3.md) first for the worldwide campaigns, board standard, release and next playable milestones.

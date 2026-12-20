@@ -71,17 +71,16 @@ function loan(state,entry){
 }
 
 export function dossier(state,c){
-  const a=state.freeHunt,classic=hunts.filter(h=>h.c===c), main=classic.filter(h=>!h.boss);
+  const a=state.freeHunt,classic=hunts.filter(h=>h.c===c);
   const tasks=series(state,species).tasks.filter(t=>t.region===c||t.region===4&&c===5);
   const p=progress(a,c),trophies=c===ohio?p.index+Number(!!finalReport(a)):p.index;
   const done=classic.filter(h=>h.n<state.next).length;
   const loaners=trials.filter(e=>specialists[e.gun].region===c);
   const activities=[];
-  if(main.length){
-    activities.push(activity(0,seriesTitle[0],main.map(h=>classicMission(state,h)),Math.min(done,main.length),main.length));
+  if(classic.length){
+    activities.push(activity(0,seriesTitle[0],classic.map(h=>classicMission(state,h)),done,classic.length));
   }
-  const prize=classic.find(h=>h.boss);
-  activities.push(activity(1,seriesTitle[1],[regionalCase(state,c),...(prize?[classicMission(state,prize)]:[])],trophies,5));
+  activities.push(activity(1,seriesTitle[1],[regionalCase(state,c)],trophies,5));
   activities.push(activity(2,seriesTitle[2],[{
     id:"free",title:regionName(c),animal:regions[c][0].name,description:habitats[c],
     objective:"Choose a loadout and hunt the resident wildlife.",

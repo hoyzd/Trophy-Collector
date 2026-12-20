@@ -16,8 +16,10 @@ test("the atlas uses existing progress gates and counts every completed classic 
   const d=dossier(save,0);
   // The original finale counts toward regional completion once.
   assert.equal(d.earned,11);
-  assert.equal(d.activities[0].done,10);
-  assert.equal(selectedMission(save,0,1,"classic10").gate,"");
+  assert.equal(d.activities[0].done,11);
+  assert.equal(d.activities[1].done,0);
+  assert.deepEqual(d.activities[1].entries.map(e=>e.id),["trophy"]);
+  assert.equal(selectedMission(save,0,0,"classic10").gate,"");
   assert.equal(dossier(save,1).locked,false);
   assert.ok(dossier(save,6).activities.every(a=>a.id!==0));
 });
