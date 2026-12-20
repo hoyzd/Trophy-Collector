@@ -2,7 +2,7 @@
 
 Read [V4_MASTER_ROADMAP.md](V4_MASTER_ROADMAP.md). Check git status, fetch and inspect commits before editing. Check for concurrent work. Use expansion-v2 only for development. A separate assistant has v4-foundation, never overwrite its commits. The updated authorization permits verified production releases until explicitly stopped. The same thread resumes every five hours from Dec 20 2026 at 7:34 PM America/New_York. Skip overlapping runs, never assume capacity replenished or buy credits.
 
-- Development c9008cd following be63dd6 on expansion-v2. Earlier release history cc600b1 follows e1c006e, which synchronizes the identical local d005150 and GitHub 5931c9f release trees. Reconciled 17a47b4 with e606d4f at 640cea5, verified identical tree despite 34/2 history divergence. Documentation-only commits follow code checkpoints.
+- Development 73ae0e9 following c9008cd on expansion-v2. Earlier release history cc600b1 follows e1c006e, which synchronizes the identical local d005150 and GitHub 5931c9f release trees. Reconciled 17a47b4 with e606d4f at 640cea5, verified identical tree despite 34/2 history divergence. Documentation-only commits follow code checkpoints.
 - **Verified in production** main dc3ccb7, build 4.52845df85650. [Publish game 50672138166](https://github.com/hoyzd/Trophy-Collector/actions/runs/50672138166) succeeded. Live verification matched all 127 payloads and worker, offline directory and Ohio setup. GitHub warns about deprecated Action runtimes, review current supported versions on a later maintenance pass.
 - Previous production af075e3, build 4.de41750e376b. [Publish game 50671749154](https://github.com/hoyzd/Trophy-Collector/actions/runs/50671749154) succeeded. The first fresh load returned HTTP 503 for src/v4Phenotype.js. Direct recheck returned the exact released file and a new Chromium profile verified all 127 payloads, worker and offline region selection through Ohio.
 - Previous production 0336a95, build 4.ae8820ae3e6a. [Publish game 50641449801](https://github.com/hoyzd/Trophy-Collector/actions/runs/50641449801) passed on rerun after an artifact lookup failure. test/verify_release.py matched all 125 payloads, worker, offline directory and Ohio setup against 0336a95.
@@ -24,10 +24,10 @@ Phases 1 and 2 tested locally. Build 4.c85cb70b5ca1. npm run build writes the in
 
 ## The missing lamb · dfa040c · tested on development
 Adapted c965f2e's second book in src/ohioContracts.js, app, board, regionalHub, hunt and v4FieldEvidence. Eight assignments after Copper King, with a live two-camera identification instead of killing the watched deer. Scragg requires all eight, with existing active and won cases grandfathered. Reuses v1 campaign receipts. No migration or new assets. 52 Node files passed including missing-lamb.test.js. Offline touch Chromium test/missing_lamb.py verified real hoofprint reading (TEST_TRACKS=1) and a seeded seven-receipt ridge survey with matching history, HUD, bonus, reload and Scragg gate. test/field_contracts.py and test/story.py passed including the four stakeouts with prerequisite receipts seeded, protected encounters, offline restore and final lock. Not a full unseeded playthrough.
-Keep incomplete campaign conversion off main. 24 contracts, three gates, The Survivor and The Protector remain. Deploy only tested standalone improvements with npm run build, npm test and live python test/verify_release.py https://hoyzd.github.io/Trophy-Collector/.
+Keep incomplete campaign conversion off main. 16 contracts, two gates, The Survivor and The Protector remain. Deploy only tested standalone improvements with npm run build, npm test and live python test/verify_release.py https://hoyzd.github.io/Trophy-Collector/.
 Next three tasks
-1. Test the third chapter's mixed objectives, transitions between sites and Silver Streak gate.
-2. Adapt the Silver Streak chapter to actual in-world evidence and preserve legacy unlocks.
+1. Adapt High water, validate The Plow’s fourth gate and rerun the protected story path.
+2. Coordinate bow progression and Survivor evidence with the latest v4-foundation before staging any fifth gate.
 3. Validate remaining physical field book objectives and starter equipment access on seeded browser hunts.
 
 ## Binocular profile milestone
@@ -43,3 +43,6 @@ Integrated c965f2e’s immutable geometry snapshots with src/anatomy.js, bone, b
 
 ## Startup recovery · be63dd6 / dc3ccb7
 index.html offers a touch retry on a failed module graph. sw.js retries temporary network/5xx errors once with full integrity checks. npm test passed 55 files in development and 37 on the standalone release. test/updates.py injected a cold module 503 and a staged CSS 503 on both branches. Verified touch retry, byte checks, stale HTTP 200 rejection, multi-window protection, v2 upgrade, offline relaunch and exact seeded save. The test counts requests to the new CSS hash specifically to exclude older builds' online checks. No new assets or migration. A missing initial HTML document still needs browser reload.
+
+## A second shadow · 73ae0e9 · development only
+24 contracts, three gates. Reused c965f2e IDs, sites and payouts. src/ohioContracts, fieldContracts, hunt now support both halves of location-specific surveys, pending steps and distinct track sites, plus options outside mist and shed season. No new assets or migration. 56 Node files passed including second-shadow.test.js. test/missing_lamb.py with TEST_SHADOW=1 first missed a waterline doe at fixed aim. The same test with the animal in the camera lane plus diagnostic capture passed the real two-location survey, exact payout, protected hunt and offline gate. test/story.py reached Silver Streak then caught its own outdated two-receipt expectation. Corrected the test, rerun with the next gate. Partial progress is per outing only.
