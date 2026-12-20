@@ -95,7 +95,25 @@ with sync_playwright() as p:
     tap("#binoculars")
     page.wait_for_function('document.querySelector("#inspection").textContent.includes("cccccccc")')
     assert "Watched" in page.text_content("#inspection")
+    page.wait_for_function('document.querySelector("#inspection.fieldProfile")?.textContent.includes("Rack")')
+    profile=page.inner_text("#inspection")
+    assert "172 in" not in profile and "220.5 lbs" not in profile
+    assert "Points" in profile and "Spread" in profile and "–" in profile
+    assert page.locator("#inspection").evaluate("e=>e.getBoundingClientRect().right<innerWidth*.4")
+    def unobstructed():
+        assert page.locator("#inspection").evaluate("""e=>{
+          const r=e.getBoundingClientRect();
+          const zoom=document.querySelector("#power").getBoundingClientRect();
+          const less=document.querySelector("#lessPower").getBoundingClientRect();
+          return zoom.left>innerWidth*.75 && less.top>zoom.bottom && r.right<innerWidth*.4 && r.bottom<=document.querySelector("#stick").getBoundingClientRect().top &&
+            r.top>document.querySelector(".hud").getBoundingClientRect().bottom;
+        }""")
+    unobstructed()
     shot("optics")
+    page.set_viewport_size({"width":568,"height":320})
+    unobstructed()
+    shot("compact")
+    page.set_viewport_size({"width":844,"height":390})
     tap("#binoculars")
     tap("#scope")
     page.wait_for_timeout(600)
