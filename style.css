@@ -1779,3 +1779,8 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
   .atlasBriefBody {flex:1 1 auto}
   .atlasBriefFoot {position:static;flex:none;box-shadow:none}
 }
+
+#campBuild {display:block; font:11px/1.1 system-ui,sans-serif; color:#d4c4a0; text-transform:none; letter-spacing:.03em}
+.releasePanel {border-left:3px solid var(--gold); padding:8px 14px; margin:10px 0 16px; background:#101610}
+.releasePanel p {margin:5px 0 10px}
+.releasePanel button {min-height:44px}
