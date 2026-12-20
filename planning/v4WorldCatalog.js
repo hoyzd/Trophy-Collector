@@ -1603,7 +1603,7 @@ export const worldCatalog = [
     ],
     "chapters": [
       {
-        "series": "shotgun",
+        "series": "over-under",
         "trophy": {
           "species": "Roe deer",
           "name": "Heather Fork",
