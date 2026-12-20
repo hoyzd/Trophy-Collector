@@ -8,10 +8,15 @@ import {deltaFrontierChapterCards} from "./v4DeltaFrontierChapterCards.js";
 import {heritageWetlandsChapterCards} from "./v4HeritageWetlandsChapterCards.js";
 import {highlandIslandChapterCards} from "./v4HighlandIslandChapterCards.js";
 import {moorSteppeChapterCards} from "./v4MoorSteppeChapterCards.js";
+import {expandCompactBriefs} from "./v4CompactBriefs.js";
+import {desertForestBriefs} from "./v4DesertForestBriefs.js";
+import {coastHighlandBriefs} from "./v4CoastHighlandBriefs.js";
+import {finalFrontierBriefs} from "./v4FinalFrontierBriefs.js";
 import {compileDraft} from "./v4DraftCompiler.js";
 
 export const legacyIndices=Object.freeze({ohio:7,reserve:6,serengeti:0,"rift-valley":1,okavango:2,kalahari:3,"west-congo":4,"east-congo":5});
-const cardSets=[regionalChapterCards,mountainRiverChapterCards,deltaFrontierChapterCards,heritageWetlandsChapterCards,highlandIslandChapterCards,moorSteppeChapterCards];
+const cardSets=[regionalChapterCards,mountainRiverChapterCards,deltaFrontierChapterCards,heritageWetlandsChapterCards,highlandIslandChapterCards,moorSteppeChapterCards,
+ ...[desertForestBriefs,coastHighlandBriefs,finalFrontierBriefs].map(b=>expandCompactBriefs(worldCatalog,b))];
 export function loadDraftPack(){
   const byRegion=new Map();
   byRegion.set("reserve",{jobs:reserveContracts,definition:reserveDraftDefinition});
