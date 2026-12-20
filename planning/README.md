@@ -36,3 +36,30 @@ Read [the owner-approved expansion roadmap](../V4_EXPANSION_ROADMAP.md) first. T
 - Final retained fixture totals: **221 assertions**. The audit checks 161 chapter-level mandatory series and the actual 19 Reserve recovery assignments. This is synthetic fixture validation against canonical engine logic, not in-game playtesting. Earlier intermediate runs are not counted again.
 
 Next development milestone: integrate strict access guard and actual canonical Ohio 40/5 continuation, test all entry routes and legacy saves, then implement the necessary Region 2 wildlife/locations and advance one verified chapter at a time.
+
+
+## Follow-up content and integration milestone
+
+Committed another **160 authored assignment drafts** in four 40-contract campaigns, bringing this pack to 200 drafted regular missions across five regions (separate from the existing Ohio development).
+
+| File | Purpose |
+|---|---|
+| [v4DraftCompiler.js](v4DraftCompiler.js) | Expand authored chapter cards into canonical objective requirements, protection lists, explicit equipment and proof dependencies, five trophy gates, and stable contract IDs. No runtime publication. |
+| [v4RegionalChapterCards.js](v4RegionalChapterCards.js) | Serengeti, Florida, Texas and Mississippi: 20 chapter introductions/conclusions, 160 distinct authored assignment records and task-specific briefing details. Titles and task/result text are generated from those records. |
+| [v4RuntimeContractBinding.js](v4RuntimeContractBinding.js) | Fail-closed adapter mapping reviewed contracts to actual runtime indices, species, sites, physical clue IDs and model IDs. Requires integrator-provided reviewed IDs and implemented proof types. Rejects wrong equipment in recovery, off-target harvest, and any harvest during a survey. Never grants rewards, marks reviews complete or emits evidence. |
+| [test-regional-chapters.mjs](test-regional-chapters.mjs) | 883 assertions against current canonical evaluator and progression rules, including 55 mandatory-equipment assignments. |
+| [test-runtime-binding.mjs](test-runtime-binding.mjs) | 25 runtime binding, class, protection and review-gate fixture assertions. |
+
+Serengeti: 40 assignments spanning 12 candidate species and 11 recovery assignments. Retain High Step, Red Earth, Dust Bell, Ink River and Night Watch. Florida: 40 across 11 species, 13 recovery assignments, starting with Uninvited Guests and the air rifle; protect the python's introductory narrative encounter. Texas: 40 across 11 species, 15 recovery assignments, including six AR hog management assignments. Mississippi: 40 across 12 species, 16 recovery assignments, with waterfowl and small game shotgun contracts plus later management/archery assignments.
+
+**Test results:** 908 additional retained fixture assertions passed in the isolated JS evaluator with actual canonical V4 module source, 1,129 cumulative including the prior 221. No native Node run, browser, rendering, physical encounter, production release or real-world species validation. These are draft content/adapter files only. The data intentionally reserves null runtime indices for the new maps; do not guess or renumber save indices. Actual assets, story clues, surveys, hunting mechanics, equipment mappings, and reachability must be implemented and verified before a contract can be reviewed. The reviewed-binding flag is not sufficient alone to publish a region; use the canonical contiguous gate and save checks. The binding requires all candidate protection labels to resolve; if a roster is staged in smaller portions, explicitly author a reviewed protection roster and retain blanket off-target rejection. Gear checks at actual launch and settlement are both required, and protected/out-of-target events must reach the evaluator rather than be filtered out by the caller.
+
+Run both added tests in the integration checkout:
+```sh
+node planning/test-regional-chapters.mjs
+node planning/test-runtime-binding.mjs
+```
+
+Commits: compiler e3f905e; chapter cards a2816e3; regional tests 220c63a; binding 98fc4ec; binding tests d54297f.
+
+Remaining: complete Ohio's actual playable conversion first, implement the Reserve prerequisites, then integrate Serengeti and the subsequent regions according to the approved order. Do not publish Florida, Texas or Mississippi just because their draft content exists. The other regional contract designs are still outstanding, with 200 of 2,000 in this pack (Ohio's separate work is not counted).
