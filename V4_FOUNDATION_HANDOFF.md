@@ -131,3 +131,7 @@ Base foundation head 7dd8c06fa16b3523c160e9447693497088124859. Main 0336a952; Co
 - **50:** [Survivor evidence identity](https://github.com/hoyzd/Trophy-Collector/commit/635d4ef18e27d5b6efb06bc73fa522d6ed2103ec). One canonical arrow evidence ID shared by final contract and named hunt, replacing staged conflicting ID. One regression test.
 
 Ten earlier/new targeted tests plus four field adapter and one canonical Codex opening fixture: 14 targeted checks across checkpoints 45–50 (4+5+4+1); no full npm, browser or release verification. Ledger **50/50 interim target reached**, nine of the user's requested twenty additional tasks completed in this session so far. Continue toward 61 and beyond, prioritize true renderer phenotype capture and exact archive measurements. No main or expansion-v2 writes.
+
+
+## Owner-approved expansion roadmap (December 20, 2026)
+Read [V4_EXPANSION_ROADMAP.md on roadmap-50-regions](https://github.com/hoyzd/Trophy-Collector/blob/roadmap-50-regions/V4_EXPANSION_ROADMAP.md) (commit e6d1f0f9dd5f53c0f7d290a1c9288f50ce55f3d1). This records the approved 50 maps, Ohio-first strict 40-contract/5-trophy sequential gate, region-appropriate wildlife and weapon series, and delayed story-based weapon unlocks. Preserve existing data and current V4 delivery order; treat later unlock dates and map order as proposals. Documentation only; not an implementation checkpoint. Codex should read this branch directly; do not merge unrelated history.
