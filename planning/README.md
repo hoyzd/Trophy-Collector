@@ -120,3 +120,33 @@ node planning/test-draft-pack.mjs
 ```
 
 Commits: compiler 6ac41c8, chapter cards 0496e25, tests c73299c, unified pack 6d07d41, pack tests 465cf18. A preliminary malformed patch script was rejected without writing; corrected compiler update succeeded. No native Node, WebGL, device or deployment testing in this batch. No production or expansion-v2 edits.
+
+
+## Heritage and wetlands milestone — 100-update request
+
+Added 160 individually authored assignment records across four 40-contract draft campaigns, exceeding the requested count if counted as content additions. This is not 100 independent gameplay patches or published features.
+
+| Region | Species used | Recovery assignments |
+|---|---:|---:|
+| Australian Outback | 10 | 13 |
+| Montana Wilderness | 11 | 14 |
+| Siberian Taiga | 10 | 12 |
+| Louisiana Bayou | 11 | 16 |
+
+- [v4HeritageWetlandsChapterCards.js](v4HeritageWetlandsChapterCards.js): 20 chapter introductions/conclusions, 160 distinct mission records, region-specific equipment, field evidence and story clues. Includes Montana heritage series, Outback invasive small-game assignments, Siberian straight-pull series and Louisiana wetland management.
+- [v4DraftCompiler.js](v4DraftCompiler.js): reject duplicate trophy identities, contract/trophy ID collisions, and invalid hour boundaries. A first fixture run found the Outback Dust Feather clue shared the trophy ID; changed the draft clue ID and retained the regression test.
+- [test-heritage-wetlands-chapters.mjs](test-heritage-wetlands-chapters.mjs): 888 passing fixture assertions including 55 required-equipment assignments and 17 missing-condition checks.
+- [v4DraftPack.js](v4DraftPack.js) and [test-draft-pack.mjs](test-draft-pack.mjs): now load 680 assignments across 17 regions in campaign order; 160 aggregate checks (36 more than prior suite), 225 required-equipment assignments audited.
+- [v4RegionReview.js](v4RegionReview.js): draft-only dependency and review report. Requires current build-specific contract/trophy test evidence, trusted runtime binding, verified dependencies and regional save/touch/offline/route/gear/unseeded campaign checks. Reports earliest unfinished chapter; never creates receipts, marks anything tested, or publishes a region.
+- [test-region-review.mjs](test-region-review.mjs): 18 passing synthetic assertions on the new release-review helper, including stale evidence, missing dependencies, incomplete trophy and unseeded career test blockers.
+
+**Coverage:** 680 of 2,000 regular mission drafts (34%), 17 of 50 regional campaigns, excluding Ohio's separate active implementation. 1,320 mission records still outstanding in this pack. The 225 mandatory equipment assignments passed the static starter-unlock audit, not a real playthrough. New retained assertion count: 942 (888 + 18 + 36 additional aggregate checks); cumulative retained checks 3,982, counting replaced aggregate suite only once. Actual targeted suites ran in an isolated JS evaluator with canonical V4 modules from 2d4d31a. Attempt to rerun all older suites in a single batch hit the connector tool-call ceiling; prior retained counts are from their earlier successful runs. Native Node, browser, actual assets, physical gameplay and release testing remain for integration.
+
+Run in the canonical integration checkout:
+```sh
+node planning/test-heritage-wetlands-chapters.mjs
+node planning/test-draft-pack.mjs
+node planning/test-region-review.mjs
+```
+
+Commit references: 864f92f (authored content), 0ac5c89 (clue ID fix), 72c876e (initial tests), 1f99d42 (compiler hardening), d28ec62 (unified pack), 29c0474 (review helper), 66f76c1 (review tests), b0bde93 (aggregate tests), 927c1db (retained compiler regressions). All changes staged in roadmap-50-regions only. No edit to main or expansion-v2, no production release. Do not treat a synthetic review manifest or the compiler's successful output as a readiness certificate. Preserve Ohio-first integration and all existing saves, map IDs, trophy receipts and equipment ownership.
