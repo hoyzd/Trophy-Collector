@@ -478,7 +478,12 @@ async function start(h) {
       const host=document.querySelector("#field");
       host.querySelector("#notice").textContent="Loading wildlife…";
       const cast=h.free?regions[h.c]:[...new Set([h.animal,...bystanders(h)])];
-      h.build=await fieldBuilder(cast);
+      const scenery=h.regional&&h.c===6&&(h.slot===0||h.slot===1);
+      const [build,props]=await Promise.all([fieldBuilder(cast),scenery?
+        import("./assets.js").then(({loadScenery})=>loadScenery(["timber.glb","fern.glb","stone.glb"])):
+        undefined]);
+      h.build=build;
+      h.scenery=props;
       if(!host.isConnected)return;
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {

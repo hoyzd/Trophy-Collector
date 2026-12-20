@@ -1,3 +1,5 @@
+import {crown} from "./anatomy.js";
+import {genetics} from "./genetics.js";
 import * as T from "../vendor/three.module.min.js";
 import {loadCanid,onTrail,scragg,silver} from "./canid.js";
 import {builds as antelopes} from "./buck/antelope.js";
@@ -38,7 +40,9 @@ export function assignment(s,c){
       antelopes[animal.name]&&(animal.name==="Eland"||["twist","spear"].includes(animal.type))?{distance:24,glass:2}:
       animal.name==="Duiker"?{distance:15,glass:3}:
       antelopes[animal.name]?{distance:20,glass:3}:undefined;
-    const sighting=entry.sign==="collar"?"There! God, I thought we’d lost him. Look at him move.":
+    const sighting=entry.sign==="shed"?"There’s that fork. Watch him slip past the stand.":
+      entry.clearLane?"There he goes. Downhill, just as Dad drew him.":
+      entry.sign==="collar"?"There! God, I thought we’d lost him. Look at him move.":
       entry.sign==="bell"?"That’s our bell. Easy. He’s looking straight at us.":
       animal.name==="Wildebeest"?"That red strap’s ours. Watch his horn!":
       animal.name==="Warthog"?"Watch him dig. Hell of a shovel on that face.":
@@ -49,8 +53,10 @@ export function assignment(s,c){
       "She's testing the wind. My brother followed her tracks out of that flood.":
       "See him reach? My mother used to stop right here and wait for him to pass."):undefined;
     const band=survey&&animal.name==="Zebra";
-    return {...base,animal,framing,sighting,band,guests:band?[animal,animal]:undefined,i:[0,4,8,3,10][slot],boss:!survey,
-      profile:survey&&!entry.channel&&!framing?null:champion(animal,c,slot),hp:Math.round(55+animal.size*23),pay:0};
+    const clearLane=entry.clearLane&&!survey;
+    const guestProfile=clearLane?genetics(animal,"bb7126e329ace10b2c9bc057d1ab6307",0,false,{sex:"Female",months:54}):undefined;
+    return {...base,animal,framing,sighting,band,clearLane,guestProfile,guests:band?[animal,animal]:clearLane?[animal]:undefined,i:[0,4,8,3,10][slot],boss:!survey,
+      profile:survey&&!entry.channel&&!framing&&entry.sign!=="shed"?null:champion(animal,c,slot),hp:Math.round(55+animal.size*23),pay:0};
   }
   const kit=["scope2","scope1","range2","range1","tripod1"].filter(id=>a.stock[id] &&
     (!id.endsWith("1")||!a.stock[id.slice(0,-1)+"2"]));
@@ -584,8 +590,34 @@ export function bellSign(scene,actor,height){
   };
 }
 
-// A discarded transmitter, not a target. The safety buckle is open.
-// The cat remains a separate scene actor, protected throughout the survey.
+// Ground evidence uses the target’s own seeded antler geometry.
+export function shedSign(scene,actor,height){
+  const x=.35,z=-8.8;
+  const rack=crown(scene,actor.spec,actor.genes,false,1);
+  rack.scale.setScalar(.01);
+  rack.rotation.set(1.42,-.28,.24);
+  const box=new T.Box3().setFromObject(rack);
+  rack.position.set(x,height(x,z)+.028-box.min.y,z);
+  const center=box.getCenter(new T.Vector3()).add(rack.position);
+  return {
+    clue:"Look down beside the fallen timber.",
+    found:"See the fork above the brow tine? Look up for the pale buck.",
+    label:"Shed found · Glass the pale buck",
+    acquired:false,
+    locate(ray,blocked){
+      this.acquired=ray.ray.distanceToPoint(center)<.38 &&
+        !blocked(ray,center.distanceTo(ray.ray.origin));
+      return this.acquired;
+    },
+    update(){},
+    dispose(){
+      rack.removeFromParent();
+      rack.traverse(o=>o.geometry?.dispose());
+    }
+  };
+}
+
+// A discarded transmitter. The cat remains a separate protected actor.
 export function collarSign(scene,actor,height){
   const group=new T.Group();
   const strap=new T.MeshStandardMaterial({color:0x72321b,roughness:.93});

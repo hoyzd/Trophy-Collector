@@ -72,15 +72,18 @@ async function prepare(file) {
   return sceneryCache.get(file);
 }
 
-export async function loadOhio() {
+export function loadOhio() {
+  return loadScenery(["tree.webp","sky.webp","straw.webp","litter.jpg","grass.glb","shrub.glb","fern.glb",
+    "stone.glb","timber.glb","stump.glb"]);
+}
+
+export async function loadScenery(files) {
   const assets = {};
-  const files = ["tree.webp","sky.webp","straw.webp","litter.jpg","grass.glb","shrub.glb","fern.glb",
-    "stone.glb","timber.glb","stump.glb"];
   const jobs = files.map(async file => {
     try {
       assets[file.split(".")[0]] = await prepare(file);
     } catch (error) {
-      console.warn("Ohio scenery unavailable",file,error);
+      console.warn("Scenery unavailable",file,error);
     }
   });
   // Freeze the selection for this hunt even if a late request finishes.

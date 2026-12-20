@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "../vendor/three.module.min.js";
-import {bellSign,collarSign,feedingSign,strapSign} from "../src/episodes.js";
+import {bellSign,collarSign,feedingSign,shedSign,strapSign} from "../src/episodes.js";
 import {regions} from "../src/game.js";
 import {cases,champion} from "../src/story.js";
 
@@ -146,5 +146,22 @@ test("the missing strap travels with Dust Bell's horn, then lands independently"
   assert.ok(Math.abs(strap.position.y-.236)<1e-6);
   assert.equal(actor.mode,"walk");
   watch.dispose();
+  assert.equal(scene.children.length,0);
+});
+
+test("the Thicket Prince shed is grounded and requires a clear binocular sightline",()=>{
+  const scene=new T.Scene(),spec=regions[6][0];
+  const sign=shedSign(scene,{spec,genes:champion(spec,6,0)},()=>.25);
+  const box=new T.Box3().setFromObject(scene);
+  assert.ok(Math.abs(box.min.y-.278)<1e-6);
+  const origin=new T.Vector3(0,1.46,0);
+  const center=box.getCenter(new T.Vector3());
+  const ray=new T.Raycaster(origin,new T.Vector3(0,0,-1));
+  assert.equal(sign.locate(ray,()=>false),false);
+  ray.set(origin,center.sub(origin).normalize());
+  assert.equal(sign.locate(ray,()=>true),false);
+  assert.equal(sign.locate(ray,()=>false),true);
+  assert.equal(sign.acquired,true);
+  sign.dispose();
   assert.equal(scene.children.length,0);
 });

@@ -19,13 +19,13 @@ export function calendar(w){
 }
 // Deterministic immigrant and offspring identities use a monotonic serial,
 // never an array slot. Only parent alleles, not recursive pedigrees, persist.
-function resident(w,spec,herd,parents,prep=0){
+function resident(w,spec,herd,parents,prep=0,sireInches=0){
   const r=randomStream(w.key+"/"+w.serial++);
   const seed=Array.from({length:4},()=>Math.floor(r()*2**32).toString(16).padStart(8,"0")).join("");
   const age=parents?0:Math.round(traits[spec.name][1]*12*(.16+.56*r()));
   const [mother,father]=parents||[];
   return {seed,sex:r()<.5?"Male":"Female",herd,born:calendar(w).tick-age,
-    dna:genome(seed,mother?.dna,father?.dna),parents:parents?.map(p=>p.seed)??[],
+    dna:genome(seed,mother?.dna,father?.dna,sireInches),parents:parents?.map(p=>p.seed)??[],
     health:1,nutrition:.95,prep,seen:-1,home:mother?.home??Math.round(r()*8)-4};
 }
 export function habitat(account,c,species,key=seedId()){
@@ -165,13 +165,20 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0){
       if(group.length<limit && month===(deer?5:3)){
         const adults=group.filter(a=>tick-a.born>=life*.21 && a.health>.65);
         const mothers=adults.filter(a=>a.sex==="Female");
+        // June racks are still growing. Estimate last October's hard rack
+        // at current condition once per selected resident Ohio sire.
+        const racks=new Map();
         for(const mother of mothers){
           if(group.length>=limit || r()>.68)continue;
           // Dispersing sires introduce unrelated alleles into small groups.
           const father=r()<.42?resident(w,spec,1-mother.herd):pick(adults.filter(a=>a.sex==="Male"&&!mother.parents.includes(a.seed)&&!a.parents.includes(mother.seed)&&!a.parents.some(id=>mother.parents.includes(id))),r);
           if(father){
             father.sex="Male";
-            const calf=resident(w,spec,mother.herd,[mother,father]);
+            if(+c===ohio && name==="Whitetail" && father.trip && !racks.has(father)){
+              const fall=express({...w,seconds:(tick-8)*monthSeconds},spec,father);
+              racks.set(father,fall.farmRack && fall.development ? fall.score : 0);
+            }
+            const calf=resident(w,spec,mother.herd,[mother,father],0,racks.get(father));
             calf.born=tick;
             group.push(calf);
           }

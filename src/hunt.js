@@ -1,5 +1,5 @@
 import {guides,objective,evidence,finalReport} from "./story.js";
-import {landing,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
+import {landing,shedSign,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {groupContacts,shellEffect,shells} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
@@ -150,7 +150,7 @@ export function play(el, h, s, done, save, review) {
   let nextStalk=0;
   let nextVisit = h.leads?.length ? 2 : h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el,!!farm),
-    animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel),
+    animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
   const trails=[];
   let trail;
@@ -380,8 +380,9 @@ export function play(el, h, s, done, save, review) {
       a.root.position.set(index ? .72 : -6.95,0,index?-21:-23.6);
       a.timer=h.time;
     }
-    if(h.trial&&!target&&h.entry.crossing){
-      a.root.position.set(-2.3,0,-14);
+    if(!target&&(h.trial&&h.entry.crossing||h.clearLane)){
+      a.root.position.set(h.clearLane?-4.25:-2.3,0,h.clearLane?-11:-14);
+      if(h.clearLane)a.timer=h.time;
       a.root.rotation.y=0;
       a.dir=1;
     }
@@ -409,13 +410,16 @@ export function play(el, h, s, done, save, review) {
       // Frame the animal's height while leaving the lateral aim to the hunter.
       const center=a.meshes?a.root.localToWorld(a.torso.position.clone()):a.torso.getWorldPosition(new T.Vector3());
       pitch=Math.atan2(center.y-camera.position.y,-center.z);
-      if(!h.trial)a.timer=h.band?h.time:7;
+      if(!h.trial)a.timer=h.band||h.clearLane?h.time:7;
     }
     herd.push(a);
   }
   if (!h.free) {
     for (let i = 0; i < (h.boss || h.regional ? 1 : 3); i++) spawn(h.animal, i, true);
-    if(h.survey&&h.entry.sign==="collar"){
+    if(h.survey&&h.entry.sign==="shed"){
+      herd[0].timer=h.time;
+      sign=shedSign(scene,herd[0],animate.height);
+    }else if(h.survey&&h.entry.sign==="collar"){
       herd[0].timer=h.time;
       sign=collarSign(scene,herd[0],animate.height);
     }else if(h.survey&&h.entry.sign==="strap"){
@@ -591,7 +595,7 @@ export function play(el, h, s, done, save, review) {
     if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
     if(h.survey)return notify("Survey · Use binoculars");
     if(channel&&!channel.ashore)return notify("Wait for dry ground");
-    if(h.crossing)return notify("Hold · Oryx crossing");
+    if(h.crossing)return notify(h.clearLane?"Hold · Doe crossing":"Hold · Oryx crossing");
     if(h.regional&&!h.confirmed)return notify(h.trial&&!h.scouted?h.entry.cue:"Confirm with binoculars first");
     if(hide&&!h.clear)return notify("Wait for the broadside signal");
     if(h.ghost && !h.identified)return notify("Identify the white buck with binoculars");
@@ -812,16 +816,16 @@ export function play(el, h, s, done, save, review) {
     }
     if(sign?.locate&&!sign.acquired){
       if(sign.locate(ray,animate.blocked)){
-        say("It’s open. No blood. Look up and left, by the waterhole.");
-        notify("Collar found");
-        $("inspection").textContent="Streak · Find the pale cheetah";
-      }else $("inspection").textContent="Find the amber light · Low near the center";
+        say(sign.found??"It’s open. No blood. Look up and left, by the waterhole.");
+        notify(sign.label?"Shed found":"Collar found");
+        $("inspection").textContent=sign.label??"Streak · Find the pale cheetah";
+      }else $("inspection").textContent=sign.clue??"Find the amber light · Low near the center";
       return;
     }
     if(sign){
       if(!target?.target && sign.acquired){
         observedAt=undefined;
-        $("inspection").textContent="Collar found · Glass the pale cheetah";
+        $("inspection").textContent=sign.label??"Collar found · Glass the pale cheetah";
         return;
       }
       if(!target?.target)observedAt=undefined;
@@ -885,6 +889,10 @@ export function play(el, h, s, done, save, review) {
         else if(farm)say(["There! Across the ditch.","Look east. Something’s on their trail.","I see the tracks too.","There’s a notch in that ear.","Watch the wire. He’s headed for the corn."][h.slot]);
         else if(h.sighting){
           if(!reduced&&h.entry.sign!=="clay")target.scentAt=t;
+          if(!reduced&&(h.entry.sign==="shed"||h.entry.clearLane)){
+            target.listenAt=t;
+            target.boltAt=t+1.1;
+          }
           if(h.band&&!reduced){
             // The sentinel catches a sound. The grazers lift their heads in
             // sequence and break away before the survey fades out.
@@ -906,6 +914,15 @@ export function play(el, h, s, done, save, review) {
         }
         notify("Sighting recorded");
         if(h.entry.sign!=="bell"&&(!ridge||reduced))sound("call",.65,1,farm?["gobbler","coyote","fox","pig","deer"][h.slot]:target.spec.type);
+        return;
+      }
+      if(h.clearLane&&!h.confirmed){
+        if(!h.crossing){
+          h.crossing=true;
+          herd.find(a=>!a.target).mode="walk";
+          say("Hold up. She’s taking the lower cut.");
+        }
+        $("inspection").textContent="Protected doe crossing · Hold";
         return;
       }
       if(!h.confirmed)notify("Identity confirmed");
@@ -1175,7 +1192,7 @@ export function play(el, h, s, done, save, review) {
           h.crossing=false;
           h.confirmed=true;
           a.mode="graze";
-          say(h.entry.clear);
+          say(h.clearLane?"She’s clear. You’ve got the buck.":h.entry.clear);
         }
         if(Math.abs(p.x)>22&&a.target)return "Target escaped";
       }else if(a.mode==="spar"||a.mode==="rub"){
@@ -1408,7 +1425,7 @@ export function play(el, h, s, done, save, review) {
       if(!already&&h.confirmed)say(["That’s Ruth’s bird. Both beards.","I’d know that scar anywhere.","Look at that brush.","That’s him. Let him turn."][h.slot]);
       if(ended)return;
     }else if(h.trial)$("clock").textContent=(h.confirmed?"Confirmed":h.crossing?"Hold":h.entry.ready&&!h.scouted?h.entry.guest:h.entry.animal)+" · "+Math.ceil(left)+"s";
-    else if(h.regional)$("clock").textContent=h.survey?"Survey":channel&&!channel.ashore?"Approach":h.confirmed?"Confirmed":"Scan first";
+    else if(h.regional)$("clock").textContent=h.survey?"Survey":h.crossing?"Hold · Crossing":channel&&!channel.ashore?"Approach":h.confirmed?"Confirmed":"Scan first";
     $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
     let focus = creek||channel&&!channel.ashore ? null : herd.find((a) => visible(a)&&a.mode !== "down" && a.target);
     if (h.free && !farm && equipment("range")) {
