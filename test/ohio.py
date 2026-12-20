@@ -151,6 +151,11 @@ with sync_playwright() as p:
     shot("impact")
     tap("[data-cmd=measure]")
     assert "Spread 22.2 in" in page.inner_text("dialog .details")
+    details=page.inner_text("dialog .details")
+    assert "Left beam" in details and "Right beam" in details and details.count("Base girth")==2,details
+    shot("measured")
+    tap(".segments button:first-child")
+    assert page.locator(".segments button").first.get_attribute("aria-pressed")=="true"
     assert " in" in page.locator(".segments button").first.inner_text()
     assert page.locator(".segments button").count()==len(record["genes"]["metrics"]["segments"])
     tap("[data-cmd=exit]")

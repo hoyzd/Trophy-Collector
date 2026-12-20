@@ -1,3 +1,5 @@
+import {renderedCrown} from "./v4RenderedCrown.js";
+import {inspectionBreakdown} from "./v4CrownMeasure.js";
 import {contactPoint,isFox} from "./canid.js";
 import * as T from "../vendor/three.module.min.js";
 import {volumes} from "./impact.js";
@@ -146,6 +148,17 @@ export function examine(entry,save,build,summary){
     if(!r.side)view.centerOn(model.head,1.75);
     details.textContent=(spec.type==="rhino"?"Front and rear horns":"Spread "+displayMeasure(metric.spread," cm"))+" · Combined base girth "+displayMeasure(metric.mass," cm")+
       (g.feature==="Antler"?" · "+metric.points+" points":"");
+    const detail=inspectionBreakdown(renderedCrown(model.crownRoot,spec,g),metric);
+    if(detail){
+      for(const {side,primary,broken} of detail.sides){
+        if(primary.length!==1)continue;
+        const row=document.createElement("div"),part=primary[0];
+        const label=spec.type==="rhino"?(side<0?"Rear":"Front"):(side<0?"Left":"Right");
+        row.textContent=label+" "+part.kind.toLowerCase()+" "+displayMeasure(part.lengthCm," cm")+
+          " · Base girth "+displayMeasure(part.baseCircumferenceCm," cm")+(broken?" · "+broken+" broken":"");
+        details.append(row);
+      }
+    }
     const list=document.createElement("div");
     list.className="segments";
     metric.segments.forEach(([side,kind,length,broken],i)=>{

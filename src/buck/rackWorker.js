@@ -16,5 +16,6 @@ self.onmessage=({data:{id,genes}})=>{
     surfaces[side]=buffers;
     for(const array of Object.values(buffers))transfer.push(array.buffer);
   }
+  surfaces.proof={identity:genes.seed,species:deer[0].name,stage:genes.stage??null,year:genes.year??null,paths};
   self.postMessage({id,surfaces},transfer);
 };

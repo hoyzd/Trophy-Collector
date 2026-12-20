@@ -1,6 +1,7 @@
 import {profiles} from "./profiles.js";
 import * as T from "../vendor/three.module.min.js";
 import {formation,boneRadius} from "./trophy.js";
+import {stampRenderedCrown} from "./v4RenderedCrown.js";
 import {decode,randomStream} from "./dna.js";
 
 const V=T.Vector3,materials=new Map();
@@ -95,6 +96,7 @@ export function crown(head,s,g,boss=false,side){
       g.rack===3?(beam?"beam":"branch"):"bone");
     mesh.userData.part=p.kind;
   }
+  stampRenderedCrown(root,s,g,parts,{source:"loft",sideOnly:side});
   return root;
 }
 const section=(rows)=>rows.map(([x,y,h,w])=>[x,y,0,h,w]);
