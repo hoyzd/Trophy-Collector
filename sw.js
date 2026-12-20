@@ -1,4 +1,4 @@
-const cacheName = "trophy-v2-reserve63-v4-foundation2";
+const cacheName = "trophy-v2-reserve63-v4-foundation3";
 const files = [
   "./",
   "index.html",
@@ -40,6 +40,8 @@ const files = [
   "src/motion.js",
   "src/tracks.js",
   "src/v4TrackProof.js",
+  "src/v4FieldEvidence.js",
+  "src/v4Objectives.js",
   "src/v4ShedProof.js",
   "src/v4CameraProof.js",
   "src/sheds.js",
