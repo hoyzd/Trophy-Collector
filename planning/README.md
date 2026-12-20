@@ -183,3 +183,33 @@ node planning/test-draft-pack.mjs
 ```
 
 Commits: highland/island cards 39435f0, moor/steppe cards f71e629, new fixture suite eed4779, unified pack 89ccf85, aggregate tests c115870. All changes are on roadmap-50-regions only; expansion-v2 and main remain untouched by this session. Do not merge the planning branch wholesale or publish candidate definitions. Codex can selectively use these files, with the existing runtime binding and release-readiness checks, after completing the active Ohio finale.
+
+
+## Complete main-campaign first-pass drafting milestone
+
+**Design coverage: 2,000 regular assignments / 50 regions and 250 required trophy gates.** The unified non-Ohio planning pack now includes 1,960 draft contracts across 49 regions. Ohio remains authoritative on Codex's active branch: the separate coordination snapshot references its existing 32 contracts and eight previously authored foundation finale drafts. The combined audit counts each of these once, not as new gameplay implementation.
+
+This session added the remaining **960 non-Ohio mission briefs** (24 × 40), plus the Ohio coordination snapshot. The final 960 use explicitly selected species, objectives, sites, counts, equipment and five chapter-specific clue links per region, with compact first-pass briefing and result prose expanded by a deterministic decoder. They are not 960 individually polished dialogue scripts. All proposed species in each of those 24 regional rosters appear in the briefs.
+
+| Files | Regions |
+|---|---|
+| [v4DesertForestBriefs.js](v4DesertForestBriefs.js) | Egypt, Black Forest, Mexico, Indonesia, Wyoming, South African Bushveld, Mongolia, Appalachia |
+| [v4CoastHighlandBriefs.js](v4CoastHighlandBriefs.js) | Tasmania, Norway, California, Central Asian Desert, Spain, Borneo, British Columbia, Ethiopia |
+| [v4FinalFrontierBriefs.js](v4FinalFrontierBriefs.js) | Greenland, Japan, Pakistan, Australian Wetlands, Romania, Nevada, Venezuela, Kamchatka |
+| [v4CompactBriefs.js](v4CompactBriefs.js) | Converts explicit eight-assignment chapter briefs into compiler-compatible cards, rejecting invalid species/site/count/class and mismatched trophy clues. |
+| [v4OhioCoordinationSnapshot.js](v4OhioCoordinationSnapshot.js) | Read-only 40-job design snapshot: 32 existing canonical contracts from expansion-v2 commit 2d4d31a plus eight foundation drafts for The Broken Arrow. Retain canonical source as authoritative; never overwrite newer Ohio work. |
+| [v4DraftPack.js](v4DraftPack.js) | Loads all 49 non-Ohio campaigns in approved catalog order and reports dependencies. Ohio snapshot deliberately not loaded as a publishable definition. |
+| [test-final-briefs.mjs](test-final-briefs.mjs) | 5,328 passing targeted assertions: 960 drafts, 258 equipment-required assignments, 74 missing-condition checks, 120 final chapter clues, distinct identities, protected species and roster coverage. |
+| [test-draft-pack.mjs](test-draft-pack.mjs) | 462 passing aggregate assertions, including 2,000 unique contract IDs, 250 unique trophy IDs, 2,250 unique combined IDs, all objective schemas, canonical legacy map indices, all 578 non-Ohio required-equipment assignments and Survivor's bow starter. |
+
+**Validation:** 5,558 newly retained assertions (5,328 targeted plus 230 incremental aggregate assertions). Cumulative retained suite count: 11,380; earlier counts were from earlier runs, not all rerun here. Targeted and aggregate fixtures used the actual canonical objective/progression modules from expansion-v2 2d4d31a in an isolated JS evaluator. These are schema and synthetic proof tests, not actual hunts, asset tests, native Node, browser or release tests. No geography, species taxonomy, realistic equipment suitability or legal verification performed. Keep the fictional game framing and review rosters/series for suitability and variety before integration.
+
+**Next work is integration, not more ordinary contract drafting:** complete Ohio's current campaign with the final eight contracts, actual bow mechanics, protected Survivor encounter, optional Protector and White Ghost preservation. Validate reachability/season alternatives for paired sheds, six-site survey, camera recovery and broken-arrow evidence. Enforce strict region locks everywhere. Then implement and playtest the remaining regions in sequence. Each needs real wildlife, habitat layouts, distinct behaviors, physical clue events, a fully authored trophy encounter (250 chapter concepts are not 250 playable trophy hunts), suitable gear, balanced recovery/survey pacing, polished dialogue, save safety and touch/offline checks. All 50 region concepts, 300 viewpoint concepts and 74 weapon model concepts remain proposals where not implemented. Do not publish draft definitions or treat a fixture pass as physical gameplay proof.
+
+Run on the canonical integration checkout after selectively bringing over the planning files:
+```sh
+node planning/test-final-briefs.mjs
+node planning/test-draft-pack.mjs
+```
+
+Commit references: compact decoder ea52478; desert/forest briefs 02145ed; coast/highland briefs c420e68; final frontier briefs 9b70239; Ohio snapshot 809dda1; unified pack 014d963; final targeted fixtures 9410bf1; combined audit ccf1ba4. All writes on roadmap-50-regions, no main or expansion-v2 edits and no deployment.
