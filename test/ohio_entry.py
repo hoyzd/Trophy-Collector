@@ -11,6 +11,9 @@ with sync_playwright() as pw:
     # Only instrument the test context. Count work by animation frame, excluding GPU time.
     page.add_init_script("""window.builds=[]; window.frameNo=0;
       requestAnimationFrame(function tick(){frameNo++;requestAnimationFrame(tick)})""")
+    fallback=bool(os.getenv("OHIO_NO_WORKER"))
+    if fallback:
+        page.add_init_script("window.Worker=undefined")
     early = bool(os.getenv("OHIO_EARLY_SHOT"))
     if early:
         page.add_init_script("""requestAnimationFrame(function fire(){
@@ -22,7 +25,7 @@ with sync_playwright() as pw:
         js = res.text().replace('const shape=builds[spec.name];',
             'const begin=performance.now();const shape=builds[spec.name];').replace(
             '    pose(0);','''    pose(0);
-    window.builds.push({seed:g.seed,month:g.month,frame:frameNo,ms:performance.now()-begin});''')
+    window.builds.push({worker:!!surfaces,seed:g.seed,month:g.month,frame:frameNo,ms:performance.now()-begin});''')
         route.fulfill(response=res,body=js)
     page.route("**/src/buck/model.js",profile)
     page.goto("http://127.0.0.1:3000/")
@@ -63,7 +66,7 @@ with sync_playwright() as pw:
         raise SystemExit
     page.wait_for_function("builds.filter(b=>b.month===10).length>=3",timeout=30000)
     entries = page.evaluate("builds")
-    print(entries)
+    assert all(b["worker"]!=fallback for b in entries),entries
     assert not errors, errors
     for month in (9,10):
         rows = [b for b in entries if b["month"]==month]
@@ -71,6 +74,5 @@ with sync_playwright() as pw:
         frames = {b["frame"] for b in rows}
         peak = max(sum(b["ms"] for b in rows if b["frame"]==f) for f in frames)
         print("Month",month,"frames",len(frames),"peak construction ms",round(peak,1))
-        if not os.getenv("OHIO_BASELINE"):
-            assert len(frames)==3
+        assert len(frames)==3
     browser.close()

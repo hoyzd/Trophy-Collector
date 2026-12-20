@@ -26,8 +26,11 @@ import { world, shadow, light } from "./world.js";
 import { fauna, hunts, bystanders, stats, sway, ratings, rate, alarm } from "./game.js";
 import {firearm,poseGun,rimLight} from "./firearm.js";
 import { sound, outdoors } from "./audio.js";
-let renderer, frame;
+import {fieldRacks} from "./buck/fieldRacks.js";
+let renderer, frame, racks;
 export function stop() {
+  racks?.dispose();
+  racks=null;
   cancelAnimationFrame(frame);
   if (renderer) {
     renderer.domElement.remove();
@@ -265,6 +268,7 @@ export function play(el, h, s, done, save, review) {
     $("lure").onclick=()=>{if(!paused&&!ended&&!finish)hide.lure()};
   }
   function viewpoint(){
+    racks?.clear();
     const plot=farm.plots[farm.site];
     el.classList.toggle("stand",plot.stand);
     el.classList.toggle("blind",plot.blind);
@@ -306,6 +310,7 @@ export function play(el, h, s, done, save, review) {
     });
   }
   if(farm){
+    if(h.free&&!h.ghost&&!h.regional)racks=fieldRacks(wildlife);
     el.classList.add("ohio");
     viewpoint();
     $("farmButton").hidden=!!(h.ghost||h.regional);
@@ -328,12 +333,13 @@ export function play(el, h, s, done, save, review) {
     };
   }
   function spawn(spec, index, target,record) {
-    let genes = h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss);
+    const job=record && racks?.take(record);
+    let genes = job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
     if(farm && record?.injury?.genes && wildlife.seconds-record.injury.at<recoverySeconds)
       genes=record.injury.genes;
     if (target && index === 0 && h.minimum)
       while (genes.score < h.minimum) genes = genetics(spec);
-    let a = (h.build??animal)(scene, spec, target && (h.boss||!!h.profile&&!h.trial), genes);
+    let a = (h.build??animal)(scene, spec, target && (h.boss||!!h.profile&&!h.trial), genes, job?.surfaces);
     a.genes = genes;
     a.record=record;
     if(record)active.add(record.seed);
@@ -442,6 +448,7 @@ export function play(el, h, s, done, save, review) {
     bystanders(h).forEach((spec,i)=>spawn(spec,i,false));
   }
   function removeAnimal(a) {
+    racks?.take(a.record);
     active.delete(a.genes.seed);
     a.dispose?.();
     scene.remove(a.root,a.shadow);
@@ -475,7 +482,9 @@ export function play(el, h, s, done, save, review) {
     // Rebuild the short list on each sync, including immediately after travel.
     arrivals.length=0;
     for(const record of group){
-      if(!crossing(record.trip,farm.site,wildlife.seconds)||active.has(record.seed))continue;
+      if(active.has(record.seed)||!crossing(record.trip,farm.site,wildlife.seconds+2))continue;
+      racks?.request(record,()=>express(wildlife,h.species[0],record));
+      if(record.trip.start>wildlife.seconds)continue;
       if(h.ghost||h.regional)spawn(h.species[0],0,!h.ghost || record.seed===ghostSeed,record);
       else if(record.injury)arrivals.unshift(record);
       else arrivals.push(record);
@@ -484,12 +493,17 @@ export function play(el, h, s, done, save, review) {
   function buildFarmVisitor(){
     // One new or replacement rig per frame. Keep the previous rig, genes
     // and contact volumes together until the replacement is ready.
-    const record=arrivals.shift();
-    if(record)return spawn(h.species[0],0,true,record);
+    const i=arrivals.findIndex(record=>!racks||racks.ready(record));
+    if(i>=0)return spawn(h.species[0],0,true,arrivals.splice(i,1)[0]);
     for(const a of herd){
       if(!a.needsRig)continue;
+      if(a.mode==="down"||a.record.injury){
+        racks?.take(a.record);
+        a.needsRig=false;
+        continue;
+      }
+      if(racks&&!racks.ready(a.record))continue;
       a.needsRig=false;
-      if(a.mode==="down"||a.record.injury)continue;
       refreshVisitor(a);
       return;
     }
@@ -499,8 +513,9 @@ export function play(el, h, s, done, save, review) {
     // Injured animals finish their encounter with their original contact mesh.
     if(a.mode==="down"||a.record?.injury||(!farm&&a.impacts.length))return;
     if(farm && a.impacts.length){a.impacts=[];a.zones=[];a.limp=0;a.hp=78;}
-    const genes=express(wildlife,a.spec,a.record);
-    const model=(h.build??animal)(scene,a.spec,false,genes);
+    const job=racks?.take(a.record);
+    const genes=job?.genes??express(wildlife,a.spec,a.record);
+    const model=(h.build??animal)(scene,a.spec,false,genes,job?.surfaces);
     // A newly built rig must pose before the distance throttle can skip it.
     model.root.position.copy(a.root.position);
     if(farm)model.root.visible=false;
@@ -1252,9 +1267,13 @@ export function play(el, h, s, done, save, review) {
       if(!h.ghost && wildlife.seconds%monthSeconds+dt>=monthSeconds){
         advance(wildlife,dt,species,active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
         nextFarm=0;
+        racks?.clear();
         for(const a of herd){
-          if(farm)a.needsRig=true;
-          else refreshVisitor(a);
+          if(!farm)refreshVisitor(a);
+          else if(a.mode!=="down"){
+            a.needsRig=true;
+            racks?.request(a.record,()=>express(wildlife,a.spec,a.record));
+          }
         }
         sheds?.sync();
         save();

@@ -24,7 +24,7 @@ const files = [
   "src/destinations.jpg",
   "src/buck/stride.js",
   "src/buck/coat.js","src/buck/antelope.js",
-  "src/buck/model.js",
+  "src/buck/model.js","src/buck/fieldRacks.js","src/buck/rackWorker.js",
   "src/buck/guard.js",
   "src/buck/buck.glb",
   "src/buck/field.js",
