@@ -2,6 +2,7 @@ import {makeObserver} from "./fieldContracts.js";
 import {harvestEvent} from "./v4Objectives.js";
 import {guides,objective,evidence,finalReport} from "./story.js";
 import {landing,shedSign,reserveEvidence,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
+import {fieldReader} from "./fieldProfile.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {groupContacts,shellEffect,shells} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
@@ -212,6 +213,7 @@ export function play(el, h, s, done, save, review) {
     keys = {},
     drag = null;
   const $ = (id) => el.querySelector("#" + id);
+  const reader=fieldReader($("inspection"));
   if(h.shell && !h.survey){
     optics();
     const badge=document.createElement("span");
@@ -312,7 +314,8 @@ export function play(el, h, s, done, save, review) {
       farm.site=index;map.hidden=true;mapping=false;
       if(glass){glass=false;el.classList.remove("glassing");$("binoculars").textContent="8×"}
       zoom=false;el.classList.remove("scoped");$("scope").textContent=magnifications[powerIndex]+"×";
-      $("inspection").textContent=$("notice").textContent=$("bearing").textContent="";
+      reader.clear();
+      $("notice").textContent=$("bearing").textContent="";
       $("receipt").hidden=true;
       camera.fov=43;viewpoint();save();
       if(!changed){paused=false;return}
@@ -800,7 +803,7 @@ export function play(el, h, s, done, save, review) {
     el.classList.toggle("glassing",glass);
     el.classList.toggle("scoped",!glass && zoom);
     optics();
-    $("inspection").textContent = "";
+    reader.clear();
   }
   function inSight() {
     ray.setFromCamera(zero,camera);
@@ -1000,6 +1003,16 @@ export function play(el, h, s, done, save, review) {
       }
       if(marked||noted||logged)save();
     }
+    if(target?.genes.version===2&&!h.ghost&&!h.regional&&!h.trial){
+      const dir=ray.ray.direction,yaw=target.root.rotation.y;
+      reader.read(target,t,{power:binocularPower,advanced:!!account.stock.optics,
+        sky:farm?conditions(wildlife):undefined,distanceM:nearest,rangefinder:!!ranging,
+        broadside:Math.abs(dir.z*Math.cos(yaw)+dir.x*Math.sin(yaw)),
+        behavior,watched:!!farm?.watch&&farm.watch===target.record?.seed,
+        status:!target.target?"Protected":h.survey?"Survey only":h.free?"":target.genes.score<h.minimum?"Below minimum":"Eligible"});
+      return;
+    }
+    if($("inspection").classList.contains("fieldProfile"))reader.clear();
     $("inspection").textContent = target ?
       (behavior?behavior+" · ":"")+(farm?.watch && farm.watch===target.record?.seed?"★ Watched · ":"")+
       (target.record?.injury?"Wounded · ":farm && target.mode==="bedded"?"Bedded · ":"")+(target.record?target.genes.seed.slice(0,8)+" · ":"")+description+
