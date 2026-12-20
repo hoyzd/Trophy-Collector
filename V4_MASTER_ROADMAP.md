@@ -16,7 +16,7 @@ Read [V4_HANDOFF.md](V4_HANDOFF.md) first. V4 supersedes the V3 sequence and reg
 10. **Not started** — distinct optional stories with protected physical introductions, saved evidence, no penalty for scripted losses and authored appearance including the one-eyed scarred Maneater.
 11. **Not started** — extend persistent ecology, weather effects, species senses, pressure, cameras, movement, social behavior, tracking, habitats and recovery. Quiet visits are valid.
 12. **Not started** — licensed model and animation upgrades against Ohio quality. Turkey, hog, elk, moose and weaker African species first. Document provenance, version old rigs, profile staged rendering, antler worker, memory and mobile.
-13. **In progress** — after Ohio, convert Cervid Reserve (preserve Sam), Serengeti, Rift Valley, Okavango, Kalahari, West then East Congo. Goal across eight regions is 320 contracts and 40 required hunts plus optional legends, no placeholders.
+13. **Not started** — after Ohio, convert Cervid Reserve (preserve Sam), Serengeti, Rift Valley, Okavango, Kalahari, West then East Congo. Goal across eight regions is 320 contracts and 40 required hunts plus optional legends, no placeholders.
 14. **Not started** — only then Texas, Colorado, Florida iguanas, Brazil protected in-world River Devil interruption, Canada and Congo silverback concept.
 15. **Not started** — separate optional permit expeditions including Bigfoot, werewolf, exclusion zone, prehistoric and dangerous game. Earned Trophy Credits only.
 16. **Not started** — lodge, records, customization, accessibility, sound and ongoing performance polish.
