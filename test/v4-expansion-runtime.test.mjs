@@ -51,3 +51,12 @@ test("campaign wallet and progress are persisted together or rolled back",()=>{
  assert.equal(a.credits,150);assert.equal(a.xp,15);
  assert.equal(commitExpansionReward(a,{version:1,completed:{8:3}},next,50,5,()=>true),false);
 });
+
+import {prepareExpansionHunt} from "../src/v4ExpansionLaunch.js";
+test("unregistered expansion rosters cannot launch from a draft or fabricated equipment",()=>{
+ const s=fresh(),job={region:8,site:0,readiness:"reviewed",survey:true,objective:{protect:["Elk"],requirements:[{kind:"sighting",count:1,distinctBy:"animalId",where:{species:"Elk",site:0}}]}};
+ const launch={contract:job,field:{id:"colorado",site:0},roster:["Elk"],session:{completedResult:()=>null},equipped:0};
+ assert.equal(prepareExpansionHunt(s,launch),null);
+ assert.equal(prepareExpansionHunt(s,{...launch,equipped:999}),null);
+ assert.equal(prepareExpansionHunt(s,{...launch,contract:{...job,readiness:"draft"}}),null);
+});
