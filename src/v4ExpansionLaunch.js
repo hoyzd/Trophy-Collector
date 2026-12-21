@@ -20,12 +20,14 @@ export function prepareExpansionHunt(state,launch,ids=[]){
  if(job.objective.requirements.some(r=>!roster.some(spec=>spec.name===r.where.species&&(r.kind!=="shed"||spec.type==="deer"))))return null;
  if(job.objective.requirements.some(r=>r.where.site!==job.site||
  !(job.survey?["sighting","track","shed","evidence"].includes(r.kind):r.kind==="harvest")))return null;
+ const trophy=launch.trophy;
+ if(trophy&&(!roster.some(spec=>spec.name===trophy.species)||trophy.region!==job.region||trophy.site!==job.site||trophy.id!==job.id||!trophy.models.includes(launch.equipped)))return null;
  const artifacts=job.artifacts??[];
  if(job.objective.requirements.some(r=>r.kind==="evidence"&&!artifacts.some(a=>a.id===r.where.evidenceId&&a.site===job.site)))return null;
  const kit=ids.map(id=>fieldSupplies.find(item=>item.id===id));
  if(kit.some(item=>!item||!account.stock?.[item.id]||!roster.some(spec=>matches(item,job.region,spec)))||
  new Set(kit.map(item=>item.slot)).size!==kit.length)return null;
  return {free:true,c:job.region,expansionField:{...field},i:job.site,ohio:false,kit,species:roster.slice(),gun:launch.equipped,
- ...(launch.equipped===marsh?{shell:account.shell??"slug"}:{}),minimum:0,time:300,title:job.title,
+ ...(launch.equipped===marsh?{shell:account.shell??"slug"}:{}),minimum:0,time:trophy?.time??300,title:job.title,...(trophy?{expansionTrophy:trophy,boss:true}:{}),
  expansionArtifacts:artifacts.map(a=>({...a})),expansionLeads:[...new Set(job.objective.requirements.map(r=>r.where.species))]};
 }

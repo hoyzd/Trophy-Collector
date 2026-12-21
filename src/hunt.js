@@ -152,6 +152,8 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   // types remain locked until their real field callbacks are integrated.
   const observation=expansionLaunch?.session;
   const expansionSurvey=!!observation&&expansionLaunch.contract?.survey===true;
+  const expansionTrophy=expansionLaunch?.trophy??null;
+  let trophyEntered=false;
   const expansionRequirements=expansionLaunch?.contract?.objective?.requirements;
   const expansionTargets=new Set((Array.isArray(expansionRequirements)?expansionRequirements:[])
     .filter(r=>r.kind==="harvest").map(r=>r.where.species));
@@ -164,6 +166,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     !expansionRequirements.every(r=>expansionSurvey?["sighting","track","shed","evidence"].includes(r.kind):r.kind==="harvest")||
     (!expansionSurvey&&(!Number.isSafeInteger(expansionLaunch.equipped)||expansionLaunch.equipped!==h.gun||
       !s.freeHunt?.gear?.[h.gun]))||
+    (expansionTrophy&&(h.expansionTrophy?.id!==expansionTrophy.id||typeof observation.recover!=="function"))||
     !h.free||h.ohio||h.regional||h.trial||h.ghost||h.hide||h.survey)){
     observation?.abandon?.();
     throw Error("Unsupported expansion field session");
@@ -449,10 +452,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       optics();
     };
   }
-  function spawn(spec, index, target,record,entry) {
-    if(observation)target=!expansionSurvey&&expansionTargets.has(spec.name);
+  function spawn(spec, index, target,record,entry,trophyActor=false) {
+    if(observation)target=expansionTrophy?trophyActor:!expansionSurvey&&expansionTargets.has(spec.name);
     const job=record && racks?.take(record);
-    let genes = job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
+    let genes = trophyActor?JSON.parse(JSON.stringify(expansionTrophy.genes)):job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
     if(farm && record?.injury?.genes && (record.injury.pendingTag || wildlife.seconds-record.injury.at<recoverySeconds))
       genes=record.injury.genes;
     if (target && index === 0 && h.minimum)
@@ -461,6 +464,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     if(farm && h.free && !h.ghost && a.crownRoot)a.bodyVersion="buck-1";
     a.genes = genes;
     a.record=record;
+    if(trophyActor)a.expansionTrophy=expansionTrophy.id;
     if(record)active.add(record.seed);
     let offset = [
       0.82, -2.5, 3.2, -1.9, 0.92, 3.8, 1.82, -3.8, 0.65, 2.22, -1.46,
@@ -483,8 +487,8 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     Object.assign(a, {
       spec,
       target,
-      expires:farm?Infinity:t+55+Math.random()*30,
-      hp: h.free ? 46+spec.size*32 : target ? h.hp : 110,
+      expires:farm||trophyActor?Infinity:t+55+Math.random()*30,
+      hp: trophyActor?expansionTrophy.hp:h.free ? 46+spec.size*32 : target ? h.hp : 110,
       mode: h.free ? "walk" : target ? "watch" : "graze",
       timer: h.free ? 10+Math.random()*5 : 2 + Math.random() * 4,
       alert: 0,
@@ -651,6 +655,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     }
   }
   function refreshVisitor(a){
+    if(a.expansionTrophy)return;
     // Preserve the pose, transform and behavioral state through season changes.
     // Injured animals finish their encounter with their original contact mesh.
     if(a.mode==="down"||a.record?.injury||(!farm&&a.impacts.length))return;
@@ -709,6 +714,13 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     // Resolve physical availability before marking a resident seen.
     const entry=animate.habitat?concealedVisitorEntry(animate.habitat,Math.random,clearVisitorEntry,visitorHidden):null;
     if(animate.habitat&&!entry){nextVisit=t+2;return;}
+    if(expansionTrophy&&!trophyEntered){
+      const spec=h.species.find(s=>s.name===expansionTrophy.species);
+      if(!spec||!entry)return end("Trophy encounter unavailable");
+      const target=spawn(spec,0,true,null,entry,true);
+      if(target.bodyVersion!==expansionTrophy.bodyVersion)return end("Reviewed trophy rig unavailable");
+      trophyEntered=true;nextVisit=t+waitTime(h);return;
+    }
     // One lead per outstanding species, still subject to visitor availability.
     const lead=h.expansionLeads?.shift()??h.leads?.shift();
     const first=(lead && h.species.find(spec=>spec.name===lead)) || encounter(h);
@@ -932,6 +944,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   }
   function down(a,distance){
     a.mode="down";
+    if(expansionTrophy){
+      if(!observation.recover(a,{distance,region:h.c,site:h.expansionField.site,shell:h.shell}))return end("Trophy recovery proof unavailable");
+      refreshExpansion();finish=3;notify("Trophy recovered");return;
+    }
     if(h.free){
       a.expires=t+14;
       const report=harvest(account,h,a,distance);
@@ -1730,6 +1746,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       let reason = move(a, dt);
       if(ended)return;
       if (h.free && reason) {
+        if(a.expansionTrophy)return end(reason);
         removeAnimal(a);
         if (reason==="Overrun by wildlife") notify("Forced back into cover");
         continue;
