@@ -37,3 +37,11 @@ test("every mammal and sex reaches all eight shared rarity labels without inheri
   assert.equal(trophyTier({...entry,g:{...entry.g,coat:"Albino"}}),7);
  }
 });
+
+import {candidateMarking} from "../src/v4ExpansionCandidateCoat.js";
+test("individual coat markings are stable and derived from identity rather than encounter time",()=>{
+ const a={seed:"ab".repeat(16),dna:"cd".repeat(46)};
+ assert.deepEqual(candidateMarking(a),candidateMarking({...a}));
+ assert.notDeepEqual(candidateMarking(a),candidateMarking({...a,seed:"ef".repeat(16)}));
+ assert.notDeepEqual(candidateMarking(a),candidateMarking({...a,dna:"00".repeat(46)}));
+});
