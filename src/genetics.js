@@ -15,15 +15,21 @@ export const traits = {
   Bushpig:[85,15,17], Sitatunga:[90,14,68],
 };
 export const rarities = ["Common","Uncommon","Rare","Epic","Legendary"];
-// A collection distinction derived from a measured natural trophy; never alters saved tier or rewards.
-export const trophyRarities=[...rarities,"Unicorn"];
+// Preserve all five saved numeric gene tiers. The eight trophy labels are
+// a separate, read-only classification, with provisional Ohio score cutoffs.
+export const trophyRarities=Object.freeze(["Common","Uncommon","Rare","Super Rare","Legendary","Mythical","Once in a Lifetime","Unicorn"]);
+export const trophyThresholds=Object.freeze([250,300,350]);
 export function trophyTier(entry){
-  const g=entry?.g;
-  if(!g)return -1;
-  const natural=!entry.boss&&!entry.r?.legend&&!entry.r?.side&&entry.mode!=="Field trial";
-  return natural&&entry.spec?.name==="Whitetail"&&g.farmRack&&g.feature==="Antler"&&g.metrics&&g.tier===4&&g.score>=350?5:g.tier;
+ const g=entry?.g;
+ if(!g||!Number.isInteger(g.tier)||g.tier<0||g.tier>4)return -1;
+ if(entry.boss||entry.r?.legend||entry.r?.side||entry.mode==="Field trial"||entry.spec?.name!=="Whitetail"||!g.farmRack||g.feature!=="Antler"||!g.metrics||!Number.isFinite(g.score))return g.tier;
+ return g.score>=350?7:g.score>=300?6:g.score>=250?5:g.tier;
 }
 export const trophyRarity=entry=>trophyRarities[trophyTier(entry)];
+export function trophyBonus(entry){
+ const tier=trophyTier(entry);
+ return tier===7?{credits:5,xp:3}:tier===6?{credits:2.5,xp:2}:tier===5?{credits:1.6,xp:1.35}:{credits:1,xp:1};
+}
 export const balance = { legendary: .0005, cap: .10, epic: .0095, rare: .07, uncommon: .22,
   premiums: [1,1.12,1.45,2,3], coatPremium: 1.45 };
 export function seedId() {
