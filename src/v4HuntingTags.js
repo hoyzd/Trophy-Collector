@@ -1,4 +1,4 @@
-import {whitetailManagement} from "./v4HerdManagement.js";
+import {whitetailManagement,observedManagement} from "./v4HerdManagement.js";
 
 // Candidate fictional Ohio Free Hunt policy. NOT enabled in live play until
 // calendar, pre-shot eligibility, harvest settlement and HUD agree.
@@ -62,8 +62,9 @@ export function tagPreview(observation,history,harvests,tick){
  if(a.low<1)return {status:"unconfirmed",reason:"Study age"};
  if(harvests.some(r=>r?.genes?.seed===id))return {status:"restricted",reason:"Already harvested"};
  const management=whitetailManagement(history);
+ const repeated=observedManagement(history,id,balance.year);
  const kind=observation.sex==="Female"?"antlerless":
-   management?.identity===id&&management.kind==="management-review"&&a.low>=4.5?"management":"trophy";
+   a.low>=4.5&&(repeated||management?.identity===id&&management.kind==="management-review")?"management":"trophy";
  const remaining=balance.remaining[kind];
  return {status:remaining?"eligible":"exhausted",kind,label:tagLabels[kind],
    remaining,year:balance.year,identity:id};
