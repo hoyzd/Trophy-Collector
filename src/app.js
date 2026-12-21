@@ -718,11 +718,12 @@ function finishTrial(h,error,hit){
   }
 }
 
-async function start(h) {
-  if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
-  rememberRegion(h.c);
+async function start(h,expansion=null) {
+  if (!h || protectedSave || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length) ||
+    (h.expansionField&&!expansion) || (expansion&&(expansion.hunt!==h||!expansion.launch?.session))){expansion?.abandon();return;}
+  if(!expansion)rememberRegion(h.c);
   document.body.className = "playing";
-  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${expansion?"Regional campaign":h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${expansion?h.title:h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="lessPower" aria-label="Reduce magnification" hidden>−</button>':""}
  ${h.ohio||h.free?'<button id="power" aria-label="Change binocular magnification" hidden></button>':""}
  <button id="breathHold" hidden aria-pressed="false" aria-label="Hold for in-game stability" title="Hold to steady · H">${icon("breath")}<span id="breathCharge">100%</span></button>
@@ -746,19 +747,25 @@ async function start(h) {
       const {loadOhio}=await import("./assets.js");
       [h.build,h.scenery,h.plate]=await Promise.all([h.hide?null:prepare(false),loadOhio(),h.hide||h.survey&&h.entry.rig?stakeoutArt(h):null]);
       if(!host.isConnected)return;
-    }else if(regions[h.c].some(supported)){
+    }else if(expansion||regions[h.c].some(supported)){
       const host=document.querySelector("#field");
       host.querySelector("#notice").textContent="Loading wildlife…";
-      const cast=h.free?regions[h.c]:[...new Set([h.animal,...bystanders(h)])];
+      const cast=expansion?h.species:h.free?regions[h.c]:[...new Set([h.animal,...bystanders(h)])];
       const scenery=h.regional&&h.c===6;
-      const [build,props]=await Promise.all([fieldBuilder(cast),scenery?
+      const [build,props]=await Promise.all([fieldBuilder(cast,{strict:!!expansion}),scenery?
         import("./assets.js").then(({loadScenery})=>loadScenery(["timber.glb","fern.glb","stone.glb"])):
         undefined]);
       h.build=build;
       h.scenery=props;
-      if(!host.isConnected)return;
+      if(!host.isConnected){expansion?.abandon();return;}
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
+      if(expansion){
+        const completed=!error&&expansion.settle();
+        if(!completed)expansion.abandon();
+        toast=completed?"Contract complete":error||"Contract progress could not be saved";
+        return render(8);
+      }
       if(h.trial)return finishTrial(h,error,kills[0]);
       if(h.regional){
         selected=h.slot;
@@ -837,8 +844,9 @@ async function start(h) {
     }, (r,record)=>{
       const fresh=savedCelebrations.has(r)&&freshReceipt(r);
       return openTrophy({r,g:r.genes,spec:allSpecies[r.id],mode:"Free Hunt",score:r.genes.score},save,h.build,{record,fresh,rank:fresh?savedCelebrations.get(r):null});
-    });
+    }, expansion?.launch??null);
   } catch (err) {
+    expansion?.abandon();
     stop();
     render();
     alert("Could not start WebGL. " + err.message);
