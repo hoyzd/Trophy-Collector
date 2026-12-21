@@ -1,6 +1,7 @@
 import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
 import { decode, randomStream } from "./dna.js";
 import {recordCameraVisit,validCameraHistory} from "./v4CameraHistory.js";
+import {habitatTick,validHabitatImprovement,habitatAttraction,habitatGrazing,habitatRest,habitatNutrition} from "./v4Habitat.js";
 export const ohio = 7;
 export const locations = [
   "Crop field",
@@ -121,7 +122,13 @@ function feed(w,a,now){
   if(now<arrival || now>=arrival+r.wait)return;
   if(!r.food){
     if(r.water && now>=arrival+2)a.drank=arrival+2;
-    if((isField(r.site)||r.decision==="graze") && now>=arrival+4)a.fed=arrival+4;
+    if((isField(r.site)||r.decision==="graze") && now>=arrival+4){
+      const meal=arrival+4;
+      if(a.fed===undefined||a.fed<meal){
+        a.nutrition=Math.min(1,a.nutrition+habitatNutrition(p,habitatTick(w,now)));
+        a.fed=meal;
+      }
+    }
     return;
   }
   if(!portions(p,r.food,now))return;
@@ -165,7 +172,8 @@ export function preference(w,a,at,counts) {
     const familiar = a.trip?.site === i ? .34 : 1;
     const wary = a.memory?.site===i ? unit(1-(at-a.memory.at)/240) : 0;
     const caution = .68+.12*temper+(at/30-a.born>=48 ? .13:0);
-    return (habitat+forage+water)*affinity*familiar*
+    const improved=habitatAttraction(plot,habitatTick(w,at),hunger,temper,!edge);
+    return (habitat+forage+water+improved)*affinity*familiar*
       (1-caution*pressure(plot,at))*(1-.9*wary);
   });
 }
@@ -266,7 +274,7 @@ function route(w,a,at,first,counts,leader){
   };
   const hour=conditions(w,at).hour;
   const rest=!food && !water && !leader && !a.injury && site>=2 &&
-    pressure(plot,at)<.18 && rng()<(hour>9 && hour<15 ? .47 : .14);
+    pressure(plot,at)<.18 && rng()<habitatRest(plot,habitatTick(w,at),hour>9 && hour<15 ? .47 : .14);
   a.trip = {
     ...(travel?{travel:true}:{}),
     ...(rest?{rest:true}:{}),
@@ -323,7 +331,7 @@ function decide(w,a,now){
   const risk=pressure(w.farm.plots[r.site],now);
   const alarm=r.alertUntil>now || risk>.45;
   const forage=!alarm && !r.rest && !r.water && !r.food &&
-    rng()<needs(a,now).hunger*(isField(r.site)?1:.55);
+    rng()<needs(a,now).hunger*habitatGrazing(w.farm.plots[r.site],habitatTick(w,now),isField(r.site)?1:.55);
   r.decision=alarm?"cover":forage?"graze":"explore";
   if(r.rest || r.water || r.peer)return;
   if(forage)r.wait=Math.min(26,r.wait+4+6*rng());
@@ -600,8 +608,8 @@ export function validFarm(w) {
     Array.isArray(f.plots) &&
     (f.plots.length===locations.length || (f.census!==2 && f.plots.length===4 && f.site<4)) &&
     f.plots.every(
-      (p) =>
-        p &&
+      (p,index) =>
+        p && validHabitatImprovement(p.habitat,habitatTick(w),index) &&
         equipment.every((k) => typeof p[k] === "boolean") &&
         !(p.blind && p.stand) &&
         (p.servings===undefined || Number.isInteger(p.servings)&&p.servings>=0&&p.servings<=6) &&
