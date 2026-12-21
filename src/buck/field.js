@@ -255,9 +255,9 @@ export function fall(a, dt, height=level) {
   const site=a.record?.trip?.site;
   if(site!==undefined && !a.root.visible)height=(x,z)=>elevation(site,x,z);
   a.fall = (a.fall || 0) + dt;
-  const last=a.impacts.at(-1);
-  const hindFirst=last.zone==="Abdomen" || last.contact?.[0]<-.15;
-  const critical=a.record?.trip && ["Neck","Head","Heart"].includes(last.zone);
+  const last=a.impacts?.at(-1);
+  const hindFirst=last?.zone==="Abdomen" || last?.contact?.[0]<-.15;
+  const critical=a.record?.trip && ["Neck","Head","Heart"].includes(last?.zone);
   const duration=critical?.72:1.03+.16*(.5+.5*Math.sin(a.phase))+.08*(a.genes.unit-1);
   const bend=smooth(a.fall,0,critical?.4:.62),roll=smooth(a.fall,critical?.08:.19,duration);
   if(a.record?.trip){
@@ -279,7 +279,7 @@ export function fall(a, dt, height=level) {
   }
   a.neck.rotation.z -= bend * 0.71;
   a.root.rotation.x =
-    (a.impacts.at(-1).direction[2] > 0 ? 1 : -1) * roll * 1.53;
+    ((last?.direction?.[2]??Math.sin(a.phase)) > 0 ? 1 : -1) * roll * 1.53;
   a.root.position.y = 0;
   const drift=Math.min(1.35,a.velocity||0)*dt*(1-roll);
   a.root.position.x+=Math.cos(a.root.rotation.y)*drift;
