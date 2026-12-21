@@ -11,3 +11,8 @@ export function lateralStep(current,input,dt,{limit,obstacles=[],water=()=>false
  if(water(next,z)||obstacles.some(o=>Math.hypot(next-o.x,z-o.z)<o.r+.45))return current;
  return next;
 }
+
+export function farmShiftLimit(plot,habitat,scripted=false){
+ if(!plot||!habitat)return 0;
+ return lateralLimit({habitat,cover:plot.stand?"stand":plot.blind?"blind":undefined,scripted});
+}

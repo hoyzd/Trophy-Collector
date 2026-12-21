@@ -437,6 +437,7 @@ export function ohioWorld(scene, w, assets = {}) {
   switchTo(w.farm.site);
   return Object.assign(animate, {
     height: (x,z) => current.ground(x,z),
+    get movementObstacles(){return [...current.blocks,...current.shelter.filter(b=>b.active)];},
     water: (x, z) => isCreek(w.farm.site) && Math.abs(x)<48 && Math.abs(z+creekCenter(x))<creekWidth(x),
     switchTo,
     blocked({ ray }, distance) {
