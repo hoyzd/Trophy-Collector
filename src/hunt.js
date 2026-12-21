@@ -1473,7 +1473,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
         a.elapsed+=dt;
         // Keep the wildlife clock and bleed live. Skip intermediate pose
         // solves only for distant healthy deer outside magnified views.
-        const peripheral=Math.abs(Math.atan2(-p.x,-p.z)-yaw)>camera.fov*camera.aspect*.011;
+        const peripheral=Math.abs(Math.atan2(camera.position.x-p.x,camera.position.z-p.z)-yaw)>camera.fov*camera.aspect*.011;
         if((peripheral || !zoom && !glass) && !a.record.injury && a.root.visible &&
           a.record.trip.site===farm.site && a.record.trip.until===undefined &&
           (peripheral || p.z< -65) && a.elapsed<(peripheral?.14:p.z< -180?.1:.066))return;
@@ -1808,7 +1808,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
         for(const a of herd){
           if(!visible(a)||a.mode==="down"||fleeing(a.record.trip))continue;
           const p=a.root.position;
-          if(p.lengthSq()>60*60)continue;
+          if((p.x-camera.position.x)**2+(p.z-camera.position.z)**2>60*60)continue;
           let seen=false;
           if(sweep && !plot.blind){
             const delta=p.clone().sub(camera.position);
@@ -1817,7 +1817,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
             ray.set(camera.position,delta.normalize());
             seen=!animate.blocked(ray,distance);
           }
-          const cue=perception(a.record,plot,sky,p.x,p.z,now,seen);
+          const cue=perception(a.record,plot,sky,p.x-camera.position.x,p.z-camera.position.z,now,seen);
           const trip=a.record.trip;
           if(sample){
             const neighbor=herd.some(b=>b!==a && visible(b) && b.mode==="flee" &&
