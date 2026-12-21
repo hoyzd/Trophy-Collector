@@ -217,3 +217,27 @@ export function visitorExit(profile,position,hidden=()=>false){
 export function visitorCanDepart(profile,position,hidden){
  return Math.abs(position.x)>=profile.half+4&&hidden(position.x,position.z);
 }
+
+// Static terrain broad-phase: insert every footprint into all intersecting
+// cells, preserving original order for identical steering accumulation.
+export function visitorObstacleIndex(obstacles,cell=8){
+ const cells=new Map(),coord=x=>Math.floor(x/cell);
+ for(let i=0;i<obstacles.length;i++){
+  const o=obstacles[i],r=Math.max(0,o.r);
+  for(let x=coord(o.x-r);x<=coord(o.x+r);x++)for(let z=coord(o.z-r);z<=coord(o.z+r);z++){
+   const k=x+","+z;
+   if(!cells.has(k))cells.set(k,[]);
+   cells.get(k).push(i);
+  }
+ }
+ return {near(x,z,r=4){
+  const ids=new Set();
+  for(let i=coord(x-r);i<=coord(x+r);i++)for(let j=coord(z-r);j<=coord(z+r);j++)
+   for(const id of cells.get(i+","+j)??[])ids.add(id);
+  return [...ids].sort((a,b)=>a-b).map(i=>obstacles[i]);
+ }};
+}
+// Track frame pressure even when raster scaling has already bottomed out.
+export function visitorFramePressure(previous,dt){
+ return Math.max(0,Math.min(18,previous+(dt>.042?1:-1)));
+}
