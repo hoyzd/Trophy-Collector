@@ -620,7 +620,7 @@ function trophies(){
     `<label>${name}<select data-filter="${name}">${name==="order"?"":'<option value="">All</option>'}
       ${values.map(v=>`<option ${v===filters[name]?"selected":""}>${v}</option>`).join("")}</select></label>`).join("");
   const by=e=>({Recent:e.r.date,Score:e.score,Age:e.g?.age,Weight:e.g?.kg,Rarity:e.g?.tier,Spread:(e.r.side?e.r.metrics:e.g?.metrics)?.spread})[filters.order]??-1;
-  const shown=entries.reverse().filter(({spec,g,mode})=>(
+  const shown=entries.slice().reverse().filter(({spec,g,mode})=>(
     (!filters.species||spec.name===filters.species)&&(!filters.coat||g?.coat===filters.coat)&&
     (!filters.tier||rarities[g?.tier]===filters.tier)&&(!filters.form||g?.form===filters.form)&&
     (!filters.mode||mode===filters.mode))).sort((a,b)=>by(b)-by(a));

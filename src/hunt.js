@@ -366,6 +366,7 @@ export function play(el, h, s, done, save, review) {
     });
   }
   if(farm){
+    const veil=document.createElement("div");veil.className="weatherVeil";veil.setAttribute("aria-hidden","true");el.append(veil);
     if(h.free&&!h.ghost&&!h.regional)racks=fieldRacks(wildlife);
     el.classList.add("ohio");
     viewpoint();
