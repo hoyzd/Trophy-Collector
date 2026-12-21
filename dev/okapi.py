@@ -48,3 +48,5 @@ def build(src,read,joint):
 
 if __name__=='__main__':
     pack(sys.argv[1],'b1aee3ce9cb47106ab1f8a7cbfc9ae05eb637ff00ec9ae1ed3e44f3e65fb458b',1.2,'Okapi','src/assets/okapi.glb',build)
+
+# Candidate must pass the explicit mobile transfer, skin-weight and visual gates.

@@ -19,6 +19,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     else if(file==="zebra.glb")assert.ok(bytes.length<990000,"on-demand zebra budget");
     else if(file==="hippo.glb")assert.ok(bytes.length<2900000,"on-demand regional budget");
     else if(file==="rhino.glb")assert.ok(bytes.length<2000000,"on-demand rhino budget");
+    else if(file==="okapi.glb")assert.ok(bytes.length<1050000,"on-demand okapi budget");
     else if(file==="elephant.glb")assert.ok(bytes.length<850000,"on-demand elephant budget");
     else total += bytes.length;
     if (!file.endsWith(".glb")) continue;
@@ -62,6 +63,22 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
       assert.equal(doc.skins[0].joints.length,19);
       assert.equal(doc.images.length,2);
       assert.ok(doc.nodes.some(n=>n.name==="ForeLFoot"));
+      continue;
+    }
+    if(file==="okapi.glb"){
+      assert.equal(doc.asset.extras.license,"CC0-1.0");
+      assert.ok(manifest.includes(doc.asset.extras.source));
+      assert.equal(triangles,19672);
+      assert.equal(doc.skins[0].joints.length,19);
+      assert.equal(doc.images.length,3);
+      assert.ok(doc.nodes.some(n=>n.name==="ForeLFoot"));
+      const p=doc.meshes[0].primitives[0],a=doc.accessors[p.attributes.WEIGHTS_0];
+      const bv=doc.bufferViews[a.bufferView],start=28+bytes.readUInt32LE(12)+(bv.byteOffset??0)+(a.byteOffset??0);
+      for(let i=0;i<a.count;i++){
+        const weights=Array.from({length:4},(_,j)=>bytes.readFloatLE(start+i*16+j*4));
+        assert.ok(weights.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+        assert.ok(Math.abs(weights.reduce((x,y)=>x+y,0)-1)<1e-5);
+      }
       continue;
     }
     if(file==="hippo.glb"){
