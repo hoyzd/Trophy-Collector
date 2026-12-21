@@ -17,7 +17,8 @@ import {examine} from "./examine.js";
 import {rarities} from "./genetics.js";
 import { plan, localSpecies } from "./free.js";
 import { fieldSupplies, matches, selectedScope } from "./supplies.js";
-import { scopeWorkspace, commitScopeSelection, renderScopeWorkspace } from "./v4ArmoryOptics.js";
+import { scopeWorkspace, commitScopeSelection } from "./v4ArmoryOptics.js";
+import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmoryCategories, renderAttachmentWorkspace } from "./v4ArmoryUpgrades.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
 import { supplies, purchase, canPurchase } from "./inventory.js";
@@ -275,7 +276,8 @@ function render(page = 8) {
   if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
   if (tab === 2){
     preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost);
-    bindOpticScroll(main.querySelector(".opticCards"),g);
+    bindAttachmentScroll(main.querySelector(".opticCards"),g,activeCategory());
+    updateArmoryComparison();
   }
   if (toast) {
     let o = document.createElement("aside");
@@ -320,24 +322,48 @@ function contracts() {
   );
 }
 const armorySize=()=>freeMode?rifles.length:repeater;
-// Transient per-weapon selection and carousel position; never stored in the save.
-const opticSelections=new Map(),opticScroll=new Map();
-const opticView=()=>freeMode?scopeWorkspace(account(),g,opticSelections.get(g)):null;
-function bindOpticScroll(cards,weapon){
-  if(!cards)return;
-  cards.scrollLeft=opticScroll.get(weapon)??0;
-  cards.addEventListener("scroll",()=>opticScroll.set(weapon,cards.scrollLeft),{passive:true});
+// Transient per-weapon, per-category state; never stored in the save.
+const armoryCategory=new Map(),attachmentSelections=new Map(),attachmentScroll=new Map();
+const categories=()=>freeMode?armoryCategories(account(),g):[];
+function activeCategory(){
+  const available=categories(),preferred=armoryCategory.get(g);
+  return available.some(c=>c.id===preferred)?preferred:available[0]?.id;
 }
-function refreshOpticPanel(){
+const attachmentKey=(weapon,category)=>weapon+":"+category;
+const attachmentSelection=(category)=>attachmentSelections.get(attachmentKey(g,category));
+const opticView=()=>freeMode?scopeWorkspace(account(),g,attachmentSelection("scope")):null;
+const upgradeView=()=>upgradeWorkspace(account(),g,activeCategory(),attachmentSelection(activeCategory()));
+function attachmentMarkup(){
+  const category=activeCategory();
+  return category?renderAttachmentWorkspace(account(),g,category,attachmentSelection(category)):"";
+}
+function bindAttachmentScroll(cards,weapon,category){
+  if(!cards||!category)return;
+  const key=attachmentKey(weapon,category);
+  cards.scrollLeft=attachmentScroll.get(key)??0;
+  cards.addEventListener("scroll",()=>attachmentScroll.set(key,cards.scrollLeft),{passive:true});
+}
+function updateArmoryComparison(){
+  const category=activeCategory(),view=category==="scope"?null:upgradeView();
+  for(const target of main.querySelectorAll("[data-armory-preview]")){
+    const key=target.dataset.armoryPreview;
+    target.textContent=view?.stat===key && view.current[key]!==view.candidate.value?
+      " → "+(key==="silent"?(view.candidate.value?"On":"Off"):view.candidate.value):"";
+  }
+  for(const button of main.querySelectorAll(".armoryCategories button"))
+    button.setAttribute("aria-pressed",String(button.dataset.action==="armoryCategory:"+category));
+}
+function refreshAttachmentPanel(previousCategory=activeCategory()){
   const panel=main.querySelector(".opticWorkspace");
   if(!panel)return;
-  const oldCards=panel.querySelector(".opticCards"),left=oldCards.scrollLeft;
-  opticScroll.set(g,left);
+  const oldCards=panel.querySelector(".opticCards");
+  attachmentScroll.set(attachmentKey(g,previousCategory),oldCards.scrollLeft);
   const focus=document.activeElement?.dataset?.action;
-  panel.outerHTML=renderScopeWorkspace(opticView());
+  panel.outerHTML=attachmentMarkup();
   const next=main.querySelector(".opticWorkspace");
   if(!next)return;
-  bindOpticScroll(next.querySelector(".opticCards"),g);
+  bindAttachmentScroll(next.querySelector(".opticCards"),g,activeCategory());
+  updateArmoryComparison();
   if(focus)Array.from(next.querySelectorAll("button")).find(b=>b.dataset.action===focus)?.focus({preventScroll:true});
 }
 const fieldBalance=()=>series(s,allSpecies).balance;
@@ -348,6 +374,7 @@ function armory() {
     own = s.gear[g],
     model = specialists[g],
     price = model?.price??prices[g];
+  const custom=categories(),customizing=custom.length>0;
   const special=g===repeater,collect=special&&!own;
   const action=collect?btn("Unlock · "+repeaterCost+" TC · Have "+fieldBalance(),"redeemLever","gold",fieldBalance()<repeaterCost):
     btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(model?.xp??rifleXP[g])+" XP")+" · "+money(price)+" CR",
@@ -355,22 +382,22 @@ function armory() {
   return `${g!==marsh&&s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous weapon" data-action="prev">‹</button>
   <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3></div>
   <button aria-label="Next weapon" data-action="next">›</button></div>
-  <div id="preview"></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
+  <div class="armoryPreviewBody">${renderArmoryCategories(custom,activeCategory())}<div id="preview"></div></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
   .map((k, i) => {
     if(g===marsh && i===3)return own?shellSelector(s):"<small>Slug · Buckshot included</small>";
     let p = cost(s, g, i),
       delta = a[k] - b[k];
     const limit=[412,99,10,1][i];
-    const upgrading=own && p!==Infinity && delta===0;
-    const target=upgrading ? a[k]+upgradeStep[i] : b[k];
-    return `<div class="line"><div>${["Power", "Accuracy", "Capacity", "Suppressor"][i]} &nbsp; <b>${i === 3 ? (a[k] ? "On" : "Off") : a[k]}</b> ${delta ? "(" + (delta > 0 ? "+" : "") + delta + ")" : own && p !== Infinity ? " → " + (i === 3 ? "On" : a[k] + upgradeStep[i]) : ""}
+    const upgrading=!customizing && own && p!==Infinity && delta===0;
+    const target=customizing?a[k]:upgrading ? a[k]+upgradeStep[i] : b[k];
+    return `<div class="line"><div>${["Power", "Accuracy", "Capacity", "Suppressor"][i]} &nbsp; <b>${i === 3 ? (a[k] ? "On" : "Off") : a[k]}</b> ${customizing?`<span class="armoryProjected" data-armory-preview="${k}"></span>`:delta ? "(" + (delta > 0 ? "+" : "") + delta + ")" : own && p !== Infinity ? " → " + (i === 3 ? "On" : a[k] + upgradeStep[i]) : ""}
       <div class="scale" style="--base:${Math.min(a[k],target)/limit*100}%;--end:${Math.max(a[k],target)/limit*100}%;--change:${target>a[k]&&!upgrading?"#e58869":"#98d3a3"}"></div>
-      </div>${own ? btn(p === Infinity ? "Max" : "+ " + money(p) + " CR", "upgrade" + i, "", s.credits < p) : ""}</div>`;
+      </div>${own&&!customizing ? btn(p === Infinity ? "Max" : "+ " + money(p) + " CR", "upgrade" + i, "", s.credits < p) : ""}</div>`;
   })
   .join("")}
 ${action}
-</div></div>${renderScopeWorkspace(opticView())}<p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>
+</div></div>${attachmentMarkup()}${customizing?"":`<p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>`}
 ${g===marsh?`<p>Slug concentrates power in one impact. Buckshot divides it across seven contacts. Switch loads in Free Hunt or while paused.</p>
   <p><a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Italian Hunting Shotgun by Icaro Arrigoni · CC BY 4.0</a></p>`:""}
 ${model?.contract?`<p>${btn(trialReport(s,g)?"Replay trial":"Try a loaner","trial"+g)} <b>${model.contract}</b> · ${model.goal} ${btn(own?"Prepare hunt":"Field series",own?"specialist"+g:"page10")}</p>`:""}
@@ -627,24 +654,43 @@ main.onclick = async (e) => {
   if (!a) return;
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
-  if(a.startsWith("opticPreview:")||a==="opticCommit"){
+  if(a.startsWith("armoryCategory:")||a.startsWith("opticPreview:")||a==="opticCommit"||
+     a.startsWith("upgradePreview:")||a.startsWith("upgradeCommit:")){
     if(tab!==2||!freeMode)return;
-    const view=opticView();
-    if(!view)return;
-    if(a.startsWith("opticPreview:")){
-      const id=a.slice("opticPreview:".length);
-      if(view.cards.some(card=>card.id===id)){
-        opticSelections.set(g,id);
-        refreshOpticPanel();
+    const category=activeCategory();
+    if(!category)return;
+    if(a.startsWith("armoryCategory:")){
+      const selected=a.slice("armoryCategory:".length);
+      if(selected!==category&&categories().some(c=>c.id===selected)){
+        armoryCategory.set(g,selected);
+        refreshAttachmentPanel(category);
       }
       return;
     }
-    if(commitScopeSelection(account(),g,view.selected)){
-      save();sound("win");
-      toast=view.candidate.name+" · Mounted";
+    if(category==="scope"){
+      const view=opticView();
+      if(!view)return;
+      if(a.startsWith("opticPreview:")){
+        const id=a.slice("opticPreview:".length);
+        if(view.cards.some(card=>card.id===id)){
+          attachmentSelections.set(attachmentKey(g,category),id);
+          refreshAttachmentPanel();
+        }
+      }else if(a==="opticCommit"&&commitScopeSelection(account(),g,view.selected)){
+        save();sound("win");toast=view.candidate.name+" · Mounted";
+        return render(2);
+      }
+      return;
+    }
+    const view=upgradeView();
+    if(!view)return;
+    if(a.startsWith("upgradePreview:")&&view.cards.some(card=>card.tier===n&&card.action!=="installed")){
+      attachmentSelections.set(attachmentKey(g,category),n);
+      refreshAttachmentPanel();
+    }else if(a.startsWith("upgradeCommit:")&&n===view.selected&&commitUpgradeSelection(account(),g,category,n)){
+      save();sound("win");toast=view.label+" · Level "+n;
       return render(2);
     }
-    refreshOpticPanel();
     return;
   }
   if(a.startsWith("classic")&&order.includes(n)){
