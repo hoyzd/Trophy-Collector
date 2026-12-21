@@ -1,4 +1,5 @@
 import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
+import {recoverySeconds} from "./impact.js";
 import { decode, randomStream } from "./dna.js";
 import {recordCameraVisit,validCameraHistory} from "./v4CameraHistory.js";
 import {habitatTick,validHabitatImprovement,habitatAttraction,habitatGrazing,habitatRest,habitatNutrition} from "./v4Habitat.js";
@@ -305,10 +306,12 @@ function route(w,a,at,first,counts,leader){
 // A newly populated property is already in motion at dawn. No work on
 // reload, census migration or travel. Start the wider pastures mid-crossing.
 export function morning(w,a,index){
-  const site=index%locations.length;
+  // Resident sex alternates. Rotate cohorts so fields and creek banks
+  // each receive mixed groups instead of inheriting the parcel parity.
+  const site=(index+Math.floor(index/locations.length))%locations.length;
   const rng=randomStream(a.seed+"/dawn");
   if(index>=36 || rng()>(isField(site)?.88:site===2?.7:.35))return;
-  route(w,a,w.seconds,index);
+  route(w,a,w.seconds,locations.length+site);
   const r=a.trip;
   if(r.until!==undefined)return;
   r.start=w.seconds-(.19+.74*rng())*r.span/r.speed;
@@ -334,7 +337,9 @@ export function alertDeer(r,now,duration){
 }
 export const arrived=r=>r.start+((r.span??12)+r.stop)/r.speed+(r.listen?.duration??0);
 const departure=r=>arrived(r)+r.wait;
-const finish=r=>departure(r)+(r.bolt===undefined?0:.275)+((r.span??12)+(r.turn?r.stop:-r.stop))/r.speed+(r.pause?.duration??0);
+// Preserve the original site while a resumed rig is queued. The injury
+// resolver retires the animal once. Outside Ohio, keep the normal timeout.
+const finish=r=>r.fade!==undefined ? r.bolt+recoverySeconds : departure(r)+(r.bolt===undefined?0:.275)+((r.span??12)+(r.turn?r.stop:-r.stop))/r.speed+(r.pause?.duration??0);
 
 // Reassess at the clearing, using conditions on arrival, not on departure
 // from cover. Retain the decision so switching cameras cannot change it.
@@ -387,6 +392,8 @@ export function position(trip, now) {
     return {x,z,here:false,resting:true,speed:0};
   }
   const { site, start, dir, speed, lane, wait, stop, span = 12 } = trip;
+  const fading=trip.fade!==undefined;
+  if(fading)now=Math.min(now,trip.bolt+trip.fade);
   const check=trip.listen;
   const since=check ? now-start-check.distance/speed : -1;
   const listening=since>=0 && since<check.duration;
@@ -394,7 +401,12 @@ export function position(trip, now) {
   // reconstructs the same position even when the animal was off camera.
   const launch=trip.bolt===undefined ? 0 : Math.max(0,now-trip.bolt-wait);
   const ramp=Math.min(launch,.55);
-  const delay=ramp*(1-ramp/1.1);
+  // Blend into shorter steps as a terminal injury overcomes the burst.
+  // Integrate the slowing pace so no frame can reverse or jump the animal.
+  const spanTime=fading ? Math.max(0,trip.fade-wait-.55) : 0;
+  const braking=Math.min(1.9,.7*spanTime);
+  const fatigue=braking ? unit((launch-.55-spanTime+braking)/braking) : 0;
+  const delay=ramp*(1-ramp/1.1)+.42*braking*fatigue*fatigue;
   const elapsed=now-start-delay-(since>0?Math.min(since,check.duration):0);
   const approach=(span+stop)/speed;
   const away=elapsed-approach-wait;
@@ -404,7 +416,11 @@ export function position(trip, now) {
   const walked=away-(stopTime>0 ? Math.min(stopTime,trip.pause.duration):0);
   const inbound=elapsed<approach;
   const distance=speed*(inbound?elapsed:Math.max(0,walked));
-  let progress=distance,velocity=trip.bolt===undefined?speed:speed*ramp/.55;
+  let progress=distance,velocity=trip.bolt===undefined?speed:speed*ramp/.55*(1-.84*fatigue);
+  if(fading && (now>=trip.bolt+trip.fade || !inbound && progress>span-stop)){
+    if(!inbound)progress=Math.min(progress,span-stop);
+    velocity=0;
+  }
   if(trip.travel && !resting){
     // Analytic acceleration and braking for each leg. Integrating the
     // trapezoidal speed profile gives exactly the scheduled stop distance,
@@ -460,6 +476,7 @@ export function flush(a, now, speed) {
   trip.wait = trip.rise ? Math.max(0,trip.rise.at+.82-now) : 0;
   delete trip.alertUntil;
   trip.speed = speed;
+  delete trip.fade;
   trip.bolt=now;
 }
 // A watched route is evidence only. Look up the last recorded visit per
@@ -684,6 +701,7 @@ export function validFarm(w) {
         time(r.until) && r.until<=w.seconds+160 && Object.keys(r).length===2;
       return (
         r &&
+        (r.fade===undefined || (a.injury && r.bolt===a.injury.at && Number.isFinite(r.fade) && r.fade>0 && r.fade<=14)) &&
         (r.bolt===undefined || past(r.bolt)&&fleeing(r)) &&
         site(r.site) && (r.entered===undefined || time(r.entered) && r.entered<=w.seconds) &&
         ([r.entry,r.exit].every(n=>n===undefined) ||

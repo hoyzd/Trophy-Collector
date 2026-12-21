@@ -16,7 +16,7 @@ with sync_playwright() as p:
     page.goto(os.getenv("GAME_URL","http://127.0.0.1:3000/"))
     page.evaluate("navigator.serviceWorker.ready")
     # Use the approved six-year-old at the start of a broadside stop.
-    seed=page.evaluate("""async ([offset,wind])=>{
+    seed=page.evaluate("""async ([offset,wind,flight])=>{
       const {fresh,restore,regions}=await import('./src/game.js');
       const {habitat}=await import('./src/population.js');
       const {genome}=await import('./src/dna.js');
@@ -25,9 +25,20 @@ with sync_playwright() as p:
       buck.seed="ccccccccccccccccccccccccccccccaf";
       buck.dna=genome(buck.seed);buck.born=-63;buck.nutrition=.98;
       Object.assign(buck.trip,{wait:24,dir:1,lane:.18,stop:offset,start:w.seconds-(buck.trip.span+offset)/buck.trip.speed});
+      if(flight){
+        // Resume a saved chest wound. Keep the actual renderer, injury
+        // integration, camera transfer, settlement and wallet code in play.
+        const {flush}=await import('./src/farm.js');
+        const {recordInjury}=await import('./src/impact.js');
+        const {express}=await import('./src/population.js');
+        const hit={zone:"Lungs",point:[.1,0,0],contact:[-.3,.7,0],direction:[0,0,1],path:[]};
+        flush(buck,w.seconds,3.5);
+        recordInjury({record:buck,genes:express(w,regions[7][0],buck),
+          hp:36,bleed:10,limp:.12,impacts:[hit],lastDistance:42},w.seconds);
+      }
       localStorage["trophy.v2"]=JSON.stringify(restore(JSON.stringify(s)));
       return buck.seed;
-    }""",[.34 if os.getenv("TEST_WOUND") else 0,bool(os.getenv("TEST_WIND"))])
+    }""",[.34 if os.getenv("TEST_WOUND") else 0,bool(os.getenv("TEST_WIND")),bool(os.getenv("TEST_FLIGHT"))])
     def tap(q):
         page.tap(q)
     def save():
@@ -48,7 +59,7 @@ with sync_playwright() as p:
     page.locator(".cameraHistory summary").tap()
     page.select_option("[data-history]",seed)
     assert "Age 6 yr" in page.inner_text(".cameraHistoryRows")
-    if not (os.getenv("TEST_WIND") or os.getenv("TEST_WOUND")):
+    if not (os.getenv("TEST_FLIGHT") or os.getenv("TEST_WIND") or os.getenv("TEST_WOUND")):
         tap('[data-watch="'+seed+'"]')
         assert save()["wildlife"]["farm"]["watch"]==seed
         assert "Latest · Crop field" in page.inner_text(".watchTrail")
@@ -59,6 +70,38 @@ with sync_playwright() as p:
         tap(".watchTrail [data-route='0']")
     tap(".depart")
     page.wait_for_function('document.querySelector("#ammo").textContent')
+    if os.getenv("TEST_FLIGHT"):
+        credits=save()["credits"]
+        def frames(n):
+            page.evaluate("async n=>{while(n--)await new Promise(requestAnimationFrame)}",n)
+        frames(13)
+        shot("burst")
+        tap("#farmButton")
+        tap('[data-place="1"]')
+        tap(".depart")
+        page.wait_for_selector(".transfer",state="detached")
+        assert save()["wildlife"]["farm"]["site"]==1 and not save()["harvests"]
+        page.wait_for_selector("#receipt:not([hidden])",timeout=90000)
+        shot("away")
+        tap("#farmButton")
+        tap('[data-place="0"]')
+        tap(".depart")
+        page.wait_for_selector(".transfer",state="detached")
+        frames(24)
+        shot("settled")
+        tap("#pause")
+        tap("#quit")
+        page.wait_for_selector("#farmPlan")
+        page.reload()
+        account=save()
+        report,=account["harvests"]
+        assert report["site"]==0 and report["genes"]["seed"]==seed
+        assert account["credits"]==credits+report["reward"]
+        assert all(a["seed"]!=seed for a in account["wildlife"]["regions"]["7"]["Whitetail"])
+        assert not errors,errors
+        print("Saved wound, off-camera recovery, single award, return and reload passed")
+        browser.close()
+        raise SystemExit
     if os.getenv("TEST_WIND"):
         assert page.get_attribute(".hud small svg","aria-label")=="ahead"
         page.wait_for_function('document.querySelector("#notice").textContent.includes("Downwind")')

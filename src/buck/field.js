@@ -1,6 +1,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { tuck,restHeight } from "./stride.js";
 import { traceTorso } from "../impact.js";
+import {elevation} from "../landscape.js";
 import { position,bank,fleeing } from "../farm.js";
 
 // A hit has already intersected the deformed triangles. Use the dominant
@@ -72,7 +73,11 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   const { trip } = a.record;
   const q = position(trip, w.seconds);
   a.root.visible = a.shadow.visible = trip.site === w.farm.site && q.here;
-  if (!a.root.visible) return;
+  if (!a.root.visible) {
+    if(!(a.hp<=0 && trip.fade!==undefined))return;
+    // The rig may still be off-camera when its terminal pose is resolved.
+    height=(x,z)=>elevation(trip.site,x,z);
+  }
   const p = a.root.position;
   a.ground=height(q.x,q.z);
   p.set(q.x, a.ground, q.z);
@@ -97,9 +102,11 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   a.facing=T.MathUtils.damp(a.facing??0,facing,4,dt);
   a.root.rotation.y+=a.facing;
   // Align the spine with the slope along the path. The bank itself is flat.
-  const gradient=height(q.x,q.z+.5)-height(q.x,q.z-.5);
-  a.root.rotation.z=-Math.atan(gradient*Math.sin(a.root.rotation.y));
-  a.root.rotation.x=-Math.atan(gradient*Math.cos(a.root.rotation.y));
+  const dx=height(q.x+.5,q.z)-height(q.x-.5,q.z);
+  const dz=height(q.x,q.z+.5)-height(q.x,q.z-.5);
+  const cos=Math.cos(a.root.rotation.y),sin=Math.sin(a.root.rotation.y);
+  a.root.rotation.z=Math.atan(dx*cos-dz*sin);
+  a.root.rotation.x=-Math.atan(dx*sin+dz*cos);
   const meeting=facing && Math.abs(facing-a.facing)<.3;
   articulate(a,dt,trail,t,q,trip,alert,meeting&&trip.spar?"spar":undefined);
   if(meeting){
@@ -235,6 +242,8 @@ function shadow(a) {
 // skinned vertex or rack point, sampling local ground after each step.
 export function fall(a, dt, height=level) {
   if (a.settled) return;
+  const site=a.record?.trip?.site;
+  if(site!==undefined && !a.root.visible)height=(x,z)=>elevation(site,x,z);
   a.fall = (a.fall || 0) + dt;
   const last=a.impacts.at(-1);
   const hindFirst=last.zone==="Abdomen" || last.contact?.[0]<-.15;

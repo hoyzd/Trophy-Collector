@@ -28,7 +28,17 @@ export function traceTorso(point,direction){
 // Ohio retains the last few contacts on a living animal while it recovers.
 // Integrate deterioration on the simulation clock, never wall-clock time.
 export const recoverySeconds=90;
+// First zero of the existing damage curve. No second health roll.
+export function collapseDelay(hp,bleed){
+  const d=bleed*bleed-2.4*hp;
+  return d<0 || hp<=0 || bleed<=0 ? undefined : 2*hp/(bleed+Math.sqrt(d));
+}
 export function recordInjury(a,now) {
+  const r=a.record.trip;
+  if(r && r.bolt===now){
+    const end=collapseDelay(a.hp,a.bleed);
+    if(end!==undefined)r.fade=end;
+  }
   a.record.injury={
     at:now, hp:a.hp, bleed:a.bleed, limp:a.limp, distance:a.lastDistance,
     ...(a.genes?.farmRack ? {genes:a.genes}:{}),

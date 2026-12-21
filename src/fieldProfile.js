@@ -34,7 +34,7 @@ export function fieldReadout(animal,view){
   const distance=rangefinder?Math.round(distanceM/.9144)+" yd":band(p.distanceM," yd",1/.9144,5);
   const facts=[p.sex,p.coat,p.points&&animal.form,p.sex&&rack&&animal.stage==="Shed"&&"Shed"].filter(Boolean);
   const rows=[];
-  if(p.ageYears)rows.push(["Age",exactAgeLabel(animal.age,view.ageMonths)]);
+  if(p.ageYears)rows.push(["Age",view.estimateAge?band(p.ageYears," yr"):exactAgeLabel(animal.age,view.ageMonths)]);
   if(p.weightKg)rows.push(["Weight",band(p.weightKg," lb",1/.45359237,5)]);
   if(p.rackInches)rows.push(["Rack",band(p.rackInches," in")]);
   if(p.points)rows.push(["Points",band(p.points,"")]);
@@ -46,8 +46,8 @@ export function fieldReadout(animal,view){
     distance,rows,visibility:detail>=35?"Move closer or zoom in":seconds<1.5?"Hold steady":"Field estimate"};
 }
 
-export function fieldReader(node,retain=false){
-  const memory=retain?observationMemory(null):null;
+export function fieldReader(node,retain=false,ohioFree=false){
+  const memory=retain?observationMemory(ohioFree?8:null):null;
   let clock=0;
   function actionable(on,pinned=false){
     if(!memory)return;
@@ -103,7 +103,7 @@ export function fieldReader(node,retain=false){
       phenotype=fieldPhenotype(actor.spec,actor.genes,actor.bodyVersion);
     }
     last=now;
-    const p=fieldReadout(phenotype,{...view,seconds:now-since});
+    const p=fieldReadout(phenotype,{...view,estimateAge:ohioFree,seconds:now-since});
     const state=view.behavior||activity[actor.mode];
     const flags=[view.watched&&"★ Watched",actor.record?.injury&&"Wounded",view.status].filter(Boolean);
     const rows=Object.fromEntries(p?.rows??[]);

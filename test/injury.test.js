@@ -34,3 +34,35 @@ test("binocular trail evidence follows direction and decays",()=>{
   assert.match(marks.read(camera,30),/Blood sign.*Fading/);
   assert.equal(marks.read(camera,40),"");
 });
+
+test("fatal Ohio flight brakes without a backwards step and survives a plot change",async()=>{
+  const {flush,position,updateFarm}=await import("../src/farm.js");
+  const {collapseDelay}=await import("../src/impact.js");
+  const s=fresh(),w=habitat(s.freeHunt,7,regions[7],"f".repeat(32));
+  const record=w.regions[7].Whitetail[0],now=w.seconds;
+  const hit={zone:"Lungs",point:[.1,0,0],contact:[-.3,.7,0],direction:[0,0,1],path:[0,1]};
+  flush(record,now,5);
+  recordInjury({record,hp:24,limp:.12,bleed:10,impacts:[hit],lastDistance:42},now);
+  const r=record.trip,end=r.fade;
+  assert.equal(collapseDelay(37,1.4),undefined);
+  assert.ok(end>2 && end<3);
+  assert.ok(condition(record.injury,now+end-.01,78).hp>0);
+  assert.ok(condition(record.injury,now+end+.01,78).hp<=0);
+  const at=t=>position(r,now+t);
+  assert.equal(at(.65).speed,5);
+  assert.ok(at(end-.15).speed<2);
+  assert.equal(at(end+.01).speed,0);
+  assert.deepEqual(at(end+.01),at(end+2));
+  for(let t=.01;t<end+.05;t+=.01){
+    const step=(at(t).x-at(t-.01).x)*r.dir;
+    assert.ok(step>=-1e-9 && step<=.050001);
+  }
+  w.farm.site=1;
+  w.seconds+=end+1;
+  updateFarm(w);
+  const loaded=restore(JSON.stringify(s)).freeHunt.wildlife;
+  assert.deepEqual(loaded.regions[7].Whitetail[0],record);
+  assert.equal(record.trip.site,0);
+  advance(loaded,100,species);
+  restore(JSON.stringify({...s,freeHunt:{...s.freeHunt,wildlife:loaded}}));
+});
