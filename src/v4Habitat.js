@@ -176,8 +176,20 @@ export function companionEntry(profile,position,clear,scale=1){
 
 // The first rollout stages live rig counts below the ecological maxima.
 // Slow devices stop admitting new visitors rather than deleting live ones.
-export function visitorRigBudget(slowFrames=0,limited=false){
- return limited?8:slowFrames>=10?10:16;
+export function visitorRigBudget(slowFrames=0,limited=false,ceiling=16){
+ return limited?8:slowFrames>=10?10:clamp(ceiling,16,24);
+}
+// A new field session begins with the existing conservative limit. Only
+// sustained fast frame times with a nearly full herd permit the next step.
+// Admission shrinks without deleting any animal already in the field.
+export function visitorCapacityStep(state,{dt,count,pressure=0,limited=false,focused=false}){
+ const ceiling=clamp(state.ceiling??16,16,24);
+ if(limited||pressure>=10)return {ceiling:16,stable:0};
+ if(pressure>0||dt>.03||dt<=0)return {ceiling,stable:0};
+ if(count<ceiling-3||focused)return {ceiling,stable:0};
+ const stable=(state.stable??0)+dt;
+ if(stable>=8&&ceiling<24)return {ceiling:ceiling+4,stable:0};
+ return {ceiling,stable:Math.min(8,stable)};
 }
 export function visitorPoseInterval({distance,scale=1,focused=false,urgent=false,slow=false}){
  if(focused||urgent||distance<14*Math.max(.7,scale))return 0;
