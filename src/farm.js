@@ -3,6 +3,7 @@ import {validFieldNames} from "./v4ImmersionKit.js";
 import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
 import {recoverySeconds} from "./impact.js";
 import { decode, randomStream } from "./dna.js";
+import {personality,wildlifeRevision} from "./v4WildlifeFoundation.js";
 import {recordCameraVisit,validCameraHistory} from "./v4CameraHistory.js";
 import {habitatTick,validHabitatImprovement,habitatAttraction,habitatGrazing,habitatRest,habitatNutrition} from "./v4Habitat.js";
 export const ohio = 7;
@@ -21,6 +22,16 @@ const site = (n) => Number.isInteger(n) && n >= 0 && n < locations.length;
 const time = (n) => Number.isFinite(n) && Math.abs(n) < 2e10;
 const hex = (s) => typeof s === "string" && /^[0-9a-f]{32}$/.test(s);
 
+// Cache only derived temperament; save files and existing routes are unchanged.
+const personalCache=new WeakMap();
+export function farmPersonality(a){
+ if(!a||a.generatorVersion!==wildlifeRevision)return null;
+ const cached=personalCache.get(a);
+ if(cached?.seed===a.seed&&cached?.dna===a.dna)return cached.value;
+ const p=personality(a.seed,a.dna),value=p?Object.freeze(p):null;
+ personalCache.set(a,{seed:a.seed,dna:a.dna,value});return value;
+}
+const cautionOf=a=>farmPersonality(a)?.caution??decode(a.dna).temper;
 const daylightHour=at=>6+((at+90)%180)/15;
 export function farmTime(at){
   const minutes=Math.floor(daylightHour(at)*60);
@@ -49,7 +60,7 @@ export function conditions(w, at = w.seconds) {
 export function perception(a,plot,sky,x,z,at,seen){
   const distance=Math.hypot(x,z);
   const learned=a.memory?.site===a.trip.site && at-a.memory.at<240;
-  const caution=.8+.28*decode(a.dna).temper+((sky.life??at)/30-a.born>=48 ? .12:0)+(learned ? .12:0);
+  const caution=.8+.28*cautionOf(a)+((sky.life??at)/30-a.born>=48 ? .12:0)+(learned ? .12:0);
   const angle=sky.wind*Math.PI/4;
   const along=x*Math.sin(angle)-z*Math.cos(angle);
   const scent=along>0 && along>distance*.9 && distance<42*caution;
@@ -159,12 +170,14 @@ export function bed(a,at,initial=false,destination=a.trip?.site??(a.home+4)%base
   const rng=randomStream(a.seed+"/bed/"+at);
   // Long crossings and escapes cost more rest than a short stroll.
   const fatigue=fleeing(a.trip) ? 1 : Math.min(1.1,(a.trip?.span??15)/74);
-  a.trip={site:destination,until:at+(initial?9+90*rng():32+82*rng()+40*fatigue)};
+  const rest=initial?9+90*rng():32+82*rng()+40*fatigue;
+  const p=farmPersonality(a);
+  a.trip={site:destination,until:at+(initial||!p?rest:Math.min(159,rest*(.9+.2*p.persistence)))};
 }
 export const crossing = (r,site,now) => r.site===site && r.start<=now;
 export function preference(w,a,at,counts) {
   const { hour, weather,season } = conditions(w, at);
-  const temper = decode(a.dna).temper;
+  const personality=farmPersonality(a),temper=cautionOf(a);
   const edge = hour < 9 || hour > 15;
   const {hunger,thirst}=needs(a,at);
   return w.farm.plots.map((plot, i) => {
@@ -179,10 +192,10 @@ export function preference(w,a,at,counts) {
       1.5+temper*1.3,
       edge ? 2.6 : 1.1,
     ][i];
-    const affinity = i === (a.home + 4) % baseSites ? 2.6 : 1;
+    const affinity = i === (a.home + 4) % baseSites ? 2.6*(personality?1.2-.4*personality.curiosity:1) : 1;
     const forage = (attraction(plot,at)+(isField(i)?1.2:0))*(.25+1.8*hunger);
     const water = isCreek(i) ? thirst*thirst*5 : 0;
-    const familiar = a.trip?.site === i ? .34 : 1;
+    const familiar = a.trip?.site === i ? .34*(personality?.persistence===undefined?1:.8+.4*personality.persistence) : 1;
     const wary = a.memory?.site===i ? unit(1-(at-a.memory.at)/240) : 0;
     const caution = .68+.12*temper+(lifeAt(w,at)/30-a.born>=48 ? .13:0);
     const improved=habitatAttraction(plot,habitatTick(w,at),hunger,temper,!edge);
@@ -191,10 +204,13 @@ export function preference(w,a,at,counts) {
   });
 }
 function destination(w,a,at,rng,counts) {
-  const weights=preference(w,a,at,counts);
+  const weights=preference(w,a,at,counts),social=farmPersonality(a)?.sociability;
   for(const b of w.regions[ohio].Whitetail){
     const site=b.trip?.site;
-    if(weights[site] && b.trip.start!==undefined && !fleeing(b.trip))weights[site]*=1+.36*bond(a,b,lifeAt(w,at));
+    if(weights[site] && b.trip.start!==undefined && !fleeing(b.trip)){
+      const kin=bond(a,b,lifeAt(w,at));
+      weights[site]*=1+.36*kin*(kin===3||social===undefined?1:.65+.7*social);
+    }
   }
   let draw = rng() * weights.reduce((x, y) => x + y);
   const site=weights.findIndex(v=>(draw-=v)<0);
@@ -227,7 +243,7 @@ function clearance(site,occupied){
 }
 function route(w,a,at,first,counts,leader){
   const rng=randomStream(a.seed+"/route/"+at);
-  const temper=decode(a.dna).temper;
+  const personality=farmPersonality(a),temper=cautionOf(a);
   const site=leader ? leader.site : first!==undefined ? first%baseSites :
     counts[a.trip.site]<capacity[a.trip.site] && rng()>=pressure(w.farm.plots[a.trip.site],at) ? a.trip.site : destination(w,a,at,rng,counts);
   if(site<0)return;
@@ -297,7 +313,7 @@ function route(w,a,at,first,counts,leader){
     dir,
     speed,
     lane,
-    wait:rest ? 34+20*rng() : food ? 22+13*rng() : wait,
+    wait:Math.min(54.9,(rest ? 34+20*rng() : food ? 22+13*rng() : wait)*(personality?.persistence===undefined?1:.9+.2*personality.persistence)),
     ...(food?{food}:water?{water}:{}),
     stop,
     span,
