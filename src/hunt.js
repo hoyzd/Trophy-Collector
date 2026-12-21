@@ -147,7 +147,7 @@ export function classify(hit, s) {
 }
 import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
 import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned} from "./v4Habitat.js";
-import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated} from "./population.js";
+import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,retireUnrecovered} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review, expansionLaunch=null) {
   // Opt-in candidate path. No legacy hunt or UI/save value can enable it.
@@ -766,6 +766,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   function end(reason) {
     if (ended) return;
     ended = true;
+    for(const actor of recovery?.outstanding()??[]){
+      if(actor.record)retireUnrecovered(wildlife,h.c,actor.spec,actor.record);
+      recovery.discard(actor);
+    }
     if(h.free)save();
     expansionEvidence?.dispose();
     channel?.dispose();

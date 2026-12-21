@@ -172,6 +172,15 @@ export function retire(w,c,spec,seed){
   if(c===ohio && w.farm.watch===seed)watch(w,null);
   return true;
 }
+// A lost downed resident is not a paid trophy. Retain the existing lineage
+// archive's departed reason rather than inventing a recoverable harvest.
+export function retireUnrecovered(w,c,spec,record){
+  if(!isVisitorSlot(c)||!record)return false;
+  const group=w.regions?.[c]?.[spec.name],i=group?.indexOf(record)??-1;
+  if(i<0)return false;
+  if(w.geneticsRevision===wildlifeRevision&&!archiveLineage(w,spec.name,record,"departed",calendar(w).tick))return false;
+  group.splice(i,1);return true;
+}
 // Natural predation is a separate population event, never a player harvest.
 export function retirePredated(w,c,spec,record){
   if(!isVisitorSlot(c)||!record)return false;
