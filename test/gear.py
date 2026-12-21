@@ -85,4 +85,22 @@ with sync_playwright() as pw:
     assert "cover" in state["wildlife"]["farm"]["plots"][0]["habitat"]
     assert not errors,errors
     print("Shop, range lock, binoculars, variable scope, provisioning and exit passed")
+    # Recovery must never show a playable blank profile or rewrite unreadable bytes.
+    backup=page.evaluate("localStorage.getItem('trophy.v2')")
+    corrupt=' {"version":999,"credits":9876} '
+    page.evaluate("(raw)=>localStorage.setItem('trophy.v2',raw)",corrupt)
+    page.reload()
+    page.get_by_role("heading",name="Save recovery").wait_for()
+    assert page.locator("nav").count()==0
+    assert page.evaluate("localStorage.getItem('trophy.v2')")==corrupt
+    with page.expect_download() as recovered:
+        page.get_by_role("button",name="Export original save").click()
+    assert recovered.value.suggested_filename=="trophy-original-recovery.json"
+    assert recovered.value.path().read_text()==corrupt
+    page.once("dialog",lambda dialog:dialog.accept())
+    page.locator('input[type=file]').set_input_files({"name":"backup.json","mimeType":"application/json","buffer":backup.encode()})
+    page.wait_for_function("!document.body.innerText.includes('Save recovery')")
+    assert page.evaluate("JSON.parse(localStorage.getItem('trophy.v2')).freeHunt.credits")==state["credits"]
+    assert not errors,errors
+    print("Save recovery, byte-exact export and verified import passed")
     browser.close()
