@@ -69,18 +69,25 @@ def bake(file,cfg):
             if not moving:continue
             wave=[x+phases[i]*2*math.pi for x in t]
             direction=-1 if limb.startswith('Hind') else 1
+            gain=cfg.get('gaitScale',1.)
             if cfg['style']=='hare':
-                track(limb,[speed*math.sin(x) for x in wave])
-                track(limb+'Knee',[direction*bend*1.35*max(0,math.cos(x)) for x in wave])
-                track(limb+'Foot',[-direction*bend*.35*max(0,math.cos(x)) for x in wave])
+                # A conservative preliminary hop, not a released gait.
+                track(limb,[gain*speed*math.sin(x) for x in wave])
+                track(limb+'Knee',[gain*direction*bend*1.35*max(0,math.cos(x)) for x in wave])
+                track(limb+'Foot',[-gain*direction*bend*.35*max(0,math.cos(x)) for x in wave])
                 continue
             upper=doc['nodes'][nodes[limb+'Knee']]['translation'][:2]
             lower=doc['nodes'][nodes[limb+'Foot']]['translation'][:2]
             leg_length=math.hypot(*upper)+math.hypot(*lower)
             # Shorter plantigrade and suine strides avoid exaggerated high stepping.
             stride=leg_length*({'bear':.28,'suine':.30}.get(cfg['style'],.38) if name=='Walk' else {'bear':.46,'suine':.48}.get(cfg['style'],.60))
-            lift=leg_length*(.09 if name=='Walk' else .19)
+            stride*=gain
+            lift=leg_length*(.09 if name=='Walk' else .19)*gain
             duty=.70 if cfg['style']=='bear' and name=='Walk' else .64 if name=='Walk' else .45
+            # Prefer the source limb's anatomical bend direction when it
+            # has a clear bend; avoid flipping a resting joint through itself.
+            cross=upper[0]*lower[1]-upper[1]*lower[0]
+            if abs(cross)>1e-5:direction=1 if cross>0 else -1
             poses=[leg_cycle(upper,lower,j/24+phases[i],stride,lift,duty,direction) for j in range(25)]
             # Ensure exactly identical loop endpoints, even with fractional phases.
             poses[-1]=poses[0]

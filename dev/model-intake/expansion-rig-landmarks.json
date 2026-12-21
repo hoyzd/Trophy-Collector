@@ -64,7 +64,8 @@
       "Female and juvenile mesh review",
       "Review revised body proportions in side and three-quarter views and animated gait"
     ],
-    "torsoLengthExtra": 0.2
+    "torsoLengthExtra": 0.2,
+    "gaitScale": 0.83
   },
   "dall-sheep": {
     "height": 1.04,
@@ -131,7 +132,8 @@
       "Female and juvenile mesh review",
       "Review revised body proportions in side and three-quarter views and animated gait"
     ],
-    "torsoLengthExtra": 0.22
+    "torsoLengthExtra": 0.22,
+    "gaitScale": 0.88
   },
   "mountain-goat": {
     "height": 1.12,
@@ -195,7 +197,8 @@
     "style": "hoofed",
     "blockers": [
       "Separate permanent horn geometry from coat before live genetics"
-    ]
+    ],
+    "gaitScale": 0.88
   },
   "mountain-lion": {
     "height": 0.8,
@@ -264,7 +267,8 @@
     "blockers": [
       "Asymmetric donor stance requires paw placement review",
       "Jaw and muzzle deformation review"
-    ]
+    ],
+    "gaitScale": 0.57
   },
   "black-bear": {
     "height": 0.98,
@@ -330,7 +334,8 @@
       "Plantigrade paws require separate gait review",
       "Review revised body proportions in side and three-quarter views and animated gait"
     ],
-    "torsoLengthExtra": 0.18
+    "torsoLengthExtra": 0.18,
+    "gaitScale": 0.88
   },
   "wild-coyote": {
     "height": 0.65,
@@ -398,7 +403,8 @@
     "style": "canid",
     "blockers": [
       "Tail and paw clearance review"
-    ]
+    ],
+    "gaitScale": 0.85
   },
   "red-fox": {
     "height": 0.46,
@@ -466,7 +472,8 @@
     "style": "canid",
     "blockers": [
       "Tail and paw clearance review"
-    ]
+    ],
+    "gaitScale": 0.7
   },
   "wild-boar": {
     "height": 0.89,
@@ -532,7 +539,8 @@
       "Donor tusks must be separated before measured tusk genetics",
       "Review revised body proportions in side and three-quarter views and animated gait"
     ],
-    "torsoLengthExtra": 0.14
+    "torsoLengthExtra": 0.14,
+    "gaitScale": 0.76
   },
   "snowshoe-hare": {
     "height": 0.43,
@@ -596,7 +604,8 @@
     "style": "hare",
     "blockers": [
       "Crouched resting source requires a separate locomotion deformation review"
-    ]
+    ],
+    "gaitScale": 0.4
   },
   "yellow-bellied-marmot": {
     "height": 0.5,
