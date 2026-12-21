@@ -17,6 +17,7 @@ import {examine} from "./examine.js";
 import {rarities} from "./genetics.js";
 import { plan, localSpecies } from "./free.js";
 import { fieldSupplies, matches, selectedScope } from "./supplies.js";
+import { scopeWorkspace, commitScopeSelection, renderScopeWorkspace } from "./v4ArmoryOptics.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
 import { supplies, purchase, canPurchase } from "./inventory.js";
@@ -272,8 +273,15 @@ function render(page = 8) {
     save();
   }
   if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
-  if (tab === 2)
+  if (tab === 2){
     preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost);
+    const cards=main.querySelector(".opticCards");
+    if(cards){
+      cards.scrollLeft=opticScroll.get(g)??0;
+      const weapon=g;
+      cards.addEventListener("scroll",()=>opticScroll.set(weapon,cards.scrollLeft),{passive:true});
+    }
+  }
   if (toast) {
     let o = document.createElement("aside");
     o.setAttribute("role","status");
@@ -317,6 +325,21 @@ function contracts() {
   );
 }
 const armorySize=()=>freeMode?rifles.length:repeater;
+// Transient per-weapon selection and carousel position; never stored in the save.
+const opticSelections=new Map(),opticScroll=new Map();
+const opticView=()=>freeMode?scopeWorkspace(account(),g,opticSelections.get(g)):null;
+function refreshOpticPanel(){
+  const panel=main.querySelector(".opticWorkspace");
+  if(!panel)return;
+  const oldCards=panel.querySelector(".opticCards"),left=oldCards.scrollLeft;
+  opticScroll.set(g,left);
+  const focus=document.activeElement?.dataset?.action;
+  panel.outerHTML=renderScopeWorkspace(opticView());
+  const next=main.querySelector(".opticWorkspace");
+  if(!next)return;
+  next.querySelector(".opticCards").scrollLeft=left;
+  if(focus)Array.from(next.querySelectorAll("button")).find(b=>b.dataset.action===focus)?.focus({preventScroll:true});
+}
 const fieldBalance=()=>series(s,allSpecies).balance;
 function armory() {
   const s=account();
@@ -347,7 +370,7 @@ ${["power", "accuracy", "mag", "silent"]
   })
   .join("")}
 ${action}
-</div></div><p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>
+</div></div>${renderScopeWorkspace(opticView())}<p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>
 ${g===marsh?`<p>Slug concentrates power in one impact. Buckshot divides it across seven contacts. Switch loads in Free Hunt or while paused.</p>
   <p><a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Italian Hunting Shotgun by Icaro Arrigoni · CC BY 4.0</a></p>`:""}
 ${model?.contract?`<p>${btn(trialReport(s,g)?"Replay trial":"Try a loaner","trial"+g)} <b>${model.contract}</b> · ${model.goal} ${btn(own?"Prepare hunt":"Field series",own?"specialist"+g:"page10")}</p>`:""}
@@ -604,6 +627,26 @@ main.onclick = async (e) => {
   if (!a) return;
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
+  if(a.startsWith("opticPreview:")||a==="opticCommit"){
+    if(tab!==2||!freeMode)return;
+    const view=opticView();
+    if(!view)return;
+    if(a.startsWith("opticPreview:")){
+      const id=a.slice("opticPreview:".length);
+      if(view.cards.some(card=>card.id===id)){
+        opticSelections.set(g,id);
+        refreshOpticPanel();
+      }
+      return;
+    }
+    if(commitScopeSelection(account(),g,view.selected)){
+      save();sound("win");
+      toast=view.candidate.name+" · Mounted";
+      return render(2);
+    }
+    refreshOpticPanel();
+    return;
+  }
   if(a.startsWith("classic")&&order.includes(n)){
     boardId=n;selected="classic";return render(11);
   }
