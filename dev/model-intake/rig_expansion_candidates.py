@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT.parent))
 from skin import pack,smooth
+from expansion_proportions import torso_warp,torso_normal
 rows=json.loads((ROOT/'expansion-batch-01.json').read_text())
 profiles=json.loads((ROOT/'expansion-rig-landmarks.json').read_text())
 root=Path(sys.argv[1] if len(sys.argv)>1 else 'candidate-output')
@@ -31,11 +32,23 @@ def factory(row,cfg):
         lateral=(hi[0]+lo[0])/2
         points=[((z-mid)*scale,(y-lo[1])*scale,-(x-lateral)*scale) for x,y,z in verts]
         normals=[(z,y,-x) for x,y,z in normals]
+        extra=cfg.get('torsoLengthExtra',0.)
+        xmin,xmax=(lo[2]-mid)*scale,(hi[2]-mid)*scale
+        def warp(x):
+            return torso_warp(x,xmin,xmax,(cfg['hind'][0][0]+.5)/48,(cfg['fore'][0][0]+.5)/48,extra)
+        original_x={}
+        if extra:
+            adjusted=[]
+            for (x,y,z),normal in zip(points,normals):
+                new_x,derivative=warp(x)
+                original_x[new_x]=x
+                adjusted.append(((new_x,y,z),torso_normal(normal,derivative)))
+            points,normals=map(list,zip(*adjusted))
         anchors={}
         parents={}
         def pos(cell,side=0):
             u,v=cell
-            return ((lo[2]+(u+.5)/48*(hi[2]-lo[2])-mid)*scale,
+            return (warp((lo[2]+(u+.5)/48*(hi[2]-lo[2])-mid)*scale)[0],
                     cfg['height']*(1-(v+.5)/24),side*half*scale*cfg['width'])
         def bone(key,cell,parent=None,side=0):
             a=pos(cell,side)
@@ -57,6 +70,7 @@ def factory(row,cfg):
         def weights(x,y,z):
             # Head and ears move as a coherent skull; skin weighting is
             # intentionally limited to neighboring bones on one limb.
+            x=original_x.get(x,x)
             u=(x/scale+mid-lo[2])/(hi[2]-lo[2])*48-.5
             v=(1-y/cfg['height'])*24-.5
             side='L' if z>=0 else 'R'
@@ -91,7 +105,7 @@ def factory(row,cfg):
         mat=src['materials'][primitive.get('material',0)]
         mat['pbrMetallicRoughness'].update(metallicFactor=0,roughnessFactor=.86)
         if 'normalTexture' in mat:mat['normalTexture']['scale']=.65
-        src['asset']['extras']={'source':row['source'],'creator':'Mint','license':'CC0-1.0','sourceSha256':row['sha256'],'review':'PROVISIONAL: NOT FOR LIVE GAME','style':cfg['style']}
+        src['asset']['extras']={'source':row['source'],'creator':'Mint','license':'CC0-1.0','sourceSha256':row['sha256'],'review':'PROVISIONAL: NOT FOR LIVE GAME','style':cfg['style'],'torsoLengthExtra':extra}
         return points,normals,uvs,tris,weights,[1024,512,512],mat
     return build
 results=[]

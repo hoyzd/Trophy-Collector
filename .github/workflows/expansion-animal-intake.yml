@@ -7,6 +7,8 @@ on:
       - 'dev/model-intake/inspect_expansion_sources.py'
       - 'dev/model-intake/expansion-rig-landmarks.json'
       - 'dev/model-intake/rig_expansion_candidates.py'
+      - 'dev/model-intake/expansion_proportions.py'
+      - 'dev/model-intake/test_expansion_proportions.py'
       - 'dev/model-intake/animate_expansion_candidates.py'
       - 'dev/model-intake/validate_expansion_candidates.py'
       - '.github/workflows/expansion-animal-intake.yml'
@@ -25,6 +27,7 @@ jobs:
       - run: python3 dev/model-intake/rig_expansion_candidates.py candidate-output
       - run: python3 dev/model-intake/animate_expansion_candidates.py candidate-output
       - run: python3 dev/model-intake/validate_expansion_candidates.py candidate-output
+      - run: python3 dev/model-intake/test_expansion_proportions.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
