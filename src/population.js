@@ -124,10 +124,10 @@ export function express(w,spec,a){
     (season>=w.farm.rackFrom ? 2 : 1);
   return genetics(spec,a.seed,a.prep,false,{...a,farmRack,months:tick-a.born,year,month});
 }
-export function visitor(w,c,spec,effort,active,random=Math.random){
+export function visitor(w,c,spec,effort,active,random=Math.random,eligible=()=>true){
   const group=w.regions[c][spec.name];
   const {tick}=calendar(w);
-  const candidates=group.filter(a=>a.seen!==tick&&!active.has(a.seed));
+  const candidates=group.filter(a=>a.seen!==tick&&!active.has(a.seed)&&eligible(a,tick));
   if(!candidates.length)return;
   // Gear preferentially draws high potential residents. Never reroll a resident.
   const weights=candidates.map(a=>{
