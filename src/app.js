@@ -982,13 +982,15 @@ async function handleAction(a,e) {
   if(tab===15&&a.startsWith("expansionRegion")&&n>=8&&n<20){expansionSelection=n;return render(15);}
   if(tab===15&&a==="expansionFree"){
     const c=campaignExpansion(),site=Number(main.querySelector("#expansionSite")?.value),gun=Number(main.querySelector("#expansionWeapon")?.value);
-    const handle=c?.openFree(expansionSelection,site,gun);if(!handle)return;
+    const kit=[...main.querySelectorAll(".expansionKit")].map(el=>el.value).filter(Boolean);
+    const handle=c?.openFree(expansionSelection,site,gun,kit);if(!handle)return;
     freeMode=true;return start(handle.hunt,handle);
   }
   if(tab===15&&a==="expansionLaunch"){
     const c=campaignExpansion(),mission=c?.status(expansionSelection)?.mission,gun=Number(main.querySelector("#expansionWeapon")?.value);
     if(!mission||!Number.isSafeInteger(gun))return;
-    const handle=mission.kind==="trophy"?c.openTrophy(expansionSelection,mission.id,gun):c.openContract(expansionSelection,mission.id,gun);
+    const kit=[...main.querySelectorAll(".expansionKit")].map(el=>el.value).filter(Boolean);
+    const handle=mission.kind==="trophy"?c.openTrophy(expansionSelection,mission.id,gun,kit):c.openContract(expansionSelection,mission.id,gun,kit);
     if(!handle)return;
     freeMode=true;return start(handle.hunt,handle);
   }

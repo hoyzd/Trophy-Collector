@@ -1,3 +1,5 @@
+import {fieldSupplies,matches,selectedScope} from "./supplies.js";
+import {regions} from "./game.js";
 import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
 import {expansionCatalog} from "./v4ExpansionCampaignData.js";
 import {regionSlot} from "./v4RegionSlots.js";
@@ -7,6 +9,10 @@ export function expansionDirectory(controller){
   const slot=regionSlot(region.id),status=controller?.status(slot);
   return {slot,name:region.name,available:status?.available===true,contracts:status?.contracts??0,trophies:status?.trophies??0,complete:status?.complete===true,reason:status?.reason??"review"};
  });
+}
+function fieldKitOptions(account,region){
+ const roster=regions[region]??[],items=fieldSupplies.filter(i=>account.stock?.[i.id]&&roster.some(s=>matches(i,region,s)));
+ return [...new Set(items.map(i=>i.slot))].map(slot=>'<label>'+escape(slot)+'<select class="expansionKit"><option value="">None</option>'+items.filter(i=>i.slot===slot).map(i=>'<option value="'+escape(i.id)+'" '+(slot==="scope"&&selectedScope(account,account.gun)===i.id?"selected":"")+'>'+escape(i.name)+(i.permanent?"":" · "+account.stock[i.id]+" left")+'</option>').join("")+'</select></label>').join("");
 }
 const reasons={legacy:"Complete the existing campaign and regional trophy boards.",previous:"Complete the previous region.",review:"Region not yet released."};
 export function expansionMenu(controller,selected,account,rifles,notice=""){
@@ -21,13 +27,14 @@ export function expansionMenu(controller,selected,account,rifles,notice=""){
    detail+='<p>Region completed. Explore the reserve freely without changing campaign progress.</p>'+
     '<label>Viewpoint<select id="expansionSite">'+Array.from({length:6},(_,i)=>'<option value="'+i+'">'+escape(expansionSiteForSlot(selected,i)?.name)+'</option>').join("")+'</select></label>'+
     '<label>Weapon<select id="expansionWeapon">'+owned.map(i=>'<option value="'+i+'" '+(i===account.gun?"selected":"")+'>'+escape(rifles[i])+'</option>').join("")+'</select></label>'+
+    fieldKitOptions(account,selected)+
     (owned.length?'<button data-action="expansionFree" class="atlasLaunch">FREE HUNT</button>':"");
   }
   else if(mission){
    const owned=(account?.gear??[]).flatMap((g,i)=>g&&typeof rifles[i]==="string"?[i]:[]),allowed=mission.requiredClass?owned.filter(i=>mission.models.includes(i)):owned;
    detail+='<h3>'+escape(mission.title)+'</h3><p>'+escape(mission.intro)+'</p><p>'+escape(mission.task)+'</p><p>'+mission.reward+' CR · '+mission.xp+' XP</p>';
    detail+=mission.survey?'<p>Survey: binoculars only. Firing is disabled.</p>':mission.requiredClass?'<p>Required equipment: '+escape(mission.requiredClass)+'</p>':"";
-   detail+=allowed.length?'<label>Weapon<select id="expansionWeapon">'+allowed.map(i=>'<option value="'+i+'" '+(i===account.gun?"selected":"")+'>'+escape(rifles[i])+'</option>').join("")+'</select></label><button data-action="expansionLaunch" class="atlasLaunch">GO HUNT</button>':'<p>Required equipment not owned.</p><button data-action="campArsenal">Open armory</button>';
+   detail+=allowed.length?'<label>Weapon<select id="expansionWeapon">'+allowed.map(i=>'<option value="'+i+'" '+(i===account.gun?"selected":"")+'>'+escape(rifles[i])+'</option>').join("")+'</select></label>'+fieldKitOptions(account,selected)+'<button data-action="expansionLaunch" class="atlasLaunch">GO HUNT</button>':'<p>Required equipment not owned.</p><button data-action="campArsenal">Open armory</button>';
   }
  }
  return '<div class="expansionMenu"><div><h1>Regional campaign</h1><div class="atlasRegionGrid">'+list+'</div></div><article class="expansionBrief">'+(notice?'<p role="status">'+escape(notice)+'</p>':"")+detail+'</article></div>';
