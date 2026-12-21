@@ -88,11 +88,25 @@ def factory(row,cfg):
                 if len(cfg['tail'])>1:blend('TailMid',1-smooth(u,cfg['tail'][1][0]-3,cfg['tail'][1][0]+2))
                 if len(cfg['tail'])>2:blend('Brush',1-smooth(u,1,4))
             elif v>=cfg['legStart']-2:
-                label=min(['hind','fore'],key=lambda k:abs(u-cfg[k][-1][0])).title()+side
-                chain=cfg[label[:-1].lower()]
-                blend(label,smooth(v,cfg['legStart']-2,cfg['legStart']+1))
-                blend(label+'Knee',smooth(v,chain[1][1]-2,chain[1][1]+2))
-                blend(label+'Foot',smooth(v,chain[2][1]-2,chain[2][1]+.2))
+                # Blend each leg's weight near its own longitudinal column.
+                # The belly stays on Spine; neighboring legs never fight over
+                # a hard midpoint through a continuous patch of body mesh.
+                candidates=[]
+                for key in ['hind','fore']:
+                    chain=cfg[key]
+                    label=key.title()+side
+                    width=5.5 if cfg['style']=='hare' else 5.
+                    column=sum(cell[0] for cell in chain)/3
+                    influence=1-smooth(abs(u-column),width,width+4)
+                    upper=smooth(v,cfg['legStart']-2,cfg['legStart']+3)
+                    knee=smooth(v,chain[1][1]-2.5,chain[1][1]+2.5)
+                    foot=smooth(v,chain[2][1]-2.5,chain[2][1]+.2)
+                    candidates.extend([(label,influence*upper*(1-knee)*(1-foot)),
+                        (label+'Knee',influence*upper*knee*(1-foot)),
+                        (label+'Foot',influence*upper*foot)])
+                total=sum(f for _,f in candidates)
+                w={'Spine':max(0.,1-total)}
+                for key,f in candidates:w[key]=f/max(1.,total)
             else:
                 blend('Neck',smooth(u,cfg['neck'][0]-6,cfg['neck'][0]+3))
                 blend('Head',smooth(u,cfg['headStart']-4,cfg['headStart']+1))
