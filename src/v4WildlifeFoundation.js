@@ -143,10 +143,10 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
  const wet=candidates.filter(v=>water(v.x,v.z));
  const dry=candidates.filter(v=>!water(v.x,v.z));
  const travel=goal=>({mode:"walk",duration:5+4*r(),goal});
- if(thirst>.45&&water(p.x,p.z))return {mode:"drink",duration:4+3*r()};
+ if(thirst>.45&&water(p.x,p.z))return {mode:"drink",duration:6+4*r()};
  if(thirst>.65&&wet.length)return travel(wet[Math.floor(r()*wet.length)]);
- if(!predator&&hunger>.4&&!water(p.x,p.z)&&r()<.45+.45*hunger)return {mode:"graze",duration:5+6*r()};
- if((fatigue>.65||(sky?.shelter??0)>.7&&fatigue>.3)&&cover&&!water(p.x,p.z))return {mode:"rest",duration:7+4*r()};
+ if(!predator&&hunger>.4&&!water(p.x,p.z)&&r()<.45+.45*hunger)return {mode:"graze",duration:10+9*r()};
+ if((fatigue>.65||(sky?.shelter??0)>.7&&fatigue>.3)&&cover&&!water(p.x,p.z))return {mode:"rest",duration:14+10*r()};
  if(group&&Math.hypot(group.x-p.x,group.z-p.z)>2.5&&r()<.55){
    const goal=bounded(group.x,group.z);
    if(clear(goal.x,goal.z))return travel(goal);

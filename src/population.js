@@ -283,3 +283,29 @@ export function validWildlife(w,regions){
     validGenes(x.genes)&&x.genes.version===2&&x.genes.feature==="Antler"&&x.genes.length>0&&
     validMetrics(x.metrics)&&(!x.nickname||typeof x.nickname==="string"));
 }
+
+// Select actual living companions, never manufacture a group or change seen
+// until a physically valid arrival is committed by the field controller.
+const socialTypes=new Set(["lyre","spike","horse","bull","twist","pig","tall","elephant","spear","deer"]);
+const solitaryNames=new Set(["Duiker","Okapi","Sitatunga","Bongo","Bushpig"]);
+export function visitorCompanions(w,c,spec,leader,active,limit=2,random=Math.random){
+ const group=w.regions[c]?.[spec.name]??[],{tick,month}=calendar(w);
+ if(!leader||!group.includes(leader)||limit<=0||!socialTypes.has(spec.type)||solitaryNames.has(spec.name))return [];
+ const age=r=>tick-r.born;
+ const related=r=>r.parents?.includes(leader.seed)||leader.parents?.includes(r.seed);
+ const same=r=>r.herd===leader.herd;
+ const adultMale=leader.sex==="Male"&&age(leader)>=36;
+ if(spec.type==="deer"&&adultMale)return [];
+ const candidates=group.filter(r=>r!==leader&&r.seen!==tick&&!active.has(r.seed)&&
+  (related(r)||same(r)&&(spec.type!=="deer"||r.sex===leader.sex||age(r)<12)&&
+   !(spec.type==="deer"&&leader.sex==="Male"&&month>=8&&month<=10)));
+ const family=candidates.filter(related),others=candidates.filter(r=>!related(r));
+ if(!family.length&&random()>.62)return [];
+ const count=Math.min(limit,2,1+(random()<.4?1:0));
+ return [...family,...others].slice(0,count);
+}
+export function claimCompanion(w,c,spec,record,active){
+ const {tick}=calendar(w);
+ if(!w.regions[c]?.[spec.name]?.includes(record)||record.seen===tick||active.has(record.seed))return false;
+ record.seen=tick;return true;
+}

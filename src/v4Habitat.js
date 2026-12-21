@@ -164,3 +164,12 @@ export function visitorHeading(from,goal,obstacles=[],padding=.35){
  }
  return null;
 }
+
+export function companionEntry(profile,position,clear,scale=1){
+ if(!profile||!position)return null;
+ for(const r of [2.6,4,5.5])for(const angle of [0,Math.PI,Math.PI/2,-Math.PI/2,.8,-.8,2.4,-2.4]){
+  const x=position.x+Math.cos(angle)*r*Math.max(.8,scale),z=position.z+Math.sin(angle)*r*Math.max(.8,scale);
+  if(Math.abs(x)<=profile.half&&z<=-10&&z>=-profile.far&&clear(x,z))return {x,z};
+ }
+ return null;
+}
