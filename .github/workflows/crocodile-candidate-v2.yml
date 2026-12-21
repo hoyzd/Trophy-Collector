@@ -1,0 +1,89 @@
+name: Rig and review realistic crocodile candidate
+on:
+  push:
+    branches: ["v4/wildlife-art-intake-064b79c"]
+    paths: [".github/workflows/crocodile-candidate-v2.yml", "dev/model-intake/crocodile_archive_rig.py"]
+permissions:
+  contents: write
+jobs:
+  rig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python dev/model-intake/crocodile_archive_rig.py
+      - name: Validate model in WebGL and capture posed comparison
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3000 >/tmp/croc-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          import json
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
+              page=browser.new_page(viewport={"width":1200,"height":540},device_scale_factor=1,service_workers="block")
+              errors=[]
+              page.on("pageerror",lambda e:errors.append(str(e)))
+              page.goto("http://127.0.0.1:3000/style.css")
+              report=page.evaluate("""async()=>{
+                  const T=await import('/vendor/three.module.min.js');
+                  const {GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
+                  const model=await new GLTFLoader().loadAsync('/dev/model-intake/candidates/crocodile-archive-rig-v2.glb');
+                  const r=model.scene, scene=new T.Scene();
+                  scene.background=new T.Color(0x243630);scene.add(r);
+                  scene.add(new T.HemisphereLight(0xffffff,0x625346,2.3));
+                  const sun=new T.DirectionalLight(0xffffff,2);sun.position.set(3,5,4);scene.add(sun);
+                  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+                  renderer.setSize(580,240);const camera=new T.PerspectiveCamera(35,580/240,.01,100);
+                  const skins=[];r.traverse(o=>{if(o.isSkinnedMesh)skins.push(o)});
+                  if(skins.length!==3||skins.some(o=>o.skeleton.bones.length!==19))throw Error('Skin mismatch');
+                  const bone=n=>r.getObjectByName(n);
+                  const panel=document.createElement('main');panel.style.cssText='display:grid;grid-template-columns:repeat(2,580px);gap:4px;font:14px sans-serif;color:white';
+                  document.body.style.cssText='margin:4px;background:#16211f';document.body.replaceChildren(panel);
+                  const bounds=new T.Box3().setFromObject(r,true),center=bounds.getCenter(new T.Vector3());
+                  const capture=(name,pos)=>{
+                     r.updateMatrixWorld(true);camera.position.copy(center).add(new T.Vector3(...pos));camera.lookAt(center);renderer.render(scene,camera);
+                     const div=document.createElement('div'),img=document.createElement('img'),label=document.createElement('span');
+                     img.src=renderer.domElement.toDataURL();label.textContent=name;div.append(img,label);panel.append(div);
+                  };
+                  const sample=()=>{const p=new T.Vector3();let min=Infinity,max=-Infinity;for(const mesh of skins){const a=mesh.geometry.attributes.position;for(let i=0;i<a.count;i++){mesh.getVertexPosition(i,p);if(![p.x,p.y,p.z].every(Number.isFinite))throw Error('Nonfinite skinned vertex');min=Math.min(min,p.y);max=Math.max(max,p.y);}}return [min,max];};
+                  const rest=sample();
+                  capture('Neutral side',[0,.65,3.4]);capture('Neutral three-quarter',[2.3,.9,2.9]);
+                  bone('Jaw').rotation.x=-.18;bone('Tail').rotation.y=.18;bone('TailMid').rotation.y=.24;
+                  bone('ForeL').rotation.x=.18;bone('HindR').rotation.x=-.16;
+                  capture('Jaw, tail and limb deformation',[0,.65,3.4]);
+                  capture('Posed three-quarter',[2.3,.9,2.9]);
+                  const posed=sample();
+                  return {skins:skins.length,joints:19,rest,posed,status:'deformation-rendered-not-approved'};
+              }""")
+              assert not errors,errors
+              dest=Path("dev/model-intake/reviews/crocodile-archive-rig-v2.jpg")
+              page.locator("main").screenshot(path=str(dest),type="jpeg",quality=90)
+              Path("dev/model-intake/reviews/crocodile-archive-rig-v2.json").write_text(json.dumps(report,indent=2)+"\n")
+              browser.close()
+          PY
+      - name: Stage candidate only on draft branch
+        run: |
+          test "$GITHUB_REF_NAME" = "v4/wildlife-art-intake-064b79c"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dev/model-intake/candidates/crocodile-archive-rig-v2.glb dev/model-intake/reviews/crocodile-archive-rig-v2.*
+          git commit -m "Stage independent crocodile candidate and posed review"
+          git push origin HEAD:refs/heads/"$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crocodile-v2-review
+          path: |
+            dev/model-intake/candidates/crocodile-archive-rig-v2.glb
+            dev/model-intake/reviews/crocodile-archive-rig-v2.*
