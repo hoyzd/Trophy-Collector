@@ -1,3 +1,4 @@
+import {expansionMammals} from "./v4ExpansionMammals.js";
 import {validHarvestRegion} from "./v4ExpansionHarvestRegion.js";
 import {expansionRegionRosters} from "./v4ExpansionRoster.js";
 import {validExpansionTrophyRecords} from "./v4ExpansionTrophyRecords.js";
@@ -68,7 +69,7 @@ Sitatunga 1 785340 twist 5`
       ].includes(type),
     };
   });
-export const species=[...fauna,...deer];
+export const species=[...fauna,...deer,...expansionMammals];
 export const chapters = [
   "Serengeti",
   "Rift Valley",
