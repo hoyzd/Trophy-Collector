@@ -1593,3 +1593,13 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
   .armoryCategories{flex-direction:row;max-width:none;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
   .armoryCategories button{flex:0 0 auto}
 }
+
+/* Camp-only trail camera history, separate from the in-hunt map. */
+.cameraHistory{margin:10px 0;padding:12px;background:#182420;border:1px solid var(--line);border-radius:8px;min-width:0}
+.cameraHistory summary{cursor:pointer;color:var(--gold);font-weight:bold;min-height:36px;line-height:36px}
+.cameraHistory p{font-size:12px;color:#c2cebc;margin:6px 0 10px}
+.cameraHistory label{display:block;font-size:12px;color:#d4dabe}
+.cameraHistory select{width:100%;margin:4px 0 8px}
+.cameraHistoryRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px}
+.cameraHistoryRows>div{display:flex;flex-direction:column;gap:3px;padding:8px;background:#0f1c17;border-radius:4px;color:#d4dabe;font-size:12px}
+.cameraHistoryRows b{color:#f4efdd;font-variant-numeric:tabular-nums}
