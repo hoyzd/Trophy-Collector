@@ -46,12 +46,12 @@ function validPursuit(notes,species){
 
 export function remainingTargets(a,species,gun){
   const model=specialists[gun];
-  return model.targets.filter(name=>!a.harvests.some(r=>!r.legend && r.c===model.region &&
+  return model.targets.filter(name=>!a.harvests.some(r=>!r.legend && !r.expansionTrophy && r.c===model.region &&
     r.gun===gun && species[r.id].name===name && (!model.loads||r.shell===model.loads[name]) && (!model.oneHit || r.zones.length===1)));
 }
 
 export function series(state,species){
-  const a=state.freeHunt, reports=a.harvests.filter(r=>!r.legend);
+  const a=state.freeHunt, reports=a.harvests.filter(r=>!r.legend&&!r.expansionTrophy);
   const local=reports.filter(r=>r.c===ohio);
   const north=reports.filter(r=>r.c===reserve);
   const safari=reports.filter(r=>r.c<reserve);
