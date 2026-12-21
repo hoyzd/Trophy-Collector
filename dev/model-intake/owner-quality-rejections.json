@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-21",
+  "reason": "Owner reviewed actual nine-animal preview and explicitly rejected all four prototypes plus the live ostrich.",
+  "rejected": [
+    {
+      "species": "Buffalo",
+      "revision": "buffalo-1",
+      "status": "rejected-not-releasable",
+      "reason": "Stunted/folded-looking horns, donor horn patches and head silhouette."
+    },
+    {
+      "species": "Leopard",
+      "revision": "leopard-1",
+      "status": "rejected-not-releasable",
+      "reason": "Bulky body, poor spots, malformed paw deformation, inadequate tail."
+    },
+    {
+      "species": "Crocodile",
+      "revision": "crocodile-1",
+      "status": "rejected-not-releasable",
+      "reason": "Toy-like proportions, jaw and tail silhouette."
+    },
+    {
+      "species": "Bushpig",
+      "revision": "bushpig-1",
+      "status": "rejected-not-releasable",
+      "reason": "Generic boar donor, inadequate species morphology, duplicate tusks."
+    },
+    {
+      "species": "Ostrich",
+      "revision": "ostrich-1",
+      "status": "replacement-required-legacy-only-when-successor-ready",
+      "reason": "Toy-like feathers, legs and neck deformation."
+    }
+  ],
+  "manualCandidates": [
+    {
+      "species": "Ostrich",
+      "source": "https://sketchfab.com/3d-models/african-ostrich-revised-version-0999e676453e4562a7777cd006125738",
+      "license": "CC-BY",
+      "creator": "Andrey",
+      "status": "requires authorized original download; inspect license version and rig before use"
+    },
+    {
+      "species": "Crocodile",
+      "source": "https://animalanimator.com/free-3d-adult-male-nile-crocodile/",
+      "license": "Attribution required; verify full asset license",
+      "creator": "Animal Animator",
+      "status": "original GLB free for members, six animations; no bypass of membership"
+    },
+    {
+      "species": "Buffalo",
+      "source": "https://sketchfab.com/3d-models/african-buffalo-d85ea147be1f4eb891d254f6899ff4d6",
+      "license": "CC-BY",
+      "creator": "planeta-elefante",
+      "status": "requires authorized original download; inspect mesh and rights"
+    },
+    {
+      "species": "Leopard",
+      "source": "https://sketchfab.com/3d-models/leopard-animation-run-5a36868106f843d4a24d87334f1550fe",
+      "license": "CC-BY",
+      "creator": "GremorySaiyan",
+      "status": "requires authorized original download; inspect source and rig"
+    }
+  ],
+  "acceptance": [
+    "New source or newly authored mesh, not another cosmetic tweak of rejected models.",
+    "Compare against real animal references and approved okapi/giraffe quality standard, including close side/front/rear views.",
+    "No cartoon proportions, distorted legs, truncated tails, missing rosettes, fixed duplicate horns/tusks or visibly detached trophies.",
+    "Evaluate complete animated walk/run, feed/rest/alert/death and actual hunt/harvest. Preserve genetic variations and old saves. Store immutable version for successor.",
+    "Owner-rejected meshes cannot be merged. Keep ostrich-1 available for older saves and currently deployed game until a qualified new model is validated. New ostrich revision must be ostrich-2 or later.",
+    "No purchases and no account/login bypass. If no species-specific source meets quality, report blocker and build an original higher-quality model rather than substituting generic animal."
+  ]
+}

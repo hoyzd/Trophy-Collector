@@ -1,0 +1,34 @@
+[
+  {
+    "species": "Ostrich-cc0-v2",
+    "source": "https://www.innerscene.com/tools/library/3d-parts/ostrich-a92752fd",
+    "download": "https://www.innerscene.com/api/library/ostrich-a92752fd/download",
+    "license": "CC0-1.0",
+    "creator": "Innerscene",
+    "notes": "Higher-resolution study mesh, 16.5 MB. Reject if sculpted anatomy, feather quality, or biped silhouette is worse than the shipped model."
+  },
+  {
+    "species": "Leopard-cc0-v2",
+    "source": "https://www.innerscene.com/tools/library/3d-parts/leopard-4ae8cc29",
+    "download": "https://www.innerscene.com/api/library/leopard-4ae8cc29/download",
+    "license": "CC0-1.0",
+    "creator": "Innerscene",
+    "notes": "Higher-resolution 7.4 MB species model. Must inspect four paws, long tail, body proportions and complete rosette distribution."
+  },
+  {
+    "species": "Crocodile-cc0-v2",
+    "source": "https://www.innerscene.com/tools/library/3d-parts/nile-crocodile-07a59619",
+    "download": "https://www.innerscene.com/api/library/nile-crocodile-07a59619/download",
+    "license": "CC0-1.0",
+    "creator": "Innerscene",
+    "notes": "Nile crocodile 6.3 MB study mesh. Require anatomical snout, feet, scutes, long tapering tail, separate jaw."
+  },
+  {
+    "species": "Bushpig-relative-v2",
+    "source": "https://3dassets.dev/assets/rainforest-and-jungle-fauna-red-river-hog-40cf3d92",
+    "download": "https://cdn.3dassets.dev/assets/21671/v1/model.glb",
+    "license": "CC0-1.0",
+    "creator": "3D Assets",
+    "notes": "Congeneric red river hog, not the actual bushpig; compare head/ear proportions only. Not approved as a substitute."
+  }
+]
