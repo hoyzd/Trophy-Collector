@@ -1,3 +1,4 @@
+import {mammalBodyScore} from "./v4ExpansionMammalScore.js";
 import {expansionMammalTraits} from "./v4ExpansionMammals.js";
 import {exactAgeLabel} from "./v4FieldHandling.js";
 import {develop} from "./trophy.js";
@@ -479,7 +480,7 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
   if(axes&&!boss)g.generatorVersion=wildlifeRevision;
   if(variation){g.mutationVersion=1;g.variationDNA=variation;g.frame*=frameBoost===1?1:1.04;}
-  g.score=Math.round(85*Math.cbrt(g.kg/mass)**2);
+  g.score=mammalBodyScore(spec,g)??Math.round(85*Math.cbrt(g.kg/mass)**2);
   if(spec.type==="mane"&&!female){
     g.mane=(.7+bodyQuality*.63+.15*r())*maturity;
     g.maneColor=boss?"#231714":["#321d15","#5b341a","#945529","#b07938"][Math.floor(r()*4)];

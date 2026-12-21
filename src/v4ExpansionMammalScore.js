@@ -1,0 +1,15 @@
+import {expansionMammalTraits} from "./v4ExpansionMammals.js";
+// Game-index weights for actual visible body phenotype, not official trophy
+// record measurements. Fur rarity is independently inherited and displayed.
+export const mammalScoreWeights=Object.freeze({
+ "Mountain lion":Object.freeze([.49,.39,.12]),
+ "Black bear":Object.freeze([.78,.07,.15]),
+ "Coyote":Object.freeze([.52,.33,.15]),
+ "Red fox":Object.freeze([.61,.28,.11])
+});
+export function mammalBodyScore(spec,g){
+ const weights=mammalScoreWeights[spec?.name],ref=expansionMammalTraits[spec?.name]?.[0];
+ if(!weights||!ref||![g?.kg,g?.size,g?.frame,g?.chest].every(n=>Number.isFinite(n)&&n>0))return null;
+ const [mass,length,girth]=weights;
+ return Math.round(85*(mass*Math.cbrt(g.kg/ref)**2+length*(g.size*g.frame)**2+girth*(g.size*g.chest)**2));
+}
