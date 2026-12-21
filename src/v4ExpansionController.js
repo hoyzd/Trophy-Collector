@@ -5,7 +5,7 @@ import {createExpansionCampaignBridge} from "./v4ExpansionCampaign.js";
 import {createExpansionProgression,expansionProgressAt,expansionRegionAccess} from "./v4ExpansionProgression.js";
 import {expansionObjectiveEngine} from "./v4ExpansionObjectives.js";
 import {commitExpansionReward} from "./v4ExpansionReward.js";
-import {prepareExpansionHunt} from "./v4ExpansionLaunch.js";
+import {prepareExpansionHunt,prepareExpansionFreeHunt} from "./v4ExpansionLaunch.js";
 // Settlement reads the final proof of the exact runtime-owned session.
 export function createExpansionController({state,registry,legacyComplete,persist}={}){
  const account=state?.freeHunt;
@@ -51,7 +51,14 @@ export function createExpansionController({state,registry,legacyComplete,persist
   return {contracts:p.contracts,trophies:p.trophies,complete:p.complete,available:gate.available,reason:gate.reason,
    mission:mission?{...mission,id:p.next.id}:null};
  }
- return Object.freeze({readySlots:bridge.readySlots,status,
+ function openFree(slot,site,gun,kit=[]){
+  if(active)return null;
+  const hunt=prepareExpansionFreeHunt(state,slot,site,gun,kit,status(slot));if(!hunt)return null;
+  const close=()=>{if(active!==handle)return false;active=null;return true;};
+  const handle=Object.freeze({kind:"free",hunt,launch:null,settle:close,abandon:close});active=handle;return handle;
+ }
+ return Object.freeze({readySlots:bridge.readySlots,status,openFree,
+  owns:handle=>active===handle,
   openContract:(slot,id,gun,kit=[])=>open(slot,id,gun,kit,"contract"),
   openTrophy:(slot,id,gun,kit=[])=>open(slot,id,gun,kit,"trophy")});
 }
