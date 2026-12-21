@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {expansionDrafts} from "../src/v4ExpansionCampaign.js";
-import {expansionObjectiveEngine as engine} from "../src/v4ExpansionObjectives.js";
+import {expansionObjectiveEngine as engine,createExpansionSessionBook} from "../src/v4ExpansionObjectives.js";
 const session=(events)=>({id:"field",region:8,events});
 const event=(kind,animalId,over={})=>({kind,animalId,sessionId:"field",region:8,site:0,species:"Deer",...over});
 const req=(kind,count=1,where={})=>({kind,count,distinctBy:kind==="evidence"?"evidenceId":"animalId",where:{species:"Deer",site:0,...where}});
@@ -31,4 +31,28 @@ test("evidence requires exact clue, survey cannot accept a harvest, unknown fact
  assert.equal(engine.evaluateObjective(o,session([{...a,evidenceId:"wrong"}])).complete,false);
  assert.equal(engine.evaluateObjective(o,session([a,event("harvest","a",{weapon:0,hits:1,recovered:true})])).failed,true);
  assert.equal(engine.validObjective({protect:[],requirements:[req("sighting",1,{untrusted:true})]}),false);
+});
+
+test("field sessions own their identity, ignore duplicate harvests and close once",()=>{
+ const book=createExpansionSessionBook();
+ const objective={protect:[],requirements:[req("harvest",1,{maxHits:1})]};
+ const config={id:"launch-1",region:8,sites:[0],assess:s=>engine.evaluateObjective(objective,s)};
+ const field=book.start(config);assert.ok(field);
+ assert.equal(book.start(config),null);
+ const hit={kind:"harvest",animalId:"a",species:"Deer",site:0,weapon:0,hits:2,recovered:true};
+ assert.equal(field.record(hit),true);hit.hits=1;
+ assert.equal(field.record(hit),false);
+ assert.equal(field.finish().complete,false);
+ assert.equal(field.finish(),null);assert.equal(field.record(hit),false);
+ assert.equal(book.start(config),null);
+ const next=book.start({...config,id:"launch-2"});
+ assert.equal(next.record({...hit,region:9}),false);
+ assert.equal(next.record(hit),true);
+ const result=next.finish();assert.equal(result.failed,true);assert.equal(result.complete,false);
+ const clean=book.start({...config,id:"launch-3"});
+ assert.equal(clean.record(hit),true);assert.equal(clean.finish().complete,true);
+ const abandoned=book.start({...config,id:"launch-4"});
+ assert.equal(abandoned.record(hit),true);assert.equal(abandoned.abandon(),true);
+ assert.equal(abandoned.finish(),null);assert.equal(abandoned.abandon(),false);
+ assert.equal(book.start({...config,id:"launch-4"}),null);
 });
