@@ -1515,11 +1515,11 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       }
       const walking=fast||a.mode==="walk"||a.mode==="trot";
       let speed=walking?a.spec.speed*(fast?.75:a.mode==="trot"?.32:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
-      const dist=Math.hypot(p.x,p.z);
+      const dx=p.x-camera.position.x,dz=p.z-camera.position.z,dist=Math.hypot(dx,dz);
       if(a.mode==="charge"){
-        speed*=turn(a.root,Math.atan2(p.z,-p.x),dt);
+        speed*=turn(a.root,Math.atan2(dz,-dx),dt);
         if(dist>2.6*a.root.scale.x+.74){
-          p.x-=speed*dt*p.x/dist;p.z-=speed*dt*p.z/dist;
+          p.x-=speed*dt*dx/dist;p.z-=speed*dt*dz/dist;
         }else{
           speed=0;
           if((a.attack+=dt)>1.65&&!finish)return "Overrun by wildlife";
@@ -1598,7 +1598,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       a.velocity=speed;
       a.limp=Math.max(0,a.limp-dt*.018);
       if(!a.bone)p.y=animate.height(p.x,p.z);
-      const focusAngle=Math.abs(Math.atan2(-p.x,-p.z)-yaw);
+      const focusAngle=Math.abs(Math.atan2(camera.position.x-p.x,camera.position.z-p.z)-yaw);
       const focused=(glass||zoom)&&focusAngle<.20;
       const urgent=a.hurt>0||a.bleed>0||a.mode==="charge"||a.mode==="flee";
       const interval=animate.habitat?visitorPoseInterval({distance:dist,scale:a.root.scale.x,focused,urgent,slow:slowFrames>=10}):(glass||zoom||dist<13*a.root.scale.x?0:.06);
@@ -1924,7 +1924,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       let best = Infinity;
       for (const a of herd) {
         if (a.mode==="down"||!visible(a)) continue;
-        const angle=Math.abs(Math.atan2(-a.root.position.x,-a.root.position.z)-yaw);
+        const angle=Math.abs(Math.atan2(camera.position.x-a.root.position.x,camera.position.z-a.root.position.z)-yaw);
         if (angle<best) {best=angle; focus=a;}
       }
     }
