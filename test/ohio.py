@@ -217,6 +217,11 @@ with sync_playwright() as p:
     tap("#pause")
     tap("#review")
     page.wait_for_selector("dialog canvas")
+    if a["xp"]>=125:
+        page.wait_for_selector(".reward-celebration[open]")
+        assert "Rank up" in page.inner_text(".reward-celebration")
+        tap(".reward-celebration button")
+    page.wait_for_function("(v)=>document.querySelector('.earnings').textContent.includes('+'+v.toLocaleString('en-US')+' XP')",arg=record["xp"])
     # Ohio gross antler scores are measured in inches, not generic game points.
     badge=page.locator(".seal strong")
     expected=str(record["genes"]["score"])+" in"
@@ -229,6 +234,11 @@ with sync_playwright() as p:
     assert page.locator(".harvest-shot").is_visible()
     assert "Frontier Scout" in page.inner_text(".facts")
     shot("harvest")
+    tap("[data-cmd=exit]")
+    tap("#review")
+    page.wait_for_selector("dialog canvas")
+    assert not page.locator(".reward-celebration[open]").count()
+    assert not page.locator(".fresh-trophy").count()
     tap("[data-cmd=exit]")
     tap("#quit")
     tap("[data-action=inspectf0]")

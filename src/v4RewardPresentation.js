@@ -1,5 +1,7 @@
 // Presentation only: no wallet writes, unlocks, save fields or random rewards.
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
+const palette=Object.freeze([0xc1ccc7,0x78d991,0x7dbbfa,0xc89bfa,0xf3ca75,0xf76b81,0xe2f7ff,0xcaa7ef]);
+export const rarityLight=tier=>palette[Number.isInteger(tier)&&tier>=0&&tier<palette.length?tier:0];
 export const rankAt=xp=>Math.floor(Math.sqrt((nat(xp)?xp:0)/125))+1;
 export function rankAdvance(before,after){
  if(!nat(before)||!nat(after)||after<=before)return null;
@@ -36,13 +38,15 @@ export function animateReward(node,value,unit,duration=680){
 export function celebrate(rank,detail){
  if(!rank&&!detail)return null;
  const d=document.createElement("dialog");d.className="reward-celebration";
- d.setAttribute("aria-label",rank?"Rank up":detail.title);
+ d.setAttribute("aria-label",detail?.title??"Rank up");
  const wrap=document.createElement("div");wrap.className="reward-ceremony";
- const over=document.createElement("small");over.textContent=rank?"Career progression":detail.kicker??"Trophy secured";
- const emblem=document.createElement("span");emblem.className="reward-emblem";emblem.setAttribute("aria-hidden","true");emblem.textContent=rank?"✦":"✓";
- const h=document.createElement("h2");h.textContent=rank?"Rank up!":detail.title;
- const big=document.createElement("strong");big.textContent=rank?"Rank "+rank.to:detail.name;
- const sub=document.createElement("p");sub.textContent=rank?"Rank "+rank.from+" → "+rank.to:detail.subtitle??"Added to your collection";
+ const over=document.createElement("small");over.textContent=detail?.kicker??(detail?"Trophy secured":"Career progression");
+ const emblem=document.createElement("span");emblem.className="reward-emblem";emblem.setAttribute("aria-hidden","true");emblem.textContent=detail?"✓":"✦";
+ if(detail?.art){emblem.classList.add("reward-art");emblem.replaceChildren(detail.art.cloneNode(true));}
+ const h=document.createElement("h2");h.textContent=detail?.title??"Rank up!";
+ const big=document.createElement("strong");big.textContent=detail?.name??"Rank "+rank.to;
+ const sub=document.createElement("p");sub.textContent=detail?.subtitle??(detail?"Added to your collection":"Rank "+rank.from+" → "+rank.to);
+ if(rank&&detail){const level=document.createElement("span");level.className="reward-rank";level.textContent="Rank up! "+rank.from+" → "+rank.to;sub.append(document.createElement("br"),level)}
  const close=document.createElement("button");close.className="gold";close.textContent="Continue";
  wrap.append(over,emblem,h,big,sub,close);d.append(wrap);
  close.onclick=()=>d.close();d.onclose=()=>d.remove();
@@ -52,6 +56,7 @@ export function celebrate(rank,detail){
 export function revealPlaque(host,slot){
  const p=host.querySelector('.plaque[data-action="plaque'+slot+'"].won');
  if(p)p.classList.add("fresh-plaque");
+ return p?.querySelector(".medal > span")??null;
 }
 export function flashUpgrade(host){
  const target=host.querySelector("#preview")??host.querySelector(".page2");

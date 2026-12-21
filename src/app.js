@@ -772,20 +772,27 @@ async function start(h) {
         }
         render(11);
         if(saved){
-          revealPlaque(main,h.slot);
+          const art=revealPlaque(main,h.slot);
           const complete=progress(s.freeHunt,h.c).complete;
-          celebrate(rankAdvance(before,s.freeHunt.xp),{title:complete?"Region complete":"Trophy secured",name:cases(h.c)[h.slot].name,subtitle:complete?"All five regional trophies collected":"+"+won.reward+" CR · +"+won.xp+" XP · +1 TC"});
+          celebrate(rankAdvance(before,s.freeHunt.xp),{title:complete?"Region complete":"Trophy secured",name:cases(h.c)[h.slot].name,art,subtitle:complete?"All five regional trophies collected":"+"+won.reward+" CR · +"+won.xp+" XP · +1 TC"});
         }
         return;
       }
       if(h.ghost){
+        const ghost=!error&&h.collected&&ghostReport(s.freeHunt);
         if(h.fromBoard){
           selected=4;
           if(error && error!=="Hunt abandoned")toast=error+" · Retry free";
-          return render(11);
+          render(11);
+        }else{
+          if(error && error!=="Hunt abandoned")toast=error+" · Retry free";
+          render(10);
         }
-        if(error && error!=="Hunt abandoned")toast=error+" · Retry free";
-        return render(10);
+        if(ghost&&savedCelebrations.has(ghost)){
+          const complete=progress(s.freeHunt,ohio).complete,art=h.fromBoard?revealPlaque(main,4):null;
+          celebrate(freshReceipt(ghost)?savedCelebrations.get(ghost):null,{title:complete?"Region complete":"Legend secured",name:"White Ghost",art,subtitle:complete?"All five Ohio trophies collected · Frost Birch unlocked":"Frost Birch unlocked"});
+        }
+        return;
       }
       if (h.free) return render(9);
       if (error === "Hunt abandoned") return render();

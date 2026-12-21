@@ -2,6 +2,8 @@ import * as T from "../vendor/three.module.min.js";
 import {lodgeWalls,trophyId,individuals} from "./v4Legacy.js";
 import {restoreArchivedPhenotype} from "./v4PhenotypeArchive.js";
 import {formation} from "./trophy.js";
+import {trophyTier,trophyRarity} from "./genetics.js";
+import {rarityLight} from "./v4RewardPresentation.js";
 export function lodgeScene(state,entries,onInspect){
  const dialog=document.createElement("dialog");dialog.className="walkLodge";dialog.setAttribute("aria-label","Walkable trophy lodge");
  dialog.innerHTML='<header><b>Legacy Lodge</b><button data-close>Leave lodge</button></header><div class="lodgeViewport"></div><div class="lodgeNav"><button data-move="left">Turn left</button><button data-move="forward">Walk forward</button><button data-move="back">Walk back</button><button data-move="right">Turn right</button><button data-inspect disabled>Inspect display</button></div><p class="lodgeFocus" role="status">Walk around the gallery. Tap a display or use the arrow keys.</p>';
@@ -27,7 +29,7 @@ export function lodgeScene(state,entries,onInspect){
   const g=entry.g,archive=entry.r.phenotype,restored=archive?restoreArchivedPhenotype(entry.r,entry.spec):null;
   const parts=archive?restored?.phenotype.parts:g.dna&&g.development?formation(entry.spec,g):null;
   if(!parts?.length)return archive?"Archive unavailable":"Plaque only";
-  const root=new T.Group(),mat=new T.MeshStandardMaterial({color:0xd1b892,roughness:.8});
+  const tier=trophyTier(entry),root=new T.Group(),mat=new T.MeshStandardMaterial({color:0xd1b892,roughness:.8,emissive:rarityLight(tier),emissiveIntensity:.06+Math.max(0,tier)*.025});
   for(const part of parts){
    const p=part.path.map(v=>new T.Vector3(v[2],v[1],v[0]));
    if(p.length<2)continue;
@@ -44,7 +46,12 @@ export function lodgeScene(state,entries,onInspect){
   const side=i%2?1:-1,row=Math.floor(i/2),z=-length/2+1.35+row*(length-2.7)/(walls.length/2-1);
   const group=new T.Group();group.position.set(side*3.84,1.4,z);group.rotation.y=side===1?-Math.PI/2:Math.PI/2;scene.add(group);
   const entry=by.get(walls[i]),label=entry?.r.nickname||entry?.spec.name||"Empty display",source=entry?crownDisplay(entry,group):"Assign in gallery planner";
-  const texture=textTexture([label,entry?entry.g.seed.slice(0,8)+" · "+entry.g.score+(entry.g.farmRack?" in":" pts"):"Display "+(i+1),source]);
+  const texture=textTexture([label,entry?trophyRarity(entry)+" · "+entry.g.score+(entry.g.farmRack?" in":" pts"):"Display "+(i+1),source]);
+  if(entry){
+   const tier=trophyTier(entry),glow=new T.Mesh(new T.PlaneGeometry(1.42,.78),new T.MeshBasicMaterial({color:rarityLight(tier),transparent:true,opacity:.25+Math.max(0,tier)*.065}));
+   glow.position.z=-.009;group.add(glow);
+   const bar=new T.Mesh(new T.BoxGeometry(1.18,.035,.035),new T.MeshBasicMaterial({color:rarityLight(tier)}));bar.position.set(0,.42,.03);group.add(bar);
+  }
   const plaque=new T.Mesh(new T.PlaneGeometry(1.28,.64),new T.MeshBasicMaterial({map:texture}));group.add(plaque);
   plaque.userData.entry=entry;targets.push(plaque);
  }
