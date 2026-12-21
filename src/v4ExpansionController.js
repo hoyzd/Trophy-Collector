@@ -1,3 +1,6 @@
+import {species} from "./game.js";
+import {expansionCatalog} from "./v4ExpansionCampaignData.js";
+import {regionId} from "./v4RegionSlots.js";
 import {createExpansionCampaignBridge} from "./v4ExpansionCampaign.js";
 import {createExpansionProgression} from "./v4ExpansionProgression.js";
 import {expansionObjectiveEngine} from "./v4ExpansionObjectives.js";
@@ -11,29 +14,34 @@ export function createExpansionController({state,registry,legacyComplete,persist
  const access=()=>({legacyComplete:legacyComplete()===true,readySlots:bridge?.readySlots()??[]});
  let active=null,reward=null,serial=0;
  const progression=createExpansionProgression({read:()=>account.expansionProgress,access,
-  commit:(next,before)=>!!reward&&commitExpansionReward(account,next,before,reward.credits,reward.xp,persist)});
+  commit:(next,before)=>!!reward&&commitExpansionReward(account,next,before,reward.credits,reward.xp,persist,reward.report??null)});
  bridge=createExpansionCampaignBridge({engine:expansionObjectiveEngine,registry,canLaunch:progression.canLaunch});
- return Object.freeze({
-  readySlots:bridge.readySlots,
-  openContract(slot,id,gun,kit=[]){
+ function open(slot,id,gun,kit,kind){
    if(active)return null;
    const owned=account.gear.flatMap((g,i)=>g?[i]:[]);
-   const launch=bridge.openSession(slot,id,gun,owned,"expansion-"+(++serial));
+   const authored=kind==="trophy"?expansionCatalog.find(r=>r.id===regionId(slot))?.chapters.find(ch=>ch.trophy.id===id)?.trophy:null;
+   const runtime=registry instanceof Map?registry.get(slot):null;
+   const speciesId=authored?species.findIndex(s=>s.name===runtime?.species?.[authored.species]):-1;
+   const launch=kind==="trophy"?bridge.trophy(slot,id,gun,owned,speciesId):bridge.openSession(slot,id,gun,owned,"expansion-"+(++serial));
    if(!launch)return null;
    const hunt=prepareExpansionHunt(state,launch,kit);
    if(!hunt){launch.session.abandon();return null;}
-   const ticket=progression.begin(slot,"contract",id,launch.session.completedResult);
+   const ticket=progression.begin(slot,kind,id,launch.session.completedResult);
    if(!ticket){launch.session.abandon();return null;}
    const payout={credits:launch.contract.reward,xp:launch.contract.xp};
    const close=(settle)=>{
     if(active!==handle)return false;
     try{
      if(!settle){launch.session.abandon();return ticket.abandon();}
-     reward=payout;return ticket.settle();
+     const proof=launch.session.completedResult();
+     if(kind==="trophy"&&(!proof?.report||proof.report.id!==speciesId||species[speciesId]?.name!==launch.trophy.species))return false;
+     reward={...payout,report:proof?.report??null};return ticket.settle();
     }finally{reward=null;active=null;}
    };
    const handle=Object.freeze({hunt,launch,settle:()=>close(true),abandon:()=>close(false)});
    active=handle;return handle;
-  }
- });
+ }
+ return Object.freeze({readySlots:bridge.readySlots,
+  openContract:(slot,id,gun,kit=[])=>open(slot,id,gun,kit,"contract"),
+  openTrophy:(slot,id,gun,kit=[])=>open(slot,id,gun,kit,"trophy")});
 }
