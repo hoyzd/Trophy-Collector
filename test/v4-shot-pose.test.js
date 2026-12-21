@@ -32,3 +32,17 @@ test("legacy contacts remain valid and malformed optional shot records fail clos
  assert.ok(validContact(hit));const shotPose=captureShotPose(m,42,null);assert.ok(validContact({...hit,shotPose}));
  for(const p of [{...shotPose,version:2},{...shotPose,range:-1},{...shotPose,bones:[...shotPose.bones,...shotPose.bones]},{...shotPose,interior:[Infinity,0,0]},{...shotPose,damage:-1}])assert.equal(!!validContact({...hit,shotPose:p}),false);
 });
+
+test("shared rig replays require the exact saved model revision",()=>{
+ for(const rig of ["buck-1","mule-1","antelope-1"]){
+  const m=fixture();m.bodyVersion=rig;m.neck.rotation.z=.37;
+  const pose=captureShotPose(m,31,new T.Vector3(.2,.6,0));
+  assert.ok(validShotPose(pose));assert.equal(pose.rig,rig);
+  m.neck.rotation.z=0;
+  assert.equal(restoreShotPose(m,pose,rig==="buck-1"?"mule-1":"buck-1"),false);
+  assert.equal(m.neck.rotation.z,0);
+  assert.equal(restoreShotPose(m,JSON.parse(JSON.stringify(pose))),true);
+  assert.ok(Math.abs(m.neck.rotation.z-.37)<.0001);
+ }
+ const m=fixture();m.bodyVersion="lion-1";assert.equal(captureShotPose(m,30,null),null);
+});

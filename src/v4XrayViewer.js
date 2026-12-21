@@ -1,15 +1,16 @@
 import * as T from "../vendor/three.module.min.js";
 import {volumes} from "./impact.js";
-import {captureShotPose,restoreShotPose,shotFrameMatrix,validShotPose} from "./v4ShotPose.js";
+import {captureShotPose,restoreShotPose,shotFrameMatrix,validShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {xraySkeleton} from "./v4XraySkeleton.js";
 
 // Replay the saved game rig, not an invented anatomical or ballistic video.
 // The only drawn solid internal shapes are the game's existing damage volumes.
 export function xrayViewer(view,report,spec){
  const model=view.model,root=model.root;
- if(spec.name!=="Whitetail"||report.bodyVersion!=="buck-1"||!model.shotFrame||!model.meshes?.length)return null;
- const frames=(report.impacts??[]).flatMap((h,i)=>validShotPose(h.shotPose)?[{hit:h,index:i}]:[]);
- const normal=captureShotPose(model,1,null);
+ const rig=report.bodyVersion;
+ if(!sharedShotRig(rig)||!model.shotFrame||!model.meshes?.length)return null;
+ const frames=(report.impacts??[]).flatMap((h,i)=>validShotPose(h.shotPose)&&h.shotPose.rig===rig?[{hit:h,index:i}]:[]);
+ const normal=captureShotPose(model,1,null,rig);
  if(!frames.length||!normal)return null;
  const originals=model.meshes.map(m=>[m,m.material]);
  const skin=new T.MeshBasicMaterial({color:0xa8d5dd,transparent:true,opacity:.17,depthWrite:false,side:T.DoubleSide});
@@ -26,7 +27,7 @@ export function xrayViewer(view,report,spec){
   view.canvas.dataset.xray="normal";
   delete view.canvas.dataset.xrayBones;
   for(const [m,material] of originals)m.material=material;
-  restoreShotPose(model,normal);view.draw();
+  restoreShotPose(model,normal,rig);view.draw();
  }
  function line(points,color,opacity=1,segments=false){
   const geometry=new T.BufferGeometry().setFromPoints(points);
@@ -36,7 +37,7 @@ export function xrayViewer(view,report,spec){
  }
  function show(next=index){
   const chosen=(next+frames.length)%frames.length,{hit,index:original}=frames[chosen];
-  if(!restoreShotPose(model,hit.shotPose)){hide();return null}
+  if(!restoreShotPose(model,hit.shotPose,rig)){hide();return null}
   const frame=shotFrameMatrix(model);
   if(!frame){hide();return null}
   const entering=!active;

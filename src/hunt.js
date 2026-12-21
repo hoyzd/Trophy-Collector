@@ -20,7 +20,7 @@ import {ohioWorld} from "./ohioWorld.js";
 import {locations,conditions,updateFarm,fleeing,flush,provision,crossing,position,disturb,remember,perception,alertDeer} from "./farm.js";
 import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
-import {captureShotPose} from "./v4ShotPose.js";
+import {captureShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
 import {stalking,openLane,pursuitRole} from "./predators.js";
 import {pose,turn,collapse} from "./motion.js";
@@ -843,7 +843,7 @@ export function play(el, h, s, done, save, review) {
       contact:a.root.worldToLocal(nearest.point.clone()).toArray()};
     // Child path and local position follow animated joints in both views.
     for(let o=part;o!==a.root;o=o.parent)impact.path.unshift(o.parent.children.indexOf(o));
-    if(farm&&!h.ghost&&a.bodyVersion==="buck-1"&&a.spec.name==="Whitetail"&&a.shotFrame){
+    if(sharedShotRig(a.bodyVersion)&&a.shotFrame&&!h.ghost){
       const inside=path.inside?a.root.worldToLocal(part.localToWorld(new T.Vector3(...path.inside))):null;
       const pose=captureShotPose(a,nearest.distance,inside);
       if(pose)impact.shotPose=pose;
