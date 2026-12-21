@@ -21,7 +21,9 @@ test("measured physical profiles preserve splits, drops and extreme racks withou
     const data=fieldReadout(phenotype,view);
     const rows=Object.fromEntries(data.rows);
     assert.ok(!data.facts.includes("undefined"));
-    for(const [key,n] of Object.entries({Age:g.age,Weight:g.kg/.45359237,Rack:g.score,Spread:g.metrics.spread/2.54,Points:g.metrics.points})){
+    assert.equal(rows.Age,g.age+" yr");
+    assert.equal(Object.fromEntries(fieldReadout(phenotype,{...view,ageMonths:74}).rows).Age,"6 yr 2 mo");
+    for(const [key,n] of Object.entries({Weight:g.kg/.45359237,Rack:g.score,Spread:g.metrics.spread/2.54,Points:g.metrics.points})){
       const [low,high]=rows[key].split("–").map(parseFloat);
       assert.ok(low<high&&low<=n&&high>=n,key+" "+rows[key]+" vs "+n);
     }
