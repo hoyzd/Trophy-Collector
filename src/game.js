@@ -1,3 +1,4 @@
+import {validAmmoProfiles} from "./v4AmmoProfiles.js";
 import {validSightStyle} from "./v4SightStyle.js";
 import {validMounts} from "./supplies.js";
 import {locations} from "./farm.js";
@@ -236,7 +237,7 @@ const nat = (x) => Number.isSafeInteger(x) && x >= 0;
 
 function validAccount(s,free=false) {
   return !!s && !(
-    !validStock(s.stock) ||
+    !validStock(s.stock) || !validAmmoProfiles(s) || (!free && s.ammoProfiles!==undefined) ||
     ![s.credits, s.xp, s.gun].every(nat) ||
     !Array.isArray(s.gear) || !validMounts(s) ||
     s.gun >= s.gear.length ||
