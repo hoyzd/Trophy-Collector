@@ -61,6 +61,18 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
  }
  return Object.freeze({
   readySlots:()=>[...ready.keys()],
+  briefing(slot,kind,id){
+   const entry=ready.get(slot);if(!entry||canLaunch(slot,kind,id)!==true)return null;
+   if(kind==="trophy"){
+    const p=entry.trophies.find(t=>t.id===id);if(!p)return null;
+    return {kind,title:p.title,requiredClass:p.requiredClass,models:p.models.slice(),reward:p.reward,xp:p.xp};
+   }
+   const job=entry.draft.jobs.find(j=>j.id===id);if(!job)return null;
+   const bound=bindReviewedContract(job,entry.runtime,engine);if(!bound)return null;
+   const j=bound.contract;
+   return {kind,title:j.title,task:j.task,intro:j.intro,survey:j.survey,requiredClass:j.requiredClass??null,
+    models:j.requiredClass?(entry.runtime.modelsByClass[j.requiredClass]??[]).slice():[],reward:j.reward,xp:j.xp};
+  },
   contract,
   trophy(slot,id,equipped,owned,speciesId){
    const entry=ready.get(slot);if(!entry||canLaunch(slot,"trophy",id)!==true||!Array.isArray(owned)||!owned.includes(equipped))return null;

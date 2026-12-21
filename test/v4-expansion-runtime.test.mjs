@@ -83,3 +83,24 @@ test("expansion slots are stable but incomplete rosters are never registered",()
  assert.equal(validHarvestRegion({c:9,site:0,id},fake,species),false);
  assert.deepEqual(expansionHarvestSite({c:8,expansionField:{id:"colorado",site:2}}),{site:2});
 });
+
+import {expansionRegionAccess} from "../src/v4ExpansionProgression.js";
+test("region status distinguishes missing legacy progress, prior region and runtime review",()=>{
+ const s=fresh(),p={version:1,completed:{}};
+ assert.equal(expansionRegionAccess(p,8,{legacyComplete:false,readySlots:[8]}).reason,"legacy");
+ assert.equal(expansionRegionAccess(p,9,{legacyComplete:true,readySlots:[8,9]}).reason,"previous");
+ assert.equal(expansionRegionAccess(p,8,{legacyComplete:true,readySlots:[]}).reason,"review");
+ assert.equal(expansionRegionAccess(p,8,{legacyComplete:true,readySlots:[8]}).available,true);
+ const c=createExpansionController({state:s,registry:new Map(),legacyComplete:()=>true,persist:()=>true});
+ assert.deepEqual(c.status(8),{contracts:0,trophies:0,complete:false,available:false,reason:"review",mission:null});
+ assert.equal(c.status(7),null);
+});
+test("a cyclic trophy receipt cannot partially change the campaign wallet",()=>{
+ const id=expansionDraftForSerialization(8),before={version:1,completed:{8:8}},after={version:1,completed:{8:9}};
+ const a={credits:100,xp:10,expansionProgress:before,harvests:[]},report={expansionTrophy:id,c:8,reward:300,xp:80};
+ report.self=report;
+ assert.equal(commitExpansionReward(a,after,before,300,80,()=>true,report),false);
+ assert.equal(a.credits,100);assert.equal(a.expansionProgress,before);assert.equal(a.harvests.length,0);
+});
+import {expansionDraft} from "../src/v4ExpansionCampaign.js";
+const expansionDraftForSerialization=slot=>expansionDraft(slot).definition.gates[0].trophy;
