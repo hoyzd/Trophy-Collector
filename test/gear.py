@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     page.tap(".depart")
     page.wait_for_function(r"/\d+\.\d yd/.test(document.querySelector('#rangeRead').textContent)")
     print("Sight",page.inner_text("#rangeRead"))
-    assert page.inner_text("#binoculars")=="12×"
+    assert page.inner_text("#glassBadge")=="12×"
     page.tap("#binoculars")
     page.wait_for_function("document.querySelector('#inspection').textContent.includes(' · ')")
     assert page.inner_text("#power")=="12×"
@@ -43,12 +43,15 @@ with sync_playwright() as pw:
     page.tap("#binoculars")
     assert page.inner_text("#binoculars")=="2×"
     page.tap("#scope")
-    for power in [4,8,12]:
-        assert page.inner_text("#power")==str(power)+"×"
-        if power!=12: page.tap("#power")
+    page.wait_for_selector("#scopeZoom",state="visible")
+    for i,power in enumerate([4,8,12]):
+        page.locator("#scopeSlider").fill(str(i))
+        assert page.inner_text("#scopeValue")==str(power)+"×"
+        assert page.get_attribute("#scopeSlider","aria-valuetext")==str(power)+"×"
     page.wait_for_timeout(900)
     if os.getenv("GEAR_SHOT"):page.screenshot(path=os.getenv("GEAR_SHOT"))
     page.tap("#scope")
+    page.wait_for_selector("#scopeZoom",state="hidden")
     page.wait_for_selector("#power",state="hidden")
     page.tap("#farmButton")
     assert "Corn" in page.text_content(".feedStatus")
