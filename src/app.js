@@ -1,5 +1,7 @@
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
+import {ammoOptions,selectAmmoProfile} from "./v4AmmoProfiles.js";
+import {sightStyle,setSightStyle,sightOptions} from "./v4SightStyle.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
 import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
 import {canid,loadCanid} from "./canid.js";
@@ -174,6 +176,10 @@ function shellSelector(a,hidden=false){
   return `<label id="loadChoice" ${hidden?"hidden":""}>12 gauge<select id="shell">${Object.entries(shells).map(([key,load])=>
     `<option value="${key}" ${(a.shell??"slug")===key?"selected":""}>${load.label} · ${load.hint}</option>`).join("")}</select></label>`;
 }
+function ammoSelector(a,gun,armory=false){
+  if(!a.gear[gun]||gun===marsh)return "";
+  return `<label class="ammoChoice">Game ammunition<select data-ammo-profile="${gun}"${armory?' data-armory-ammo="true"':""}>${ammoOptions(a,gun)}</select></label>`;
+}
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
   const options=fieldSupplies.filter(item=>(region!==ohio||["scope","support","range"].includes(item.slot)||["corn","lure"].includes(item.base))&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
@@ -188,6 +194,7 @@ function preparation() {
   <label>Weapon<select id="weapon">${rifles.map((name,i)=>a.gear[i]?
     `<option value="${i}" ${i===a.gun?"selected":""}>${name}</option>`:"").join("")}</select></label>
   ${a.gear[marsh]?shellSelector(a,a.gun!==marsh):""}
+  <div id="ammoProfileChoice">${ammoSelector(a,a.gun)}</div>
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,a.gun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
@@ -472,7 +479,7 @@ ${["power", "accuracy", "mag", "silent"]
       </div>${own ? btn(p === Infinity ? "Max" : "+ " + money(p) + " CR", "upgrade" + i, "", s.credits < p) : ""}</div>`;
   })
   .join("")}
-${action}
+${freeMode?ammoSelector(s,g,true):""}${action}
 </div></div><p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>
 ${g===marsh?`<p>Slug concentrates power in one impact. Buckshot divides it across seven contacts. Switch loads in Free Hunt or while paused.</p>
   <p><a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Italian Hunting Shotgun by Icaro Arrigoni · CC BY 4.0</a></p>`:""}
@@ -539,7 +546,7 @@ function slider() {
   return `<label>Aim sensitivity <input type="range" min=".3" max="2" step=".05" value="${s.sensitivity}"></label>`;
 }
 function settings() {
-  return `${updatePanel()}${slider()} ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
+  return `${updatePanel()}${slider()} <label>Scope sight picture <select data-sight-style>${sightOptions(s)}</select></label> ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
 <p><a href="src/story/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Canid rig adapted from Animated Wolf Scene by Roo · CC BY 4.0</a></p>
 <h2>Local save</h2>${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
 <h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap 4× for the scope or 8× for binoculars (B). Gold eligibility text marks qualifying targets. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
@@ -579,14 +586,15 @@ async function start(h) {
   if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
   rememberRegion(h.c);
   document.body.className = "playing";
-  main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="lessPower" aria-label="Reduce magnification" hidden>−</button>':""}
  ${h.ohio||h.free?'<button id="power" aria-label="Change binocular magnification" hidden></button>':""}
+ <button id="breathHold" hidden aria-pressed="false" aria-label="Hold for in-game stability" title="Hold to steady · H">${icon("breath")}<span id="breathCharge">100%</span></button>
  <div id="scopeZoom" hidden><output id="scopeMin"></output><input id="scopeSlider" type="range" min="0" max="0" step="1" value="0" aria-label="Scope magnification"><output id="scopeMax"></output><output id="scopeValue" aria-hidden="true"></output></div>
  ${h.ohio?`<output id="rangeRead" hidden></output><button id="farmButton" title="Property map" aria-label="Property map">${icon("map")}</button><div id="farmMap" hidden></div>`:""}
  <button hidden id="lure"></button><button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars" aria-pressed="false" title="Binoculars">${icon("optics")}<span id="glassBadge">8×</span></button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free||h.regional?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
  <div id="stick"><i></i></div><button id="scope" aria-label="Scope" aria-pressed="false" title="Scope">${icon("scope")}<span id="scopeBadge">4×</span></button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
- <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
+ <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<label>Scope sight picture <select data-sight-style>${sightOptions(s)}</select></label><button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;
   try {
     document.documentElement
@@ -683,6 +691,13 @@ main.oninput = (e) => {
   }
 };
 main.onchange = async (e) => {
+  if(e.target.matches("[data-sight-style]")){
+    if(setSightStyle(s,e.target.value)){
+      const field=main.querySelector("#field");if(field)field.dataset.sight=sightStyle(s);
+      save();
+    }
+    return;
+  }
   if(e.target.id==="atlasMission"&&tab===12){
     atlasMission=e.target.value;
     atlasGear=undefined;
@@ -699,6 +714,11 @@ main.onchange = async (e) => {
     if(scope)scope.value=selectedScope(s.freeHunt,Number(e.target.value));
     const choice=main.querySelector("#loadChoice");
     if(choice)choice.hidden=Number(e.target.value)!==marsh;
+    const ammoChoice=main.querySelector("#ammoProfileChoice");if(ammoChoice)ammoChoice.innerHTML=ammoSelector(s.freeHunt,Number(e.target.value));
+    return;
+  }
+  if(e.target.matches("[data-ammo-profile]")){
+    if(freeMode&&selectAmmoProfile(s.freeHunt,Number(e.target.dataset.ammoProfile),e.target.value))save();
     return;
   }
   if(e.target.id==="shell" && freeMode && s.freeHunt.gear[marsh] && validShell(e.target.value)){
