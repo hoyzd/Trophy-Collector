@@ -1,4 +1,5 @@
-import {recordExpansionSighting,recordExpansionHarvest,recordExpansionTrack} from "./v4ExpansionObjectives.js";
+import {acceptsRegionalShed} from "./v4ExpansionShedLocation.js";
+import {recordExpansionSighting,recordExpansionHarvest,recordExpansionTrack,recordExpansionShed} from "./v4ExpansionObjectives.js";
 import {regionId} from "./v4RegionSlots.js";
 import {fieldView,visitorExitLimit} from "./v4FieldScale.js";
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
@@ -159,7 +160,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     h.expansionField.site!==expansionLaunch.field?.site||
     expansionLaunch.contract?.region!==h.c||expansionLaunch.contract?.site!==h.expansionField.site||
     !Array.isArray(expansionRequirements)||!expansionRequirements.length||
-    !expansionRequirements.every(r=>expansionSurvey?["sighting","track"].includes(r.kind):r.kind==="harvest")||
+    !expansionRequirements.every(r=>expansionSurvey?["sighting","track","shed"].includes(r.kind):r.kind==="harvest")||
     (!expansionSurvey&&(!Number.isSafeInteger(expansionLaunch.equipped)||expansionLaunch.equipped!==h.gun||
       !s.freeHunt?.gear?.[h.gun]))||
     !h.free||h.ohio||h.regional||h.trial||h.ghost||h.hide||h.survey)){
@@ -317,8 +318,12 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     }
   }
   const active=new Set();
-  const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
-    farm?item=>item.c===h.c&&item.site===farm.site:undefined):null;
+  const shedSurvey=expansionSurvey&&expansionRequirements.some(r=>r.kind==="shed");
+  const sheds=h.free&&(farm||h.c===6||shedSurvey)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
+    farm?item=>item.c===h.c&&item.site===farm.site:shedSurvey?item=>acceptsRegionalShed(item,h.c,h.expansionField.site):undefined,
+    shedSurvey?{species:h.species,blocked:animate.blocked,canCollect:()=>glass&&!paused&&!ended&&!finish,onCollected:(item,report)=>{
+      if(recordExpansionShed(observation,item,report,{region:h.c,site:h.expansionField.site})&&refreshExpansion()?.complete){finish=1.42;notify("Objective complete");}
+    }}:undefined):null;
   const visible=a=>!farm||a.root.visible;
   function optics(){
     breathHud();
