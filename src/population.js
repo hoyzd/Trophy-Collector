@@ -1,3 +1,4 @@
+import {localCalendar} from "./v4RegionalCalendar.js";
 import {expansionShedLocation,acceptsRegionalShed,retainGroundSheds,validGroundShedCapacity} from "./v4ExpansionShedLocation.js";
 import {isVisitorSlot,regionKey} from "./v4RegionSlots.js";
 import {captureHabitat} from "./v4PropertyManagement.js";
@@ -117,8 +118,8 @@ export function expandVisitorCensus(w,c,species){
  }
  return true;
 }
-export function express(w,spec,a){
-  const {year,month,tick}=calendar(w);
+export function express(w,spec,a,c){
+  const {tick}=calendar(w),{year,month}=localCalendar(tick,c);
   const season=Math.floor((tick-3)/12);
   const farmRack=a.trip && w.farm?.census===2 && w.farm.legacySeason!==season &&
     (season>=w.farm.rackFrom ? 2 : 1);
@@ -133,7 +134,7 @@ export function visitor(w,c,spec,effort,active,random=Math.random,eligible=()=>t
   const weights=candidates.map(a=>{
     const caution=+c===ohio?1:1-.82*visitorLearned(w,a);
     if(!effort)return caution;
-    const potential=express(w,spec,a).potential;
+    const potential=express(w,spec,a,c).potential;
     return caution*(1+effort**3*[0,.4,1,5,199][potential]);
   });
   let roll=random()*weights.reduce((a,b)=>a+b,0);
@@ -191,7 +192,7 @@ export function retirePredated(w,c,spec,record){
   return true;
 }
 function shed(w,spec,a,tick,c){
-  const g=express(w,spec,a);
+  const g=express(w,spec,a,+c);
   if(g.stage!=="Hard"||!g.length)return;
   for(const side of [-1,1]){
     const metrics=measure(formation(spec,g,side));
