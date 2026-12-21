@@ -17,8 +17,9 @@ export function expansionMenu(controller,selected,account,rifles,notice=""){
   if(!row.available)detail+='<p>'+escape(reasons[row.reason]??"Locked")+'</p>';
   else if(row.complete)detail+='<p>Region completed.</p>';
   else if(mission){
-   const owned=(account?.gear??[]).flatMap((g,i)=>g?[i]:[]),allowed=mission.requiredClass?owned.filter(i=>mission.models.includes(i)):owned;
+   const owned=(account?.gear??[]).flatMap((g,i)=>g&&typeof rifles[i]==="string"?[i]:[]),allowed=mission.requiredClass?owned.filter(i=>mission.models.includes(i)):owned;
    detail+='<h3>'+escape(mission.title)+'</h3><p>'+escape(mission.intro)+'</p><p>'+escape(mission.task)+'</p><p>'+mission.reward+' CR · '+mission.xp+' XP</p>';
+   detail+=mission.survey?'<p>Survey: binoculars only. Firing is disabled.</p>':mission.requiredClass?'<p>Required equipment: '+escape(mission.requiredClass)+'</p>':"";
    detail+=allowed.length?'<label>Weapon<select id="expansionWeapon">'+allowed.map(i=>'<option value="'+i+'" '+(i===account.gun?"selected":"")+'>'+escape(rifles[i])+'</option>').join("")+'</select></label><button data-action="expansionLaunch" class="atlasLaunch">GO HUNT</button>':'<p>Required equipment not owned.</p><button data-action="campArsenal">Open armory</button>';
   }
  }
