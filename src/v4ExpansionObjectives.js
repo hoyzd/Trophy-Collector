@@ -156,10 +156,10 @@ export function recordExpansionHarvest(session,actor,report,{site,region,species
     actor.paid!==true||!text(actor.record?.seed)||!text(actor.spec?.name)||
     !report||report.genes?.seed!==actor.genes?.seed||report.c!==region||
     !natural(speciesId)||report.id!==speciesId||!natural(weapon)||report.gun!==weapon||
-    !natural(site)||!Number.isFinite(distanceM)||distanceM<0||
+    !natural(site)||report.site!==site||!Number.isFinite(distanceM)||distanceM<0||
     report.distance!==Math.round(distanceM)||!Array.isArray(report.impacts)||
     !report.impacts.length||!Array.isArray(report.zones)||
-    report.zones.length!==report.impacts.length)return false;
+    report.zones.length!==report.impacts.length||report.impacts.some((hit,i)=>!hit||hit.zone!==report.zones[i]))return false;
  const e={kind:"harvest",animalId:actor.record.seed,species:actor.spec.name,
    site,weapon,distanceM,hits:report.impacts.length,recovered:true};
  if(text(actor.record.sex))e.sex=actor.record.sex;

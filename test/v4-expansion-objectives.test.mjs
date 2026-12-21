@@ -83,13 +83,15 @@ test("harvest proof requires a settled matching trophy and its recorded impacts"
  const o={protect:[],requirements:[req("harvest",1,{maxHits:1,minAge:3,minDistanceM:75})]};
  const s=book.start({id:"recovery",region:8,sites:[0],assess:x=>engine.evaluateObjective(o,x)});
  const actor={mode:"down",paid:true,spec:{name:"Deer"},record:{seed:"resident-a",sex:"Male"},genes:{seed:"resident-a"}};
- const report={c:8,id:2,gun:3,genes:{seed:"resident-a"},distance:81,zones:["Lung"],impacts:[{zone:"Lung"}]};
+ const report={c:8,site:0,id:2,gun:3,genes:{seed:"resident-a"},distance:81,zones:["Lung"],impacts:[{zone:"Lung"}]};
  const facts={site:0,region:8,speciesId:2,weapon:3,distanceM:80.7,ageMonths:48};
  assert.equal(recordExpansionHarvest(s,{...actor,paid:false},report,facts),false);
  assert.equal(recordExpansionHarvest(s,actor,{...report,gun:4},facts),false);
  assert.equal(recordExpansionHarvest(s,actor,{...report,genes:{seed:"different"}},facts),false);
  assert.equal(recordExpansionHarvest(s,actor,{...report,impacts:[]},facts),false);
  assert.equal(recordExpansionHarvest(s,actor,{...report,distance:20},facts),false);
+ assert.equal(recordExpansionHarvest(s,actor,{...report,site:report.site+1},facts),false);
+ assert.equal(recordExpansionHarvest(s,actor,{...report,impacts:[{zone:"Body"}]},facts),false);
  assert.equal(s.progress().complete,false);
  assert.equal(recordExpansionHarvest(s,actor,report,facts),true);
  assert.equal(s.progress().complete,true);
