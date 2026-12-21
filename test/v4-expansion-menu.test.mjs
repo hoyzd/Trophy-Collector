@@ -18,3 +18,20 @@ test("briefing escapes user-visible text and refuses unowned mandatory equipment
  assert.ok(markup.includes("&lt;fixture&gt;"));assert.ok(markup.includes("&lt;saved&gt;"));assert.ok(markup.includes("Required equipment not owned"));assert.ok(!markup.includes('data-action="expansionLaunch"'));
  assert.equal(fieldRegionName(7,chapters),chapters[7]);assert.notEqual(fieldRegionName(8,chapters),"Unknown region");
 });
+
+import {expansionTrophyBoard} from "../src/v4ExpansionTrophyBoard.js";
+import {expansionDraft} from "../src/v4ExpansionCampaign.js";
+test("trophy board never reveals names until the exact receipt and gate both exist",()=>{
+ const s=fresh(),a=s.freeHunt,id=expansionDraft(8).definition.gates[0].trophy;
+ assert.equal(expansionTrophyBoard(a,8).length,5);assert.ok(expansionTrophyBoard(a,8).every(t=>!t.recovered&&!Object.hasOwn(t,"name")));
+ a.harvests.push({c:8,expansionTrophy:id});assert.equal(expansionTrophyBoard(a,8)[0].recovered,false);
+ a.expansionProgress={version:1,completed:{8:9}};assert.equal(expansionTrophyBoard(a,8)[0].recovered,true);
+ assert.ok(expansionTrophyBoard(a,8).slice(1).every(t=>!t.recovered&&!Object.hasOwn(t,"name")));
+});
+test("free exploration selection exposes six sites only on a completed reviewed region",()=>{
+ const s=fresh(),status={contracts:40,trophies:5,complete:true,available:true,mission:null};
+ const markup=expansionMenu({status:()=>status},8,s.freeHunt,rifles);
+ assert.ok(markup.includes('data-action="expansionFree"'));assert.ok(markup.includes('id="expansionSite"'));
+ assert.equal((markup.match(/aria-label="Unrevealed trophy"/g)||[]).length,5);
+ const c=createExpansionController({state:s,registry:new Map(),legacyComplete:()=>true,persist:()=>true});assert.equal(c.openFree(8,0,0),null);
+});
