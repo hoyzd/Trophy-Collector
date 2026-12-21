@@ -1,0 +1,26 @@
+import {expansionCatalog} from "./v4ExpansionCampaignData.js";
+import {regionSlot} from "./v4RegionSlots.js";
+const escape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+export function expansionDirectory(controller){
+ return expansionCatalog.map(region=>{
+  const slot=regionSlot(region.id),status=controller?.status(slot);
+  return {slot,name:region.name,available:status?.available===true,contracts:status?.contracts??0,trophies:status?.trophies??0,complete:status?.complete===true,reason:status?.reason??"review"};
+ });
+}
+const reasons={legacy:"Complete the existing campaign and regional trophy boards.",previous:"Complete the previous region.",review:"Region not yet released."};
+export function expansionMenu(controller,selected,account,rifles){
+ const rows=expansionDirectory(controller),row=rows.find(r=>r.slot===selected),status=row&&controller?.status(selected),mission=status?.mission;
+ const list=rows.map(r=>'<button class="atlasDestination expansionRegion" data-action="expansionRegion'+r.slot+'" aria-current="'+(r.slot===selected)+'"><span class="atlasRegionText"><b>'+escape(r.name)+'</b><small>'+r.contracts+'/40 contracts · '+r.trophies+'/5 trophies</small><span>'+escape(r.complete?"Complete":r.available?"Available":reasons[r.reason]??"Locked")+'</span></span></button>').join("");
+ let detail='<h2>Select a region</h2><p>Finish each region to unlock the next.</p>';
+ if(row){
+  detail='<h2>'+escape(row.name)+'</h2><p>'+row.contracts+'/40 contracts · '+row.trophies+'/5 trophies</p>';
+  if(!row.available)detail+='<p>'+escape(reasons[row.reason]??"Locked")+'</p>';
+  else if(row.complete)detail+='<p>Region completed.</p>';
+  else if(mission){
+   const owned=(account?.gear??[]).flatMap((g,i)=>g?[i]:[]),allowed=mission.requiredClass?owned.filter(i=>mission.models.includes(i)):owned;
+   detail+='<h3>'+escape(mission.title)+'</h3><p>'+escape(mission.intro)+'</p><p>'+escape(mission.task)+'</p><p>'+mission.reward+' CR · '+mission.xp+' XP</p>';
+   detail+=allowed.length?'<label>Weapon<select id="expansionWeapon">'+allowed.map(i=>'<option value="'+i+'" '+(i===account.gun?"selected":"")+'>'+escape(rifles[i])+'</option>').join("")+'</select></label><button data-action="expansionLaunch" class="atlasLaunch">GO HUNT</button>':'<p>Required equipment not owned.</p><button data-action="campArsenal">Open armory</button>';
+  }
+ }
+ return '<div class="expansionMenu"><div><h1>Regional campaign</h1><div class="atlasRegionGrid">'+list+'</div></div><article class="expansionBrief">'+detail+'</article></div>';
+}
