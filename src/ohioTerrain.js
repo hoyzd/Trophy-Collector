@@ -45,7 +45,15 @@ function tile(field,assets) {
   map.anisotropy=4;
   return map;
 }
-export function terrain(parent,i,assets,tiles) {
+// A seeded forage strip runs out from the stand into the actual feeding
+// lanes. Keep the open margins and wooded islands in their original soil.
+export function cropStrip(site,x,d){
+  const edge=site===2 ? Math.hypot(x/11,(d-25)/17) :
+    Math.max(Math.abs(x-3*Math.sin(d*.06))/19,Math.abs(d-44)/40);
+  return 1-T.MathUtils.smoothstep(edge,.82,1.1);
+}
+
+export function terrain(parent,i,assets,tiles,managed=false) {
   const {far,half,cover,groves}=habitats[i];
   const field=isField(i);
   const xs=samples(530,[half]), ds=samples(638,[21,30,far,far+6]);
@@ -54,6 +62,7 @@ export function terrain(parent,i,assets,tiles) {
   const geom=new T.PlaneGeometry(1,1,xs.length-1,ds.length-1);
   const {position,uv}=geom.attributes;
   const colors=new T.BufferAttribute(new Float32Array(position.count*3),3);
+  const strip=managed?[]:null;
   const color=new T.Color(), random=randomStream("soil/"+i);
   let k=0;
   for(const d of ds)for(const x of xs){
@@ -73,6 +82,11 @@ export function terrain(parent,i,assets,tiles) {
     }
     const patch=Math.sin(x*.33+d*.12)*Math.cos(d*.38)+.6*Math.cos(x*.16-d*.24);
     color.multiplyScalar((field?1.12:1.48)*(.93+.17*patch+random()*.21));
+    if(strip){
+      const weight=cropStrip(i,x,d);
+      if(weight>0 && !groves.some(([gx,gd])=>Math.hypot(x-gx,d-gd)<4))
+        strip.push([k,weight,color.clone()]);
+    }
     colors.setXYZ(k++,color.r,color.g,color.b);
   }
   // Increasing distance runs toward negative Z. Face the surface upward.
@@ -85,6 +99,13 @@ export function terrain(parent,i,assets,tiles) {
   geom.computeVertexNormals();
   const map=tiles[+field]??=tile(field,assets);
   parent.add(new T.Mesh(geom,new T.MeshLambertMaterial({map,vertexColors:true})));
+  if(strip)return (tint,strength)=>{
+    for(const [index,weight,original] of strip){
+      color.copy(original).lerp(tint,weight*strength);
+      colors.setXYZ(index,color.r,color.g,color.b);
+    }
+    colors.needsUpdate=true;
+  };
 }
 
 export function stream(parent) {

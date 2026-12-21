@@ -66,3 +66,23 @@ test("Lodge distinguishes corrupt archives from old unarchived trophies",()=>{
  assert.equal(legacy.source,"legacy");
  assert.equal(legacy.metrics.points,10);
 });
+
+test("Lodge refuses another animal or another growth season even when the paths match",()=>{
+ const original={...genes,stage:"Hard",year:3};
+ const source={children:[{isMesh:true,geometry:{}}]};
+ assert.equal(stampRenderedCrown(source,spec,original,[part],{source:"loft"}),true);
+ const archived=archiveRecoveredCrown({...report,genes:original},{...actor,genes:original,crownRoot:source});
+ assert.equal(archivedCrownInspection(archived,spec,source,original).focus,true);
+ for(const changed of [{...original,seed:"other-buck"},{...original,year:4},{...original,stage:"Velvet"}]){
+  const other={children:[{isMesh:true,geometry:{}}]};
+  assert.equal(stampRenderedCrown(other,spec,changed,[part],{source:"loft"}),true);
+  const inspection=archivedCrownInspection(archived,spec,other,changed);
+  assert.equal(inspection.focus,false);
+  assert.equal(inspection.metrics.total,40);
+  assert.equal(inspection.source,"captured");
+ }
+ // Save reload creates a different genes object, but the same recorded identity is valid.
+ const cloned={...original},reloaded={children:[{isMesh:true,geometry:{}}]};
+ assert.equal(stampRenderedCrown(reloaded,spec,cloned,[part],{source:"loft"}),true);
+ assert.equal(archivedCrownInspection(archived,spec,reloaded,cloned).focus,true);
+});

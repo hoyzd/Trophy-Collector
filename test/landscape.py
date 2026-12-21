@@ -82,6 +82,28 @@ with sync_playwright() as p:
       }
       for(let j=0;j<17;j++)fall(a,.08,env.height);
       if(!a.settled || Math.abs(clearance())>.002)throw Error('resting height');
+      // Check the real instanced plants, shelter sight test and unchanged
+      // center corridor as a managed plot develops, including a site switch.
+      const managed=new T.Scene(), plot={habitat:{crop:'brassica',planted:5,cover:5}};
+      const farm={seconds:150,bioSeconds:150,key:w.key,farm:{site:0,plots:[plot,{}]}};
+      const world=ohioWorld(managed,farm,assets);
+      const batch=tag=>managed.children.flatMap(g=>g.children).find(m=>m.userData.tag===tag);
+      const plants=batch("forage"),brush=batch("shelter");
+      const stem=plants.instanceMatrix.array[5], version=plants.instanceMatrix.version;
+      const aim=new T.Raycaster(new T.Vector3(0,world.height(0,0)+1.46,0),
+        new T.Vector3(9,.9-world.height(0,0)-1.46,-16).normalize());
+      if(!brush || !plants || world.blocked(aim,25))throw Error('immature shelter');
+      for(let i=0;i<5;i++){farm.seconds++;world(i)}
+      if(plants.instanceMatrix.version!==version)throw Error("rebuilt unchanged crop");
+      farm.bioSeconds=8*30;
+      farm.seconds++;
+      world();
+      if(plants.instanceMatrix.array[5]<stem*3 || !world.blocked(aim,25) || world.blocked(aim,10))
+        throw Error('growth or obstructed line of sight');
+      aim.ray.direction.set(0,-.05,-1).normalize();
+      if(world.blocked(aim,30))throw Error('blocked approach');
+      for(const i of [1,0]){farm.farm.site=i;world.switchTo(i);world()}
+      if(!plants.visible || !brush.visible || batch("forage")!==plants)throw Error('lost managed plot');
       return stats;
     }"""))
     browser.close()

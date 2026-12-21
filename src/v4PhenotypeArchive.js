@@ -94,7 +94,11 @@ export function archivedCrownInspection(report,spec,root,genes){
  const restored=restoreArchivedPhenotype(report,spec);
  if(!restored)return {source:"unavailable",metrics:null,breakdown:null,focus:false};
  const p=restored.phenotype,proof=renderedCrown(root,spec,genes);
- const current=proof&&capturePhenotype(spec,genes,{bodyVersion:p.bodyVersion,parts:proof.parts});
+ // Identical paths alone do not establish that the displayed animal is the
+ // harvested animal or that its crown comes from the recorded season.
+ const current=proof&&proof.identity===p.identity&&
+  proof.stage===(report.genes.stage??null)&&proof.year===(report.genes.year??null)&&
+  capturePhenotype(spec,genes,{bodyVersion:p.bodyVersion,parts:proof.parts});
  return {source:"captured",metrics:JSON.parse(JSON.stringify(p.metrics)),
   breakdown:crownBreakdown(p.parts),focus:!!current&&same(current.parts,p.parts)};
 }
