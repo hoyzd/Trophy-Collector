@@ -36,7 +36,7 @@ import {decode} from "./dna.js";
 import {habitat,visitor,advance,calendar,observe,express,monthSeconds,biology,ohioRate} from "./population.js";
 import {shedField} from "./sheds.js";
 import {species} from "./game.js";
-import { tuning, encounter, effectiveness, deploy, deployVerified, fieldValue, harvest, waitTime } from "./free.js";
+import { tuning, encounter, effectiveness, deploy, deployVerified, fieldValue, harvest, harvestExpansionVerified, waitTime } from "./free.js";
 import { genetics, inspect, trophyRarity } from "./genetics.js";
 import { reloadTime } from "./inventory.js";
 import * as T from "../vendor/three.module.min.js";
@@ -991,12 +991,12 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     }
     if(h.free){
       a.expires=t+14;
-      const report=harvest(account,h,a,distance);
+      const report=h.expansionField?harvestExpansionVerified(account,h,a,distance,save):harvest(account,h,a,distance);
       if(!report){
-        if(observation){if(a.record)retireUnrecovered(wildlife,h.c,a.spec,a.record);return end("Harvest settlement unavailable");}
+        if(h.expansionField)return end("Harvest settlement could not be saved");
         return;
       }
-      const saved=save(report);
+      const saved=h.expansionField?true:save(report);
       if(observation){
         if(saved!==true)return end("Harvest could not be saved");
         const ageMonths=recoveryFacts?.ageMonths??(a.record&&Number.isSafeInteger(a.record.born)?calendar(wildlife).tick-a.record.born:undefined);

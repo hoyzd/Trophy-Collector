@@ -127,3 +127,20 @@ export function harvest(account,h,a,distance) {
   if(annual)recordQuality(account.wildlife,saved,calendar(account.wildlife).tick);
   return saved;
 }
+
+// Expansion recovery has no farm-tag or legacy story mutations. Snapshot
+// only the fields its ordinary harvest path can change.
+export function harvestExpansionVerified(account,h,a,distance,persist){
+ if(h?.c<8||!h?.expansionField||typeof persist!=="function"||!account?.wildlife||!Array.isArray(account.harvests)||!a?.record)return null;
+ const w=account.wildlife,group=w.regions?.[h.c]?.[a.spec?.name];
+ if(!Array.isArray(group)||!group.includes(a.record))return null;
+ const residents=group.slice(),credits=account.credits,xp=account.xp,length=account.harvests.length;
+ const hadLineage=Object.hasOwn(w,"lineage"),lineage=w.lineage&&{...w.lineage},hadPaid=Object.hasOwn(a,"paid"),paid=a.paid;
+ let report=null,ok=false;
+ try{report=harvest(account,h,a,distance);if(report)ok=persist(report)===true;}catch{}
+ if(ok)return report;
+ group.splice(0,group.length,...residents);account.credits=credits;account.xp=xp;account.harvests.splice(length);
+ if(hadLineage)w.lineage=lineage;else delete w.lineage;
+ if(hadPaid)a.paid=paid;else delete a.paid;
+ return null;
+}
