@@ -9,18 +9,21 @@ import {prepareExpansionHunt} from "./v4ExpansionLaunch.js";
 // Settlement reads the final proof of the exact runtime-owned session.
 export function createExpansionController({state,registry,legacyComplete,persist}={}){
  const account=state?.freeHunt;
+ if(!Array.isArray(account?.gear))return null;
+ const reviewed=new Map();
+ if(registry instanceof Map)for(const [slot,value] of registry){try{reviewed.set(slot,JSON.parse(JSON.stringify(value)));}catch{}}
  if(!account||typeof legacyComplete!=="function"||typeof persist!=="function")return null;
  let bridge;
  const access=()=>({legacyComplete:legacyComplete()===true,readySlots:bridge?.readySlots()??[]});
  let active=null,reward=null,serial=0;
  const progression=createExpansionProgression({read:()=>account.expansionProgress,access,
   commit:(next,before)=>!!reward&&commitExpansionReward(account,next,before,reward.credits,reward.xp,persist,reward.report??null)});
- bridge=createExpansionCampaignBridge({engine:expansionObjectiveEngine,registry,canLaunch:progression.canLaunch});
+ bridge=createExpansionCampaignBridge({engine:expansionObjectiveEngine,registry:reviewed,canLaunch:progression.canLaunch});
  function open(slot,id,gun,kit,kind){
    if(active)return null;
    const owned=account.gear.flatMap((g,i)=>g?[i]:[]);
    const authored=kind==="trophy"?expansionCatalog.find(r=>r.id===regionId(slot))?.chapters.find(ch=>ch.trophy.id===id)?.trophy:null;
-   const runtime=registry instanceof Map?registry.get(slot):null;
+   const runtime=reviewed.get(slot);
    const speciesId=authored?species.findIndex(s=>s.name===runtime?.species?.[authored.species]):-1;
    const launch=kind==="trophy"?bridge.trophy(slot,id,gun,owned,speciesId):bridge.openSession(slot,id,gun,owned,"expansion-"+(++serial));
    if(!launch)return null;
@@ -36,7 +39,7 @@ export function createExpansionController({state,registry,legacyComplete,persist
      const proof=launch.session.completedResult();
      if(kind==="trophy"&&(!proof?.report||proof.report.id!==speciesId||species[speciesId]?.name!==launch.trophy.species))return false;
      reward={...payout,report:proof?.report??null};return ticket.settle();
-    }finally{reward=null;active=null;}
+    }finally{launch.session.abandon();ticket.abandon();reward=null;active=null;}
    };
    const handle=Object.freeze({hunt,launch,settle:()=>close(true),abandon:()=>close(false)});
    active=handle;return handle;
