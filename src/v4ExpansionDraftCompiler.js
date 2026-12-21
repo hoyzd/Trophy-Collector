@@ -58,6 +58,7 @@ export function compileDraft(region, chapterCards, runtimeIndex=null) {
       if(condition)for(const k of Object.keys(condition))deps.push("authenticated-fact:"+k);
       if(weapon)deps.push("equipment:"+weapon,"trusted-equipped-and-recovery-class");
       if(kind==="evidence")deps.push("authored-clue:"+where.evidenceId);
+      if(id==="brazil.river-interruption")deps.push("scripted-interruption");
       const job={id,regionId:region.id,region:runtimeIndex,chapter,site,title,series:weapon??"special",
         intro:card.intro+" "+detail,task,after:title+" recorded. "+card.after,
         reward:200+chapter*45+chapterJobs.length*15,xp:55,survey,
