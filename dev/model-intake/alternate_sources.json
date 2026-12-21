@@ -1,0 +1,18 @@
+[
+  {
+    "species": "Leopard-standing",
+    "source": "https://mint.gg/free-3d-models/amur-leopard",
+    "download": "https://cdn.mint.gg/owned-artifacts/4885115cb64efe05de892225c0430511566718ac008df7217b11d76dcdc1d7d8",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Standing Amur leopard donor; assess anatomy and adapt coat to African leopard, not a direct regional substitute."
+  },
+  {
+    "species": "Buffalo-standing",
+    "source": "https://3dassets.dev/assets/savanna-wildlife-cape-buffalo-b920bae8",
+    "download": "https://cdn.3dassets.dev/assets/6539/v1/model.glb",
+    "license": "CC0-1.0",
+    "creator": "3D Assets",
+    "notes": "Standing cape buffalo alternative, 5580 triangles, quantized, untextured material regions. Inspect horn mesh separability and compare body quality."
+  }
+]
