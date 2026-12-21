@@ -1,3 +1,4 @@
+import {createFieldRecovery} from "./v4FieldRecovery.js";
 import {selectOutstandingRule,qualifiesResident,entryRangeAllowed} from "./v4ExpansionEncounters.js";
 import {lateralLimit,lateralStep,farmShiftLimit} from "./v4FieldReposition.js";
 import {expansionEvidenceField} from "./v4ExpansionEvidenceField.js";
@@ -155,6 +156,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   const observation=expansionLaunch?.session;
   const expansionSurvey=!!observation&&expansionLaunch.contract?.survey===true;
   const expansionTrophy=expansionLaunch?.trophy??null;
+  const recovery=observation&&!expansionSurvey?createFieldRecovery():null;
   let trophyEntered=false;
   const expansionRequirements=expansionLaunch?.contract?.objective?.requirements;
   const expansionTargets=new Set((Array.isArray(expansionRequirements)?expansionRequirements:[])
@@ -965,8 +967,16 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   }
   function down(a,distance){
     a.mode="down";
+    if(recovery){
+      if(!recovery.mark(a,{distance,hour:visitorSky?.hour,weather:visitorSky?.weather,
+        ageMonths:a.record&&Number.isSafeInteger(a.record.born)?calendar(wildlife).tick-a.record.born:undefined,shell:h.shell}))return end("Recovery unavailable");
+      a.expires=Infinity;notify("Animal down · Locate with binoculars");return;
+    }
+    settleDown(a,distance);
+  }
+  function settleDown(a,distance,recoveryFacts=null){
     if(expansionTrophy){
-      if(!observation.recover(a,{distance,region:h.c,site:h.expansionField.site,shell:h.shell}))return end("Trophy recovery proof unavailable");
+      if(!observation.recover(a,{distance,region:h.c,site:h.expansionField.site,shell:recoveryFacts?.shell??h.shell}))return end("Trophy recovery proof unavailable");
       refreshExpansion();finish=3;notify("Trophy recovered");return;
     }
     if(h.free){
@@ -976,10 +986,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       const saved=save(report);
       if(observation){
         if(saved!==true)return end("Harvest could not be saved");
-        const ageMonths=a.record&&Number.isSafeInteger(a.record.born)?calendar(wildlife).tick-a.record.born:undefined;
+        const ageMonths=recoveryFacts?.ageMonths??(a.record&&Number.isSafeInteger(a.record.born)?calendar(wildlife).tick-a.record.born:undefined);
         if(!recordExpansionHarvest(observation,a,report,{
           site:h.expansionField.site,region:h.c,speciesId:species.indexOf(a.spec),weapon:equipped,
-          distanceM:distance,ageMonths,weather:visitorSky?.weather,hour:visitorSky?.hour
+          distanceM:distance,ageMonths,weather:recoveryFacts?.weather??visitorSky?.weather,hour:recoveryFacts?.hour??visitorSky?.hour
         }))return end("Harvest proof unavailable");
         const status=refreshExpansion();
         if(status?.failed)return end("Contract requirements not met");
