@@ -41,7 +41,7 @@ test("every playable species and regional boss has a model review disposition",(
   const heavy=["Wildebeest","Warthog","Cheetah","Lion","Zebra","Hippo","Rhino","Elephant","Okapi","Elk","Giraffe","Ostrich","Moose"];
   const canids=["Coyote","Silver-phase red fox"];
   const pending=`Buffalo Leopard Crocodile Bushpig`.split(" ");
-  pending.push("Eastern wild turkey","Feral hog");
+  pending.push("Eastern wild turkey","Feral hog","Mountain lion","Black bear","Red fox");
   const current=species.filter(supported).map(s=>s.name);
   assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy,...antelope]));
   const names=new Set([...species.map(s=>s.name),...order.flatMap(c=>cases(c).map(e=>e.animal))]);
