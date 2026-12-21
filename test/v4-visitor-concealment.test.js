@@ -7,7 +7,9 @@ test("concealment respects current pan, zoom and angular body width",()=>{
  assert.equal(visitorOutsideView({x:24,z:-14},view),true);
  const yaw=Math.atan2(-24,14);
  assert.equal(visitorOutsideView({x:24,z:-14},{...view,yaw}),false);
- assert.equal(visitorOutsideView({x:5,z:-30},{...view,fov:4}),true);
+ // At x=5 the conservative body-width and safety margin still overlap the view.
+ assert.equal(visitorOutsideView({x:5,z:-30},{...view,fov:4}),false);
+ assert.equal(visitorOutsideView({x:7,z:-30},{...view,fov:4}),true);
  assert.equal(visitorOutsideView({x:0,z:-.5},view),false);
 });
 test("arrivals do not fall back to a visible or blocked position",()=>{
