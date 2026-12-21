@@ -102,6 +102,7 @@ export function validGenes(g) {
     ![g.score,g.age,g.kg,g.size,g.shade].every(nonnegative)||g.size<=0||g.size>5||
     (g.mane!==undefined&&!nonnegative(g.mane))||
     (g.length!==undefined&&(!nonnegative(g.length)||!features.includes(g.feature))))return false;
+  if(g.antlerMorph!==undefined&&(g.antlerMorph!==1||g.version!==2||g.feature!=="Antler"||g.rack===3))return false;
   if(g.permanentMorph!==undefined&&(g.permanentMorph!==1||g.version!==2||!["Horn","Tusk","Ossicone"].includes(g.feature)||g.stage!=="Permanent"))return false;
   if(g.version===undefined)return g.stage===undefined&&g.sex===undefined&&g.form===undefined&&g.metrics===undefined;
   if(g.farmRack!==undefined && (![1,2].includes(g.farmRack) || g.rack!==3 ||
