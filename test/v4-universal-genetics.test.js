@@ -28,9 +28,9 @@ test("bloodline retains real grandparents, offspring and unknown parents",()=>{
 });
 test("candidate universal rollout preserves old residents and produces new genomes in every region",()=>{
  const account={},w=habitat(account,0,regions[0],seed(100),false);
- const before=JSON.stringify(w.regions[0]);habitat(account,0,regions[0],seed(100),true);
+ const before=JSON.stringify(w.regions[0]);habitat(account,0,regions[0],seed(100),true,true);
  assert.equal(JSON.stringify(w.regions[0]),before);
- for(let c=1;c<regions.length;c++)habitat(account,c,regions[c],seed(100),true);
+ for(let c=1;c<regions.length;c++)habitat(account,c,regions[c],seed(100),true,true);
  for(let c=1;c<regions.length;c++)for(const group of Object.values(w.regions[c]))for(const a of group)assert.equal(a.generatorVersion,2);
  assert.equal(validWildlife(w,regions),true);
  // Two full years of migration/breeding and an actual save round trip.

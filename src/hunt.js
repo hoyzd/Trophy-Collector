@@ -137,7 +137,7 @@ export function classify(hit, s) {
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
-  const wildlife=h.hide??h.ghost??(h.free?habitat(account,h.c,h.species,undefined,true):null);
+  const wildlife=h.hide??h.ghost??(h.free?habitat(account,h.c,h.species,undefined,true,true):null);
   let earned=h.free?series(s,species).earned:0;
   const farm=h.ohio?wildlife.farm:null;
   const annual=annualHunt(h);

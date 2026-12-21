@@ -44,10 +44,11 @@ function resident(w,spec,herd,parents,prep=0,sireInches=0,c){
   }
   return a;
 }
-export function habitat(account,c,species,key=seedId(),enableOhioGenetics=false){
+export function habitat(account,c,species,key=seedId(),enableOhioGenetics=false,enableUniversalGenetics=false){
   const w=account.wildlife??={version:1,seconds:9*monthSeconds,key,serial:0,regions:{},ground:[],sheds:[]};
   // Explicit candidate rollout applies only at birth/immigration; never rewrite a living resident.
-  if(enableOhioGenetics){w.geneticsRevision=wildlifeRevision;if(+c===ohio)w.ohioGeneticsRevision=wildlifeRevision;}
+  if(enableUniversalGenetics)w.geneticsRevision=wildlifeRevision;
+  if(+c===ohio&&enableOhioGenetics)w.ohioGeneticsRevision=wildlifeRevision;
   if(!w.regions[c]){
     const region=w.regions[c]={};
     for(const s of species){
