@@ -1,5 +1,6 @@
 import {exactAgeLabel} from "./v4FieldHandling.js";
 import {develop} from "./trophy.js";
+import {inheritedAxes,wildlifeRevision} from "./v4WildlifeFoundation.js";
 import {randomStream,genome,decode,pigment,validDNA} from "./dna.js";
 export {randomStream};
 // Species reference mass (kg), mature age range and trophy length (cm).
@@ -43,15 +44,19 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   const roll=d.potential>.5?2*(1-d.potential)**2:1-2*d.potential**2;
   const potential=boss?4:tierAt(roll,prep);
   const quality=(potential+.48*d.build+.52*d.beam)/5;
+  // Revision 2 is explicit on new residents only. Preserve tier/effort compatibility
+  // during this population trial; use separate continuous physical axes.
+  const axes=life.generatorVersion===wildlifeRevision?inheritedAxes(dna):null;
+  const bodyQuality=axes?.body??quality,crownQuality=axes?.crown??quality;
   const tier=boss?4:Math.min(potential,Math.floor(5*maturity*vigor*condition));
-  const size=(life.size||1)*(.856+.164*d.build+quality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
+  const size=(life.size||1)*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
   const g={unit:spec.size*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
     maturity,vigor,health,nutrition,month:life.month??9,year:(life.year??0)-((life.month??9)<3?1:0),
     kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
   g.score=Math.round(85*Math.cbrt(g.kg/mass)**2);
   if(spec.type==="mane"&&!female){
-    g.mane=(.7+quality*.63+.15*r())*maturity;
+    g.mane=(.7+bodyQuality*.63+.15*r())*maturity;
     g.maneColor=boss?"#231714":["#321d15","#5b341a","#945529","#b07938"][Math.floor(r()*4)];
     g.score=Math.round(g.score*(.61+.49*g.mane));
   }
@@ -59,7 +64,7 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   if(spec.name==="Whitetail" && life.rack!==2)g.rack=3;
   if(life.farmRack && g.rack===3 && !boss)g.farmRack=life.farmRack===2?2:1;
   if((spec.type==="hippo"||spec.type==="elephant") && life.rack!==2)g.dentition=2;
-  develop(spec,g,d,length,quality,condition);
+  develop(spec,g,d,length,crownQuality,condition);
   return g;
 }
 export function value(base,g) {

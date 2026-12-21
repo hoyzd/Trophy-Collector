@@ -3,6 +3,7 @@ import {archiveRelative,validFarmPedigree,beginFarmYear,recordFarmEvent,validFar
 import {validStudies} from "./v4HerdManagement.js";
 import {validInjury,recoverySeconds} from "./impact.js";
 import {genome,randomStream,validDNA} from "./dna.js";
+import {wildlifeRevision,founderVariation,inheritVariation,validVariationDNA} from "./v4WildlifeFoundation.js";
 import {genetics,seedId,traits,validGenes,validMetrics} from "./genetics.js";
 import {formation,measure} from "./trophy.js";
 import {locations,ohio,updateFarm,validFarm,bed,watch,morning} from "./farm.js";
@@ -31,9 +32,17 @@ function resident(w,spec,herd,parents,prep=0,sireInches=0){
   const seed=Array.from({length:4},()=>Math.floor(r()*2**32).toString(16).padStart(8,"0")).join("");
   const age=parents?0:Math.round(traits[spec.name][1]*12*(.16+.56*r()));
   const [mother,father]=parents||[];
-  return {seed,sex:r()<.5?"Male":"Female",herd,born:calendar(w).tick-age,
-    dna:genome(seed,mother?.dna,father?.dna,sireInches),parents:parents?.map(p=>p.seed)??[],
+  const revision=w.geneticsRevision===wildlifeRevision;
+  const a={seed,sex:r()<.5?"Male":"Female",herd,born:calendar(w).tick-age,
+    dna:genome(seed,mother?.dna,father?.dna,revision?0:sireInches),parents:parents?.map(p=>p.seed)??[],
     health:1,nutrition:.95,prep,seen:-1,home:mother?.home??Math.round(r()*8)-4};
+  if(revision){
+    a.generatorVersion=wildlifeRevision;
+    // Known founders or two recorded parents only. Never synthesize legacy alleles.
+    const variation=parents?inheritVariation(seed,mother?.variationDNA,father?.variationDNA):founderVariation(seed);
+    if(variation!==null)a.variationDNA=variation;
+  }
+  return a;
 }
 export function habitat(account,c,species,key=seedId()){
   const w=account.wildlife??={version:1,seconds:9*monthSeconds,key,serial:0,regions:{},ground:[],sheds:[]};
@@ -233,7 +242,7 @@ export function validWildlife(w,regions){
   if(!w||w.version!==1||!hex(w.key)||!nat(w.serial)||!Number.isFinite(w.seconds)||w.seconds<0||w.seconds>1e10||
     (w.bioSeconds!==undefined && (!Number.isFinite(w.bioSeconds)||w.bioSeconds<0||w.bioSeconds>w.seconds+1e-6))||
     !w.regions||typeof w.regions!=="object"||!Array.isArray(w.ground)||w.ground.length>32||!Array.isArray(w.sheds))return false;
-  if(!validFarm(w))return false;
+  if((w.geneticsRevision!==undefined&&w.geneticsRevision!==wildlifeRevision)||!validFarm(w))return false;
   const ids=new Set(),tick=calendar(w).tick;
   for(const [c,region] of Object.entries(w.regions)){
     if(!/^\d$/.test(c)||!Object.hasOwn(regions,c)||!region||Object.keys(region).length!==regions[c].length)return false;
@@ -252,6 +261,8 @@ export function validWildlife(w,regions){
           ![0,1].includes(a.herd)||!Number.isSafeInteger(a.born)||a.born>tick||ageTick-a.born>traits[spec.name][1]*12+12||
           !Number.isInteger(a.seen)||a.seen>tick||!Number.isFinite(a.home)||Math.abs(a.home)>4||
           ![a.health,a.nutrition,a.prep].every(fraction)||!Array.isArray(a.parents)||a.parents.length>2||!a.parents.every(hex))return false;
+        if((a.generatorVersion!==undefined&&a.generatorVersion!==wildlifeRevision)||
+          (a.variationDNA!==undefined&&(a.generatorVersion!==wildlifeRevision||!validVariationDNA(a.variationDNA))))return false;
         ids.add(a.seed);
       }
     }
