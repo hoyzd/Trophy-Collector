@@ -1571,3 +1571,25 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
   .opticHeading{grid-template-columns:1fr 1fr}
   .opticHeading button{grid-column:1/-1}
 }
+
+/* Persistent category rail: preserve the central WebGL canvas during browsing. */
+.armoryPreviewBody{display:flex;flex:1;min-width:0;min-height:0}
+.armoryPreviewBody #preview{min-width:0}
+.armoryCategories{display:flex;flex-direction:column;gap:3px;padding:4px;flex:0 0 auto;max-width:35%;background:#16241de8;border-right:1px solid var(--line)}
+.page2 .shop .armoryCategories[aria-label]{font:inherit;padding:4px}
+.armoryCategories button{font:600 12px/1.1 Barlow,sans-serif;min-height:44px;padding:3px 7px;text-align:left;background:#26392e;border:1px solid var(--line);border-radius:4px;color:inherit;white-space:normal}
+.armoryCategories button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#3b4630}
+.armoryCategories button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.armoryProjected{color:#b6dbac;font-weight:600}
+.opticCard:disabled{opacity:.62}
+@media(orientation:landscape) and (max-height:550px){
+  .armoryCategories{gap:1px;padding:2px}
+  .page2 .shop .armoryCategories[aria-label]{padding:2px}
+  .armoryCategories button{min-height:34px;font-size:11px;padding:2px 5px}
+  .page2:has(.armoryCategories) .shop{gap:7px}
+}
+@media(orientation:portrait){
+  .armoryPreviewBody{flex-direction:column}
+  .armoryCategories{flex-direction:row;max-width:none;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .armoryCategories button{flex:0 0 auto}
+}
