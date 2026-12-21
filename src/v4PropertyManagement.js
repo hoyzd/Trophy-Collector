@@ -6,7 +6,7 @@ export const expansion=Object.freeze({id:"northwoods",name:"Northwoods annex",ac
 export const ownedSites=farm=>farm?.annex===true?8:baseSites;
 export const ownedAcres=(farm,base)=>base+(farm?.annex===true?expansion.acres:0);
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
-const siteOK=(farm,site)=>nat(site)&&site<ownedSites(farm);
+const siteOK=(farm,site)=>nat(site)&&site<ownedSites(farm)&&Array.isArray(farm?.plots)&&site<farm.plots.length;
 const seed=s=>typeof s==="string"&&/^[a-f0-9]{32}$/.test(s);
 const freshPlot=()=>({blind:false,stand:false,corn:false,feeder:false,camera:false,log:[]});
 export function buyAnnex(account,w){

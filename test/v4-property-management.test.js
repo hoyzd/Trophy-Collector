@@ -41,3 +41,7 @@ test("recovery tracks original contact, not unseen current position",()=>{
  const w=world();w.regions[7].Whitetail=[{seed:id(1),trip:{site:4},injury:{site:1,at:260}},{seed:id(2),trip:{site:2},injury:{pendingTag:{},at:250}},{seed:id(3),trip:{site:0},injury:{at:240}}];
  const rows=recoveryCases(w);assert.equal(rows.length,2);assert.equal(rows[0].site,2);assert.equal(rows[0].pending,true);assert.equal(rows[1].site,1);
 });
+
+test("legacy four-site save remains valid but cannot expose locked annex or absent plots",()=>{
+ const w=world();w.farm.plots.length=4;assert.equal(validPropertyExtension(w.farm),true);assert.equal(mayFire(w.farm,4),false);assert.equal(toggleRefuge(w.farm,6),false);w.farm.site=4;assert.equal(validPropertyExtension(w.farm),false);
+});

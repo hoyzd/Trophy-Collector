@@ -1,3 +1,4 @@
+import {seasonalSurface} from "./v4PropertyManagement.js";
 import * as T from "../vendor/three.module.min.js";
 import { randomStream } from "./dna.js";
 import { conditions, portions, resources } from "./farm.js";
@@ -152,7 +153,8 @@ export function ohioWorld(scene, w, assets = {}) {
         shelter.push({x,z,r:.88,h:h*.65});
       }
     }
-    const water=creek?stream(parent):null;
+    const water=creek?stream(parent,seasonalSurface(habitatTick(w)).water):null;
+    const waterMesh=water?parent.children.at(-1):null;
     // Far ridge, broken hedgerows and a sheltered strip at each route end.
     // Keep the full active crossing clear of tree trunks.
     for(let n=0;n<128;n++){
@@ -358,14 +360,17 @@ export function ohioWorld(scene, w, assets = {}) {
     let lastMonth;
     function grow(){
       const tick=habitatTick(w);
-      if(!planting || tick===lastMonth)return;
+      if(tick===lastMonth)return;
       lastMonth=tick;
+      const surface=seasonalSurface(tick);
+      if(waterMesh)waterMesh.position.y=surface.water;
+      if(!planting){paint?.(null,0,surface.snow);return;}
       const effect=habitatEffect(plot,tick);
       const brassica=planting.crop==="brassica";
       const color=new T.Color(brassica?0xb4cf78:0x80c365);
       const progress=planting.crop ? (tick-planting.planted)/crops[planting.crop].establish:0;
       const growth=effect.cropReady ? .29+.71*effect.forage : .12+.26*progress;
-      if(paint)paint(color,.16+.71*growth);
+      if(paint)paint(planting.crop?color:null,.16+.71*growth,surface.snow);
       // Ground each plant at its own elevation when resizing. Change
       // instance data once per simulated month, never on every frame.
       for(const [index,obj] of foliage.entries()){

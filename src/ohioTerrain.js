@@ -99,16 +99,25 @@ export function terrain(parent,i,assets,tiles,managed=false) {
   geom.computeVertexNormals();
   const map=tiles[+field]??=tile(field,assets);
   parent.add(new T.Mesh(geom,new T.MeshLambertMaterial({map,vertexColors:true})));
-  if(strip)return (tint,strength)=>{
-    for(const [index,weight,original] of strip){
+  const originalColors=colors.array.slice(),snowColor=new T.Color(0xe2e9e7);
+  const paint=(tint,strength=0,snow=0)=>{
+    colors.array.set(originalColors);
+    if(strip&&tint)for(const [index,weight,original] of strip){
       color.copy(original).lerp(tint,weight*strength);
       colors.setXYZ(index,color.r,color.g,color.b);
     }
+    if(snow>0)for(let i=0;i<position.count;i++){
+      const x=position.getX(i),z=position.getZ(i);
+      const patch=.65+.35*Math.sin(x*.063+z*.091)**2;
+      color.fromBufferAttribute(colors,i).lerp(snowColor,snow*patch);
+      colors.setXYZ(i,color.r,color.g,color.b);
+    }
     colors.needsUpdate=true;
   };
+  return paint;
 }
 
-export function stream(parent) {
+export function stream(parent,level=0) {
   const geom=new T.PlaneGeometry(1,1,192,1), pos=geom.attributes.position;
   for(let j=0;j<pos.count;j++){
     const x=(j%193-96)*.5;
@@ -126,6 +135,8 @@ export function stream(parent) {
   }
   const map=new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace; map.wrapS=T.RepeatWrapping; map.repeat.x=10;
-  parent.add(new T.Mesh(geom,new T.MeshBasicMaterial({map})));
+  const surface=new T.Mesh(geom,new T.MeshBasicMaterial({map}));
+  surface.position.y=level;
+  parent.add(surface);
   return map;
 }
