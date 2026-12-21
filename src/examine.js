@@ -1,4 +1,5 @@
 import {growthViewer} from "./v4GrowthViewer.js";
+import {xrayViewer} from "./v4XrayViewer.js";
 import {contactReplay} from "./v4ImmersionKit.js";
 import {certification} from "./certification.js";
 import {renderedCrown} from "./v4RenderedCrown.js";
@@ -122,6 +123,11 @@ export function examine(entry,save,build,summary,entries=[]){
   if(r.date)fact("Date",new Date(r.date).toLocaleDateString());
   const view=studio($(".stage"),spec,g,boss,r.side,build);
   const model=view.model;
+  const xray=!profile&&!r.side?xrayViewer(view,r,spec):null;
+  if(xray){
+    $("[data-cmd=impact]").textContent="X-ray";
+    const replay=$("[data-cmd=replay]");if(replay){replay.textContent="Next contact";const previous=document.createElement("button");previous.dataset.cmd="previous";previous.textContent="Previous";replay.before(previous);}
+  }
   const overlay=profile?new T.Mesh(new T.SphereGeometry(.018,12,10),
     new T.MeshBasicMaterial({color:0xffca4a})):r.impacts?.length?analysis(view,r.impacts):null;
   if(profile){
@@ -137,6 +143,7 @@ export function examine(entry,save,build,summary,entries=[]){
       "Legacy report · original saved traits";
   }
   function measure(){
+    xray?.hide();
     if(overlay)overlay.visible=false;
     if(profile){
       if(isFox(r.rig))view.frame(.1,.04,new T.Vector3(.39,.25,0),2.1);
@@ -179,6 +186,7 @@ export function examine(entry,save,build,summary,entries=[]){
   }
   const frames=contactReplay(r);let replayIndex=-1;
   function showContact(){
+    if(xray){if(overlay)overlay.visible=false;details.textContent=(xray.active?xray.next():xray.show())??"Recorded pose unavailable";return;}
     if(!frames.length||!overlay)return;
     replayIndex=(replayIndex+1)%frames.length;
     const frame=frames[replayIndex];view.reset();overlay.visible=true;
@@ -190,11 +198,13 @@ export function examine(entry,save,build,summary,entries=[]){
   const resetOverlay=()=>{if(overlay)for(const o of overlay.children)o.visible=true;replayIndex=-1;};
   const handlers={
     replay:showContact,
+    previous:()=>{if(xray){if(overlay)overlay.visible=false;details.textContent=xray.previous()??"Recorded pose unavailable";}},
     exit:()=>dialog.close(),
-    fit:()=>{resetOverlay();if(overlay)overlay.visible=false;view.reset();showFacts()},
+    fit:()=>{xray?.hide();resetOverlay();if(overlay)overlay.visible=false;view.reset();showFacts()},
     measure,
     impact:()=>{
       resetOverlay();view.reset();
+      if(xray){if(overlay)overlay.visible=false;details.textContent=xray.show()??"Recorded pose unavailable";return;}
       if(profile){
         overlay.visible=true;
         view.frame(0,.05,overlay.position,1.65);
@@ -235,6 +245,7 @@ export function examine(entry,save,build,summary,entries=[]){
   }
   if(!profile)growthViewer(dialog,view,entry,entries);
   dialog.onclose=()=>{
+    xray?.dispose();
     overlay?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
     view.dispose();dialog.remove();
   };

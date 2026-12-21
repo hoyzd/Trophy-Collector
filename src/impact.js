@@ -1,3 +1,4 @@
+import {validShotPose} from "./v4ShotPose.js";
 // Fictional damage zones in normalized torso coordinates. Used for both
 // play and the analysis overlay. These are game rules, not ballistic data.
 export const volumes=[
@@ -59,7 +60,7 @@ export function condition(wound,now,maxHP){
   };
 }
 export function validContact(hit) {
-  return hit && Array.isArray(hit.path) && hit.path.length<=16 &&
+  return hit && (hit.shotPose===undefined||validShotPose(hit.shotPose)) && Array.isArray(hit.path) && hit.path.length<=16 &&
     hit.path.every(i=>Number.isSafeInteger(i)&&i>=0) &&
     [hit.point,hit.direction,hit.contact,...(hit.inside===undefined?[]:[hit.inside])]
       .every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite));

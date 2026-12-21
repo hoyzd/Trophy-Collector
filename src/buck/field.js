@@ -1,6 +1,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { tuck,restHeight } from "./stride.js";
 import { traceTorso } from "../impact.js";
+import {shotFrameMatrix} from "../v4ShotPose.js";
 import {elevation} from "../landscape.js";
 import { position,bank,fleeing } from "../farm.js";
 
@@ -22,19 +23,25 @@ export function skinHit(a, hit, ray) {
   const { position: center, scale } = a.torso;
   const p = local(hit.point),
     point = part.worldToLocal(hit.point.clone());
+  // Only the Ohio whitetail pilot uses the pose-relative frame. Other
+  // rigs and existing game modes keep their established classifier.
+  const frame=a.bodyVersion==="buck-1"&&a.spec?.name==="Whitetail"&&a.record?.trip?shotFrameMatrix(a):null;
+  const inv=frame?.clone().invert();
+  const normalized=inv?hit.point.clone().applyMatrix4(inv):null;
+  const torsoPoint=normalized?normalized.clone().multiply(scale).add(center):p;
   let path = { zone: "Body" };
   if(a.skinZone)path.zone=a.skinZone(part,p);
   else if (/Skull|Ear/.test(part.name))
     path.zone = a.genes.length && a.genes.feature!=="Horn" ? "Horns" : "Head";
   else if (part.name === "Neck" && p.y > 0.88) path.zone = "Neck";
-  else if (p.y > 0.515 && p.y < 1.025 && p.x < 0.51 && p.x > -0.52) path.zone="Torso";
+  else if (torsoPoint.y > 0.515 && torsoPoint.y < 1.025 && torsoPoint.x < 0.51 && torsoPoint.x > -0.52) path.zone="Torso";
   if(path.zone==="Torso"){
-    const dir = local(hit.point.clone().add(ray)).sub(p).divide(scale);
-    path = traceTorso(p.sub(center).divide(scale), dir);
-    if (path.inside)
-      path.inside = anchor(
-        new T.Vector3(...path.inside).multiply(scale).add(center),
-      ).toArray();
+    const dir = inv?hit.point.clone().add(ray).applyMatrix4(inv).sub(normalized):local(hit.point.clone().add(ray)).sub(p).divide(scale);
+    path = traceTorso(normalized??p.sub(center).divide(scale), dir);
+    if (path.inside){
+      const inside=new T.Vector3(...path.inside);
+      path.inside=(frame?part.worldToLocal(inside.applyMatrix4(frame)):anchor(inside.multiply(scale).add(center))).toArray();
+    }
   }
   return { part, path, point };
 }

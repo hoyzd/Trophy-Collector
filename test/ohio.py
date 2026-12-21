@@ -209,6 +209,8 @@ with sync_playwright() as p:
     assert record["tag"]==dict(version=1,kind="trophy",year=1,identity=seed)
     assert record["genes"]["score"]==172 and record["genes"]["metrics"]["spread"]==56.4
     assert record["impacts"][0]["path"] and a["credits"]==record["reward"]>0
+    assert record["impacts"][0]["shotPose"]["rig"]=="buck-1"
+    assert record["impacts"][0]["shotPose"]["range"]>0
     assert all(r["seed"]!=seed for r in a["wildlife"]["regions"]["7"]["Whitetail"])
     page.wait_for_timeout(1400)
     shot("down")
@@ -233,6 +235,11 @@ with sync_playwright() as p:
     assert "20.3 in" in facts and "172 in" in facts
     assert "220.5 lbs" in facts and "30.1 in" in facts
     shot("inspect")
+    tap("[data-cmd=impact]")
+    assert "Recorded pose" in page.inner_text(".details")
+    assert "Contact 1/" in page.inner_text(".details")
+    tap("[data-cmd=fit]")
+    assert "Recorded pose" not in page.inner_text(".details")
     tap("[data-cmd=impact]")
     shot("impact")
     assert record["bodyVersion"]=="buck-1" and record["phenotype"]["packed"]["version"]==1
