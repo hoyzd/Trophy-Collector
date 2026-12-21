@@ -188,7 +188,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
   const cats=h.free&&!farm&&h.species.some(s=>s.type==="cat"||s.type==="mane");
   let nextStalk=0;
-  let nextVisit = h.leads?.length ? 2 : h.free ? waitTime(h) : Infinity;
+  let nextVisit = h.leads?.length||h.expansionLeads?.length ? 2 : h.free ? waitTime(h) : Infinity;
   if(h.expansionField&&(farm||regionId(h.c)!==h.expansionField.id))throw Error("Expansion field region mismatch");
   let { scene, camera, resize } = setup(el,!!farm),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey,h.expansionField??null),
@@ -441,6 +441,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     };
   }
   function spawn(spec, index, target,record,entry) {
+    if(observation)target=!expansionSurvey&&expansionTargets.has(spec.name);
     const job=record && racks?.take(record);
     let genes = job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
     if(farm && record?.injury?.genes && (record.injury.pendingTag || wildlife.seconds-record.injury.at<recoverySeconds))
@@ -700,7 +701,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     const entry=animate.habitat?concealedVisitorEntry(animate.habitat,Math.random,clearVisitorEntry,visitorHidden):null;
     if(animate.habitat&&!entry){nextVisit=t+2;return;}
     // One lead per outstanding species, still subject to visitor availability.
-    const lead=h.leads?.shift();
+    const lead=h.expansionLeads?.shift()??h.leads?.shift();
     const first=(lead && h.species.find(spec=>spec.name===lead)) || encounter(h);
     for(const spec of new Set([first,...h.species])){
       if(animate.habitat&&herd.filter(b=>b.spec===spec&&b.mode!=="down").length>=herdGoal(spec))continue;
@@ -712,7 +713,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
         save();break;
       }
     }
-    nextVisit = t + (h.leads?.length ? 10 : waitTime(h)*(animate.habitat?1+visitorPressure(wildlife,h.c)/75:1));
+    nextVisit = t + (h.leads?.length||h.expansionLeads?.length ? 10 : waitTime(h)*(animate.habitat?1+visitorPressure(wildlife,h.c)/75:1));
   }
   function notify(msg) {
     $("notice").textContent = msg;
