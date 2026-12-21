@@ -41,6 +41,7 @@ export function recordInjury(a,now,gun) {
   }
   a.record.injury={
     at:now, hp:a.hp, bleed:a.bleed, limp:a.limp, distance:a.lastDistance,
+    ...(Number.isInteger(r?.site)&&r.site>=0&&r.site<8?{site:r.site}:{}),
     ...(a.ticket && r?.fade!==undefined ? {pendingTag:a.ticket,...(gun!==undefined?{gun}:{})}:{}),
     ...(a.genes?.farmRack || a.ticket && r?.fade!==undefined ? {genes:a.genes}:{}),
     impacts:a.impacts.slice(-4)
@@ -65,6 +66,7 @@ export function validContact(hit) {
 }
 export function validInjury(r,now){
   return r && Number.isFinite(r.at) && r.at>=0 && r.at<=now &&
+    (r.site===undefined||Number.isInteger(r.site)&&r.site>=0&&r.site<8) &&
     Number.isFinite(r.hp) && r.hp>0 && r.hp<=78 &&
     Number.isFinite(r.bleed) && r.bleed>=0 && r.bleed<=16 &&
     Number.isFinite(r.limp) && r.limp>=0 && r.limp<=.58 &&

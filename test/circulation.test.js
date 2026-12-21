@@ -2,6 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {fresh,restore,regions,species} from "../src/game.js";
 import {habitat,advance,retire} from "../src/population.js";
+import {ownedSites} from "../src/v4PropertyManagement.js";
 import {crossing,position,disturb,flush,crossings,locations} from "../src/farm.js";
 
 // Rotate a single player between the farm's observation points at each
@@ -11,12 +12,12 @@ function simulate(key){
   const enter=()=>habitat(state.freeHunt,7,regions[7],key.repeat(32));
   let w=enter(),min=Infinity,max=0,longest=0,pairs=0,visits=0,local=0;
   const retired=new Set(),sites=new Map(),waits=[];
-  const bySite=locations.map(()=>0);
+  const bySite=locations.slice(0,ownedSites(w.farm)).map(()=>0);
   for(let i=0;i<14400;i++){
     if(i%120===0){
       state=restore(JSON.stringify(state));
       w=enter();
-      w.farm.site=(i/120)%locations.length;
+      w.farm.site=(i/120)%ownedSites(w.farm);
     }
     const herd=w.regions[7].Whitetail;
     const visible=herd.filter(a=>crossing(a.trip,w.farm.site,w.seconds));
@@ -30,7 +31,7 @@ function simulate(key){
     const sleeping=new Map();
     for(const a of herd)if(a.trip.until!==undefined)sleeping.set(a.seed,a.trip);
     advance(w,.25,species,new Set(visible.map(a=>a.seed)));
-    const counts=locations.map(()=>0);
+    const counts=locations.slice(0,ownedSites(w.farm)).map(()=>0);
     for(const a of herd){
       assert.ok(!retired.has(a.seed));
       const r=a.trip;

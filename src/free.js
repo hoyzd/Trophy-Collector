@@ -1,3 +1,4 @@
+import {recordQuality} from "./v4PropertyManagement.js";
 import {annualHunt,settleTag} from "./ohioTags.js";
 import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
 import {marsh} from "./specialists.js";
@@ -76,6 +77,7 @@ export function harvest(account,h,a,distance) {
   const gun=tag && a.record.injury?.pendingTag ? a.record.injury.gun??account.gun : account.gun;
   const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun,date:Date.now(),reward,xp};
+  if(h.ohio&&!h.ghost&&account.wildlife.farm.names?.[a.genes.seed])report.nickname=account.wildlife.farm.names[a.genes.seed];
   if(tag)report.tag=tag;
   if(bonus)report.stewardship=bonus;
   if(report.gun===marsh)report.shell=a.impacts?.at(-1)?.shell??h.shell??"slug";
@@ -91,5 +93,6 @@ export function harvest(account,h,a,distance) {
   // families on their established path until their renderers are verified.
   const saved=h.ohio && !h.ghost ? archiveRecoveredCrown(report,a,account.harvests):report;
   account.harvests.push(saved);
+  if(annual)recordQuality(account.wildlife,saved,calendar(account.wildlife).tick);
   return saved;
 }

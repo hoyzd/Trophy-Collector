@@ -1,3 +1,4 @@
+import {seasonalSurface} from "./v4PropertyManagement.js";
 import * as T from "../vendor/three.module.min.js";
 import { randomStream } from "./dna.js";
 import { conditions, portions, resources } from "./farm.js";
@@ -152,7 +153,8 @@ export function ohioWorld(scene, w, assets = {}) {
         shelter.push({x,z,r:.88,h:h*.65});
       }
     }
-    const water=creek?stream(parent):null;
+    const water=creek?stream(parent,seasonalSurface(habitatTick(w)).water):null;
+    const waterMesh=water?parent.children.at(-1):null;
     // Far ridge, broken hedgerows and a sheltered strip at each route end.
     // Keep the full active crossing clear of tree trunks.
     for(let n=0;n<128;n++){
@@ -358,14 +360,17 @@ export function ohioWorld(scene, w, assets = {}) {
     let lastMonth;
     function grow(){
       const tick=habitatTick(w);
-      if(!planting || tick===lastMonth)return;
+      if(tick===lastMonth)return;
       lastMonth=tick;
+      const surface=seasonalSurface(tick);
+      if(waterMesh)waterMesh.position.y=surface.water;
+      if(!planting){paint?.(null,0,surface.snow);return;}
       const effect=habitatEffect(plot,tick);
       const brassica=planting.crop==="brassica";
       const color=new T.Color(brassica?0xb4cf78:0x80c365);
       const progress=planting.crop ? (tick-planting.planted)/crops[planting.crop].establish:0;
       const growth=effect.cropReady ? .29+.71*effect.forage : .12+.26*progress;
-      if(paint)paint(color,.16+.71*growth);
+      if(paint)paint(planting.crop?color:null,.16+.71*growth,surface.snow);
       // Ground each plant at its own elevation when resizing. Change
       // instance data once per simulated month, never on every frame.
       for(const [index,obj] of foliage.entries()){
@@ -412,10 +417,11 @@ export function ohioWorld(scene, w, assets = {}) {
         w.farm.plots[w.farm.site],tag==="corn"?"corn":"feeder",w.seconds);
     }
     lastSky=tick;
-    const {hour,weather,season}=conditions(w);
+    const {hour,weather,season,precipitation}=conditions(w);
     const noon=Math.sin((hour-6)*Math.PI/12);
     const mist=weather==="Mist", clear=weather==="Clear";
     scene.fog.density=((mist ? .0036 : .00195)+(1-noon)*.00045)*(w.farm.site===4?.69:w.farm.site===5?2.15:1);
+    if(precipitation)scene.fog.density*=precipitation==="Snow"?1.24:1.36;
     if(magnifying && isField(w.farm.site))scene.fog.density*=.72;
     scene.fog.color.copy(warm).lerp(daylight,clear?noon:.72);
     if(dome){
