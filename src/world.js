@@ -262,8 +262,19 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     bins.get(key).push(i);
   }
   const bent=new Set();
-  let nextGrass=0;
+  let nextGrass=0,skyTarget=null;
+  const sunIntensity=scene.children[1].intensity,ambientIntensity=scene.children[0].intensity;
+  const baseFog=scene.fog.density;
+  let lastWeatherFrame=0;
   const animate=(t,herd=[]) => {
+    if(habitat&&skyTarget){
+      const dt=Math.max(0,Math.min(.2,t-lastWeatherFrame));
+      const blend=1-Math.exp(-1.7*dt);
+      scene.fog.density=T.MathUtils.lerp(scene.fog.density,baseFog*skyTarget.fog,blend);
+      scene.children[1].intensity=T.MathUtils.lerp(scene.children[1].intensity,sunIntensity*skyTarget.light,blend);
+      scene.children[0].intensity=T.MathUtils.lerp(scene.children[0].intensity,ambientIntensity*(.65+.35*skyTarget.light),blend);
+    }
+    lastWeatherFrame=t;
     if(t>=nextGrass){
       nextGrass=t+.18;
       const changed=bent.size;
@@ -293,7 +304,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     motes.position.x = Math.sin(t * 0.24) * 2;
     pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
   };
-  return Object.assign(animate,{height,obstacles,habitat,
+  return Object.assign(animate,{height,obstacles,habitat,setWeather(sky){if(habitat)skyTarget=sky;},
     blocked(ray,distance){
       const old=ray.far;
       ray.far=distance;

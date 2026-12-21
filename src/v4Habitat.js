@@ -1,3 +1,4 @@
+import {randomStream} from "./dna.js";
 // Optional plot improvements; all bonuses are bounded game ecology values.
 // Time uses the biological month, never the device clock.
 export const crops=Object.freeze({
@@ -107,4 +108,33 @@ export function visitorEntry(profile,random=Math.random,clear=()=>true){
  }
  for(const x of [-8,8,-4,4,0])if(clear(x,-profile.near))return {x,z:-profile.near};
  return null;
+}
+
+// Ordinary visitor weather follows the shared saved simulation clock, not
+// wall time or re-entry. Climate weights are fictional gameplay tuning.
+const climates=[
+ ["Clear","Clear","Cloudy","Rain"],
+ ["Clear","Cloudy","Mist","Rain"],
+ ["Clear","Mist","Rain","Rain"],
+ ["Clear","Clear","Clear","Cloudy"],
+ ["Mist","Cloudy","Rain","Rain"],
+ ["Mist","Mist","Rain","Rain"],
+ ["Clear","Cloudy","Mist","Rain"]
+];
+export function visitorWeather(region,key,seconds){
+ const climate=climates[region];
+ if(!climate||!Number.isFinite(seconds))return null;
+ const at=Math.max(0,seconds),slot=Math.floor(at/75);
+ const rng=randomStream(String(key)+"/visitor-weather/"+region+"/"+slot);
+ const weather=climate[Math.floor(rng()*climate.length)];
+ const wind=Math.floor(rng()*8);
+ const hour=6+((at+90)%180)/15;
+ const minutes=Math.floor(hour*60),clock=String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
+ const light=.68+.32*Math.sin((hour-6)/12*Math.PI);
+ return {weather,precipitation:weather==="Rain"?"Rain":null,wind,hour,
+  fog:weather==="Mist"?1.75:weather==="Rain"?1.43:weather==="Cloudy"?1.12:1,
+  light:light*(weather==="Rain"?.73:weather==="Cloudy"||weather==="Mist"?.84:1),
+  shelter:weather==="Rain"?.9:weather==="Mist"?.35:0,
+  thirst:region===3&&weather==="Clear"?1.4:weather==="Rain"?.8:1,
+  label:clock+" · "+weather};
 }
