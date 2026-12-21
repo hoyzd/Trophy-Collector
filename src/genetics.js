@@ -64,7 +64,12 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   if(spec.name==="Whitetail" && life.rack!==2)g.rack=3;
   if(life.farmRack && g.rack===3 && !boss)g.farmRack=life.farmRack===2?2:1;
   if((spec.type==="hippo"||spec.type==="elephant") && life.rack!==2)g.dentition=2;
-  develop(spec,g,d,length,crownQuality,condition);
+  // Candidate-only inherited upper tail; never enlarge legacy or named boss racks.
+  // A moderate shoulder favors strong genes, and the extreme tail remains rare.
+  const crownBoost=axes&&!boss&&spec.name==="Whitetail"&&g.farmRack===2
+    ?1+.19*Math.max(0,(d.potential-.58)/.42)**1.4+.45*Math.max(0,(d.potential-.91)/.09)**2:1;
+  develop(spec,g,d,length*crownBoost || length,crownQuality,condition);
+  if(crownBoost!==1&&g.scale!==undefined)g.scale=g.length/length;
   return g;
 }
 export function value(base,g) {

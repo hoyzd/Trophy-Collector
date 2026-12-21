@@ -83,3 +83,14 @@ test("multi-year genetics simulation remains deterministic across save reloads",
   checkpoint=restore(JSON.stringify(checkpoint));
  }
 });
+test("revision-2 whitetail upper tail enlarges actual crown only",()=>{
+ const base={dna:edit(dna,22,"ffff"),sex:"Male",months:60,year:5,month:9,farmRack:2};
+ const legacy=genetics(spec,key,0,false,base);
+ const a=genetics(spec,key,0,false,{...base,generatorVersion:wildlifeRevision});
+ const b=genetics(spec,key,1,false,{...base,generatorVersion:wildlifeRevision});
+ assert.equal(a.score,b.score);assert.equal(a.kg,b.kg);assert.equal(a.coat,b.coat);
+ assert.ok(a.development>legacy.development);
+ assert.equal(a.scale,a.length/54);
+ const ordinary=genetics(spec,key,0,false,{...base,dna,generatorVersion:wildlifeRevision});
+ assert.ok(a.score>ordinary.score);
+});
