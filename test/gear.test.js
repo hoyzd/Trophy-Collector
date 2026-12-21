@@ -57,7 +57,7 @@ test("a visit consumes one ration at the physical source, even off camera",()=>{
   assert.throws(()=>restore(JSON.stringify(s)));
 });
 
-test("Ohio scope tiers persist without affecting older account wealth or loadouts",()=>{
+test("Scope tiers persist and can be used across reserves without changing older account wealth",()=>{
   const s=fresh(),a=s.freeHunt;
   a.xp=4000;
   a.credits=50000;
@@ -72,7 +72,7 @@ test("Ohio scope tiers persist without affecting older account wealth or loadout
     if(i.tier!==2)assert.ok(purchase(wallet,i));
     assert.ok(!purchase(wallet,i));
     assert.ok(plan(updated,"ohio",[i.id],0));
-    assert.ok(!plan(updated,"reserve",[i.id],0));
+    assert.ok(plan(updated,"reserve",[i.id],0));
     wallet.mounts={0:i.id};
     assert.deepEqual(restore(JSON.stringify(updated)),updated);
   }
