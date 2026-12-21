@@ -78,10 +78,13 @@ export const expansionObjectiveEngine=Object.freeze({validObjective,validateRegi
 export function createExpansionSessionBook(){
  const used=new Set();
  return Object.freeze({
-  start({id,region,sites,assess}={}){
+  start({id,region,sites,assess,objective}={}){
    if(!text(id)||used.has(id)||!natural(region)||!Array.isArray(sites)||
       !sites.length||!sites.every(natural)||typeof assess!=="function")return null;
    used.add(id);
+   if(objective!==undefined&&!validObjective(objective))return null;
+   const rules=objective?JSON.parse(JSON.stringify(objective.requirements)):null;
+   const counted=rules?.map(()=>new Set());
    const allowedSites=new Set(sites),events=[],harvested=new Set();
    let closed=false,invalidHarvest=false,finalResult=null;
    const progress=()=>{
@@ -115,6 +118,11 @@ export function createExpansionSessionBook(){
       // alter the weapon, number of hits or other objective facts.
       if(harvested.has(e.animalId))return false;
       harvested.add(e.animalId);
+     }
+     if(rules&&e.kind!=="harvest"){
+       let novel=false;
+       rules.forEach((r,i)=>{if(matches(r,e)&&counted[i].size<r.count&&!counted[i].has(e[r.distinctBy])){counted[i].add(e[r.distinctBy]);novel=true;}});
+       if(!novel)return false;
      }
      events.push(e);
      return true;

@@ -135,3 +135,14 @@ test("shed objectives require a saved real antler with exact regional provenance
  const b={...a,genes:{seed:"b",feature:"Antler"}};recordExpansionShed(session,b,{...b,date:102},{region:8,site:0});
  assert.equal(session.finish().complete,true);
 });
+
+test("repeated binocular samples cannot grow a reviewed objective's evidence without bound",()=>{
+ const book=createExpansionSessionBook(),objective={protect:["Deer"],requirements:[req("sighting",2,{minDistanceM:50}),req("sighting",1,{mode:"feeding"})]};
+ let samples=0;
+ const s=book.start({id:"bounded",region:8,sites:[0],objective,assess:x=>{samples=x.events.length;return engine.evaluateObjective(objective,x);}});
+ const a={kind:"sighting",animalId:"a",species:"Deer",site:0,distanceM:75,mode:"walk"};
+ assert.equal(s.record(a),true);
+ for(let i=0;i<1000;i++)s.record({...a,distanceM:75+i/100});
+ assert.equal(s.record({...a,mode:"feeding"}),true);
+ s.record({...a,animalId:"b"});assert.equal(s.finish().complete,true);assert.equal(samples,3);
+});
