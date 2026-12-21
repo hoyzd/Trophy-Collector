@@ -1,3 +1,4 @@
+import {mammalLegacyLimits,mammalRevisionLimits} from "./v4ExpansionMammalRarity.js";
 import {mammalBodyScore} from "./v4ExpansionMammalScore.js";
 import {expansionMammalTraits} from "./v4ExpansionMammals.js";
 import {exactAgeLabel} from "./v4FieldHandling.js";
@@ -411,7 +412,10 @@ Object.freeze(revisionLimits);
 const cervids=new Set(["Whitetail","Mule","Elk","Moose"]);
 export function trophyScoreCutoffs(spec,g){
  const name=spec?.name;
- if(!g||!Object.hasOwn(scoreLimits,name)||!["Male","Female"].includes(g.sex))return null;
+ if(!g||!["Male","Female"].includes(g.sex))return null;
+ const mammal=(g.generatorVersion===wildlifeRevision||g.mutationVersion===1?mammalRevisionLimits:mammalLegacyLimits)[name];
+ if(mammal&&!g.farmRack)return mammal[g.sex==="Female"?1:0];
+ if(!Object.hasOwn(scoreLimits,name))return null;
  if(g.farmRack)return name==="Whitetail"&&g.sex==="Male"&&g.feature==="Antler"&&g.metrics?trophyThresholds:null;
  return (g.generatorVersion===wildlifeRevision||g.mutationVersion===1?revisionLimits:scoreLimits)[name][g.sex==="Female"?1:0];
 }
