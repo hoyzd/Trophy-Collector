@@ -63,11 +63,23 @@ try {
   protectedSave = true;
   alert("Save unreadable. Saving is paused until you import a backup in Settings.");
 }
-function save() {
+function save(recovery) {
   if (protectedSave) return;
   try {
     localStorage[key] = JSON.stringify(s);
-  } catch {
+  } catch(error) {
+    // Only the brand new optional path capture may be omitted on quota
+    // failure. Never evict another trophy to make room for a certificate.
+    if(error.name==="QuotaExceededError" && recovery?.phenotype && s.freeHunt.harvests.at(-1)===recovery){
+      try{
+        localStorage[key]=JSON.stringify(s,function(k,v){
+          return this===recovery && k==="phenotype"?undefined:v;
+        });
+        delete recovery.phenotype;
+        alert("Harvest saved without the optional certificate. Storage is nearly full.");
+        return;
+      }catch{}
+    }
     alert("Storage unavailable. Export a backup in Settings.");
   }
 }

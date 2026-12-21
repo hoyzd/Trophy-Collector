@@ -1861,3 +1861,21 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 @media (max-width:600px) {
   .atlas .farmShortcuts button {padding:4px;font-size:12px}
 }
+.notes .certify {width:100%;margin-bottom:8px;color:#edce8b;border-color:#96743e}
+.examine.certifying .notes > :not(.line,.scorePaper) {display:none}
+.notes .scorePaper {display:block;padding:12px;background:#e3d3ad;color:#302b22;border:4px double #7e643b;overflow:visible;height:auto}
+.notes .scorePaper[hidden] {display:none}
+.scorePaper small {color:#52462e;font-size:11px;letter-spacing:.06em}
+.scorePaper h3 {font-size:22px;margin:4px 0;color:#312819}
+.scorePaper .register {max-height:clamp(80px,34vh,320px);overflow:auto;touch-action:pan-y;font-size:14px;font-variant-numeric:tabular-nums}
+.register div {display:flex;justify-content:space-between;border-bottom:1px dotted #8c7852;padding:4px 0;gap:10px}
+.register b {white-space:nowrap}
+.register div:last-child {background:#f4e9c5}
+.scorePaper strong:not(:empty) {display:block;margin-top:5px;text-align:center;font:22px Barlow;color:#304836;text-transform:uppercase;border:2px solid currentColor}
+@media (max-height:450px) { .notes .scorePaper {padding:6px} .scorePaper h3 {font-size:17px;margin:0} .scorePaper .tools {margin-block:4px} }
+.notes .scorePaper .register b {color:#293923;font-weight:750}
+.scorePaper .register {scrollbar-color:#87693d #cfb989}
+@media (max-height:420px) {
+  .scorePaper .register {max-height:clamp(56px,calc(100dvh - 274px),108px)}
+  .scorePaper .register div {padding:2px 0}
+}

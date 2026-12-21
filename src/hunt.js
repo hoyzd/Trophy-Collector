@@ -391,6 +391,7 @@ export function play(el, h, s, done, save, review) {
     if (target && index === 0 && h.minimum)
       while (genes.score < h.minimum) genes = genetics(spec);
     let a = (h.build??animal)(scene, spec, target && (h.boss||!!h.profile&&!h.trial), genes, job?.surfaces);
+    if(farm && h.free && !h.ghost && a.crownRoot)a.bodyVersion="buck-1";
     a.genes = genes;
     a.record=record;
     if(record)active.add(record.seed);
@@ -787,7 +788,7 @@ export function play(el, h, s, done, save, review) {
       const report=harvest(account,h,a,distance);
       if(!report)return;
       proof?.recover(report);
-      save();
+      save(report);
       sound("win");
       const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
         &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));

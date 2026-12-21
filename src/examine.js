@@ -1,3 +1,4 @@
+import {certification} from "./certification.js";
 import {renderedCrown} from "./v4RenderedCrown.js";
 import {inspectionBreakdown} from "./v4CrownMeasure.js";
 import {contactPoint,isFox} from "./canid.js";
@@ -206,6 +207,7 @@ export function examine(entry,save,build,summary){
   showFacts();
   $(r.side?"[data-cmd=measure]":"[data-cmd=fit]").setAttribute("aria-pressed","true");
   if(r.side)measure();
+  if(!profile && !r.side && r.phenotype)certification(dialog,view,r,spec);
   dialog.onclose=()=>{
     overlay?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
     view.dispose();dialog.remove();

@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {archivePhenotype,packArchivedPhenotype} from "../src/v4PhenotypeArchive.js";
+import {trophyCertificate,certificateFrame} from "../src/v4TrophyCertificate.js";
+const seed="0123456789abcdef0123456789abcdef";
+const report={genes:{seed,age:7,kg:92,sex:"Male",score:180},date:123,bodyVersion:"rig1",reward:500};
+const part=(side,kind="Beam",length=20)=>({side,kind,radius:2,path:[[0,0,side*3],[length,0,side*3]]});
+const archive=(spec,parts,body)=>archivePhenotype(report,spec,{identity:seed,recovered:true,bodyVersion:"rig1",parts,...(body?{body}: {})});
+test("measurement sheet uses archived geometry and replays packed archives identically",()=>{
+ const spec={name:"Whitetail"},r=archive(spec,[part(-1),part(1),part(1,"Tine",8)]);
+ const before=JSON.stringify(r),c=trophyCertificate(r,spec);
+ assert.equal(c.source,"archived");
+ assert.equal(c.rows.find(x=>x.id==="length-0").value,20);
+ assert.deepEqual(c.rows.find(x=>x.id==="segment-2").indices,[2]);
+ assert.equal(c.rows.find(x=>x.id==="total").value,48);
+ assert.deepEqual(c,trophyCertificate(packArchivedPhenotype(r,spec),spec));
+ assert.equal(JSON.stringify(r),before);
+ assert.equal(c.score.unit,"game points");
+ assert.equal(c.rows.some(x=>x.label.includes("net score")),false);
+});
+test("tusks, front and rear rhino horns and body-only trophies have appropriate rows",()=>{
+ const elephant={name:"Elephant"},rhino={name:"Rhino"},lion={name:"Lion"};
+ const e=trophyCertificate(archive(elephant,[part(-1,"Tusk"),part(1,"Tusk")]),elephant);
+ assert.equal(e.rows.find(x=>x.id==="length-0").label,"Left tusk length");
+ const r=trophyCertificate(archive(rhino,[part(-1,"Horn"),part(1,"Horn")]),rhino);
+ assert.equal(r.rows.find(x=>x.id==="length-0").label,"Rear horn length");
+ assert.equal(r.rows.find(x=>x.id==="spread"),undefined);
+ const l=trophyCertificate(archive(lion,[],{measured:true,lengthCm:180,heightCm:90,widthCm:45}),lion);
+ assert.equal(l.measurementMethod,"body-dimensions-v1");
+ assert.equal(l.rows.length,3);
+ assert.equal(l.facts.find(x=>x.id==="weight").value,92);
+});
+test("legacy, corrupt and shed records do not invent physical measurements",()=>{
+ const spec={name:"Whitetail"};
+ const legacy=trophyCertificate(report,spec);
+ assert.equal(legacy.source,"legacy");assert.deepEqual(legacy.rows,[]);
+ const r=archive(spec,[part(1)]);
+ r.phenotype.metrics.total=999;
+ const bad=trophyCertificate(r,spec);
+ assert.equal(bad.source,"unavailable");assert.deepEqual(bad.rows,[]);
+ assert.equal(trophyCertificate({...report,side:1},spec),null);
+});
+test("sequential reveal can skip to complete without changing the saved score",()=>{
+ const spec={name:"Whitetail"},c=trophyCertificate(archive(spec,[part(1)]),spec);
+ assert.equal(certificateFrame(c,0).score,null);
+ assert.deepEqual(certificateFrame(c,0).active,c.rows[0]);
+ assert.equal(certificateFrame(c,1).rows.length,1);
+ const full=certificateFrame(c,999);
+ assert.equal(full.complete,true);assert.equal(full.active,null);
+ assert.deepEqual(full.score,c.score);
+ assert.deepEqual(full.rows,c.rows);
+ assert.equal(certificateFrame(c,-1),null);
+});
