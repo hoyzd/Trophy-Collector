@@ -136,7 +136,8 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
-import {visitorEntry,visitorWeather,visitorPathClear,visitorHeading} from "./v4Habitat.js";
+import {visitorEntry,visitorWeather,visitorPathClear,visitorHeading,companionEntry} from "./v4Habitat.js";
+import {visitorCompanions,claimCompanion} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
@@ -497,7 +498,9 @@ export function play(el, h, s, done, save, review) {
       pitch=Math.atan2(center.y-camera.position.y,-center.z);
       if(!h.trial)a.timer=h.band||h.clearLane||h.echo?h.time:7;
     }
+    if(animate.habitat){a.routine={step:0,lastMeal:t-24,lastDrink:t-19,lastRest:t-30};a.timer=0;}
     herd.push(a);
+    return a;
   }
   if (!h.free) {
     for (let i = 0; i < (h.boss || h.regional ? 1 : 3); i++) spawn(h.animal, i, true);
@@ -626,17 +629,39 @@ export function play(el, h, s, done, save, review) {
     a.dispose();
     Object.assign(a,model,{genes});
   }
+  const companionQueue=[];
+  function clearVisitorEntry(x,z){
+    return !animate.water(x,z)&&!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+1.2)&&
+      !herd.some(b=>Math.hypot(x-b.root.position.x,z-b.root.position.z)<2);
+  }
   function visit() {
+    if(companionQueue.length){
+      const job=companionQueue.shift(),leader=job.leader;
+      if(herd.length<tuning.maxHerd&&herd.includes(leader)&&!["down","flee","charge"].includes(leader.mode)){
+        const entry=companionEntry(animate.habitat,leader.root.position,clearVisitorEntry,leader.root.scale.x);
+        if(entry&&claimCompanion(wildlife,h.c,leader.spec,job.record,active)){
+          const follower=spawn(leader.spec,0,true,job.record,entry);
+          follower.dir=leader.dir;follower.root.rotation.y=leader.root.rotation.y;
+          follower.expires=leader.expires;save();
+        }
+      }
+      return;
+    }
     if (t < nextVisit || herd.length >= tuning.maxHerd) return;
     // Resolve physical availability before marking a resident seen.
-    const entry=animate.habitat?visitorEntry(animate.habitat,Math.random,(x,z)=>!animate.water(x,z)&&!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+1.2)&&!herd.some(b=>Math.hypot(x-b.root.position.x,z-b.root.position.z)<2)):null;
+    const entry=animate.habitat?visitorEntry(animate.habitat,Math.random,clearVisitorEntry):null;
     if(animate.habitat&&!entry){nextVisit=t+2;return;}
     // One lead per outstanding species, still subject to visitor availability.
     const lead=h.leads?.shift();
     const first=(lead && h.species.find(spec=>spec.name===lead)) || encounter(h);
     for(const spec of new Set([first,...h.species])){
       const record=visitor(wildlife,h.c,spec,effectiveness(h.kit,h.c,spec),active);
-      if(record){spawn(spec,0,true,record,entry);save();break}
+      if(record){
+        const leader=spawn(spec,0,true,record,entry);
+        if(animate.habitat&&!lead)for(const companion of visitorCompanions(wildlife,h.c,spec,record,active,tuning.maxHerd-herd.length))
+          companionQueue.push({leader,record:companion});
+        save();break;
+      }
     }
     nextVisit = t + (h.leads?.length ? 10 : waitTime(h));
   }
@@ -1222,6 +1247,7 @@ export function play(el, h, s, done, save, review) {
     const p=a.root.position,record=a.record;
     const rut=a.genes.stage==="Hard"&&a.genes.month>=8;
     const near=herd.find(b=>b!==a&&b.mode!=="down"&&b.spec===a.spec&&b.root.position.distanceTo(p)<4);
+    const social=animate.habitat?herd.filter(b=>b!==a&&b.spec===a.spec&&b.record?.herd===record?.herd&&!["down","flee","charge"].includes(b.mode)&&b.root.position.distanceTo(p)<13).sort((x,y)=>x.root.position.distanceToSquared(p)-y.root.position.distanceToSquared(p))[0]:null;
     const parent=herd.find(b=>record?.parents[0]===b.genes.seed&&b.mode!=="down");
     const home=parent?.root.position.x??record?.home??0;
     a.dir=Math.abs(p.x-home)>3?Math.sign(home-p.x):Math.random()<.5?1:-1;
@@ -1258,7 +1284,7 @@ export function play(el, h, s, done, save, review) {
     // visitors choose destinations using needs and visible terrain.
     if(animate.habitat&&!a.stalk&&!["spar","rub","trot","charge","flee","alert"].includes(a.mode)){
       const state=a.routine??={step:0,lastMeal:t-24,lastDrink:t-19,lastRest:t-30};
-      const friend=parent?.root.position??(near&&record&&near.record?.herd===record.herd?near.root.position:null);
+      const friend=parent?.root.position??social?.root.position??(near&&record&&near.record?.herd===record.herd?near.root.position:null);
       const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
         lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky});
       a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;
