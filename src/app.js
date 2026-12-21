@@ -36,7 +36,7 @@ import { plan, localSpecies } from "./free.js";
 import { fieldSupplies, matches, selectedScope } from "./supplies.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
-import { supplies, purchase, canPurchase } from "./inventory.js";
+import { supplies, purchase, canPurchase, supplyOffer } from "./inventory.js";
 import {
   fauna,species as allSpecies,regions,
   hunts,bystanders,
@@ -311,17 +311,17 @@ function equipment(shop = false) {
   const s=account();
   const groups=["essentials",...new Set(fieldSupplies.map(i=>i.slot))];
   const filter=freeMode && shop ? `<label>Category <select id="category">${groups.map(k=>
-    `<option ${k===category?"selected":""}>${k}</option>`).join("")}</select></label>` : "";
+    `<option value="${k}" ${k===category?"selected":""}>${({essentials:"Essentials",cover:"Blinds & stands",camo:"Camouflage",range:"Rangefinders",camera:"Trail cameras",bait:"Bait",control:"Scent control",scent:"Attractants",caller:"Calls",scope:"Scopes",support:"Supports"})[k]??k}</option>`).join("")}</select></label>` : "";
   const owned = rifles.map((name, i) => s.gear[i] ?
     `<div class="card"><small>${rifleTier(i)} · ${s.gun === i ? "Equipped" : "Owned"}</small><h3>${name}</h3>
     Power ${stats(s,i).power} · Capacity ${stats(s,i).mag}</div>` : "").join("");
   return '<div class="supply">' + btn(shop ? "Equipment Inventory" : "Hunting Supply Shop", shop ? "page7" : "page6") +
-    nextRifle(s) + filter + (shop && freeMode ? "<p>Earn Free Hunt XP to unlock advanced gear. Choose one item per category before deploying. Only compatible gear improves encounters.</p>" : "") + '<div class="grid">'  + supplies.map((item, i) =>
-      (!freeMode && item.freeOnly) || (freeMode && (shop ? (item.slot||"essentials")!==category : !s.stock[item.id])) ? "" :
-      `<div class="card product">${icon(["range","scope","support"].includes(item.slot)?"aim":item.slot==="control"?"scent":item.slot||item.id)}<small>${tiers[item.tier>=4 ? 3 : item.tier>=2 ? 2 : item.xp ? 1 : 0]} · Owned · ${s.stock[item.id]}</small><h3>${item.name}</h3>
-      <p>${item.detail}</p><div class="stock">${item.permanent?"Permanent":"Consumable"}</div>${shop ? btn(item.permanent && s.stock[item.id] ? "Owned" :
-        s.xp < item.xp ? money(item.xp) + " XP · " + money(item.price) + " CR" : s.stock[item.id]===99 ? "Full" : "Buy · " + item.price + " CR",
-        "supply" + i, "gold", !canPurchase(s,item)) : ""}</div>`).join("") +
+    nextRifle(s) + filter + (shop && freeMode ? "<p>Earn Free Hunt XP to unlock advanced gear. Choose one item per category before deploying. Only compatible gear improves encounters.</p>" : "") + '<div class="grid">'  + supplies.map((item, i) => {
+      const offer=supplyOffer(s,item);
+      return (!freeMode && item.freeOnly) || (freeMode && (shop ? (item.slot||"essentials")!==category : !s.stock[item.id])) ? "" :
+      `<div class="card product">${icon(["range","scope","support"].includes(item.slot)?"aim":item.slot==="control"?"scent":item.slot||item.id)}<small>${tiers[item.tier>=4 ? 3 : item.tier>=2 ? 2 : item.xp ? 1 : 0]} · ${offer.owned?`Owned · ${offer.owned}`:"Not owned"}</small><h3>${item.name}</h3>
+      <p>${item.detail}</p><div class="stock">${item.permanent?"Permanent":"Consumable"}${shop?" · "+money(item.price)+" CR":""}</div>${shop&&offer.ownedAlternative?`<small>Already owned: ${offer.ownedAlternative}</small>`:""}${shop&&!offer.full&&(offer.xpMissing||offer.creditsMissing)?`<small>${[offer.xpMissing?money(offer.xpMissing)+" XP to unlock":"",offer.creditsMissing?money(offer.creditsMissing)+" CR short":""].filter(Boolean).join(" · ")}</small>`:""}${shop ? btn(offer.action==="Buy"?"Buy · "+money(item.price)+" CR":offer.action,
+        "supply" + i, "gold", !offer.available) : ""}</div>`}).join("") +
       (shop ? "" : owned) + "</div></div>";
 }
 
