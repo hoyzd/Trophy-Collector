@@ -267,7 +267,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   const reader=fieldReader($("inspection"),!h.ghost && !h.regional && !h.trial,!!farm && h.free);
   const breath=breathMeter(), breathButton=$("breathHold");
   let breathView="";
-  const breathEligible=()=>zoom&&!glass&&!paused&&!ended&&!finish&&!reload&&!cool&&!h.survey;
+  const breathEligible=()=>zoom&&!glass&&!paused&&!ended&&!finish&&!reload&&!cool&&!h.survey&&!expansionSurvey;
   function breathHud(){
     if(!breathButton)return;
     const eligible=breathEligible();
@@ -292,7 +292,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     breathButton.onkeyup=e=>{if(e.code==="Space"||e.code==="Enter"){e.preventDefault();e.stopPropagation();releaseBreath();}};
     breathButton.onblur=releaseBreath;
   }
-  if(h.shell && !h.survey){
+  if(h.shell && !h.survey && !expansionSurvey){
     optics();
     const badge=document.createElement("span");
     el.querySelector(".weapon").append(badge);
@@ -985,7 +985,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     optics();
   }
   function load() {
-    if (!paused && !reload && ammo < gun.mag && !finish && !ended && !travelling) {
+    if (!expansionSurvey && !paused && !reload && ammo < gun.mag && !finish && !ended && !travelling) {
       reload = reloadDuration = reloadSeconds();
       lowerScope();
       sound("reload");
@@ -1032,8 +1032,9 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     }
     if(!glass)return;
     const residentAge=target?.record&&wildlife&&Number.isSafeInteger(target.record.born)?calendar(wildlife).tick-target.record.born:undefined;
+    let expansionTrack=null;
     if(expansionSurvey&&!finish&&expansionRequirements.some(r=>r.kind==="track")){
-      const mark=trail.readEvidence(camera,t);
+      const mark=expansionTrack=trail.readEvidence(camera,t);
       if(recordExpansionTrack(observation,mark,{site:h.expansionField.site,weather:visitorSky?.weather,hour:visitorSky?.hour})&&refreshExpansion()?.complete){
         finish=1.42;notify("Objective complete");
       }
@@ -1044,6 +1045,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     })&&refreshExpansion()?.complete){
       finish=1.42;
       notify("Objective complete");
+    }
+    if(expansionTrack&&!target){
+      $("inspection").textContent=expansionTrack.species+" · Fresh tracks";
+      return;
     }
     const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics,residentAge);
     if(channel&&!channel.identify(target)){
