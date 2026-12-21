@@ -1,3 +1,4 @@
+import {archivedMeasurements,archivedCrownInspection} from "./v4PhenotypeArchive.js";
 import {contactPoint,isFox} from "./canid.js";
 import * as T from "../vendor/three.module.min.js";
 import {volumes} from "./impact.js";
@@ -37,6 +38,8 @@ function analysis(view,hits){
 }
 export function examine(entry,save,build,summary){
   const {r,g,spec,boss,profile}=entry;
+  const hasArchive=!r.side&&!profile&&Object.hasOwn(r,"phenotype");
+  const savedMetric=hasArchive?archivedMeasurements(r,spec)?.metrics:g.metrics;
   const dialog=document.createElement("dialog");
   const exceptional=boss||g.tier>=3;
   const place=profile?locations[profile.site]:r.c===7 ? locations[r.site] : chapters[r.c??hunts[r.n]?.c??6];
@@ -100,8 +103,9 @@ export function examine(entry,save,build,summary){
   }else{
     fact("Age / weight",g.age+" yr · "+displayMeasure(g.kg," kg"));
     fact("Rarity",rarities[g.tier]);
-    if(g.length)fact(g.feature,displayMeasure(g.length," cm"));
-    if(g.metrics&&g.feature==="Antler")fact("Spread",displayMeasure(g.metrics.spread," cm")+" · "+g.metrics.points+" points");
+    const length=hasArchive?savedMetric?.length:g.length;
+    if(length)fact(g.feature,displayMeasure(length," cm"));
+    if(savedMetric&&g.feature==="Antler")fact("Spread",displayMeasure(savedMetric.spread," cm")+" · "+savedMetric.points+" points");
     if(g.farmRack && g.metrics && !r.side){
       fact(g.form+" · gross",g.score+" in");
       fact("Inside spread",displayMeasure(g.inside," cm"));
@@ -124,7 +128,8 @@ export function examine(entry,save,build,summary){
     view.scene.add(overlay);
   }
   const details=$(".details");
-  const metric=r.side?r.metrics:g.metrics;
+  const inspection=hasArchive?archivedCrownInspection(r,spec,model.crownRoot,g):null;
+  const metric=r.side?r.metrics:hasArchive?inspection.metrics:g.metrics;
   function showFacts(){
     details.textContent=profile?profile.detail:g.version===2?
       "ID "+g.seed.slice(0,8)+" · "+Math.round(g.maturity*100)+"% mature · "+rarities[g.potential]+" potential":
@@ -140,19 +145,31 @@ export function examine(entry,save,build,summary){
     }
     if(!metric){
       view.draw();
-      details.textContent=g.length?g.feature+" · "+displayMeasure(g.length," cm"):"No recorded feature measurements";
+      details.textContent=hasArchive?"Archived measurements unavailable":g.length?g.feature+" · "+displayMeasure(g.length," cm"):"No recorded feature measurements";
       return;
     }
     if(!r.side)view.centerOn(model.head,1.75);
     details.textContent=(spec.type==="rhino"?"Front and rear horns":"Spread "+displayMeasure(metric.spread," cm"))+" · Combined base girth "+displayMeasure(metric.mass," cm")+
       (g.feature==="Antler"?" · "+metric.points+" points":"");
+    if(inspection?.source==="captured"){
+      details.append(inspection.focus?" · Original archived measurements":" · Original archived measurements (3D segment focus unavailable)");
+      for(const {side,primary,broken} of inspection.breakdown?.sides??[]){
+        for(const p of primary){
+          const row=document.createElement("div");
+          row.textContent=(spec.type==="rhino"?(side<0?"Rear":"Front"):(side<0?"Left":"Right"))+" "+p.kind.toLowerCase()+" "+displayMeasure(p.lengthCm," cm")+" · Base girth "+displayMeasure(p.baseCircumferenceCm," cm")+(broken?" · "+broken+" broken":"");
+          details.append(row);
+        }
+      }
+    }
     const list=document.createElement("div");
     list.className="segments";
     metric.segments.forEach(([side,kind,length,broken],i)=>{
       const b=document.createElement("button");
       b.textContent=(spec.type==="rhino"?(side<0?"Rear":"Front"):(side<0?"L":"R"))+" "+kind+" · "+displayMeasure(length," cm")+(broken?" (broken)":"");
       b.setAttribute("aria-pressed","false");
+      b.disabled=inspection?.focus===false||!model.crownRoot?.children?.[i];
       b.onclick=()=>{
+        if(b.disabled)return;
         for(const item of list.children)item.setAttribute("aria-pressed",item===b);
         view.focusPart(model.crownRoot.children[i]);
       };
