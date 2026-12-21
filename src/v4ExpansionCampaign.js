@@ -58,7 +58,7 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
    const launch=contract(slot,id,equipped,owned);if(!launch)return null;
    const sites=Object.values(ready.get(slot).runtime.sites).filter(i=>!!expansionSiteForSlot(slot,i));
    const session=sessions.start({id:sessionId,region:slot,sites,assess:launch.assess});
-   return session?{contract:launch.contract,field:launch.field,session}:null;
+   return session?{contract:launch.contract,field:launch.field,session,equipped}:null;
   }
  });
 }
