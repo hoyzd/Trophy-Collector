@@ -454,10 +454,11 @@ async function start(h) {
   document.body.className = "playing";
   main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="lessPower" aria-label="Reduce magnification" hidden>−</button>':""}
- ${h.ohio||h.free?'<button id="power" aria-label="Change magnification" hidden></button>':""}
+ ${h.ohio||h.free?'<button id="power" aria-label="Change binocular magnification" hidden></button>':""}
+ <div id="scopeZoom" hidden><output id="scopeMin"></output><input id="scopeSlider" type="range" min="0" max="0" step="1" value="0" aria-label="Scope magnification"><output id="scopeMax"></output><output id="scopeValue" aria-hidden="true"></output></div>
  ${h.ohio?'<output id="rangeRead" hidden></output><button id="farmButton">Map</button><div id="farmMap" hidden></div>':""}
- <button hidden id="lure"></button><button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars">8×</button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free||h.regional?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
- <div id="stick"><i></i></div><button id="scope">4×</button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
+ <button hidden id="lure"></button><button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars" aria-pressed="false" title="Binoculars">${icon("optics")}<span id="glassBadge">8×</span></button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free||h.regional?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
+ <div id="stick"><i></i></div><button id="scope" aria-label="Scope" aria-pressed="false" title="Scope">${icon("aim")}<span id="scopeBadge">4×</span></button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
  <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;
   try {
