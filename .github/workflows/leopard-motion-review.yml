@@ -1,0 +1,30 @@
+name: Candidate leopard motion review
+on:
+  push:
+    branches: ["v4/leopard-v2-motion-review"]
+    paths: [".github/workflows/leopard-motion-review.yml", "dev/model-intake/leopard-*"]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3000 >/tmp/leopard-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python dev/model-intake/leopard-motion-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leopard-motion-review
+          path: candidate-review/
