@@ -15,15 +15,69 @@ export const traits = {
   Bushpig:[85,15,17], Sitatunga:[90,14,68],
 };
 export const rarities = ["Common","Uncommon","Rare","Epic","Legendary"];
-// Preserve all five saved numeric gene tiers. The eight trophy labels are
-// a separate, read-only classification, with provisional Ohio score cutoffs.
+// Persisted genes and scores stay unchanged. Classify the actual species' score,
+// never compare Ohio gross inches with the other species' game index.
 export const trophyRarities=Object.freeze(["Common","Uncommon","Rare","Super Rare","Legendary","Mythical","Once in a Lifetime","Unicorn"]);
 export const trophyThresholds=Object.freeze([250,300,350]);
+// Provisional game-index thresholds [Mythical, Once in a Lifetime, Unicorn].
+// Male and female rows use independent score distributions. Female cervids
+// are intentionally ineligible for Legendary and above. See dev/rarity-survey.mjs.
+const scoreLimits={
+  Impala:[[173,179,184],[107,115,117]],
+  Gazelle:[[180,187,192],[129,134,137]],
+  Zebra:[[136,145,148],[108,115,117]],
+  Wildebeest:[[198,208,213],[141,148,151]],
+  Lion:[[173,186,190],[108,115,118]],
+  Kudu:[[173,179,183],[108,115,117]],
+  Eland:[[196,204,210],[140,146,149]],
+  Warthog:[[215,224,230],[154,160,164]],
+  Giraffe:[[298,314,320],[213,224,228]],
+  Buffalo:[[246,259,264],[173,182,186]],
+  Leopard:[[136,145,148],[107,115,117]],
+  Waterbuck:[[176,183,187],[108,115,117]],
+  Lechwe:[[174,180,186],[107,115,117]],
+  Hippo:[[257,268,275],[182,190,195]],
+  Crocodile:[[136,145,148],[108,115,117]],
+  Elephant:[[186,193,198],[133,138,142]],
+  Oryx:[[150,155,158],[108,111,114]],
+  Springbok:[[189,197,202],[135,140,144]],
+  Ostrich:[[136,145,148],[108,115,117]],
+  Cheetah:[[136,144,148],[108,115,117]],
+  Rhino:[[212,223,230],[150,157,162]],
+  Bongo:[[186,193,198],[132,137,141]],
+  Okapi:[[136,145,148],[108,115,117]],
+  Duiker:[[228,239,245],[163,171,175]],
+  Bushpig:[[222,231,237],[159,165,170]],
+  Sitatunga:[[177,183,188],[107,115,117]],
+  Whitetail:[[179,201,215],null],
+  Mule:[[267,339,353],null],
+  Elk:[[254,295,306],null],
+  Moose:[[223,251,268],null],
+};
+for(const pair of Object.values(scoreLimits)){for(const row of pair)if(row)Object.freeze(row);Object.freeze(pair)}
+Object.freeze(scoreLimits);
+const cervids=new Set(["Whitetail","Mule","Elk","Moose"]);
+export function trophyScoreCutoffs(spec,g){
+ const name=spec?.name;
+ if(!g||!Object.hasOwn(scoreLimits,name)||!["Male","Female"].includes(g.sex))return null;
+ if(g.farmRack)return name==="Whitetail"&&g.sex==="Male"&&g.feature==="Antler"&&g.metrics?trophyThresholds:null;
+ return scoreLimits[name][g.sex==="Female"?1:0];
+}
 export function trophyTier(entry){
  const g=entry?.g;
  if(!g||!Number.isInteger(g.tier)||g.tier<0||g.tier>4)return -1;
- if(entry.boss||entry.r?.legend||entry.r?.side||entry.mode==="Field trial"||entry.spec?.name!=="Whitetail"||!g.farmRack||g.feature!=="Antler"||!g.metrics||!Number.isFinite(g.score))return g.tier;
- return g.score>=350?7:g.score>=300?6:g.score>=250?5:g.tier;
+ const name=entry.spec?.name;
+ if(g.sex==="Female"&&(cervids.has(name)||g.farmRack))return Math.min(3,g.tier);
+ if(entry.boss||entry.r?.legend||entry.r?.side||entry.mode==="Field trial"||!Number.isFinite(g.score))return g.tier;
+ // Legacy records without known sex or maturity retain their historical tier;
+ // old Ohio records with a measured crown still use their existing inch rules.
+ if(g.farmRack&&name==="Whitetail"&&g.feature==="Antler"&&g.metrics&&g.sex!=="Female"){
+  return g.score>=350?7:g.score>=300?6:g.score>=250?5:g.tier;
+ }
+ if(g.version!==2||!Number.isFinite(g.maturity)||g.maturity<.95)return g.tier;
+ const cut=trophyScoreCutoffs(entry.spec,g);
+ if(!cut||g.farmRack)return g.tier;
+ return g.score>=cut[2]?7:g.score>=cut[1]?6:g.score>=cut[0]?5:g.tier;
 }
 export const trophyRarity=entry=>trophyRarities[trophyTier(entry)];
 export function trophyBonus(entry){
