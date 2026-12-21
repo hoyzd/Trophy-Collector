@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {expansionDrafts} from "../src/v4ExpansionCampaign.js";
-import {expansionObjectiveEngine as engine,createExpansionSessionBook} from "../src/v4ExpansionObjectives.js";
+import {expansionObjectiveEngine as engine,createExpansionSessionBook,recordExpansionSighting} from "../src/v4ExpansionObjectives.js";
 const session=(events)=>({id:"field",region:8,events});
 const event=(kind,animalId,over={})=>({kind,animalId,sessionId:"field",region:8,site:0,species:"Deer",...over});
 const req=(kind,count=1,where={})=>({kind,count,distinctBy:kind==="evidence"?"evidenceId":"animalId",where:{species:"Deer",site:0,...where}});
@@ -55,4 +55,25 @@ test("field sessions own their identity, ignore duplicate harvests and close onc
  assert.equal(abandoned.record(hit),true);assert.equal(abandoned.abandon(),true);
  assert.equal(abandoned.finish(),null);assert.equal(abandoned.abandon(),false);
  assert.equal(book.start({...config,id:"launch-4"}),null);
+});
+
+test("field sightings use resident identity, actual range and year-converted age",()=>{
+ const book=createExpansionSessionBook();
+ const o={protect:["Deer"],requirements:[req("sighting",2,{minAge:3,minDistanceM:75,weather:"Rain"})]};
+ const s=book.start({id:"survey",region:8,sites:[0],assess:x=>engine.evaluateObjective(o,x)});
+ const actor={spec:{name:"Deer"},mode:"walk",record:{seed:"resident-a",sex:"Male"}};
+ const facts={site:0,distanceM:80,ageMonths:36,weather:"Rain",hour:8};
+ assert.equal(recordExpansionSighting(s,{...actor,record:null},facts),false);
+ assert.equal(recordExpansionSighting(s,{...actor,mode:"down"},facts),false);
+ assert.equal(recordExpansionSighting(s,actor,{...facts,distanceM:NaN}),false);
+ assert.equal(recordExpansionSighting(s,actor,{...facts,distanceM:70}),true);
+ assert.equal(s.progress().progress[0].count,0);
+ assert.equal(recordExpansionSighting(s,actor,facts),true);
+ assert.equal(recordExpansionSighting(s,actor,facts),true);
+ assert.equal(s.progress().progress[0].count,1);
+ assert.equal(s.progress().complete,false);
+ assert.equal(recordExpansionSighting(s,{...actor,record:{...actor.record,seed:"resident-b"}},facts),true);
+ assert.equal(s.progress().complete,true);
+ assert.equal(s.finish().complete,true);
+ assert.equal(s.progress(),null);
 });
