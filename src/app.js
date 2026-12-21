@@ -1,3 +1,4 @@
+import {ammoOptions,selectAmmoProfile} from "./v4AmmoProfiles.js";
 import {sightStyle,setSightStyle,sightOptions} from "./v4SightStyle.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
 import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
@@ -192,6 +193,10 @@ function shellSelector(a,hidden=false){
   return `<label id="loadChoice" ${hidden?"hidden":""}>12 gauge<select id="shell">${Object.entries(shells).map(([key,load])=>
     `<option value="${key}" ${(a.shell??"slug")===key?"selected":""}>${load.label} · ${load.hint}</option>`).join("")}</select></label>`;
 }
+function ammoSelector(a,gun,armory=false){
+  if(!a.gear[gun]||gun===marsh)return "";
+  return `<label class="ammoChoice">Game ammunition<select data-ammo-profile="${gun}"${armory?' data-armory-ammo="true"':""}>${ammoOptions(a,gun)}</select></label>`;
+}
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
   const options=fieldSupplies.filter(item=>(region!==ohio||["scope","support","range"].includes(item.slot)||["corn","lure"].includes(item.base))&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
@@ -206,6 +211,7 @@ function preparation() {
   <label>Weapon<select id="weapon">${rifles.map((name,i)=>a.gear[i]?
     `<option value="${i}" ${i===a.gun?"selected":""}>${name}</option>`:"").join("")}</select></label>
   ${a.gear[marsh]?shellSelector(a,a.gun!==marsh):""}
+  <div id="ammoProfileChoice">${ammoSelector(a,a.gun)}</div>
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,a.gun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
@@ -437,7 +443,7 @@ ${["power", "accuracy", "mag", "silent"]
       </div>${own&&!customizing ? btn(p === Infinity ? "Max" : "+ " + money(p) + " CR", "upgrade" + i, "", s.credits < p) : ""}</div>`;
   })
   .join("")}
-${action}
+${freeMode?ammoSelector(s,g,true):""}${action}
 </div></div>${attachmentMarkup()}${customizing?"":`<p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>`}
 ${g===marsh?`<p>Slug concentrates power in one impact. Buckshot divides it across seven contacts. Switch loads in Free Hunt or while paused.</p>
   <p><a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Italian Hunting Shotgun by Icaro Arrigoni · CC BY 4.0</a></p>`:""}
@@ -681,6 +687,11 @@ main.onchange = async (e) => {
     if(scope)scope.value=selectedScope(s.freeHunt,Number(e.target.value));
     const choice=main.querySelector("#loadChoice");
     if(choice)choice.hidden=Number(e.target.value)!==marsh;
+    const ammoChoice=main.querySelector("#ammoProfileChoice");if(ammoChoice)ammoChoice.innerHTML=ammoSelector(s.freeHunt,Number(e.target.value));
+    return;
+  }
+  if(e.target.matches("[data-ammo-profile]")){
+    if(freeMode&&selectAmmoProfile(s.freeHunt,Number(e.target.dataset.ammoProfile),e.target.value))save();
     return;
   }
   if(e.target.id==="shell" && freeMode && s.freeHunt.gear[marsh] && validShell(e.target.value)){
