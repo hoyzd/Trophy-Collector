@@ -1,3 +1,4 @@
+import {readLocalProfile,exportLocalProfile,installLocalProfile,persistLocalProfile,prepareProfileRelease,saveKey} from "./v4LocalProfile.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
 import {ammoOptions,selectAmmoProfile} from "./v4AmmoProfiles.js";
@@ -46,43 +47,63 @@ import { play, preview, stop } from "./hunt.js";
 import { enable, sound } from "./audio.js";
 import { icon } from "./icons.js";
 const main = document.querySelector("main"),
-  key = "trophy.v2",
+  key = saveKey,
   tabs = ["Campaign", "Contracts", "Armory", "Trophies", "Journal"];
-let protectedSave = false,
-  s = fresh(),
-  tab = 0,
-  current,
-  g,
-  toast = "";
-try {
-  const raw = localStorage.getItem(key) ?? localStorage.getItem("trophy.v1");
-  if (raw !== null) {
-    s = restore(raw);
-    if (localStorage.getItem(key) === null) save();
+const profileStorage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)};
+let profile=readLocalProfile(profileStorage,restore,fresh),
+    protectedSave=profile.status==="recovery",s=profile.state,tab=0,current,g,toast="";
+const saveWarnings={
+  changed:"The stored save changed in another window or was removed. Export your current progress before reopening the game.",
+  invalid:"Current progress could not be validated. Export a backup before updating.",
+  quota:"Browser storage is full. Export a backup before continuing.",
+  unverified:"The browser did not retain the last save. Export a backup before continuing.",
+  storage:"Browser storage is unavailable. Export a backup before continuing.",
+  recovery:"The original save needs recovery. Export it before continuing."
+};
+let saveFailure="";
+if(!protectedSave&&profile.source!==key){
+  const initial=persistLocalProfile(profileStorage,profile,s,restore);
+  if(initial.ok)profile=initial.profile;
+  else{
+    saveFailure=initial.reason;
+    if(profile.raw!==null){profile={...profile,status:"recovery",state:null};protectedSave=true;s=null;}
   }
-} catch {
-  protectedSave = true;
-  alert("Save unreadable. Saving is paused until you import a backup in Settings.");
+}
+function localSaveStatus(){
+  return saveFailure?(saveWarnings[saveFailure]??saveWarnings.storage):
+    profile.source===key?"Progress stored in this browser. Keep using the same browser and game address.":"Save not yet verified.";
+}
+function acceptSave(result){
+  const previous=saveFailure;
+  if(result.ok){profile=result.profile;saveFailure="";}
+  else saveFailure=result.reason;
+  const status=document.getElementById("localSaveStatus");
+  if(status)status.textContent=localSaveStatus();
+  if(!result.ok&&previous!==saveFailure)alert(saveWarnings[saveFailure]??saveWarnings.storage);
+  return result.ok;
 }
 function save(recovery) {
-  if (protectedSave) return;
-  try {
-    localStorage[key] = JSON.stringify(s);
-  } catch(error) {
-    // Only the brand new optional path capture may be omitted on quota
-    // failure. Never evict another trophy to make room for a certificate.
-    if(error.name==="QuotaExceededError" && recovery?.phenotype && s.freeHunt.harvests.at(-1)===recovery){
-      try{
-        localStorage[key]=JSON.stringify(s,function(k,v){
-          return this===recovery && k==="phenotype"?undefined:v;
-        });
-        delete recovery.phenotype;
-        alert("Harvest saved without the optional certificate. Storage is nearly full.");
-        return;
-      }catch{}
-    }
-    alert("Storage unavailable. Export a backup in Settings.");
+  if(protectedSave)return false;
+  let result=persistLocalProfile(profileStorage,profile,s);
+  // Preserve the existing quota fallback, but never remove older trophies.
+  if(!result.ok&&result.reason==="quota"&&recovery?.phenotype&&s.freeHunt.harvests.at(-1)===recovery){
+    const certificate=recovery.phenotype;
+    delete recovery.phenotype;
+    result=persistLocalProfile(profileStorage,profile,s);
+    if(!result.ok)recovery.phenotype=certificate;
+    else alert("Harvest saved without the optional certificate. Storage is nearly full.");
   }
+  return acceptSave(result);
+}
+function prepareRelease(){
+  return acceptSave(prepareProfileRelease(profileStorage,profile,s,restore));
+}
+function downloadProfile(){
+  const raw=exportLocalProfile(profile,s);
+  if(raw===null){alert("Stored save could not be read. Reopen the original browser or import a known-good backup.");return;}
+  const link=document.createElement("a"),url=URL.createObjectURL(new Blob([raw],{type:"application/json"}));
+  link.href=url;link.download=protectedSave?"trophy-original-recovery.json":"trophy-save.json";
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 const pad = (n) => String(n).padStart(2, "0"),
   money = (n) => n.toLocaleString("en-US");
@@ -220,7 +241,7 @@ function preparation() {
     `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
 }
 const regionPreference="trophy.lastRegion";
-let atlasRegion=hunts[Math.min(s.next,hunts.length-1)].c;
+let atlasRegion=hunts[Math.min(s?.next??0,hunts.length-1)].c;
 try {
   const remembered=localStorage.getItem(regionPreference);
   if(remembered!==null && order.includes(Number(remembered)))atlasRegion=Number(remembered);
@@ -305,6 +326,11 @@ function accountTabs(){
 }
 function render(page = 8) {
   stop();
+  if(protectedSave){
+    tab=5;document.body.className="";
+    main.innerHTML=`<header><strong>TROPHY <b>COLLECTOR</b></strong></header><section><article class="page5"><h2>Save recovery</h2><p role="alert">Your stored profile could not be opened. Progress has not been reset. Playing and saving are paused to protect your original data.</p><p>Keep the original save, try a compatible update or import a known-good backup. Do not clear site data.</p>${updatePanel()}${btn("Export original save","export","gold",profile.raw===null)}<label class="file">Import save<input type="file" accept=".json,application/json"></label></article></section>`;
+    return;
+  }
   if(page===12)rememberRegion(atlasRegion);
   if(page===9)rememberRegion(region);
   if(page===11)rememberRegion(boardId);
@@ -548,7 +574,7 @@ function slider() {
 function settings() {
   return `${updatePanel()}${slider()} <label>Scope sight picture <select data-sight-style>${sightOptions(s)}</select></label> ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
 <p><a href="src/story/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Canid rig adapted from Animated Wolf Scene by Roo · CC BY 4.0</a></p>
-<h2>Local save</h2>${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
+<h2>Local save</h2><p id="localSaveStatus" role="status">${localSaveStatus()}</p>${btn("Verify save now","verifySave")} ${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
 <h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap 4× for the scope or 8× for binoculars (B). Gold eligibility text marks qualifying targets. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
 <p>Only shoot the named species. A suppressor buys one warning shot. Targets may flee or charge after that. Finish before they escape or reach you.</p>
 <p>Final hit modifies genetic trophy value. Heart 120%, lungs 100%, neck or unhorned head 80%, abdomen 50%, body 35%, horned head 0%. Upgrade accuracy to steady legendary hunts.</p>`;
@@ -685,12 +711,25 @@ async function start(h) {
   }
 }
 main.oninput = (e) => {
+  if(protectedSave)return;
   if (e.target.type === "range") {
     s.sensitivity = +e.target.value;
     save();
   }
 };
 main.onchange = async (e) => {
+  if(e.target.type==="file"){
+    if(!e.target.files[0])return;
+    try{
+      const raw=await e.target.files[0].text();restore(raw);
+      if(confirm("Replace local progress with this save?")){
+        const next=installLocalProfile(profileStorage,raw,restore);
+        profile=next;s=next.state;protectedSave=false;saveFailure="";render();
+      }
+    }catch{alert("Save could not be imported or stored. Keep your original backup and try again.");}
+    return;
+  }
+  if(protectedSave)return;
   if(e.target.matches("[data-sight-style]")){
     if(setSightStyle(s,e.target.value)){
       const field=main.querySelector("#field");if(field)field.dataset.sight=sightStyle(s);
@@ -738,18 +777,7 @@ main.onchange = async (e) => {
   }
   if (e.target.id==="region") {region=Number(e.target.value); return render(9);}
   if (e.target.id==="category") {category=e.target.value; return render(6);}
-  if (e.target.type !== "file" || !e.target.files[0]) return;
-  try {
-    let next = restore(await e.target.files[0].text());
-    if (confirm("Replace local progress with this save?")) {
-      protectedSave = false;
-      s = next;
-      save();
-      render();
-    }
-  } catch {
-    alert("Invalid save file");
-  }
+
 };
 function playRegionalCase(c){
   const wallet=s.freeHunt,p=progress(wallet,c);
@@ -782,7 +810,10 @@ function updateAtlasBrief(focus){
 main.onclick = async (e) => handleAction(e.target.closest("button")?.dataset.action,e);
 async function handleAction(a,e) {
   if (!a) return;
-  if(a==="checkRelease")return checkRelease();
+  if(a==="checkRelease")return checkRelease(prepareRelease);
+  if(a==="export")return downloadProfile();
+  if(protectedSave)return;
+  if(a==="verifySave"){if(prepareRelease())alert("Save validated and verified in this browser.");return;}
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
   if(a==="atlasContinue" || a==="page12"){
@@ -1011,16 +1042,6 @@ async function handleAction(a,e) {
   if (a === "mute") {
     localStorage.mute = localStorage.mute === "1" ? "0" : "1";
     return render(5);
-  }
-  if (a === "export") {
-    let link = document.createElement("a");
-    link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(s)], { type: "application/json" }),
-    );
-    link.download = "trophy-save.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-    return;
   }
   if (a === "next" || a === "prev") g = (g + (a === "next" ? 1 : armorySize()-1)) % armorySize();
   else if (buy(account(), g, a === "buy" ? undefined : n)) {
