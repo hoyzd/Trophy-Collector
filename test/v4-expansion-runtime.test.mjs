@@ -40,3 +40,14 @@ test("game restore preserves valid expansion progress and rejects noncontiguous 
  state.freeHunt.expansionProgress.completed[8]=44;
  assert.throws(()=>restore(JSON.stringify(state)),/Invalid save/);
 });
+
+import {commitExpansionReward} from "../src/v4ExpansionReward.js";
+test("campaign wallet and progress are persisted together or rolled back",()=>{
+ const a={credits:100,xp:10},next={version:1,completed:{8:1}};
+ assert.equal(commitExpansionReward(a,next,undefined,50,5,()=>false),false);
+ assert.deepEqual(a,{credits:100,xp:10});
+ assert.equal(commitExpansionReward(a,next,undefined,50,5,()=>{assert.equal(a.credits,150);assert.equal(a.expansionProgress.completed[8],1);return true;}),true);
+ assert.equal(commitExpansionReward(a,next,undefined,50,5,()=>true),false);
+ assert.equal(a.credits,150);assert.equal(a.xp,15);
+ assert.equal(commitExpansionReward(a,{version:1,completed:{8:3}},next,50,5,()=>true),false);
+});
