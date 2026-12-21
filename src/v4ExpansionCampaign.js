@@ -1,3 +1,4 @@
+import {bindExpansionTrophy,createTrophySession} from "./v4ExpansionTrophy.js";
 import {expansionCatalog,expansionChapterCards} from "./v4ExpansionCampaignData.js";
 import {compileDraft} from "./v4ExpansionDraftCompiler.js";
 import {bindReviewedContract} from "./v4ExpansionContractBinding.js";
@@ -43,7 +44,9 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
    const physical=Array.from({length:6},(_,i)=>runtime.sites?.[i]);
    if(new Set(physical).size!==6||physical.some(i=>!expansionSiteForSlot(slot,i)))continue;
    const review=reviewRegionDraft(draft,runtime,engine,bindReviewedContract);
-   if(review.ready)ready.set(slot,{draft,runtime});
+   const authored=expansionCatalog.find(r=>r.id===draft.definition.id);
+   const trophies=authored.chapters.map(c=>bindExpansionTrophy(c.trophy,runtime));
+   if(review.ready&&trophies.every(Boolean)&&new Set(trophies.map(p=>p.genes.seed)).size===5)ready.set(slot,{draft,runtime,trophies});
   }
  }
  function contract(slot,id,equipped,owned){
@@ -59,6 +62,15 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
  return Object.freeze({
   readySlots:()=>[...ready.keys()],
   contract,
+  trophy(slot,id,equipped,owned,speciesId){
+   const entry=ready.get(slot);if(!entry||canLaunch(slot,"trophy",id)!==true||!Array.isArray(owned)||!owned.includes(equipped))return null;
+   const profile=entry.trophies.find(p=>p.id===id);if(!profile)return null;
+   const session=createTrophySession(profile,equipped,speciesId);if(!session)return null;
+   const site=expansionSiteForSlot(slot,profile.site);
+   return {trophy:copy(profile),equipped,session,field:{id:site.id,site:site.site},roster:[...new Set(Object.values(entry.runtime.species))],
+    contract:{id,region:slot,site:site.site,title:profile.title,reward:profile.reward,xp:profile.xp,readiness:"reviewed",survey:false,
+      objective:{protect:[],requirements:[{kind:"harvest",count:1,distinctBy:"animalId",where:{species:profile.species,site:site.site}}]}}};
+  },
   openSession(slot,id,equipped,owned,sessionId){
    const launch=contract(slot,id,equipped,owned);if(!launch)return null;
    const sites=Object.values(ready.get(slot).runtime.sites).filter(i=>!!expansionSiteForSlot(slot,i));
