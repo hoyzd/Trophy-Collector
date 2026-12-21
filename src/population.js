@@ -196,7 +196,7 @@ function shed(w,spec,a,tick,c){
   if(g.stage!=="Hard"||!g.length)return;
   for(const side of [-1,1]){
     const metrics=measure(formation(spec,g,side));
-    const season=Math.floor((tick-3)/12),location=+c>=8?expansionShedLocation(+c,a,season,side):null;
+    const season=localCalendar(tick,+c).rackYear,location=+c>=8?expansionShedLocation(+c,a,season,side):null;
     if(+c>=8&&!location)continue;
     w.ground.push({...(a.trip?{c:ohio,site:a.trip.site}:{}),species:spec.name,side,season,
       tick,x:a.home+side*(1+(a.herd*.8)),z:-6-a.herd*3,...location,genes:g,
@@ -220,10 +220,9 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
   while((tick+1)*monthSeconds<=until){
     tick++;
     const at=Math.min(end,start+(tick*monthSeconds-from)/rate);
-    const month=tick%12;
     w.ground=w.ground.filter(item=>tick-item.tick<5);
     for(const [c,region] of Object.entries(w.regions))for(const [name,group] of Object.entries(region)){
-      const spec=species.find(s=>s.name===name),life=traits[name][1]*12;
+      const spec=species.find(s=>s.name===name),life=traits[name][1]*12,month=localCalendar(tick,+c).month;
       const r=randomStream(w.key+"/"+c+"/"+name+"/"+tick);
       const deer=spec.type==="deer",limit=populationLimit(c,spec,w);
       const ohioHerd=+c===ohio&&name==="Whitetail";
