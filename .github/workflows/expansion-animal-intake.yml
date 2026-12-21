@@ -15,6 +15,8 @@ on:
       - 'dev/model-intake/validate_expansion_candidates.py'
       - 'dev/model-intake/render_expansion_pose_review.py'
       - 'dev/model-intake/audit_trophy_reconstruction.py'
+      - 'src/v4ExpansionCandidateRig.js'
+      - 'test/expansion_candidate_runtime.py'
       - '.github/workflows/expansion-animal-intake.yml'
   workflow_dispatch:
 permissions:
@@ -36,6 +38,10 @@ jobs:
       - run: python3 -m pip install numpy pillow
       - run: python3 dev/model-intake/render_expansion_pose_review.py candidate-output
       - run: python3 dev/model-intake/audit_trophy_reconstruction.py candidate-output
+      - run: python3 -m pip install playwright && python3 -m playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 3092 > /tmp/expansion-review-server.log 2>&1 &
+          python3 test/expansion_candidate_runtime.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
