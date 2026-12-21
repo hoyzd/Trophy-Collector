@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {visitorDecision,weatherHabitat} from "../src/v4WildlifeFoundation.js";
+const base={seed:"a".repeat(32),position:{x:0,z:-16},type:"deer",at:100,lastMeal:90,lastDrink:0,lastRest:90};
+test("thirst uses actual water and never drinks on dry ground",()=>{
+ const water=(x,z)=>z<-17;
+ const v=visitorDecision({...base,water});assert.equal(v.mode,"walk");assert.ok(water(v.goal.x,v.goal.z));
+ assert.equal(visitorDecision({...base,position:{x:0,z:-19},water}).mode,"drink");
+ assert.notEqual(visitorDecision(base).mode,"drink");
+});
+test("individual visitor choices are deterministic, bounded and respect obstacles",()=>{
+ const input={...base,lastDrink:99,obstacles:[{x:3,z:-16,r:2,tree:true}]};
+ const choices=Array.from({length:30},(_,step)=>visitorDecision({...input,step}));
+ assert.deepEqual(choices,Array.from({length:30},(_,step)=>visitorDecision({...input,step})));
+ assert.ok(choices.some(v=>v.goal));assert.ok(new Set(choices.filter(v=>v.goal).map(v=>JSON.stringify(v.goal))).size>2);
+ for(const {goal} of choices)if(goal){assert.ok(Math.abs(goal.x)<=15&&goal.z>=-27&&goal.z<=-10);assert.ok(Math.hypot(goal.x-3,goal.z+16)>=2.8);}
+});
+test("wet Ohio weather favors shelter and clear weather keeps baseline",()=>{
+ assert.equal(weatherHabitat({weather:"Clear"},{field:true}),1);
+ assert.ok(weatherHabitat({precipitation:"Rain"},{wooded:true})>1);
+ assert.ok(weatherHabitat({precipitation:"Snow"},{field:true})<1);
+});

@@ -3,7 +3,7 @@ import {validFieldNames} from "./v4ImmersionKit.js";
 import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
 import {recoverySeconds} from "./impact.js";
 import { decode, randomStream } from "./dna.js";
-import {personality,wildlifeRevision} from "./v4WildlifeFoundation.js";
+import {personality,wildlifeRevision,weatherHabitat} from "./v4WildlifeFoundation.js";
 import {recordCameraVisit,validCameraHistory} from "./v4CameraHistory.js";
 import {habitatTick,validHabitatImprovement,habitatAttraction,habitatGrazing,habitatRest,habitatNutrition} from "./v4Habitat.js";
 export const ohio = 7;
@@ -176,7 +176,7 @@ export function bed(a,at,initial=false,destination=a.trip?.site??(a.home+4)%base
 }
 export const crossing = (r,site,now) => r.site===site && r.start<=now;
 export function preference(w,a,at,counts) {
-  const { hour, weather,season } = conditions(w, at);
+  const sky=conditions(w,at),{hour,weather,season}=sky;
   const personality=farmPersonality(a),temper=cautionOf(a);
   const edge = hour < 9 || hour > 15;
   const {hunger,thirst}=needs(a,at);
@@ -200,7 +200,7 @@ export function preference(w,a,at,counts) {
     const caution = .68+.12*temper+(lifeAt(w,at)/30-a.born>=48 ? .13:0);
     const improved=habitatAttraction(plot,habitatTick(w,at),hunger,temper,!edge);
     return (habitat+forage*(season===0?1.55:1)+water*(season===2?1.6:1)+improved)*affinity*familiar*
-      (1-caution*pressure(plot,at))*(1-.9*wary)*refugePreference(plot,temper,edge);
+      (1-caution*pressure(plot,at))*(1-.9*wary)*refugePreference(plot,temper,edge)*weatherHabitat(sky,{wooded:[1,3,5,6].includes(i),field:isField(i),temper});
   });
 }
 function destination(w,a,at,rng,counts) {
