@@ -4,7 +4,7 @@ import {Scene,Vector3} from "../vendor/three.module.min.js";
 import {species} from "../src/game.js";
 import {animal} from "../src/models.js";
 import {genetics} from "../src/genetics.js";
-import {pose,collapse} from "../src/motion.js";
+import {pose,collapse,visitorGait,visitorFoot} from "../src/motion.js";
 test("articulated poses, sloped ground, collapse contact and sleep across species",()=>{
   const ctx=new Proxy({},{get:()=>()=>{}});
   globalThis.document={createElement:()=>({getContext:()=>ctx})};
@@ -57,4 +57,44 @@ test("fictional volumes distinguish angle and grazing at the same contact",()=>{
   assert.equal(traceTorso(point,new Vector3(-.33,.17,-1)).zone,"Lungs");
   assert.equal(traceTorso(point,new Vector3(1,0,-.1)).zone,"Body");
   assert.equal(traceTorso(new Vector3(-.66,-.1,.7),new Vector3(0,0,-1)).zone,"Abdomen");
+});
+
+test("ordinary wildlife moves through continuous walk, trot and run profiles",()=>{
+ const walk=visitorGait("deer",.6),trot=visitorGait("deer",1.5),run=visitorGait("deer",5);
+ assert.equal(walk.run,0);assert.ok(trot.trot>walk.trot&&trot.run===0);
+ assert.equal(run.run,1);assert.ok(run.stride>trot.stride&&run.stance<trot.stance);
+ const heavy=visitorGait("elephant",5);assert.ok(heavy.run<run.run&&heavy.stance>run.stance);
+ for(const type of ["deer","cat","bird","rhino","croc"]){
+  for(let i=0;i<=60;i++){
+   const a=visitorGait(type,i/10);
+   assert.ok(a.stance>0&&a.stance<1&&a.stride>=1&&a.lift>0);
+   if(i){const b=visitorGait(type,(i-1)/10);assert.ok(Math.abs(a.stride-b.stride)<.1);}
+  }
+ }
+});
+test("visitor foot return is continuous, grounded during stance and lifted during swing",()=>{
+ for(const stance of [.24,.45,.64]){
+  assert.equal(visitorFoot(0,stance).lift,0);
+  assert.equal(visitorFoot(stance*.5,stance).lift,0);
+  assert.ok(visitorFoot((1+stance)/2,stance).lift>.99);
+  assert.ok(Math.abs(visitorFoot(1-1e-7,stance).reach-visitorFoot(0,stance).reach)<1e-5);
+  assert.ok(Math.abs(visitorFoot(stance-1e-7,stance).reach-visitorFoot(stance+1e-7,stance).reach)<1e-5);
+ }
+});
+test("procedural visitors retain finite articulated poses during variable-speed transitions",()=>{
+ const ctx=new Proxy({},{get:()=>()=>{}});
+ globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{
+  for(const spec of species){
+   const genes=genetics(spec,"b".repeat(32)),a=animal(new Scene(),spec,false,genes);
+   Object.assign(a,{spec,genes,routine:{},phase:1});
+   for(let i=0;i<45;i++){
+    a.mode=i<8?"watch":i<20?"walk":i<35?"flee":"rest";
+    const speed=i<8||i>=35?0:(i-8)*.15;
+    pose(a,.033,speed,x=>x*.035);
+    assert.ok(a.legs.every(l=>Math.abs(l.joint.rotation.z)<2.6&&l.foot.getWorldPosition(new Vector3()).toArray().every(Number.isFinite)));
+   }
+   a.dispose();
+  }
+ }finally{delete globalThis.document;}
 });

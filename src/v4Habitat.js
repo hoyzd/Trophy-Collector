@@ -1,3 +1,4 @@
+import {randomStream} from "./dna.js";
 // Optional plot improvements; all bonuses are bounded game ecology values.
 // Time uses the biological month, never the device clock.
 export const crops=Object.freeze({
@@ -6,7 +7,7 @@ export const crops=Object.freeze({
 });
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 export const habitatTick=(w,at=w.seconds)=>Math.floor((w.bioSeconds??at)/30);
-export const cropSite=site=>[0,2,4].includes(site);
+export const cropSite=site=>[0,2,4,7].includes(site);
 export function validHabitatImprovement(value,tick,site){
   if(value===undefined)return true;
   if(!value||typeof value!=="object"||Array.isArray(value)||!nat(tick))return false;
@@ -59,4 +60,245 @@ export function habitatRest(plot,tick,base){
 // Applied once on an actual completed grazing visit, not on each frame.
 export function habitatNutrition(plot,tick){
   return .018*habitatEffect(plot,tick).forage;
+}
+
+// Non-Ohio free-hunt habitats use the same real coordinates for visitors,
+// terrain, rendering, and obstruction. Campaign scenes remain unchanged.
+const visitorRegions=[
+ ["Open savanna",28,63,1.1,.011,[[ -19,36,6],[18,48,5]]],
+ ["Rocky valley",27,54,2.4,.014,[[-13,32,7],[19,43,6]]],
+ ["Floodplain",24,47,.45,.017,[[-15,35,5],[17,37,5]]],
+ ["Dry scrub",29,64,1.3,.010,[[-21,39,4],[16,50,4]]],
+ ["Forest edge",22,42,.8,.025,[[-7,22,5],[12,30,6],[-17,37,6]]],
+ ["Forest interior",19,37,1.0,.027,[[-6,19,5],[9,25,5],[-13,32,6]]],
+ ["Woodland reserve",26,57,1.7,.014,[[-15,28,7],[14,44,7]]]
+];
+export function visitorHabitat(region){
+ const p=visitorRegions[region];
+ if(!p)return null;
+ const [name,half,far,relief,fog,groves]=p;
+ return {name,half,near:12,far,relief,fog,groves:groves.map(([x,depth,r])=>({x,z:-depth,r}))};
+}
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+export function visitorTerrain(profile,region,x,z){
+ if(!profile)return 0;
+ const wet=region===2||region>3,depth=-z;
+ const pool=(x/(wet?24:10))**2+((depth-(wet?24:26))/7)**2;
+ // Blend to the actual flat pool and preserve the observer's ground.
+ const bank=clamp((pool-1)/.65,0,1),distance=clamp((depth-8)/16,0,1);
+ return bank*distance*profile.relief*(.5+.27*Math.sin(x*.11+depth*.09)+.23*Math.cos(depth*.15-x*.06));
+}
+export function visitorCover(profile){
+ if(!profile)return [];
+ return profile.groves.flatMap(({x,z,r},i)=>Array.from({length:5},(_,j)=>{
+  const angle=(j/5+i*.19)*Math.PI*2,rad=r*(j===0?0:.72);
+  return {x:x+Math.cos(angle)*rad,z:z+Math.sin(angle)*rad,h:5+((i*3+j*2)%7)};
+ }));
+}
+export function visitorEntry(profile,random=Math.random,clear=()=>true){
+ if(!profile)return null;
+ // Retain near opportunities, while allowing actual distant individuals.
+ // Never substitute a decorative distant silhouette for a real resident.
+ const roll=random(),band=roll<.42?0:roll<.78?1:2;
+ const ranges=[[profile.near,Math.min(25,profile.far)],[Math.min(25,profile.far),Math.min(39,profile.far)],[Math.min(39,profile.far),profile.far]];
+ const [near,far]=ranges[band];
+ for(let i=0;i<12;i++){
+  const d=near+(far-near)*random(),x=(random()<.5?-1:1)*Math.min(profile.half-2,6+d*.26+random()*4);
+  if(clear(x,-d))return {x,z:-d};
+ }
+ for(const x of [-8,8,-4,4,0])if(clear(x,-profile.near))return {x,z:-profile.near};
+ return null;
+}
+
+// Ordinary visitor weather follows the shared saved simulation clock, not
+// wall time or re-entry. Climate weights are fictional gameplay tuning.
+const climates=[
+ ["Clear","Clear","Cloudy","Rain"],
+ ["Clear","Cloudy","Mist","Rain"],
+ ["Clear","Mist","Rain","Rain"],
+ ["Clear","Clear","Clear","Cloudy"],
+ ["Mist","Cloudy","Rain","Rain"],
+ ["Mist","Mist","Rain","Rain"],
+ ["Clear","Cloudy","Mist","Rain"]
+];
+export function visitorWeather(region,key,seconds,month=Math.floor(seconds/30)%12){
+ const climate=climates[region];
+ if(!climate||!Number.isFinite(seconds))return null;
+ const at=Math.max(0,seconds),slot=Math.floor(at/75);
+ const rng=randomStream(String(key)+"/visitor-weather/"+region+"/"+slot);
+ const weather=climate[Math.floor(rng()*climate.length)];
+ const wind=Math.floor(rng()*8);
+ const hour=((at+210)%360)/15;
+ const minutes=Math.floor(hour*60),clock=String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
+ const northern=region===6,season=northern?["Winter","Spring","Summer","Autumn"][Math.floor(((month+1)%12)/3)]:([0,1,2,3,10,11].includes(month)?"Wet season":"Dry season");
+ const daylightHours=northern?12+3*Math.sin((month-2)*Math.PI/6):12;
+ const sunrise=12-daylightHours/2,sunset=12+daylightHours/2;
+ const sun=clamp(Math.sin((hour-sunrise)/daylightHours*Math.PI),0,1);
+ const day=hour>=sunrise&&hour<=sunset,twilight=Math.min(Math.abs(hour-sunrise),Math.abs(hour-sunset))<1;
+ const phase=twilight?(hour<12?"Dawn":"Dusk"):day?"Day":"Night";
+ const light=.19+.81*Math.pow(sun,.6);
+ const snow=northern&&season==="Winter"&&weather==="Rain";
+ const night=phase==="Night";
+ return {weather:snow?"Snow":weather,precipitation:weather==="Rain"?(snow?"Snow":"Rain"):null,wind,hour,season,phase,night,
+  fog:weather==="Mist"?1.75:weather==="Rain"?1.43:weather==="Cloudy"?1.12:1,
+  light:light*(weather==="Rain"?.73:weather==="Cloudy"||weather==="Mist"?.84:1),
+  shelter:weather==="Rain"?.9:weather==="Mist"?.35:0,
+  thirst:region===3&&weather==="Clear"?1.4:weather==="Rain"?.8:season==="Dry season"?1.17:1,
+  label:clock+" · "+(snow?"Snow":weather)+" · "+season};
+}
+
+// Segment checks prevent fast-moving visitor rigs crossing solid props
+// between frames. An actor already overlapping a prop may move outward.
+export function visitorPathClear(from,to,obstacles=[],padding=.35){
+ const dx=to.x-from.x,dz=to.z-from.z,d2=dx*dx+dz*dz;
+ return obstacles.every(o=>{
+  const r=o.r+padding,ax=from.x-o.x,az=from.z-o.z,bx=to.x-o.x,bz=to.z-o.z;
+  const initial=ax*ax+az*az,final=bx*bx+bz*bz;
+  if(initial<r*r)return final>initial&&ax*dx+az*dz>=0;
+  const u=d2?clamp(-(ax*dx+az*dz)/d2,0,1):0;
+  return (ax+dx*u)**2+(az+dz*u)**2>=r*r;
+ });
+}
+// Use one direct segment or a bounded local detour around obstacles;
+// do not teleport or change the actor's saved identity.
+export function visitorHeading(from,goal,obstacles=[],padding=.35){
+ const dx=goal.x-from.x,dz=goal.z-from.z,dist=Math.hypot(dx,dz);
+ if(dist<.01)return null;
+ const angle=Math.atan2(-dz,dx),reach=Math.min(2.4,dist);
+ for(const offset of [0,.42,-.42,.85,-.85,1.3,-1.3,1.57,-1.57]){
+  const heading=angle+offset;
+  const to={x:from.x+Math.cos(heading)*reach,z:from.z-Math.sin(heading)*reach};
+  if(visitorPathClear(from,to,obstacles,padding))return heading;
+ }
+ return null;
+}
+
+export function companionEntry(profile,position,clear,scale=1){
+ if(!profile||!position)return null;
+ for(const r of [2.6,4,5.5,7.5,10,13])for(const angle of [0,Math.PI,Math.PI/2,-Math.PI/2,.8,-.8,2.4,-2.4]){
+  const x=position.x+Math.cos(angle)*r*Math.max(.8,scale),z=position.z+Math.sin(angle)*r*Math.max(.8,scale);
+  if(Math.abs(x)<=profile.half&&z<=-10&&z>=-profile.far&&clear(x,z))return {x,z};
+ }
+ return null;
+}
+
+// The first rollout stages live rig counts below the ecological maxima.
+// Slow devices stop admitting new visitors rather than deleting live ones.
+export function visitorRigBudget(slowFrames=0,limited=false,ceiling=16){
+ return limited?8:slowFrames>=10?10:clamp(ceiling,16,40);
+}
+// A new field session begins with the existing conservative limit. Only
+// sustained fast frame times with a nearly full herd permit the next step.
+// Admission shrinks without deleting any animal already in the field.
+export function visitorCapacityStep(state,{dt,count,pressure=0,limited=false,focused=false}){
+ const ceiling=clamp(state.ceiling??16,16,40);
+ if(limited||pressure>=10)return {ceiling:16,stable:0};
+ if(pressure>0||dt>(ceiling>=24?.025:.03)||dt<=0)return {ceiling,stable:0};
+ if(count<ceiling-3||focused)return {ceiling,stable:0};
+ const stable=(state.stable??0)+dt;
+ const qualification=ceiling>=24?12:8;
+ if(stable>=qualification&&ceiling<40)return {ceiling:ceiling+4,stable:0};
+ return {ceiling,stable:Math.min(qualification,stable)};
+}
+export function visitorPoseInterval({distance,scale=1,focused=false,urgent=false,slow=false}){
+ if(focused||urgent||distance<14*Math.max(.7,scale))return 0;
+ if(distance<28)return slow?.12:.065;
+ return slow?.24:.125;
+}
+
+// Conservative horizontal frustum, including the animal's angular width.
+// The camera may pan or zoom, so this is evaluated on actual field state.
+export function visitorOutsideView(point,view,radius=1.7){
+ const dx=point.x-view.x,dz=point.z-view.z,distance=Math.hypot(dx,dz);
+ if(distance<radius)return false;
+ const delta=Math.atan2(-dx,-dz)-view.yaw;
+ const angle=Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)));
+ const half=Math.atan(Math.tan(view.fov*Math.PI/360)*view.aspect);
+ return angle>half+Math.asin(Math.min(1,radius/distance))+.05;
+}
+// Prefer a normal encounter location when hidden; otherwise try covered
+// boundary approaches. No fallback to a visibly occupied lane.
+export function concealedVisitorEntry(profile,random,clear,hidden){
+ const allowed=(x,z)=>clear(x,z)&&hidden(x,z);
+ const entry=visitorEntry(profile,random,allowed);
+ if(entry)return entry;
+ for(const d of [profile.near+2,profile.far*.55,profile.far-2])
+  for(const side of [-1,1]){
+   const x=side*(profile.half-1),z=-d;
+   if(allowed(x,z))return {x,z};
+  }
+ return null;
+}
+export function visitorExit(profile,position,hidden=()=>false){
+ const z=clamp(position.z,-profile.far-3,-10),edge=profile.half+7;
+ const choices=[{x:-edge,z},{x:edge,z},{x:-edge,z:-profile.far-3},{x:edge,z:-profile.far-3}];
+ const score=p=>Math.hypot(p.x-position.x,p.z-position.z)+(hidden(p.x,p.z)?0:12);
+ return choices.sort((a,b)=>score(a)-score(b))[0];
+}
+export function visitorCanDepart(profile,position,hidden){
+ return Math.abs(position.x)>=profile.half+4&&hidden(position.x,position.z);
+}
+
+// Static terrain broad-phase: insert every footprint into all intersecting
+// cells, preserving original order for identical steering accumulation.
+export function visitorObstacleIndex(obstacles,cell=8){
+ const cells=new Map(),coord=x=>Math.floor(x/cell);
+ for(let i=0;i<obstacles.length;i++){
+  const o=obstacles[i],r=Math.max(0,o.r);
+  for(let x=coord(o.x-r);x<=coord(o.x+r);x++)for(let z=coord(o.z-r);z<=coord(o.z+r);z++){
+   const k=x+","+z;
+   if(!cells.has(k))cells.set(k,[]);
+   cells.get(k).push(i);
+  }
+ }
+ return {near(x,z,r=4){
+  const ids=new Set();
+  for(let i=coord(x-r);i<=coord(x+r);i++)for(let j=coord(z-r);j<=coord(z+r);j++)
+   for(const id of cells.get(i+","+j)??[])ids.add(id);
+  return [...ids].sort((a,b)=>a-b).map(i=>obstacles[i]);
+ }};
+}
+// Track frame pressure even when raster scaling has already bottomed out.
+export function visitorFramePressure(previous,dt){
+ return Math.max(0,Math.min(18,previous+(dt>.042?1:-1)));
+}
+
+// Simulation-unit senses for visitor habitats. Wind is the direction
+// human scent travels, matching the Ohio HUD convention.
+export function visitorPerception({x,z,sky,type,temper=.5,cover,camo=0,control=0,moving=false,lineOfSight=false}){
+ const distance=Math.hypot(x,z),caution=.85+.35*clamp(temper,0,1);
+ const angle=(sky?.wind??0)*Math.PI/4,along=x*Math.sin(angle)-z*Math.cos(angle);
+ const mammal=type!=="bird"&&type!=="croc",scentRange=32*caution*(sky?.precipitation ? .8 : 1);
+ const scent=mammal&&distance<scentRange&&along>distance*.88?
+  (1.1-distance/(scentRange*1.15))*caution*(cover==="blind"?.3:cover==="stand"?.58:1)*(1-.29*clamp(control,0,2)):0;
+ const sightRange=26*caution*(sky?.weather==="Mist"?.65:sky?.precipitation ? .82 : 1)*(sky?.night?.57:1);
+ const sight=moving&&lineOfSight&&distance<sightRange?
+  (1-distance/sightRange)*3.1*caution*(cover==="blind"?.13:cover==="stand"?.6:1)*(1-.24*clamp(camo,0,2)):0;
+ return {scent,sight};
+}
+export function visitorConcern(previous,cue,neighbor=false){
+ const value=clamp((previous??0)+(cue.scent>0?cue.scent*.6:-.32)+cue.sight+(neighbor?.6:0),0,8);
+ return {value,alert:value>=2.2,flee:value>=6};
+}
+
+// Bounded regional disturbance and individual learned memory are saved
+// against simulation time. Waiting or travel permits recovery, never
+// changing the resident's genetics, age, or harvest record.
+export function visitorPressure(w,c){
+ const entry=w?.visitorPressure?.[c];
+ if(!entry)return 0;
+ return clamp(entry.value*Math.exp(-Math.max(0,w.seconds-entry.at)/240),0,100);
+}
+export function disturbVisitor(w,c,amount,residents=[]){
+ if(!Number.isInteger(c)||c<0||c>6||!w.regions?.[c]||!Number.isFinite(amount)||amount<=0)return false;
+ (w.visitorPressure??={})[c]={value:clamp(visitorPressure(w,c)+amount,0,100),at:w.seconds};
+ for(const a of residents)if(a&&typeof a==="object")a.visitorAlarm=w.seconds;
+ return true;
+}
+export function visitorLearned(w,a){
+ return Number.isFinite(a?.visitorAlarm)?Math.exp(-Math.max(0,w.seconds-a.visitorAlarm)/600):0;
+}
+export function visitorPressureValid(w){
+ const value=w.visitorPressure;
+ return value===undefined||!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.entries(value).every(([c,v])=>/^[0-6]$/.test(c)&&Object.hasOwn(w.regions,c)&&v&&Number.isFinite(v.value)&&v.value>=0&&v.value<=100&&Number.isFinite(v.at)&&v.at>=0&&v.at<=w.seconds+1e-6);
 }

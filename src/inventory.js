@@ -24,6 +24,15 @@ export function canPurchase(state, item) {
     state.credits >= item.price && state.stock[item.id] < (item.permanent ? 1 : 99);
 }
 
+// The shop only quotes existing in-game inventory and never mutates the wallet.
+export function supplyOffer(state,item){
+  const owned=state.stock[item.id], full=owned===(item.permanent?1:99);
+  const xpMissing=Math.max(0,item.xp-state.xp), creditsMissing=Math.max(0,item.price-state.credits);
+  const alternatives=item.base?supplies.filter(i=>i.base===item.base&&i.id!==item.id&&state.stock[i.id]>0):[];
+  const ownedAlternative=alternatives.sort((a,b)=>(b.tier??0)-(a.tier??0))[0]?.name??null;
+  const action=full?(item.permanent?"Owned":"Stock full"):xpMissing?"XP required":creditsMissing?"Credits required":"Buy";
+  return {owned,full,xpMissing,creditsMissing,ownedAlternative,action,available:canPurchase(state,item)};
+}
 export function purchase(state, item) {
   if (!canPurchase(state, item)) return false;
   state.credits -= item.price;

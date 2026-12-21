@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {Vector3} from "../vendor/three.module.min.js";
+import {fresh,restore,regions,species} from "../src/game.js";
+import {habitat,expandVisitorCensus,retirePredated} from "../src/population.js";
+import {stalking} from "../src/predators.js";
+const actor=(name,x)=>({spec:species.find(s=>s.name===name),root:{position:new Vector3(x,0,-20),scale:{x:1}},mode:"walk",temper:.5,expires:90,genes:{maturity:1},dir:1});
+test("a completed close pursuit can enter feeding, while a player-wounded target cannot",()=>{
+ const cat=actor("Lion",-5),prey=actor("Impala",0),h={half:28,far:63},herd=[cat,prey];
+ let captures=0;const capture=(c,p)=>{assert.equal(c,cat);assert.equal(p,prey);captures++;p.mode="down";return true;};
+ stalking(herd,1,[],h,capture);cat.root.position.x=-3;
+ stalking(herd,2,[],h,capture);assert.ok(cat.stalk.rush);
+ cat.root.position.x=-.7;stalking(herd,2.35,[],h,capture);
+ assert.equal(captures,1);assert.equal(cat.mode,"feed");assert.equal(prey.mode,"down");
+ stalking(herd,3,[],h,capture);assert.equal(captures,1);
+ const hunter=actor("Lion",-1),wounded=actor("Impala",0);wounded.mode="trot";wounded.impacts=[{}];
+ hunter.mode="trot";hunter.stalk={prey:wounded,rush:true,until:5};
+ stalking([hunter,wounded],3,[],h,()=>{throw Error("must not claim wounded prey")});
+ assert.equal(hunter.stalk,undefined);
+});
+test("natural predation permanently removes a real resident without awarding any harvest",()=>{
+ const s=fresh(),w=habitat(s.freeHunt,0,regions[0],"a".repeat(32),false,true);
+ expandVisitorCensus(w,0,regions[0]);const spec=regions[0].find(s=>s.name==="Impala"),a=w.regions[0].Impala[0];
+ const before=JSON.stringify(s.freeHunt.harvests),credits=s.freeHunt.credits,xp=s.freeHunt.xp;
+ assert.equal(retirePredated(w,0,spec,a),true);
+ assert.equal(retirePredated(w,0,spec,a),false);
+ assert.equal(w.lineage[a.seed].status,"predated");
+ assert.ok(!w.regions[0].Impala.includes(a));
+ const restored=restore(JSON.stringify(s)).freeHunt;
+ assert.equal(restored.wildlife.lineage[a.seed].status,"predated");
+ assert.equal(JSON.stringify(restored.harvests),before);
+ assert.equal(restored.credits,credits);assert.equal(restored.xp,xp);
+});

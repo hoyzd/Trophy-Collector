@@ -1,5 +1,6 @@
 import {exactAgeLabel} from "./v4FieldHandling.js";
 import {develop} from "./trophy.js";
+import {inheritedAxes,wildlifeRevision,validVariationDNA,variationIntent,wildlifeFamily} from "./v4WildlifeFoundation.js";
 import {randomStream,genome,decode,pigment,validDNA} from "./dna.js";
 export {randomStream};
 // Species reference mass (kg), mature age range and trophy length (cm).
@@ -14,6 +15,424 @@ export const traits = {
   Bushpig:[85,15,17], Sitatunga:[90,14,68],
 };
 export const rarities = ["Common","Uncommon","Rare","Epic","Legendary"];
+// Persisted genes and scores stay unchanged. Classify the actual species' score,
+// never compare Ohio gross inches with the other species' game index.
+export const trophyRarities=Object.freeze(["Common","Uncommon","Rare","Super Rare","Legendary","Mythical","Once in a Lifetime","Unicorn"]);
+export const trophyThresholds=Object.freeze([250,300,350]);
+// Provisional game-index thresholds [Mythical, Once in a Lifetime, Unicorn].
+// Male and female rows use independent score distributions. Female cervids
+// are intentionally ineligible for Legendary and above. See dev/rarity-survey.mjs.
+const scoreLimits={
+  Impala:[[173,179,184],[107,115,117]],
+  Gazelle:[[180,187,192],[129,134,137]],
+  Zebra:[[136,145,148],[108,115,117]],
+  Wildebeest:[[198,208,213],[141,148,151]],
+  Lion:[[173,186,190],[108,115,118]],
+  Kudu:[[173,179,183],[108,115,117]],
+  Eland:[[196,204,210],[140,146,149]],
+  Warthog:[[215,224,230],[154,160,164]],
+  Giraffe:[[298,314,320],[213,224,228]],
+  Buffalo:[[246,259,264],[173,182,186]],
+  Leopard:[[136,145,148],[107,115,117]],
+  Waterbuck:[[176,183,187],[108,115,117]],
+  Lechwe:[[174,180,186],[107,115,117]],
+  Hippo:[[257,268,275],[182,190,195]],
+  Crocodile:[[136,145,148],[108,115,117]],
+  Elephant:[[186,193,198],[133,138,142]],
+  Oryx:[[150,155,158],[108,111,114]],
+  Springbok:[[189,197,202],[135,140,144]],
+  Ostrich:[[136,145,148],[108,115,117]],
+  Cheetah:[[136,144,148],[108,115,117]],
+  Rhino:[[212,223,230],[150,157,162]],
+  Bongo:[[186,193,198],[132,137,141]],
+  Okapi:[[136,145,148],[108,115,117]],
+  Duiker:[[228,239,245],[163,171,175]],
+  Bushpig:[[222,231,237],[159,165,170]],
+  Sitatunga:[[177,183,188],[107,115,117]],
+  Whitetail:[[179,201,215],null],
+  Mule:[[267,339,353],null],
+  Elk:[[254,295,306],null],
+  Moose:[[223,251,268],null],
+};
+for(const pair of Object.values(scoreLimits)){for(const row of pair)if(row)Object.freeze(row);Object.freeze(pair)}
+Object.freeze(scoreLimits);
+// Revision-2 axes are independent of preparation; these scores were calibrated on mature animals with varied nutrition.
+const revisionLimits={
+ "Impala": [
+  [
+   148,
+   159,
+   163
+  ],
+  [
+   100,
+   108,
+   112
+  ]
+ ],
+ "Gazelle": [
+  [
+   154,
+   166,
+   170
+  ],
+  [
+   111,
+   119,
+   122
+  ]
+ ],
+ "Zebra": [
+  [
+   126,
+   137,
+   142
+  ],
+  [
+   100,
+   108,
+   113
+  ]
+ ],
+ "Wildebeest": [
+  [
+   167,
+   183,
+   186
+  ],
+  [
+   119,
+   130,
+   132
+  ]
+ ],
+ "Lion": [
+  [
+   153,
+   169,
+   178
+  ],
+  [
+   100,
+   108,
+   112
+  ]
+ ],
+ "Kudu": [
+  [
+   148,
+   159,
+   163
+  ],
+  [
+   100,
+   108,
+   113
+  ]
+ ],
+ "Eland": [
+  [
+   166,
+   180,
+   184
+  ],
+  [
+   119,
+   129,
+   131
+  ]
+ ],
+ "Warthog": [
+  [
+   182,
+   197,
+   202
+  ],
+  [
+   131,
+   141,
+   144
+  ]
+ ],
+ "Giraffe": [
+  [
+   247,
+   271,
+   277
+  ],
+  [
+   178,
+   194,
+   198
+  ]
+ ],
+ "Buffalo": [
+  [
+   204,
+   225,
+   230
+  ],
+  [
+   145,
+   159,
+   162
+  ]
+ ],
+ "Leopard": [
+  [
+   126,
+   137,
+   142
+  ],
+  [
+   100,
+   108,
+   113
+  ]
+ ],
+ "Waterbuck": [
+  [
+   150,
+   162,
+   166
+  ],
+  [
+   100,
+   108,
+   112
+  ]
+ ],
+ "Lechwe": [
+  [
+   149,
+   160,
+   164
+  ],
+  [
+   100,
+   108,
+   113
+  ]
+ ],
+ "Hippo": [
+  [
+   215,
+   234,
+   240
+  ],
+  [
+   154,
+   167,
+   170
+  ]
+ ],
+ "Crocodile": [
+  [
+   126,
+   137,
+   142
+  ],
+  [
+   100,
+   108,
+   112
+  ]
+ ],
+ "Elephant": [
+  [
+   158,
+   170,
+   174
+  ],
+  [
+   114,
+   123,
+   125
+  ]
+ ],
+ "Oryx": [
+  [
+   129,
+   138,
+   140
+  ],
+  [
+   93,
+   100,
+   101
+  ]
+ ],
+ "Springbok": [
+  [
+   161,
+   174,
+   179
+  ],
+  [
+   116,
+   124,
+   127
+  ]
+ ],
+ "Ostrich": [
+  [
+   126,
+   137,
+   142
+  ],
+  [
+   100,
+   108,
+   112
+  ]
+ ],
+ "Cheetah": [
+  [
+   126,
+   137,
+   142
+  ],
+  [
+   100,
+   109,
+   112
+  ]
+ ],
+ "Rhino": [
+  [
+   176,
+   194,
+   199
+  ],
+  [
+   125,
+   137,
+   140
+  ]
+ ],
+ "Bongo": [
+  [
+   158,
+   170,
+   175
+  ],
+  [
+   113,
+   122,
+   125
+  ]
+ ],
+ "Okapi": [
+  [
+   126,
+   137,
+   142
+  ],
+  [
+   100,
+   108,
+   113
+  ]
+ ],
+ "Duiker": [
+  [
+   191,
+   209,
+   212
+  ],
+  [
+   138,
+   150,
+   152
+  ]
+ ],
+ "Bushpig": [
+  [
+   187,
+   203,
+   208
+  ],
+  [
+   135,
+   146,
+   149
+  ]
+ ],
+ "Sitatunga": [
+  [
+   151,
+   163,
+   167
+  ],
+  [
+   100,
+   108,
+   112
+  ]
+ ],
+ "Whitetail": [
+  [
+   155,
+   177,
+   194
+  ],
+  null
+ ],
+ "Mule": [
+  [
+   233,
+   272,
+   297
+  ],
+  null
+ ],
+ "Elk": [
+  [
+   218,
+   246,
+   257
+  ],
+  null
+ ],
+ "Moose": [
+  [
+   190,
+   216,
+   227
+  ],
+  null
+ ]
+};
+for(const pair of Object.values(revisionLimits)){for(const row of pair)if(row)Object.freeze(row);Object.freeze(pair)}
+Object.freeze(revisionLimits);
+const cervids=new Set(["Whitetail","Mule","Elk","Moose"]);
+export function trophyScoreCutoffs(spec,g){
+ const name=spec?.name;
+ if(!g||!Object.hasOwn(scoreLimits,name)||!["Male","Female"].includes(g.sex))return null;
+ if(g.farmRack)return name==="Whitetail"&&g.sex==="Male"&&g.feature==="Antler"&&g.metrics?trophyThresholds:null;
+ return (g.generatorVersion===wildlifeRevision||g.mutationVersion===1?revisionLimits:scoreLimits)[name][g.sex==="Female"?1:0];
+}
+export function trophyTier(entry){
+ const g=entry?.g;
+ if(!g||!Number.isInteger(g.tier)||g.tier<0||g.tier>4)return -1;
+ const name=entry.spec?.name;
+ if(g.sex==="Female"&&(cervids.has(name)||g.farmRack))return Math.min(3,g.tier);
+ if(entry.boss||entry.r?.legend||entry.r?.side||entry.mode==="Field trial"||!Number.isFinite(g.score))return g.tier;
+ // Legacy records without known sex or maturity retain their historical tier;
+ // old Ohio records with a measured crown still use their existing inch rules.
+ if(g.farmRack&&name==="Whitetail"&&g.feature==="Antler"&&g.metrics&&g.sex!=="Female"){
+  return g.score>=350?7:g.score>=300?6:g.score>=250?5:g.tier;
+ }
+ if(g.version!==2||!Number.isFinite(g.maturity)||g.maturity<.95)return g.tier;
+ const cut=trophyScoreCutoffs(entry.spec,g);
+ if(!cut||g.farmRack)return g.tier;
+ return g.score>=cut[2]?7:g.score>=cut[1]?6:g.score>=cut[0]?5:g.tier;
+}
+export const trophyRarity=entry=>trophyRarities[trophyTier(entry)];
+export function trophyBonus(entry){
+ const tier=trophyTier(entry);
+ return tier===7?{credits:5,xp:3}:tier===6?{credits:2.5,xp:2}:tier===5?{credits:1.6,xp:1.35}:{credits:1,xp:1};
+}
 export const balance = { legendary: .0005, cap: .10, epic: .0095, rare: .07, uncommon: .22,
   premiums: [1,1.12,1.45,2,3], coatPremium: 1.45 };
 export function seedId() {
@@ -43,15 +462,24 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   const roll=d.potential>.5?2*(1-d.potential)**2:1-2*d.potential**2;
   const potential=boss?4:tierAt(roll,prep);
   const quality=(potential+.48*d.build+.52*d.beam)/5;
+  // Revision 2 is explicit on new residents only. Preserve tier/effort compatibility
+  // during this population trial; use separate continuous physical axes.
+  const axes=life.generatorVersion===wildlifeRevision?inheritedAxes(dna):null;
+  const bodyQuality=axes?.body??quality,crownQuality=axes?.crown??quality;
   const tier=boss?4:Math.min(potential,Math.floor(5*maturity*vigor*condition));
-  const size=(life.size||1)*(.856+.164*d.build+quality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
+  const variation=!boss&&axes&&life.mutationVersion===1&&validVariationDNA(life.variationDNA)?life.variationDNA:null;
+  const intents=variation?variationIntent(variation,wildlifeFamily(spec,traits[spec.name],sex)):[];
+  const frameBoost=intents.includes("Exceptional body frame")?1.08:1;
+  const size=(life.size||1)*frameBoost*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
   const g={unit:spec.size*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
     maturity,vigor,health,nutrition,month:life.month??9,year:(life.year??0)-((life.month??9)<3?1:0),
     kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
+  if(axes&&!boss)g.generatorVersion=wildlifeRevision;
+  if(variation){g.mutationVersion=1;g.variationDNA=variation;g.frame*=frameBoost===1?1:1.04;}
   g.score=Math.round(85*Math.cbrt(g.kg/mass)**2);
   if(spec.type==="mane"&&!female){
-    g.mane=(.7+quality*.63+.15*r())*maturity;
+    g.mane=(.7+bodyQuality*.63+.15*r())*maturity;
     g.maneColor=boss?"#231714":["#321d15","#5b341a","#945529","#b07938"][Math.floor(r()*4)];
     g.score=Math.round(g.score*(.61+.49*g.mane));
   }
@@ -59,7 +487,12 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   if(spec.name==="Whitetail" && life.rack!==2)g.rack=3;
   if(life.farmRack && g.rack===3 && !boss)g.farmRack=life.farmRack===2?2:1;
   if((spec.type==="hippo"||spec.type==="elephant") && life.rack!==2)g.dentition=2;
-  develop(spec,g,d,length,quality,condition);
+  // Candidate-only inherited upper tail; never enlarge legacy or named boss racks.
+  // A moderate shoulder favors strong genes, and the extreme tail remains rare.
+  const crownBoost=axes&&!boss&&spec.name==="Whitetail"&&g.farmRack===2
+    ?1+.19*Math.max(0,(d.potential-.58)/.42)**1.4+.45*Math.max(0,(d.potential-.91)/.09)**2:1;
+  develop(spec,g,d,length*crownBoost || length,crownQuality,condition);
+  if(crownBoost!==1&&g.scale!==undefined)g.scale=g.length/length;
   return g;
 }
 export function value(base,g) {
@@ -76,8 +509,8 @@ export function displayMeasure(value,unit) {
 export function displaySighting(text) {
   return text.replace(/(\d+(?:\.\d+)?)( (?:kg|cm))\b/g,(_,n,unit)=>displayMeasure(Number(n),unit));
 }
-export function describe(g) {
-  return [g.sex,g.stage,g.form && g.feature==="Antler" && g.form,rarities[g.tier],g.coat,g.score+" pts",g.age+" yr",displayMeasure(g.kg," kg"),
+export function describe(g,entry={g}) {
+  return [g.sex,g.stage,g.form && g.feature==="Antler" && g.form,trophyRarity(entry),g.coat,g.score+(g.farmRack?" in":" pts"),g.age+" yr",displayMeasure(g.kg," kg"),
     g.length && g.feature+" "+displayMeasure(g.length," cm"),g.mane && "Mane "+Math.round(g.mane*100)+"%"].filter(Boolean).join(" · ");
 }
 export function inspect(spec,g,base,advanced,ageMonths) {
@@ -90,7 +523,7 @@ export function inspect(spec,g,base,advanced,ageMonths) {
   }
   const lines = [spec.name,g.sex,exactAge,g.stage,g.size<1?"Small":g.size<1.12?"Mature":"Large",
     g.score<90?"Standard":g.score<140?"Fine":"Exceptional"];
-  if (advanced) lines.push(rarities[g.tier],
+  if (advanced) lines.push(trophyRarity({spec,g}),
     "~"+displayMeasure(Math.round(g.kg/5)*5," kg"),g.length && "~"+displayMeasure(Math.round(g.length/5)*5," cm"),
     "~"+Math.round(g.score/10)*10+" pts","~"+Math.round(value(base,g)/10)*10+" CR");
   return lines.filter(Boolean).join(" · ");
@@ -104,6 +537,8 @@ export function validGenes(g) {
     ![g.score,g.age,g.kg,g.size,g.shade].every(nonnegative)||g.size<=0||g.size>5||
     (g.mane!==undefined&&!nonnegative(g.mane))||
     (g.length!==undefined&&(!nonnegative(g.length)||!features.includes(g.feature))))return false;
+  if(g.generatorVersion!==undefined&&(g.version!==2||g.generatorVersion!==wildlifeRevision))return false;
+  if((g.mutationVersion!==undefined||g.variationDNA!==undefined)&&(g.version!==2||g.mutationVersion!==1||!validVariationDNA(g.variationDNA)))return false;
   if(g.version===undefined)return g.stage===undefined&&g.sex===undefined&&g.form===undefined&&g.metrics===undefined;
   if(g.farmRack!==undefined && (![1,2].includes(g.farmRack) || g.rack!==3 ||
     (g.metrics && ![g.inside,g.circumferences].every(nonnegative))))return false;

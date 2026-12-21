@@ -1,5 +1,5 @@
 import {hunts,species} from "./game.js";
-import {rarities} from "./genetics.js";
+import {trophyRarity,trophyTier} from "./genetics.js";
 
 export function catalogue(state){
   return [
@@ -43,14 +43,14 @@ export function records(entries){
     // a hunter's records for naturally occurring animals.
     if(r.legend){count("Permit legends");continue}
     if(!g)continue;
-    count(rarities[g.tier]);
+    const rarity=trophyRarity(e);if(rarity)count(rarity);
     if(g.coat!=="Natural")count(g.coat);
     track("Best score",g.score,e);
     track(spec.name,g.score,e);
     track("Weight",g.kg,e," kg");
     track("Oldest",g.age,e," yr");
     track("Coat rarity",coats[g.coat],e,null);
-    if(g.coat!=="Natural")track("Coat + class",coats[g.coat]+g.tier,e,null);
+    if(g.coat!=="Natural")track("Coat + class",coats[g.coat]+trophyTier(e),e,null);
     if(["Horn","Tusk"].includes(g.feature))track(g.feature,g.length,e," cm");
     if(!g.metrics||g.feature!=="Antler")continue;
     count(g.form);

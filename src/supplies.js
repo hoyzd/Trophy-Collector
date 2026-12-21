@@ -41,6 +41,12 @@ for(const [tier,name,price,xp,powers] of [
   fieldSupplies.push({id:"scope"+tier,base:"scope",slot:"scope",permanent:true,freeOnly:true,
     tier,name,price,xp,powers,detail:"Ohio · long-range fine reticle · "+powers.join("× / ")+"×"});
 }
+// Optional advanced scouting gear for the visitor-based Free Hunt maps.
+// Ohio uses its own persistent camera network instead.
+fieldSupplies.push(
+  {id:"camera3",base:"camera",slot:"camera",tier:3,name:"Expedition trail camera",price:2600,xp:1800,detail:"Other Free Hunt reserves · reduces the visitor timer by 6 seconds",permanent:true,freeOnly:true},
+  {id:"camera4",base:"camera",slot:"camera",tier:4,name:"Sentinel scouting network",price:5200,xp:3200,detail:"Other Free Hunt reserves · reduces the visitor timer by 8 seconds",permanent:true,freeOnly:true}
+);
 // A mounted scope always uses its own optical range. A shotgun without
 // a scope uses its existing 2× default; it cannot unlock 2× on a long-range scope.
 export function scopePowers(scopeKit,shotgun=false){
@@ -60,6 +66,7 @@ export function matches(item,c,spec) {
   if (slot==="caller") return spec.name===base;
   switch(base) {
     case "scope": case "tripod": return c===7;
+    case "camera": return item.tier<=2||c!==7;
     case "stand": return wooded(c);
     case "brush": return c===0 || c===1 || c===3;
     case "forest": return c===2 || c>=4;

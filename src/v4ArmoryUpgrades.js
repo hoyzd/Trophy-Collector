@@ -36,9 +36,10 @@ export function upgradeWorkspace(wallet,gun,category,selection){
     const projected=stats(atLevel(wallet,gun,index,tier),gun);
     const action=tier<level?"installed":tier===level?"current":tier>level+1?"prerequisite":
       !Number.isFinite(price)?"locked":wallet.credits>=price?"buy":"unaffordable";
-    return {tier,price,projected,action,value:projected[slot.stat]};
+    const pathCost=tier>level?Array.from({length:tier-level},(_,i)=>cost(atLevel(wallet,gun,index,level+i),gun,index)).reduce((a,b)=>a+b,0):0;
+    return {tier,price,pathCost,projected,action,value:projected[slot.stat]};
   });
-  return {gun,category,label:slot.label,stat:slot.stat,index,level,selected,current,cards,
+  return {gun,category,label:slot.label,stat:slot.stat,index,level,selected,current,cards,credits:wallet.credits,
     candidate:cards[selected]};
 }
 
@@ -63,7 +64,7 @@ export function renderUpgradeWorkspace(view){
       `<button class="opticCard" data-action="upgradePreview:${card.tier}" aria-pressed="${card.tier===view.selected}" ${card.action==="installed"?"disabled":""}>
       <small>${card.action==="installed"?"INSTALLED":card.action==="current"?"CURRENT":card.price+" CR · "+(card.action==="prerequisite"?"LATER":"NEXT")}</small>
       <b>${card.tier===0?"Standard":"Level "+card.tier}</b><span>${esc(format(stat,card.value))}</span></button>`).join("")}</div>
-    <small>Upgrades are permanent, purchased one level at a time. Preview is free.</small></div>`;
+    <small>${candidate.action==="prerequisite"?"From current level: "+candidate.pathCost.toLocaleString("en-US")+" CR total · "+(candidate.tier-view.level)+" sequential upgrades. ":candidate.action==="unaffordable"?Math.max(0,candidate.price-view.credits).toLocaleString("en-US")+" CR short. ":""}Upgrades are permanent, purchased one level at a time. Preview is free.</small></div>`;
 }
 export function renderArmoryCategories(categories,selected){
   if(!categories.length)return "";

@@ -1971,3 +1971,160 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
   #field #inspection.fieldProfile[role=button] small:first-child {display:block}
   #field #inspection.fieldProfile {line-height:1.08;width:clamp(153px,30vw,181px)}
 }
+
+/* Compact camp evidence; no new full-screen menu. */
+.farmEvidence{margin:.5rem 0;padding:.5rem;border:1px solid #82735a;border-radius:.4rem}.farmEvidence summary{cursor:pointer;font-weight:bold}.farmEvidenceGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem;margin-top:.6rem}.farmEvidenceGrid section{min-width:0;border:1px solid #82735a66;padding:.5rem;border-radius:.35rem}.farmEvidenceGrid h4{margin:0 0 .35rem}.farmEvidenceGrid p{margin:.25rem 0}.farmEvidenceGrid select{max-width:100%}.farmRelations>div,.farmAnnual{display:grid;gap:.18rem;padding:.3rem 0;border-bottom:1px solid #82735a44}.farmRelations span,.farmAnnual span{font-size:.84em;overflow-wrap:anywhere}.activityRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(3rem,.7fr);gap:.15rem .4rem;align-items:center;margin:.2rem 0}.activityRow meter{width:100%;accent-color:#759651}.activityRow small{grid-column:1/-1}.farmEvidenceGrid small{font-size:.75em;opacity:.85}
+
+/* Optional property management; heat halos represent only recorded camera sites. */
+.propertyManagement,.recoveryCases{margin:.6rem 0;padding:.6rem;border:1px solid #82735a66;border-radius:.35rem}.propertyManagement summary,.recoveryCases summary{font-weight:bold;cursor:pointer}.recoveryRow{display:flex;align-items:center;justify-content:space-between;gap:.5rem;border-bottom:1px solid #82735a44;padding:.35rem}.activityHotspot{position:absolute;transform:translate(-50%,-50%);width:calc(36px + 44px * var(--heat));height:calc(36px + 44px * var(--heat));border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,.7),rgba(239,68,68,.25) 50%,transparent 72%);pointer-events:none}.propertyMap button{z-index:1}.activityLegend{display:block;opacity:.8}
+
+.legacyPanels{display:grid;gap:.5rem;margin:.5rem 0}.legacyPanels>details{padding:.55rem;border:1px solid #82735a66;border-radius:.4rem}.legacyPanels summary{font-weight:bold;cursor:pointer}.legacyWall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.4rem}.legacyWall .card{display:grid;gap:.35rem;min-width:0}.legacyWall select,.legacyPanels select{max-width:100%}.legacyGoal{display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap;padding:.35rem 0;border-bottom:1px solid #82735a44}.legacyGoal span{font-size:.85em}.legacyPanels .card small{display:block;overflow-wrap:anywhere}
+
+.walkLodge{width:min(96vw,1050px);height:min(94dvh,760px);padding:.55rem;max-width:none;max-height:none;background:#2b241c;color:#f1dfbe;border:1px solid #b48d58;border-radius:.5rem}.walkLodge[open]{display:flex;flex-direction:column;gap:.4rem}.walkLodge header,.lodgeNav{display:flex;align-items:center;justify-content:space-between;gap:.3rem;flex-wrap:wrap}.lodgeViewport{min-height:0;flex:1;overflow:hidden;border-radius:.3rem}.lodgeViewport canvas{display:block;width:100%;height:100%;touch-action:none}.lodgeNav button{flex:1;min-height:2.4rem}.lodgeFocus{margin:.15rem 0;font-size:.85rem}
+
+.trailPhoto{display:block;max-width:min(100%,320px);border:1px solid #817354;border-radius:.25rem;margin:.35rem 0}.weatherVeil{pointer-events:none;position:absolute;inset:0;z-index:1;overflow:hidden;opacity:.7} #field[data-precipitation="Rain"] .weatherVeil{background-image:repeating-linear-gradient(108deg,transparent 0 29px,rgba(205,226,242,.15) 29px 30px,transparent 30px 52px)}#field[data-precipitation="Snow"] .weatherVeil{background-image:radial-gradient(circle at 17% 35%,rgba(255,255,255,.45) 0 1px,transparent 2px),radial-gradient(circle at 64% 62%,rgba(255,255,255,.42) 0 1px,transparent 2px);background-size:54px 70px,79px 93px}
+
+/* Harvest rarity — readable static colors, progressively stronger motion. */
+.examine .seal[class*="tier-"] {
+ position:relative;isolation:isolate;overflow:hidden;min-width:0;
+ border-bottom:2px solid var(--tier-light);background:linear-gradient(115deg,var(--tier-dark),#142019 85%);
+ color:var(--tier-light);font-size:clamp(18px,2.5vw,30px);font-weight:700;
+ text-shadow:0 0 var(--tier-halo) var(--tier-light);box-shadow:inset 0 -2px 14px var(--tier-glow);
+}
+.examine .seal[class*="tier-"] > * {position:relative;z-index:1}
+.examine .seal[class*="tier-"] > span {min-width:0;overflow-wrap:anywhere;line-height:1}
+.examine .seal[class*="tier-"] strong {color:inherit;flex-shrink:0;white-space:nowrap}
+.examine .seal.tier-0 {--tier-light:#d8dfd9;--tier-dark:#29332e;--tier-glow:#d8dfd920;--tier-halo:0px;--tier-duration:.7s;--tier-opacity:.18}
+.examine .seal.tier-1 {--tier-light:#9ef4a5;--tier-dark:#153f26;--tier-glow:#66e78436;--tier-halo:5px;--tier-duration:1s;--tier-opacity:.32}
+.examine .seal.tier-2 {--tier-light:#90d5ff;--tier-dark:#173c68;--tier-glow:#4c9fff50;--tier-halo:8px;--tier-duration:1.2s;--tier-opacity:.5}
+.examine .seal.tier-3 {--tier-light:#e7c5ff;--tier-dark:#492078;--tier-glow:#bb63ff70;--tier-halo:12px;--tier-duration:1.6s;--tier-opacity:.75}
+.examine .seal.tier-4 {--tier-light:#ffe4a0;--tier-dark:#725021;--tier-glow:#ffc05280;--tier-halo:14px;--tier-duration:1.8s;--tier-opacity:.9}
+.examine .seal.tier-7 {--tier-light:#fff;--tier-dark:#372250;--tier-glow:#ffffff80;--tier-halo:12px;--tier-duration:2.4s;--tier-opacity:1;
+ border-image:linear-gradient(90deg,#ff668a,#ffc05b,#8cf69e,#75dcff,#c99aff) 1;
+ background:linear-gradient(110deg,#55243f,#674322,#24563d,#264b69,#52276d);background-size:200% 100%;
+}
+.examine .seal[class*="tier-"]::after {content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:var(--tier-opacity);
+ background:linear-gradient(110deg,transparent 28%,#fff5 48%,transparent 68%);transform:translateX(-110%);animation:none}
+@media(prefers-reduced-motion:no-preference){
+ .examine .seal[class*="tier-"]::after {animation:glint var(--tier-duration) ease-out 1 both}
+ .examine .seal.tier-7 {animation:unicorn-spectrum 4s linear 3 alternate}
+ @keyframes unicorn-spectrum {from{background-position:0% 50%}to{background-position:100% 50%}}
+}
+@media(max-width:680px) and (orientation:landscape){
+ .examine .seal[class*="tier-"] {font-size:clamp(15px,3vw,23px);gap:6px}
+ .examine .seal[class*="tier-"] strong {font-size:clamp(19px,3.5vw,28px)}
+}
+
+/* Eight-tier harvest effects. */
+.examine .seal.tier-5{--tier-light:#ff9ba9;--tier-dark:#681c36;--tier-glow:#ff356b95;--tier-halo:16px;--tier-duration:2.1s;--tier-opacity:.9}
+.examine .seal.tier-6{--tier-light:#f4ffff;--tier-dark:#36465e;--tier-glow:#cce8ffa0;--tier-halo:18px;--tier-duration:2.2s;--tier-opacity:1}
+.examine .seal.tier-7{--tier-halo:20px}
+.examine .seal:is(.tier-5,.tier-6,.tier-7)::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.4;background:radial-gradient(circle at 12% 25%,var(--tier-light) 0 1px,transparent 2px),radial-gradient(circle at 65% 70%,var(--tier-light) 0 1px,transparent 3px);background-size:71px 39px,97px 43px}
+@media(prefers-reduced-motion:no-preference){.examine .seal.tier-3{animation:rarity-pulse 1.8s ease-in-out 2}.examine .seal:is(.tier-5,.tier-6,.tier-7)::before{animation:rarity-particles 4s linear 2}.examine .seal.tier-6::before{animation-duration:2.6s;animation-iteration-count:3}.examine .seal.tier-7::before{animation-duration:2s;animation-iteration-count:5}@keyframes rarity-pulse{50%{box-shadow:inset 0 -2px 25px var(--tier-glow)}}@keyframes rarity-particles{to{background-position:71px -39px,97px -43px}}}
+
+/* Compact observed-rarity badge; no animation in reduced-motion mode. */
+#inspection.fieldProfile .fieldRarity{display:block;width:fit-content;max-width:100%;padding:2px 6px;margin:2px 0 4px;border:1px solid var(--field-rarity);border-radius:3px;color:var(--field-rarity);background:var(--field-rarity-bg);font-size:.92em;font-weight:750;line-height:1.15;overflow-wrap:anywhere}
+.fieldRarity.tier-0{--field-rarity:#d8dfd9;--field-rarity-bg:#29332e}
+.fieldRarity.tier-1{--field-rarity:#9ef4a5;--field-rarity-bg:#153f26}
+.fieldRarity.tier-2{--field-rarity:#90d5ff;--field-rarity-bg:#173c68}
+.fieldRarity.tier-3{--field-rarity:#e7c5ff;--field-rarity-bg:#492078}
+.fieldRarity.tier-4{--field-rarity:#ffe4a0;--field-rarity-bg:#725021}
+.fieldRarity.tier-5{--field-rarity:#ff9ba9;--field-rarity-bg:#681c36}
+.fieldRarity.tier-6{--field-rarity:#f4ffff;--field-rarity-bg:#36465e}
+.fieldRarity.tier-7{--field-rarity:#fff;--field-rarity-bg:#3d245c}
+#inspection.fieldProfile .fieldRarity.tier-7{background:linear-gradient(100deg,#55324e,#2b5548,#3a325d);border-image:linear-gradient(90deg,#ff8ca0,#ffd174,#82e9b8,#8dd7ff,#cf9fff) 1;background-size:200% 100%}
+@media(prefers-reduced-motion:no-preference){#inspection.fieldProfile .fieldRarity.tier-7{animation:unicorn-spectrum 4s linear 2 alternate}}
+
+/* Keep the rarity beside the species rather than spending a full field row. */
+@media (orientation:landscape) and (max-height:480px) {
+  #inspection.fieldProfile strong {display:inline-block;vertical-align:middle;margin:0 4px 0 0}
+  #inspection.fieldProfile .fieldRarity {
+    display:inline-block;vertical-align:middle;margin:0;padding:1px 4px;
+    font-size:10px;line-height:1.1;white-space:nowrap;
+  }
+}
+@media (orientation:landscape) and (max-height:360px) {
+  #field #inspection.fieldProfile {padding:4px 6px;line-height:1.08}
+  #inspection.fieldProfile small:last-child:not(:first-child) {margin-top:1px}
+}
+
+/* Ohio recorded-contact harvest workspace; older reports retain their layout. */
+.examine.harvest-layout[open]{width:min(98vw,1250px);height:96dvh;grid-template-columns:minmax(150px,25%) minmax(0,1fr) minmax(180px,29%);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"info stage notes" "footer footer footer";background:#101a17}
+.harvest-layout .harvest-info{grid-area:info;min-width:0;overflow:auto;padding:12px;border-right:1px solid var(--line);touch-action:pan-y}
+.harvest-layout .showcase{grid-area:stage;min-width:0;min-height:0}
+.harvest-layout .notes{grid-area:notes;min-width:0;min-height:0;border-left:1px solid var(--line);padding:8px 10px 12px}
+.harvest-kicker{color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.09em;font-size:10px}
+.harvest-info h2{font-size:clamp(19px,3vw,28px);line-height:1.08;margin:8px 0 4px;overflow-wrap:anywhere}
+.harvest-info .subtitle{font-size:11px;margin-bottom:10px}
+.harvest-layout .facts{font-size:12px;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:5px}
+.harvest-layout .facts dt,.harvest-layout .facts dd{padding:5px 0;overflow-wrap:anywhere}
+.harvest-layout .notes .line{position:static;padding:0;margin:0 0 8px;min-height:0}
+.harvest-shot{display:grid;gap:2px;margin:8px 0;color:#d9e8db;padding:8px;background:#192d26;border:1px solid #385344;border-radius:6px}
+.harvest-shot strong{font:22px Barlow;color:#f0c980;overflow-wrap:anywhere}
+.harvest-shot span{font-size:11px}
+.harvest-layout .notes .tools{margin-block:7px;gap:4px}
+.harvest-layout .notes button{min-height:42px;padding:5px;font-size:12px}
+.harvest-layout .notes .details{font-size:12px;line-height:1.4}
+.harvest-layout .notes .caption{font-size:11px}
+.harvest-layout .origin{padding:6px 8px;gap:4px}
+.harvest-layout .origin span{display:none}
+.harvest-layout .seal{font-size:clamp(12px,2vw,21px);padding:7px 8px;gap:5px}
+.harvest-layout .seal strong{font-size:clamp(18px,3vw,32px)}
+.harvest-layout .seal svg{width:20px;flex-shrink:0}
+.harvest-footer{grid-area:footer;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:6px 12px;border-top:1px solid var(--line);background:#19251e;min-width:0}
+.harvest-footer small{color:#b9c9b9;font-size:10px}
+.harvest-layout .harvest-footer .earnings{background:none;border:0;padding:0;margin:0;gap:6px 12px;flex:1;justify-content:center;min-width:0}
+.harvest-footer .earnings span{font-size:clamp(14px,2.3vw,22px);white-space:nowrap}
+.harvest-footer button{min-height:42px;min-width:82px;background:#e8c689;color:#1b221a;border-color:#e8c689;font-weight:700}
+.harvest-layout.certifying[open]{grid-template-columns:minmax(0,1fr) minmax(240px,39%);grid-template-areas:"stage notes" "footer footer"}
+.harvest-layout.certifying .harvest-info{display:none}
+@media(max-height:450px) and (orientation:landscape){
+ .examine.harvest-layout[open]{grid-template-columns:minmax(125px,24%) minmax(0,1fr) minmax(155px,29%)}
+ .harvest-layout.certifying[open]{grid-template-columns:minmax(0,1fr) minmax(235px,40%)}
+ .harvest-layout .harvest-info,.harvest-layout .notes{padding:6px 8px}
+ .harvest-layout .facts{font-size:11px;line-height:1.3}
+ .harvest-layout .facts dt,.harvest-layout .facts dd{padding:4px 0}
+ .harvest-layout .harvest-footer{padding:3px 8px}
+ .harvest-layout .harvest-footer small{display:none}
+ .harvest-layout .notes button{min-height:38px}
+ .harvest-layout .harvest-shot{padding:5px;margin:4px 0}
+}
+@media(max-width:650px) and (orientation:portrait){
+ .examine.harvest-layout[open]{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,43%) minmax(0,1fr) auto;grid-template-areas:"stage stage" "info notes" "footer footer"}
+ .harvest-layout .harvest-info,.harvest-layout .notes{padding:8px}
+ .harvest-layout .harvest-footer small{display:none}
+ .harvest-layout .harvest-footer .earnings{justify-content:flex-start}
+ .harvest-layout.certifying[open]{grid-template-columns:1fr;grid-template-rows:minmax(0,43%) minmax(0,1fr) auto;grid-template-areas:"stage" "notes" "footer"}
+}
+
+/* Reward feedback is transient and never changes the settled account. */
+.reward-celebration{border:0;margin:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:radial-gradient(ellipse at 50% 40%,#3a4c35,#0c1511 65%);color:#f6e4b7;padding:0;text-align:center}
+.reward-celebration::backdrop{background:#07100e}
+.reward-ceremony{height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:12px;overflow:auto}
+.reward-ceremony small{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#d6c89a}
+.reward-emblem{font-size:clamp(32px,12vh,90px);line-height:1;color:#f5d483;text-shadow:0 0 28px #e4c56f}
+.reward-ceremony h2{font:clamp(24px,7vh,48px) Barlow;margin:0;text-transform:uppercase;letter-spacing:.08em}
+.reward-ceremony strong{font:clamp(22px,9vh,60px) Barlow;color:#fff4d1}
+.reward-ceremony p{margin:0;color:#d7e2cf}
+.reward-ceremony button{margin-top:8px;min-height:44px;min-width:140px}
+@media(prefers-reduced-motion:no-preference){
+ .reward-emblem{animation:reward-medal .65s cubic-bezier(.2,.8,.2,1) both}
+ .reward-ceremony strong{animation:reward-medal .45s .18s both}
+ .fresh-trophy .seal{animation:reward-seal .7s ease-out}
+ .fresh-plaque .medal{animation:reward-medal .8s both}
+ .fresh-receipt{animation:reward-receipt .45s ease-out}
+ .fresh-upgrade{animation:reward-seal .8s ease-out}
+ @keyframes reward-medal{from{opacity:.25;transform:scale(.68)}to{opacity:1;transform:scale(1)}}
+ @keyframes reward-seal{0%{box-shadow:inset 0 0 0 #f9d48b00}35%{box-shadow:inset 0 0 26px #f9d48b77}100%{box-shadow:inset 0 0 0 #f9d48b00}}
+ @keyframes reward-receipt{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
+}
+
+.reward-art{display:grid;place-items:center;width:clamp(62px,24vh,160px);height:clamp(62px,24vh,160px);border-radius:50%;border:2px solid #e4c58a;background:#32422d;overflow:hidden;box-shadow:0 0 28px #e7c67b55}
+.reward-art>span{display:grid;place-items:center;width:100%;height:100%}
+.reward-art img,.reward-art .ghostPrint,.reward-art .platePrint{display:block;width:100%;height:100%;object-fit:cover}
+.reward-rank{display:inline-block;margin-top:4px;color:#f9dd9d;font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ .fresh-plaque .engraving{animation:reward-medal .5s .15s both}
+ .fresh-trophy .stage{animation:reward-stage .55s both}
+ @keyframes reward-stage{from{opacity:.55}to{opacity:1}}
+}

@@ -1,3 +1,9 @@
+import {manufacturer,heritage,selectFinish,appearance,weaponUse,finishWorkspace,renderFinishWorkspace} from "./v4ImmersionKit.js";
+import {lodgeScene} from "./v4LodgeScene.js";
+import {careerGoals,validLegacy,claimLegacy,careerTitles,selectTitle,earnPermit,lodgePrice,expandLodge,lodgeWalls,moveDisplay,toggleHall,selectedHall,relatedTrophies,benchmark,trophyId,individuals} from "./v4Legacy.js";
+import {speciesRecords,regionalRecords,collectionBook,hallOfFame,antlerHistory} from "./v4RecordBooks.js";
+import {traits} from "./genetics.js";
+import {lineageView} from "./v4FarmEvidence.js";
 import {availableTags} from "./ohioTags.js";
 import {catalog,bookFinished,openingGate,startOpening,openingReceipt,reconcileOhioTrophies} from "./ohioContracts.js";
 import { scopeWorkspace, commitScopeSelection } from "./v4ArmoryOptics.js";
@@ -25,12 +31,13 @@ import {habitat,advance,biology,validWildlife} from "./population.js";
 import {calendar,seasonName} from "./population.js";
 import {catalogue,records} from "./records.js";
 import {examine} from "./examine.js";
-import {seedId,rarities} from "./genetics.js";
-import { plan, localSpecies } from "./free.js";
+import {rankAt,rankAdvance,oncePerReceipt,celebrate,revealPlaque,flashUpgrade} from "./v4RewardPresentation.js";
+import {seedId,trophyRarities,trophyTier,trophyRarity} from "./genetics.js";
+import { plan, localSpecies, loadoutBrief } from "./free.js";
 import { fieldSupplies, matches, selectedScope } from "./supplies.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
-import { supplies, purchase, canPurchase } from "./inventory.js";
+import { supplies, purchase, canPurchase, supplyOffer } from "./inventory.js";
 import {
   fauna,species as allSpecies,regions,
   hunts,bystanders,
@@ -205,6 +212,14 @@ function ammoSelector(a,gun,armory=false){
   if(!a.gear[gun]||gun===marsh)return "";
   return `<label class="ammoChoice">Game ammunition<select data-ammo-profile="${gun}"${armory?' data-armory-ammo="true"':""}>${ammoOptions(a,gun)}</select></label>`;
 }
+function refreshLoadoutBrief(){
+  const host=main.querySelector("#loadoutBrief");if(!host)return;
+  const ids=Array.from(main.querySelectorAll(".kit"),el=>el.value).filter(Boolean),v=loadoutBrief(s.freeHunt,region,ids);
+  const lines=[v.count+" selected · "+v.permanent+" reusable · "+v.consumables.length+" consumed on departure"];
+  if(v.consumables.length)lines.push(v.consumables.map(i=>i.name+": "+i.remaining+" left after departure").join(" · "));
+  if(v.visitor)lines.push("Standard visitor timer: "+v.visitor.min+"–"+v.visitor.max+" sec");
+  host.textContent=lines.join(" | ");
+}
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
   const options=fieldSupplies.filter(item=>(region!==ohio||["scope","support","range"].includes(item.slot)||["corn","lure"].includes(item.base))&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
@@ -223,6 +238,7 @@ function preparation() {
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,a.gun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
+  <p id="loadoutBrief" role="status" aria-live="polite"></p>
   ${region===ohio?`<div id="farmPlan"></div><div id="farmCalendar" class="choices"></div><details id="herdBook"></details>
   <details id="fieldHelp"><summary>Hunting controls &amp; credits</summary>
   <div class="farmHelp">${[["optics","Glassing","Drag to pan. Hold on a deer, then tap its estimate to pin it. Tap × power to cycle."],
@@ -243,7 +259,7 @@ function preparation() {
   ${species.some(s=>s.name==="Lion"||s.name==="Zebra")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Lion by daniel.jibi, Lioness by Bromzii and wildlife by hendrikReyneke · CC BY 4.0 adaptations</a></p>':""}
   <p>In binoculars, tap the magnification button to widen your view.${species.some(s=>s.type==="cat"||s.type==="mane")?" Watch for a hunting cat and its quarry to earn 2 TC in Both sides.":""} Ohio advances one month per 15 minutes. Other Free Hunt regions advance the shared calendar one month every 30 seconds. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
   <h2>Harvests · ${a.harvests.length}</h2><div class="grid">${a.harvests.slice(-30).reverse().map(r=>
-    `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
+    `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes,{g:r.genes,spec:allSpecies[r.id],r,mode:"Free Hunt"})}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
 }
 const regionPreference="trophy.lastRegion";
 let atlasRegion=hunts[Math.min(s?.next??0,hunts.length-1)].c;
@@ -305,17 +321,17 @@ function equipment(shop = false) {
   const s=account();
   const groups=["essentials",...new Set(fieldSupplies.map(i=>i.slot))];
   const filter=freeMode && shop ? `<label>Category <select id="category">${groups.map(k=>
-    `<option ${k===category?"selected":""}>${k}</option>`).join("")}</select></label>` : "";
+    `<option value="${k}" ${k===category?"selected":""}>${({essentials:"Essentials",cover:"Blinds & stands",camo:"Camouflage",range:"Rangefinders",camera:"Trail cameras",bait:"Bait",control:"Scent control",scent:"Attractants",caller:"Calls",scope:"Scopes",support:"Supports"})[k]??k}</option>`).join("")}</select></label>` : "";
   const owned = rifles.map((name, i) => s.gear[i] ?
     `<div class="card"><small>${rifleTier(i)} · ${s.gun === i ? "Equipped" : "Owned"}</small><h3>${name}</h3>
     Power ${stats(s,i).power} · Capacity ${stats(s,i).mag}</div>` : "").join("");
   return '<div class="supply">' + btn(shop ? "Equipment Inventory" : "Hunting Supply Shop", shop ? "page7" : "page6") +
-    nextRifle(s) + filter + (shop && freeMode ? "<p>Earn Free Hunt XP to unlock advanced gear. Choose one item per category before deploying. Only compatible gear improves encounters.</p>" : "") + '<div class="grid">'  + supplies.map((item, i) =>
-      (!freeMode && item.freeOnly) || (freeMode && (shop ? (item.slot||"essentials")!==category : !s.stock[item.id])) ? "" :
-      `<div class="card product">${icon(["range","scope","support"].includes(item.slot)?"aim":item.slot==="control"?"scent":item.slot||item.id)}<small>${tiers[item.tier>=4 ? 3 : item.tier>=2 ? 2 : item.xp ? 1 : 0]} · Owned · ${s.stock[item.id]}</small><h3>${item.name}</h3>
-      <p>${item.detail}</p><div class="stock">${item.permanent?"Permanent":"Consumable"}</div>${shop ? btn(item.permanent && s.stock[item.id] ? "Owned" :
-        s.xp < item.xp ? money(item.xp) + " XP · " + money(item.price) + " CR" : s.stock[item.id]===99 ? "Full" : "Buy · " + item.price + " CR",
-        "supply" + i, "gold", !canPurchase(s,item)) : ""}</div>`).join("") +
+    nextRifle(s) + filter + (shop && freeMode ? "<p>Earn Free Hunt XP to unlock advanced gear. Choose one item per category before deploying. Only compatible gear improves encounters.</p>" : "") + '<div class="grid">'  + supplies.map((item, i) => {
+      const offer=supplyOffer(s,item);
+      return (!freeMode && item.freeOnly) || (freeMode && (shop ? (item.slot||"essentials")!==category : !s.stock[item.id])) ? "" :
+      `<div class="card product">${icon(["range","scope","support"].includes(item.slot)?"aim":item.slot==="control"?"scent":item.slot||item.id)}<small>${tiers[item.tier>=4 ? 3 : item.tier>=2 ? 2 : item.xp ? 1 : 0]} · ${offer.owned?`Owned · ${offer.owned}`:"Not owned"}</small><h3>${item.name}</h3>
+      <p>${item.detail}</p><div class="stock">${item.permanent?"Permanent":"Consumable"}${shop?" · "+money(item.price)+" CR":""}</div>${shop&&offer.ownedAlternative?`<small>Already owned: ${offer.ownedAlternative}</small>`:""}${shop&&!offer.full&&(offer.xpMissing||offer.creditsMissing)?`<small>${[offer.xpMissing?money(offer.xpMissing)+" XP to unlock":"",offer.creditsMissing?money(offer.creditsMissing)+" CR short":""].filter(Boolean).join(" · ")}</small>`:""}${shop ? btn(offer.action==="Buy"?"Buy · "+money(item.price)+" CR":offer.action,
+        "supply" + i, "gold", !offer.available) : ""}</div>`}).join("") +
       (shop ? "" : owned) + "</div></div>";
 }
 
@@ -353,7 +369,7 @@ function render(page = 8) {
     return;
   }
   current = hunts[Math.min(s.next, 65)];
-  let rank = Math.floor(Math.sqrt(wallet.xp / 125)) + 1;
+  let rank = rankAt(wallet.xp);
   const navigation = freeMode
     ? [[9, "Hunt", "aim"], [2, "Armory"], [6, "Gear", "shop"], [3, "Lodge", "Trophies"]]
     : tabs.map((title, i) => [i, title]);
@@ -369,9 +385,9 @@ function render(page = 8) {
     strip.scrollLeft=card.offsetLeft-(strip.clientWidth-card.offsetWidth)/2;
   }
   if(tab===9&&region===ohio){
-    const w=habitat(wallet,ohio,localSpecies(ohio));
+    const w=habitat(wallet,ohio,localSpecies(ohio),undefined,true,true);
     const map=document.querySelector("#farmPlan");
-    property(map,w,save);
+    property(map,w,save,undefined,wallet);
     map.onclick=e=>{
       const jump=e.target.closest("[data-jump]");
       if(!jump)return;
@@ -439,9 +455,11 @@ function render(page = 8) {
     map.scrollIntoView({block:"center"});
     save();
   }
+  if(tab===9)refreshLoadoutBrief();
   if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
   if (tab === 2){
-    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost);
+    const finish=activeCategory()==="finish"?finishView()?.candidate.appearance:appearance(wallet,g);
+    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost,finish);
     bindAttachmentScroll(main.querySelector(".opticCards"),g,activeCategory());
     updateArmoryComparison();
   }
@@ -490,7 +508,7 @@ function contracts() {
 const armorySize=()=>freeMode?rifles.length:repeater;
 // Transient per-weapon, per-category state; never stored in the save.
 const armoryCategory=new Map(),attachmentSelections=new Map(),attachmentScroll=new Map();
-const categories=()=>freeMode?armoryCategories(account(),g):[];
+const categories=()=>freeMode?[...armoryCategories(account(),g),...(finishWorkspace(account(),g)?[{id:"finish",label:"Finishes"}]:[])]:[];
 function activeCategory(){
   const available=categories(),preferred=armoryCategory.get(g);
   return available.some(c=>c.id===preferred)?preferred:available[0]?.id;
@@ -499,9 +517,10 @@ const attachmentKey=(weapon,category)=>weapon+":"+category;
 const attachmentSelection=(category)=>attachmentSelections.get(attachmentKey(g,category));
 const opticView=()=>freeMode?scopeWorkspace(account(),g,attachmentSelection("scope")):null;
 const upgradeView=()=>upgradeWorkspace(account(),g,activeCategory(),attachmentSelection(activeCategory()));
+const finishView=()=>finishWorkspace(account(),g,attachmentSelection("finish"));
 function attachmentMarkup(){
   const category=activeCategory();
-  return category?renderAttachmentWorkspace(account(),g,category,attachmentSelection(category)):"";
+  return category==="finish"?renderFinishWorkspace(finishView()):category?renderAttachmentWorkspace(account(),g,category,attachmentSelection(category)):"";
 }
 function bindAttachmentScroll(cards,weapon,category){
   if(!cards||!category)return;
@@ -542,11 +561,12 @@ function armory() {
     price = model?.price??prices[g];
   const custom=categories(),customizing=custom.length>0;
   const special=g===repeater,collect=special&&!own;
+  const maker=manufacturer(g);
   const action=collect?btn("Unlock · "+repeaterCost+" TC · Have "+fieldBalance(),"redeemLever","gold",fieldBalance()<repeaterCost):
     btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(model?.xp??rifleXP[g])+" XP")+" · "+money(price)+" CR",
       "buy","gold",!unlocked(s,g)||(!own && price>s.credits)||g===s.gun);
   return `${g!==marsh&&s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous weapon" data-action="prev">‹</button>
-  <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3></div>
+  <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3><small>${maker?.name??""} · ${maker?.identity??""}</small></div>
   <button aria-label="Next weapon" data-action="next">›</button></div>
   <div class="armoryPreviewBody">${renderArmoryCategories(custom,activeCategory())}<div id="preview"></div></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
@@ -571,7 +591,7 @@ ${special?`<p>Earn Trophy Credits in the Field series. Unlock once for every Fre
 }
 function report(r,key) {
   let h = hunts[r.n];
-  return `<div class="card"><small>${chapters[h.c]} · ${pad(h.n + 1)}</small><h3>${h.title} · +${r.reward} CR</h3>${r.genes ? describe(r.genes)+" · "+r.distance+" m<br>" : ""}${r.zones.map((z) => (z === "Horns" ? "Horned head" : z) + " " + ratings[z] + "%").join(" → ")}${inspectButton(r,key)}</div>`;
+  return `<div class="card"><small>${chapters[h.c]} · ${pad(h.n + 1)}</small><h3>${h.title} · +${r.reward} CR</h3>${r.genes ? describe(r.genes,{g:r.genes,spec:h.animal,r,boss:h.boss,mode:"Campaign"})+" · "+r.distance+" m<br>" : ""}${r.zones.map((z) => (z === "Horns" ? "Horned head" : z) + " " + ratings[z] + "%").join(" → ")}${inspectButton(r,key)}</div>`;
 }
 const filters={species:"",coat:"",tier:"",form:"",mode:"",order:"Recent"};
 const escapeText=v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
@@ -579,36 +599,62 @@ let limit=24;
 function inspectButton(r,key){
   return r.genes?btn(r.nickname?escapeText(r.nickname):"Inspect 3D","inspect"+key):"";
 }
+const regionOfRecord=e=>e.r.c??hunts[e.r.n]?.c;
+const legacyGoals=entries=>careerGoals(entries,allSpecies,regions,rifles,regionOfRecord);
+const goalButton=g=>`<div class="legacyGoal"><b>${escapeText(g.label)}</b><span>${g.count}/${g.target} · +${g.reward} CR</span>${btn(s.legacy?.claims?.includes(g.id)?"Claimed":"Claim","legacyClaim:"+g.id,"",!g.done||s.legacy?.claims?.includes(g.id))}</div>`;
+function legacyLodge(entries){
+ const list=individuals(entries),by=new Map(list.map(e=>[trophyId(e),e])),goals=legacyGoals(entries);
+ const species=speciesRecords(entries),regional=regionalRecords(entries,regionOfRecord),book=collectionBook(entries,allSpecies);
+ const format=({label,value,unit,entry})=>btn(label+" · "+(unit==="cm"||unit==="kg"?displayMeasure(value," "+unit):value+(unit?" "+unit:"")),"inspect"+entry.key);
+ const group=(name,rows)=>`<details><summary>${escapeText(name)}</summary><div class="grid">${[...rows.values()].map(format).join("")}</div></details>`;
+ const hall=selectedHall(s,entries,hallOfFame(entries)),pins=s.legacy?.pins??[];
+ const plaque=e=>`<b>${escapeText(e.r.nickname||e.spec.name)}</b><small>${e.g.seed.slice(0,8)} · Age ${e.g.age??"?"} · ${e.g.score??"?"} ${e.g.farmRack?"in":"pts"} · ${chapters[regionOfRecord(e)]??"Unknown region"}</small>`;
+ const related=relatedTrophies(entries,s.freeHunt.wildlife?.farmPedigree,s.freeHunt.wildlife?.regions?.[7]?.Whitetail);
+ const histories=list.filter(e=>e.g.feature==="Antler").map(e=>({e,rows:antlerHistory(e,entries)})).filter(x=>x.rows.length>1);
+ return `<div class="legacyPanels"><details><summary>Display gallery · ${lodgeWalls(s).filter(Boolean).length}/${lodgeWalls(s).length}</summary><p>Assign or move real trophy records between display positions. Inspect opens the existing 3D trophy viewer. Enter the room to walk around your assigned displays.</p>${btn("Enter 3D lodge","legacyWalk","gold")}${btn(s.legacy?.extension?"Extension owned":"Expand gallery · "+lodgePrice+" CR","legacyExpand","",s.legacy?.extension||s.freeHunt.credits<lodgePrice)}<div class="legacyWall">${lodgeWalls(s).map((id,i)=>{const e=by.get(id);return `<div class="card"><small>Display ${i+1}</small>${e?plaque(e)+inspectButton(e.r,e.key):"<b>Empty display</b>"}<select data-display-slot="${i}" aria-label="Display ${i+1}"><option value="">Empty</option>${list.map(e=>`<option value="${trophyId(e)}" ${trophyId(e)===id?"selected":""}>${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</option>`).join("")}</select></div>`}).join("")}</div></details>
+ <details><summary>Species and regional record books</summary>${[...species].map(([name,rows])=>group(name,rows)).join("")||"<p>No eligible trophies.</p>"}${[...regional].map(([key,rows])=>{const [r,n]=key.split("/");return group((chapters[Number(r)]??r)+" · "+n,rows)}).join("")}<h4>Simulated world reference targets</h4><p>Fictional weight benchmarks, not live records or official scores.</p><div class="grid">${allSpecies.map(spec=>{const b=benchmark(spec,traits[spec.name]),v=species.get(spec.name)?.get("Weight")?.value;if(!b)return "";return `<div class="card"><b>${spec.name}</b><small>Regional ${displayMeasure(b.regionalKg," kg")} · World ${displayMeasure(b.worldKg," kg")}</small><span>${v===undefined?"No personal weight":displayMeasure(v," kg")+(v>=b.worldKg?" · World target met":v>=b.regionalKg?" · Regional target met":"")}</span></div>`}).join("")}</div></details>
+ <details><summary>Species collections · ${book.filter(r=>r.harvests).length}/${book.length}</summary><div class="grid">${book.map(r=>`<div class="card"><h4>${r.species}</h4><p>${r.harvests} individuals · ${[...new Set([...r.coats,...r.forms,...r.traits,...r.tiers.map(i=>trophyRarities[i])])].join(" · ")||"Not collected"}</p>${goals.filter(g=>g.id==="collection-"+r.species||g.id==="coats-"+r.species).map(goalButton).join("")}</div>`).join("")}</div></details>
+ <details><summary>Hall of Fame · ${hall.length}/10</summary><p>${s.legacy?.pins===undefined?"Automatic selection until you choose your own.":"Your selected individuals."}</p><div class="grid">${hall.map(e=>`<div class="card">${plaque(e)}${inspectButton(e.r,e.key)}</div>`).join("")}</div><label>Choose a trophy <select data-hall-choice><option value="">Select trophy</option>${list.map(e=>`<option value="${trophyId(e)}">${pins.includes(trophyId(e))?"★ ":""}${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</option>`).join("")}</select></label>${btn("Pin / unpin selected trophy","legacyPin")}</details>
+ <details><summary>Generational displays · ${related.length}</summary>${related.map(({parent,child})=>`<div class="legacyGoal">${btn("Parent · "+parent.g.seed.slice(0,8),"inspect"+parent.key)}${btn("Offspring · "+child.g.seed.slice(0,8),"inspect"+child.key)}</div>`).join("")||"<p>No two related recovered animals have been recorded.</p>"}<small>Actual retained family IDs only.</small></details>
+ <details><summary>Individual antler history · ${histories.length}</summary>${histories.map(({e,rows})=>`<details><summary>${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</summary>${rows.map(r=>`<div class="legacyGoal"><b>Age ${r.age} · ${r.source}</b>${r.sides?r.sides.map(s=>btn((s.side<0?"Left":"Right")+" · "+s.score+" pts","inspect"+s.key)).join(""):btn(r.score+" "+r.unit,"inspect"+r.key)}</div>`).join("")}</details>`).join("")||"<p>Collect sheds from the same individual in earlier seasons.</p>"}</details></div>`;
+}
+function legacyCareer(){
+ const entries=catalogue(s),goals=legacyGoals(entries),titles=careerTitles(goals);
+ return `<div class="legacyPanels"><details open><summary>Lifetime legacy book · ${goals.filter(g=>g.done).length} milestones earned</summary><p>${s.legacy?.title??"Untitled hunter"} · ${individuals(entries).length} individual trophies · ${new Set(individuals(entries).map(e=>e.spec.name)).size} species</p><div class="choices">${titles.map(t=>btn(t,"legacyTitle:"+t,s.legacy?.title===t?"gold":"")).join("")}</div>${goals.filter(g=>g.kind==="Career").map(goalButton).join("")}<p>Prestige certificate · 50 individual trophies. Future special expeditions require their own playable content.</p>${btn(s.legacy?.permit?"Prestige certificate earned":"Earn prestige certificate","legacyPermit","",s.legacy?.permit||!goals.some(g=>g.id==="harvest-50"&&g.done))}</details>
+ <details><summary>Regional mastery badges & credit bonuses</summary>${goals.filter(g=>g.kind==="Region").map(g=>goalButton({...g,label:(g.done?"★ ":"")+chapters[Number(g.id.slice(7))]+" · "+g.label})).join("")}</details>
+ <details><summary>Equipment mastery & heritage collection</summary>${goals.filter(g=>g.kind==="Weapon").map(goalButton).join("")}<h4>Heritage sporting collection</h4>${heritage.map(r=>`<div class="legacyGoal"><b>${r.label}</b><span>${s.freeHunt.gear[r.gun]?"Owned":"Not owned"} · ${weaponUse(s.freeHunt,r.gun)}/${r.target} field trophies</span>${weaponUse(s.freeHunt,r.gun)>=r.target?"★ Heritage distinction":""}</div>`).join("")}<small>Collect and master existing sporting models; additional historic weapon classes are not included yet.</small></details></div>`;
+}
 function trophies(){
   const entries=catalogue(s),stats=records(entries);
   const choices={
     species:allSpecies.map(a=>a.name),coat:["Natural","Pale","Albino","Leucistic","Melanistic","Piebald"],
-    tier:rarities,form:["Typical","Non-typical","Cactus","Permanent"],mode:["Shed","Campaign","Free Hunt","Field trial"],
+    tier:trophyRarities,form:["Typical","Non-typical","Cactus","Permanent"],mode:["Shed","Campaign","Free Hunt","Field trial"],
     order:["Recent","Score","Age","Weight","Rarity","Spread"]
   };
   const controls=Object.entries(choices).map(([name,values])=>
     `<label>${name}<select data-filter="${name}">${name==="order"?"":'<option value="">All</option>'}
       ${values.map(v=>`<option ${v===filters[name]?"selected":""}>${v}</option>`).join("")}</select></label>`).join("");
-  const by=e=>({Recent:e.r.date,Score:e.score,Age:e.g?.age,Weight:e.g?.kg,Rarity:e.g?.tier,Spread:(e.r.side?e.r.metrics:e.g?.metrics)?.spread})[filters.order]??-1;
-  const shown=entries.reverse().filter(({spec,g,mode})=>(
+  const by=e=>({Recent:e.r.date,Score:e.score,Age:e.g?.age,Weight:e.g?.kg,Rarity:trophyTier(e),Spread:(e.r.side?e.r.metrics:e.g?.metrics)?.spread})[filters.order]??-1;
+  const shown=entries.slice().reverse().filter(({spec,g,mode,...entry})=>(
     (!filters.species||spec.name===filters.species)&&(!filters.coat||g?.coat===filters.coat)&&
-    (!filters.tier||rarities[g?.tier]===filters.tier)&&(!filters.form||g?.form===filters.form)&&
+    (!filters.tier||trophyRarity({...entry,spec,g,mode})===filters.tier)&&(!filters.form||g?.form===filters.form)&&
     (!filters.mode||mode===filters.mode))).sort((a,b)=>by(b)-by(a));
   return `${boardLink(ohio)}${ghostReport(s.freeHunt)?seriesLink():""}<p>${stats.harvests} harvests · ${stats.sheds} sheds · ${stats.matches} pairs · ${stats.broken} dated record improvements</p>
   <details><summary>Personal bests & lifetime totals</summary>
   <p>${[...stats.counts].map(([k,v])=>k+" "+v).join(" · ")}</p><div class="grid">
-  ${[...stats.best].map(([k,{value,unit,entry}])=>btn(k+" · "+(unit===null?entry.g.coat+" "+rarities[entry.g.tier]:displayMeasure(value,unit)),"inspect"+entry.key)).join("")}</div></details>
+  ${[...stats.best].map(([k,{value,unit,entry}])=>btn(k+" · "+(unit===null?entry.g.coat+" "+trophyRarity(entry):displayMeasure(value,unit)),"inspect"+entry.key)).join("")}</div></details>
+  ${legacyLodge(entries)}
   <details><summary>Campaign legends</summary><div class="grid">${legends.map((l,i)=>
     `<div class="card">${icon("Trophies")}<h3>${s.next<i*11+10?"?":l}</h3>${s.next>i*11+10?"Collected":chapters[i]}</div>`).join("")}</div></details>
   <div class="choices">${controls}</div><h2>Collection · ${shown.length}</h2><div class="grid">
   ${shown.slice(0,limit).map(({r,spec,key,mode})=>mode==="Campaign"?report(r,key):
     `<div class="card"><small>${mode} · ${new Date(r.date).toLocaleDateString()}</small><h3>${spec.name}</h3>
     ${r.side?(r.side<0?"Left":"Right")+" · "+r.score+" pts · "+r.genes.seed.slice(0,8)+" / Season "+(r.season+1):
-      describe(r.genes)+" · "+r.zones.join(" → ")}${inspectButton(r,key)}</div>`).join("")||"No matching finds."}</div>
+      describe(r.genes,{g:r.genes,spec,r,mode})+" · "+r.zones.join(" → ")}${inspectButton(r,key)}</div>`).join("")||"No matching finds."}</div>
   ${shown.length>limit?btn("Show more","more"):""}`;
 }
 function journal() {
-  return `<p>${s.xp} XP · ${s.next} / 66 hunts complete</p><div class="grid">${badges(
+  return `${legacyCareer()}<p>${s.xp} XP · ${s.next} / 66 hunts complete</p><div class="grid">${badges(
     s,
   )
     .map(([name, on]) => `<div class="card">${on ? "★" : "☆"} ${name}</div>`)
@@ -636,9 +682,15 @@ function settings() {
 <p>Only shoot the named species. A suppressor buys one warning shot. Targets may flee or charge after that. Finish before they escape or reach you.</p>
 <p>Final hit modifies genetic trophy value. Heart 120%, lungs 100%, neck or unhorned head 80%, abdomen 50%, body 35%, horned head 0%. Upgrade accuracy to steady legendary hunts.</p>`;
 }
+const freshReceipt=oncePerReceipt();
+const savedCelebrations=new WeakMap();
 function openTrophy(entry,saveName,build,summary) {
   try {
-    return examine(entry,saveName,build || undefined,summary);
+    const wildlife=s.freeHunt.wildlife;
+    const lineage=wildlife&&entry.g?.seed?lineageView(wildlife,entry.spec?.name,entry.g.seed,calendar(wildlife).tick):null;
+    const view=examine({...entry,lineage},saveName,build || undefined,summary,catalogue(s));
+    if(summary?.fresh&&summary.rank)celebrate(summary.rank);
+    return view;
   } catch (error) {
     document.querySelector(".examine")?.remove();
     console.warn(error);
@@ -649,8 +701,10 @@ function openTrophy(entry,saveName,build,summary) {
 function finishTrial(h,error,hit){
   const a=s.freeHunt,e=h.entry;
   if(error==="Hunt abandoned")return render(10);
+  const before=a.xp;
   const report=!error&&awardTrial(a,h,hit,allSpecies);
-  if(report){save();sound("win")}
+  const saved=report&&save();
+  if(report)sound("win");
   document.body.className="result";
   main.innerHTML=`<article class="summary"><small>Jonas Ndele · ${e.title}</small>
     <h2>${error||(report?"Field trial complete":"Practice complete")}</h2>
@@ -661,7 +715,7 @@ function finishTrial(h,error,hit){
     ${btn("Field series","page10",error?"":"gold")}</article>`;
   if(report){
     const entry=catalogue(s).find(t=>t.r===report);
-    openTrophy(entry,save,report.bodyVersion?h.build:null,{total:e.reward,xp:e.xp});
+    openTrophy(entry,save,report.bodyVersion?h.build:null,{total:e.reward,xp:e.xp,fresh:!!saved,rank:saved?rankAdvance(before,a.xp):null});
   }
 }
 
@@ -735,10 +789,12 @@ async function start(h) {
           if(investigate(s.freeHunt,h.c))save();
           return render(11);
         }
+        const before=s.freeHunt.xp;
         const won=!error&&collectCase(s.freeHunt,h,kills[0]);
+        if(won&&h.c===ohio)reconcileOhioTrophies(s);
+        const saved=won&&save();
         if(won){
-          if(h.c===ohio)reconcileOhioTrophies(s);
-          save();sound("win");toast="Trophy secured · +1 TC";
+          sound("win");toast="Trophy secured · +1 TC";
         }else if(error && error!=="Hunt abandoned"){
           render(11);
           const note=document.createElement("p");
@@ -749,26 +805,39 @@ async function start(h) {
           note.prepend(error+" — ");
           return;
         }
-        return render(11);
+        render(11);
+        if(saved){
+          const art=revealPlaque(main,h.slot);
+          const complete=progress(s.freeHunt,h.c).complete;
+          celebrate(rankAdvance(before,s.freeHunt.xp),{title:complete?"Region complete":"Trophy secured",name:cases(h.c)[h.slot].name,art,subtitle:complete?"All five regional trophies collected":"+"+won.reward+" CR · +"+won.xp+" XP · +1 TC"});
+        }
+        return;
       }
       if(h.ghost){
+        const ghost=!error&&h.collected&&ghostReport(s.freeHunt);
         if(h.fromBoard){
           selected=4;
           if(error && error!=="Hunt abandoned")toast=error+" · Retry free";
-          return render(11);
+          render(11);
+        }else{
+          if(error && error!=="Hunt abandoned")toast=error+" · Retry free";
+          render(10);
         }
-        if(error && error!=="Hunt abandoned")toast=error+" · Retry free";
-        return render(10);
+        if(ghost&&savedCelebrations.has(ghost)){
+          const complete=progress(s.freeHunt,ohio).complete,art=h.fromBoard?revealPlaque(main,4):null;
+          celebrate(freshReceipt(ghost)?savedCelebrations.get(ghost):null,{title:complete?"Region complete":"Legend secured",name:"White Ghost",art,subtitle:complete?"All five Ohio trophies collected · Frost Birch unlocked":"Frost Birch unlocked"});
+        }
+        return;
       }
       if (h.free) return render(9);
       if (error === "Hunt abandoned") return render();
       let earned = badges(s).filter((a) => a[1]).length;
       const previous=records(catalogue(s)).best.get("Best score")?.value??0;
       const beforeXP=s.xp;
-      let result = !error && settle(s, h, kills);
+      let result = !error && settle(s, h, kills),saved=false;
       if (result) {
         for(const r of result.reports) r.gun=s.gun;
-        save();
+        saved=save();
         sound("win");
       }
       document.body.className = "result";
@@ -780,9 +849,18 @@ async function start(h) {
       if(result){
         const best=result.reports.reduce((a,b)=>a.genes.score>=b.genes.score?a:b);
         const entry=catalogue(s).find(e=>e.r===best);
-        openTrophy(entry,save,best.bodyVersion?h.build:null,{xp:result.xp,total:result.credits,count:result.reports.length,record:best.genes.score>previous});
+        openTrophy(entry,save,best.bodyVersion?h.build:null,{xp:result.xp,total:result.credits,count:result.reports.length,record:best.genes.score>previous,fresh:saved,rank:saved?rankAdvance(beforeXP,s.xp):null});
       }
-    }, save, (r,record)=>openTrophy({r,g:r.genes,spec:allSpecies[r.id],mode:"Free Hunt",score:r.genes.score},save,h.build,{record}));
+    }, report=>{
+      const ok=save(report);
+      if(ok&&report&&s.freeHunt.harvests.includes(report)&&!savedCelebrations.has(report)){
+        savedCelebrations.set(report,rankAdvance(s.freeHunt.xp-report.xp,s.freeHunt.xp));
+      }
+      return ok;
+    }, (r,record)=>{
+      const fresh=savedCelebrations.has(r)&&freshReceipt(r);
+      return openTrophy({r,g:r.genes,spec:allSpecies[r.id],mode:"Free Hunt",score:r.genes.score},save,h.build,{record,fresh,rank:fresh?savedCelebrations.get(r):null});
+    });
   } catch (err) {
     stop();
     render();
@@ -825,15 +903,16 @@ main.onchange = async (e) => {
     const gun=main.querySelector("#weapon").value;
     (s.freeHunt.mounts??={})[gun]=e.target.value;
     save();
-    return;
+    refreshLoadoutBrief();return;
   }
+  if(e.target.matches(".kit")&&tab===9){refreshLoadoutBrief();return;}
   if(e.target.id==="weapon"){
     const scope=main.querySelector('.kit[aria-label="scope"]');
     if(scope)scope.value=selectedScope(s.freeHunt,Number(e.target.value));
     const choice=main.querySelector("#loadChoice");
     if(choice)choice.hidden=Number(e.target.value)!==marsh;
     const ammoChoice=main.querySelector("#ammoProfileChoice");if(ammoChoice)ammoChoice.innerHTML=ammoSelector(s.freeHunt,Number(e.target.value));
-    return;
+    refreshLoadoutBrief();return;
   }
   if(e.target.matches("[data-ammo-profile]")){
     if(freeMode&&selectAmmoProfile(s.freeHunt,Number(e.target.dataset.ammoProfile),e.target.value))save();
@@ -849,6 +928,7 @@ main.onchange = async (e) => {
     boardId=Number(e.target.value);selected=undefined;
     return render(11);
   }
+  if(e.target.matches("[data-display-slot]")&&tab===3){if(moveDisplay(s,catalogue(s),Number(e.target.dataset.displaySlot),e.target.value||null)){save();render(3);}return;}
   if(e.target.dataset.filter){
     filters[e.target.dataset.filter]=e.target.value;
     limit=24;
@@ -896,6 +976,28 @@ async function handleAction(a,e) {
   if(a==="verifySave"){if(prepareRelease())alert("Save validated and verified in this browser.");return;}
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
+  if(a.startsWith("legacy")&&(tab===3||tab===4)){
+    const entries=catalogue(s),goals=legacyGoals(entries);let changed=false;
+    if(a==="legacyWalk"&&tab===3){try{return lodgeScene(s,entries,entry=>handleAction("inspect"+entry.key,{target:main.querySelector("button")}))}catch(error){console.warn(error);alert("3D lodge unavailable on this device. Your display assignments are saved.");return;}}
+    if(a.startsWith("legacyClaim:"))changed=claimLegacy(s,goals,a.slice(12));
+    else if(a==="legacyExpand"&&tab===3)changed=expandLodge(s);
+    else if(a==="legacyPin"&&tab===3)changed=toggleHall(s,entries,main.querySelector("[data-hall-choice]")?.value);
+    else if(a.startsWith("legacyTitle:")&&tab===4)changed=selectTitle(s,goals,a.slice(12));
+    else if(a==="legacyPermit"&&tab===4)changed=earnPermit(s,goals);
+    if(changed){save();return render(tab);}return;
+  }
+  if(a.startsWith("finishPreview:")&&tab===2&&freeMode&&activeCategory()==="finish"){
+    const id=a.slice("finishPreview:".length),view=finishView();
+    if(view?.cards.some(c=>c.id===id)&&id!==view.selected){
+      attachmentSelections.set(attachmentKey(g,"finish"),id);
+      return render(2);
+    }
+    return;
+  }
+  if(a.startsWith("customFinish:")&&tab===2&&freeMode&&activeCategory()==="finish"){
+    const id=a.slice("customFinish:".length),view=finishView();
+    if(view?.selected===id&&selectFinish(account(),g,id)){save();return render(2);}return;
+  }
   if(a.startsWith("armoryCategory:")||a.startsWith("opticPreview:")||a==="opticCommit"||
      a.startsWith("upgradePreview:")||a.startsWith("upgradeCommit:")){
     if(tab!==2||!freeMode)return;
@@ -905,6 +1007,7 @@ async function handleAction(a,e) {
       const selected=a.slice("armoryCategory:".length);
       if(selected!==category&&categories().some(c=>c.id===selected)){
         armoryCategory.set(g,selected);
+        if(selected==="finish"||category==="finish")return render(2);
         refreshAttachmentPanel(category);
       }
       return;
@@ -919,8 +1022,8 @@ async function handleAction(a,e) {
           refreshAttachmentPanel();
         }
       }else if(a==="opticCommit"&&commitScopeSelection(account(),g,view.selected)){
-        save();sound("win");toast=view.candidate.name+" · Mounted";
-        return render(2);
+        const saved=save();sound("win");toast=view.candidate.name+" · Mounted";
+        render(2);if(saved)flashUpgrade(main);return;
       }
       return;
     }
@@ -930,8 +1033,8 @@ async function handleAction(a,e) {
       attachmentSelections.set(attachmentKey(g,category),n);
       refreshAttachmentPanel();
     }else if(a.startsWith("upgradeCommit:")&&n===view.selected&&commitUpgradeSelection(account(),g,category,n)){
-      save();sound("win");toast=view.label+" · Level "+n;
-      return render(2);
+      const saved=save();sound("win");toast=view.label+" · Level "+n;
+      render(2);if(saved)flashUpgrade(main);return;
     }
     return;
   }
@@ -1102,7 +1205,7 @@ async function handleAction(a,e) {
   if(a==="pursuit" && tab===10)return start(pursuit(s));
   if(a.startsWith("scout") && tab===10){
     region=ohio;
-    const w=habitat(s.freeHunt,ohio,localSpecies(ohio));
+    const w=habitat(s.freeHunt,ohio,localSpecies(ohio),undefined,true,true);
     w.farm.site=n;
     return render(9);
   }

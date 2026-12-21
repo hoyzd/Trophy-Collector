@@ -88,7 +88,7 @@ function feline(asset,scene,g,maned,runner){
     const stride=runner?.91+1.14*run:.85+.79*run,stance=.63-(runner?.34:.27)*run;
     motion=damp(motion,speed>0?1:0,11,dt);
     lower=damp(lower,stalk?1:a.mode==="rest"?.61:0,5,dt);
-    drinking=damp(drinking,a.mode==="drink"?1:0,4,dt);
+    drinking=damp(drinking,a.mode==="drink"||a.mode==="feed"?1:0,4,dt);
     watch=damp(watch,a.mode==="alert"||a.mode==="charge"?1:0,7,dt);
     const prior=cycle;
     cycle+=speed*dt/(stride*length);

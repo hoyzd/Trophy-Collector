@@ -1,8 +1,11 @@
+import {mayFire,ownedSites} from "./v4PropertyManagement.js";
+import {attachCameraPhoto} from "./v4CameraHistory.js";
+import {appearance,fieldPan} from "./v4ImmersionKit.js";
 import {annualHunt,preflightTags,inspectionTicket} from "./ohioTags.js";
 import {study,stewardship} from "./v4HerdManagement.js";
 import {ammoProfile,ammoStats,ammoProfiles} from "./v4AmmoProfiles.js";
-import {scopePowers} from "./supplies.js";
 import {createFieldEvidence} from "./v4FieldEvidence.js";
+import {scopePowers,matches} from "./supplies.js";
 import {breathMeter} from "./v4BreathMeter.js";
 import {guides,objective,evidence,finalReport} from "./story.js";
 import {landing,shedSign,reserveEvidence,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
@@ -18,6 +21,7 @@ import {ohioWorld} from "./ohioWorld.js";
 import {locations,conditions,updateFarm,fleeing,flush,provision,crossing,position,disturb,remember,perception,alertDeer} from "./farm.js";
 import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
+import {captureShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
 import {stalking,openLane,pursuitRole} from "./predators.js";
 import {pose,turn,collapse} from "./motion.js";
@@ -26,7 +30,7 @@ import {habitat,visitor,advance,calendar,observe,express,monthSeconds,biology,oh
 import {shedField} from "./sheds.js";
 import {species} from "./game.js";
 import { tuning, encounter, effectiveness, deploy, fieldValue, harvest, waitTime } from "./free.js";
-import { genetics, inspect, rarities } from "./genetics.js";
+import { genetics, inspect, trophyRarity } from "./genetics.js";
 import { reloadTime } from "./inventory.js";
 import * as T from "../vendor/three.module.min.js";
 import { animal, rifle } from "./models.js";
@@ -71,7 +75,7 @@ function setup(el,field=false) {
   resize();
   return { scene, camera, resize };
 }
-export function preview(el, g, q, frost=false) {
+export function preview(el, g, q, frost=false, finish=null) {
   let { scene, camera, resize } = setup(el);
   light(scene);
   const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -81,7 +85,7 @@ export function preview(el, g, q, frost=false) {
     angle = 0,
     tilt=-.14, magnify=false, startX, startY, prev, prevY;
   const active=renderer;
-  firearm(g,q,true,frost).then(({root})=>{
+  firearm(g,q,true,frost,finish).then(({root})=>{
     if(renderer!==active || !el.isConnected)return;
     rimLight(scene);
     scene.remove(model);
@@ -132,10 +136,13 @@ export function classify(hit, s) {
   }
   return rate(zone, s);
 }
+import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned} from "./v4Habitat.js";
+import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
-  const wildlife=h.hide??h.ghost??(h.free?habitat(account,h.c,h.species):null);
+  const wildlife=h.hide??h.ghost??(h.free?habitat(account,h.c,h.species,undefined,true,true):null);
   let earned=h.free?series(s,species).earned:0;
   const farm=h.ohio?wildlife.farm:null;
   const annual=annualHunt(h);
@@ -158,8 +165,12 @@ export function play(el, h, s, done, save, review) {
   let nextStalk=0;
   let nextVisit = h.leads?.length ? 2 : h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el,!!farm),
-    animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery),
+    animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
+  const terrainIndex=animate.habitat?visitorObstacleIndex(animate.obstacles):null;
+  if(animate.habitat&&expandVisitorCensus(wildlife,h.c,h.species))save();
+  let visitorSky=animate.habitat?visitorWeather(h.c,wildlife.key,wildlife.seconds,calendar(wildlife).month):null,nextVisitorSky=0;
+  if(visitorSky)animate.setWeather(visitorSky);
   const selectedAmmo=h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey&&equipped!==marsh?ammoProfile(account,equipped):"standard";
   if(selectedAmmo!=="standard"){
     gun=ammoStats(gun,selectedAmmo);
@@ -188,7 +199,7 @@ export function play(el, h, s, done, save, review) {
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const model=specialists[equipped];
   const cycleTime=model?.cycle??(equipped===repeater ? .36 : .51);
-  if(farm || equipped===repeater || model) firearm(equipped,gun.silent,false,!h.trial&&account.field?.frost).then(rig=>{
+  if(farm || equipped===repeater || model || appearance(account,equipped)) firearm(equipped,gun.silent,false,!h.trial&&account.field?.frost,h.trial?null:appearance(account,equipped)).then(rig=>{
     if(renderer!==activeRenderer || !el.isConnected)return;
     rimLight(hands);
     hands.remove(weapon);
@@ -218,7 +229,7 @@ export function play(el, h, s, done, save, review) {
     message = 0,
     finish = 0,
     ended = false;
-  let slowFrames=0,limited=false;
+  let slowFrames=0,limited=false,visitorCapacity={ceiling:16,stable:0};
   let joy = [0, 0],
     keys = {},
     drag = null;
@@ -377,6 +388,7 @@ export function play(el, h, s, done, save, review) {
     const map=$("farmMap");
     map.hidden=false;
     property(map,wildlife,save,index=>{
+      if(!Number.isInteger(index)||index<0||index>=ownedSites(farm))return;
       const changed=farm.site!==index;
       proof?.reset();farm.site=index;map.hidden=true;mapping=false;
       if(glass){glass=false;el.classList.remove("glassing")}
@@ -392,6 +404,13 @@ export function play(el, h, s, done, save, review) {
       paused=false;
       setTimeout(()=>{curtain.remove();travelling=false},850);
     });
+  }
+  if(farm||visitorSky){
+    const veil=document.createElement("div");veil.className="weatherVeil";veil.setAttribute("aria-hidden","true");el.append(veil);
+  }
+  if(visitorSky){
+    el.querySelector(".hud small").innerHTML=weatherLabel(visitorSky);
+    el.dataset.precipitation=visitorSky.precipitation??"";
   }
   if(farm){
     if(h.free&&!h.ghost&&!h.regional)racks=fieldRacks(wildlife);
@@ -422,7 +441,7 @@ export function play(el, h, s, done, save, review) {
       optics();
     };
   }
-  function spawn(spec, index, target,record) {
+  function spawn(spec, index, target,record,entry) {
     const job=record && racks?.take(record);
     let genes = job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
     if(farm && record?.injury?.genes && (record.injury.pendingTag || wildlife.seconds-record.injury.at<recoverySeconds))
@@ -445,6 +464,7 @@ export function play(el, h, s, done, save, review) {
       0,
       h.free ? -12-Math.random()*8 : -(target ? 12 + h.i * 0.49 + index * 1.3 : 18 + index),
     );
+    if(entry){x=entry.x;a.root.position.set(x,animate.height(x,entry.z),entry.z);}
     if(target&&h.framing){
       const factor=h.framing.distance/-a.root.position.z;
       a.root.position.x*=factor;
@@ -510,7 +530,9 @@ export function play(el, h, s, done, save, review) {
       pitch=Math.atan2(center.y-camera.position.y,-center.z);
       if(!h.trial)a.timer=h.band||h.clearLane||h.echo?h.time:7;
     }
+    if(animate.habitat){a.routine={step:0,lastMeal:t-24,lastDrink:t-19,lastRest:t-30};a.timer=0;}
     herd.push(a);
+    return a;
   }
   if (!h.free) {
     for (let i = 0; i < (h.boss || h.regional ? 1 : 3); i++) spawn(h.animal, i, true);
@@ -639,16 +661,59 @@ export function play(el, h, s, done, save, review) {
     a.dispose();
     Object.assign(a,model,{genes});
   }
+  const companionQueue=[];
+  const visibilityRay=new T.Raycaster(),visibilityPoint=new T.Vector3();
+  function visitorHidden(x,z,radius=1.7){
+    const view={x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,fov:camera.fov,aspect:camera.aspect};
+    if(visitorOutsideView({x,z},view,radius))return true;
+    // Require multiple sampled body points to be concealed by real geometry.
+    // Fog alone never licenses a pop-in or a disappearance.
+    for(const [offset,height] of [[0,.55],[-radius*.65,1.35],[radius*.65,2.2]]){
+      const px=x+offset;
+      visibilityPoint.set(px,animate.height(px,z)+height*Math.max(1,radius/1.7),z).sub(camera.position);
+      const distance=visibilityPoint.length();
+      if(distance<1)return false;
+      visibilityRay.set(camera.position,visibilityPoint.normalize());
+      if(!animate.blocked(visibilityRay,distance))return false;
+    }
+    return true;
+  }
+  const rigBudget=()=>animate.habitat?visitorRigBudget(slowFrames,limited,visitorCapacity.ceiling):tuning.maxHerd;
+  function clearVisitorEntry(x,z){
+    return !animate.water(x,z)&&!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+1.2)&&
+      !herd.some(b=>Math.hypot(x-b.root.position.x,z-b.root.position.z)<2);
+  }
   function visit() {
-    if (t < nextVisit || herd.length >= tuning.maxHerd) return;
+    if(companionQueue.length){
+      const job=companionQueue.shift(),leader=job.leader;
+      if(herd.length<rigBudget()&&herd.filter(b=>b.spec===leader.spec&&b.mode!=="down").length<herdGoal(leader.spec)&&herd.includes(leader)&&!["down","flee","charge"].includes(leader.mode)){
+        const entry=companionEntry(animate.habitat,leader.root.position,(x,z)=>clearVisitorEntry(x,z)&&visitorHidden(x,z),leader.root.scale.x);
+        if(entry&&claimCompanion(wildlife,h.c,leader.spec,job.record,active)){
+          const follower=spawn(leader.spec,0,true,job.record,entry);
+          follower.dir=leader.dir;follower.root.rotation.y=leader.root.rotation.y;
+          follower.expires=leader.expires;save();
+        }
+      }
+      return;
+    }
+    if (t < nextVisit || herd.length >= rigBudget()) return;
+    // Resolve physical availability before marking a resident seen.
+    const entry=animate.habitat?concealedVisitorEntry(animate.habitat,Math.random,clearVisitorEntry,visitorHidden):null;
+    if(animate.habitat&&!entry){nextVisit=t+2;return;}
     // One lead per outstanding species, still subject to visitor availability.
     const lead=h.leads?.shift();
     const first=(lead && h.species.find(spec=>spec.name===lead)) || encounter(h);
     for(const spec of new Set([first,...h.species])){
+      if(animate.habitat&&herd.filter(b=>b.spec===spec&&b.mode!=="down").length>=herdGoal(spec))continue;
       const record=visitor(wildlife,h.c,spec,effectiveness(h.kit,h.c,spec),active);
-      if(record){spawn(spec,0,true,record);save();break}
+      if(record){
+        const leader=spawn(spec,0,true,record,entry);
+        if(animate.habitat&&!lead)for(const companion of visitorCompanions(wildlife,h.c,spec,record,active,Math.min(rigBudget()-herd.length,herdGoal(spec)-herd.filter(b=>b.spec===spec&&b.mode!=="down").length)))
+          companionQueue.push({leader,record:companion});
+        save();break;
+      }
     }
-    nextVisit = t + (h.leads?.length ? 10 : waitTime(h));
+    nextVisit = t + (h.leads?.length ? 10 : waitTime(h)*(animate.habitat?1+visitorPressure(wildlife,h.c)/75:1));
   }
   function notify(msg) {
     $("notice").textContent = msg;
@@ -714,6 +779,7 @@ export function play(el, h, s, done, save, review) {
   function fire() {
     if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
     if(h.survey)return notify("Survey · Use binoculars");
+    if(annual&&!mayFire(farm,farm.site))return notify("Wildlife refuge · Observation and recovery only");
     if(channel&&!channel.ashore)return notify("Wait for dry ground");
     if(h.crossing)return notify(h.clearLane?"Hold · Doe crossing":"Hold · Oryx crossing");
     if(h.regional&&!h.confirmed)return notify(h.trial&&!h.scouted?h.entry.cue:"Confirm with binoculars first");
@@ -737,6 +803,10 @@ export function play(el, h, s, done, save, review) {
     }
     ammo--;
     if(farm)disturb(wildlife,model?.pressure[gun.silent]??(gun.silent?12:58));
+    else if(animate.habitat){
+      disturbVisitor(wildlife,h.c,gun.silent?9:29,herd.filter(a=>a.record&&a.mode!=="down").map(a=>a.record));
+      save();
+    }
     cool = cycleTime;
     sound(gun.silent ? "quiet" : "fire",1,1,model?.report);
     if(mounted && zoom && !reduced){
@@ -803,6 +873,11 @@ export function play(el, h, s, done, save, review) {
       contact:a.root.worldToLocal(nearest.point.clone()).toArray()};
     // Child path and local position follow animated joints in both views.
     for(let o=part;o!==a.root;o=o.parent)impact.path.unshift(o.parent.children.indexOf(o));
+    if(sharedShotRig(a.bodyVersion)&&a.shotFrame&&!h.ghost){
+      const inside=path.inside?a.root.worldToLocal(part.localToWorld(new T.Vector3(...path.inside))):null;
+      const pose=captureShotPose(a,nearest.distance,inside);
+      if(pose)impact.shotPose=pose;
+    }
     if(h.shell)impact.shell=h.shell;
     return {zone:z,impact,part,point,distance:nearest.distance};
   }
@@ -819,7 +894,10 @@ export function play(el, h, s, done, save, review) {
       a.hitSide=Math.sign(impact.direction[2])||1;
       a.reaction=z==="Body"?.52:z==="Abdomen"?.8:1;
     }
-    a.hp-=gun.power*severity;
+    const damage=gun.power*severity;
+    // One aggregate damage amount per actual trigger event, never per pellet.
+    if(impact.shotPose)impact.shotPose.damage=Math.round(damage*100)/100;
+    a.hp-=damage;
     a.lastDistance=distance;
     a.bleed=Math.min(16,a.bleed+bleed);
     a.limp=Math.min(.58,a.limp+severity*.23);
@@ -852,9 +930,10 @@ export function play(el, h, s, done, save, review) {
       const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
         &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));
       const receipt=$("receipt");
-      receipt.innerHTML=`<small>${h.ghost?"★ White Ghost":record?"★ Personal best":rarities[a.genes.tier]} · ${a.spec.name}</small>
-        ${report.stewardship?"Herd +"+report.stewardship+" included · ":""}${a.genes.score} pts · +${report.reward} CR · +${report.xp} XP <b>Review ›</b>`;
+      receipt.innerHTML=`<small>${h.ghost?"★ White Ghost":(record?"★ Personal best · ":"")+trophyRarity({g:a.genes,spec:a.spec,mode:"Free Hunt"})} · ${a.spec.name}</small>
+        ${report.stewardship?"Herd +"+report.stewardship+" included · ":""}${a.genes.score}${a.genes.farmRack?" in":" pts"} · +${report.reward} CR · +${report.xp} XP <b>Review ›</b>`;
       receipt.hidden=false;
+      receipt.classList.remove("fresh-receipt");void receipt.offsetWidth;receipt.classList.add("fresh-receipt");
       $("review").hidden=false;
       receipt.onclick=$("review").onclick=()=>{
         const wasPaused=paused;
@@ -1114,7 +1193,7 @@ export function play(el, h, s, done, save, review) {
       const tick=deer && calendar(wildlife).tick;
       const order=deer && stewardship(deer,tick);
       const dir=ray.ray.direction,yaw=target.root.rotation.y;
-      reader.read(target,t,{power:binocularPower,advanced:!!account.stock.optics,ageMonths:residentAge,
+      reader.read(target,t,{special:!!(h.boss||h.ghost||h.trial||h.regional),power:binocularPower,advanced:!!account.stock.optics,ageMonths:residentAge,
         sky:farm?conditions(wildlife):undefined,distanceM:nearest,rangefinder:!!ranging,
         broadside:Math.abs(dir.z*Math.cos(yaw)+dir.x*Math.sin(yaw)),
         behavior,watched:!!farm?.watch&&farm.watch===target.record?.seed,
@@ -1224,6 +1303,7 @@ export function play(el, h, s, done, save, review) {
     const p=a.root.position,record=a.record;
     const rut=a.genes.stage==="Hard"&&a.genes.month>=8;
     const near=herd.find(b=>b!==a&&b.mode!=="down"&&b.spec===a.spec&&b.root.position.distanceTo(p)<4);
+    const social=animate.habitat?herd.filter(b=>b!==a&&b.spec===a.spec&&b.record?.herd===record?.herd&&!["down","flee","charge"].includes(b.mode)&&b.root.position.distanceTo(p)<13).sort((x,y)=>x.root.position.distanceToSquared(p)-y.root.position.distanceToSquared(p))[0]:null;
     const parent=herd.find(b=>record?.parents[0]===b.genes.seed&&b.mode!=="down");
     const home=parent?.root.position.x??record?.home??0;
     a.dir=Math.abs(p.x-home)>3?Math.sign(home-p.x):Math.random()<.5?1:-1;
@@ -1252,11 +1332,21 @@ export function play(el, h, s, done, save, review) {
         }else if(tree){
           a.mode="rub";a.timer=3.8;a.tree=tree;
         }
-      }else if(near&&near.record?.herd===record.herd&&near.mode==="walk"&&a.temper>.6){
+      }else if(near&&near.record?.herd===record?.herd&&near.mode==="walk"&&a.temper>.6){
         a.dir=near.dir;a.mode="walk";
       }
     }
-    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type);
+    // Preserve scripted, defensive, predator and rut behavior. Ordinary
+    // visitors choose destinations using needs and visible terrain.
+    if(animate.habitat&&!a.stalk&&!["spar","rub","trot","charge","flee","alert"].includes(a.mode)){
+      const state=a.routine??={step:0,lastMeal:t-24,lastDrink:t-19,lastRest:t-30};
+      const friend=parent?.root.position??social?.root.position??(near&&record&&near.record?.herd===record.herd?near.root.position:null);
+      const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
+        lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky});
+      a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;
+      if(choice.mode==="walk"&&choice.goal)a.dir=choice.goal.x>=p.x?1:-1;
+    }else delete a.roamGoal;
+    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type,fieldPan(p.x,p.z,yaw));
   }
   function move(a, dt) {
     if(channel&&a.target&&!channel.ashore){
@@ -1327,8 +1417,27 @@ export function play(el, h, s, done, save, review) {
         delete a.boltAt;
       }
       if(a.boundAt!==undefined&&t-a.boundAt>.24)a.mode="flee";
+      if(animate.habitat&&(a.departing||a.mode==="flee")&&a.mode!=="charge"){
+        a.departing=true;
+        if(!a.exitGoal)a.exitGoal=visitorExit(animate.habitat,p,visitorHidden);
+        if(a.mode!=="flee")a.mode="walk";
+      }
       const fast=["charge","flee"].includes(a.mode);
-      if((a.timer-=dt)<0&&!fast)chooseActivity(a);
+      if((a.timer-=dt)<0&&!fast&&!a.departing){
+        if(a.routine){
+          if(a.mode==="graze")a.routine.lastMeal=t;
+          if(a.mode==="drink"&&animate.water(p.x,p.z))a.routine.lastDrink=t;
+          if(a.mode==="rest")a.routine.lastRest=t;
+        }
+        chooseActivity(a);
+      }
+      if(!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&Math.hypot(p.x-a.roamGoal.x,p.z-a.roamGoal.z)<.75){
+        a.timer=0;delete a.roamGoal;a.mode="watch";
+      }
+      if(a.mode==="feed"&&a.feedPrey){
+        const q=a.feedPrey.root.position;
+        turn(a.root,Math.atan2(p.z-q.z,q.x-p.x),dt);
+      }
       const walking=fast||a.mode==="walk"||a.mode==="trot";
       let speed=walking?a.spec.speed*(fast?.75:a.mode==="trot"?.32:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
       const dist=Math.hypot(p.x,p.z);
@@ -1343,25 +1452,40 @@ export function play(el, h, s, done, save, review) {
       }else if(walking){
         const pursuit=!fast&&a.stalk;
         if(pursuit)speed=pursuit.pace;
-        let lateral=a.mode==="flee"?-.37:0;
+        const evading=animate.habitat&&a.mode==="trot"&&a.evasion?.until>t;
+        const routeGoal=a.departing?a.exitGoal:evading?a.evasion.goal:a.roamGoal;
+        const route=!pursuit&&(a.departing||evading||!fast&&a.mode==="walk")?visitorVector(p,routeGoal):null;
+        if(route)a.dir=route.x>=0?1:-1;
+        let lateral=route?.z??(a.mode==="flee"?-.37:0);
         const steer=(x,z,r)=>{
           const dx=(x-p.x)*a.dir,dz=p.z-z;
           if(dx<-.24||dx>r+1.5||Math.abs(dz)>r+.58)return;
           lateral+=(dz>=0?1:-1)*(r+1-Math.abs(dz))*1.3;
         };
-        for(const o of animate.obstacles)steer(o.x,o.z,o.r);
+        const localObstacles=terrainIndex?terrainIndex.near(p.x,p.z,Math.max(4,speed*dt+1)):animate.obstacles;
+        for(const o of localObstacles)steer(o.x,o.z,o.r);
         for(const b of herd)if(a!==b)steer(b.root.position.x,b.root.position.z,b.root.scale.x*.56);
         if(pursuit){
           const goal=pursuit.prey.root.position;
           lateral+=T.MathUtils.clamp((p.z-goal.z)/Math.max(.4,Math.abs(goal.x-p.x)),-1.5,1.5);
-        }else if(!fast){
+        }else if(!fast&&!route){
           const thirsty=a.record&&a.temper>.54&&a.genes.nutrition<.91;
           lateral+=T.MathUtils.clamp(((thirsty?-20:-14)-p.z)*.18,-.72,.72);
         }
         lateral=T.MathUtils.clamp(lateral,-1.65,1.65);
-        speed*=turn(a.root,Math.atan2(-lateral,a.dir),dt);
-        p.x+=Math.cos(a.root.rotation.y)*speed*dt;
-        p.z-=Math.sin(a.root.rotation.y)*speed*dt;
+        let heading=Math.atan2(-lateral,route?.x??a.dir);
+        const pad=Math.min(.7,.22*a.root.scale.x);
+        if(animate.habitat){
+          const goal=pursuit?pursuit.prey.root.position:route?routeGoal:{x:p.x+Math.cos(heading)*3,z:p.z-Math.sin(heading)*3};
+          const clearHeading=visitorHeading(p,goal,localObstacles,pad);
+          if(clearHeading===null){speed=0;if(!fast&&!pursuit)a.timer=0;}
+          else heading=clearHeading;
+        }
+        if(a.departing&&a.exitGoal&&Math.abs(a.exitGoal.x)>=84&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<.85)speed=0;
+        speed*=turn(a.root,heading,dt);
+        const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
+        if(!animate.habitat||visitorPathClear(p,next,localObstacles,pad)){p.x=next.x;p.z=next.z;}
+        else speed=0;
         // Unlock only once the protected animal has physically left the sightline.
         if(h.crossing&&!a.target&&p.x>2.65){
           h.crossing=false;
@@ -1369,7 +1493,14 @@ export function play(el, h, s, done, save, review) {
           a.mode="graze";
           say(h.clearLane?"She’s clear. You’ve got the buck.":h.entry.clear);
         }
-        if(Math.abs(p.x)>22&&a.target)return "Target escaped";
+        if(animate.habitat&&a.departing&&t>=(a.nextExitCheck??0)){
+          a.nextExitCheck=t+.3;
+          if(visitorCanDepart(animate.habitat,p,(x,z)=>visitorHidden(x,z,Math.max(1.7,a.root.scale.x))))return "Target escaped";
+          // If the player follows a departing animal, keep it physically
+          // present and walking outward instead of deleting it in view.
+          if(a.exitGoal&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<1.4&&Math.abs(a.exitGoal.x)<84)
+            a.exitGoal={x:Math.sign(a.exitGoal.x)*Math.min(85,Math.abs(a.exitGoal.x)+12),z:a.exitGoal.z};
+        }else if(!animate.habitat&&Math.abs(p.x)>22&&a.target)return "Target escaped";
       }else if(a.mode==="spar"||a.mode==="rub"){
         const rival=a.mode==="spar"?a.partner:null;
         if(rival&&rival.mode!=="spar"){
@@ -1392,10 +1523,13 @@ export function play(el, h, s, done, save, review) {
       a.velocity=speed;
       a.limp=Math.max(0,a.limp-dt*.018);
       if(!a.bone)p.y=animate.height(p.x,p.z);
-      const close=glass||zoom||dist<13*a.root.scale.x;
-      a.detailLevel?.(close);
+      const focusAngle=Math.abs(Math.atan2(-p.x,-p.z)-yaw);
+      const focused=(glass||zoom)&&focusAngle<.20;
+      const urgent=a.hurt>0||a.bleed>0||a.mode==="charge"||a.mode==="flee";
+      const interval=animate.habitat?visitorPoseInterval({distance:dist,scale:a.root.scale.x,focused,urgent,slow:slowFrames>=10}):(glass||zoom||dist<13*a.root.scale.x?0:.06);
+      a.detailLevel?.(interval===0);
       a.elapsed+=dt;
-      if(close||a.elapsed>.06){
+      if(a.elapsed>=interval){
         if(a.fieldPose)a.fieldPose(a,a.elapsed,trail,t,animate.height);
         else if(a.bone)reservePose(a,a.elapsed,trail,t,animate.height);
         else pose(a,a.elapsed,speed,animate.height,point=>trail.step(a,point,t));
@@ -1411,6 +1545,31 @@ export function play(el, h, s, done, save, review) {
     }
     a.shadow.scale.set(a.root.scale.x*.97,a.root.scale.x*.42,1);
     a.shadow.rotation.z=a.root.rotation.y;
+  }
+  let lastCameraPhoto=-Infinity;
+  function photographCamera(){
+    if(!annual||!farm?.plots[farm.site]?.camera||wildlife.seconds-lastCameraPhoto<3)return;
+    const now=wildlife.seconds,site=farm.site,origin=new T.Vector3(-4,animate.height(-4,-8)+1.45,-8.14),cam=new T.PerspectiveCamera(72,320/180,.07,100);
+    cam.position.copy(origin);cam.lookAt(origin.x,origin.y-.35,origin.z-25);cam.updateMatrixWorld(true);
+    const projected=new T.Vector3();
+    const candidate=herd.find(a=>{
+      if(!a.record||a.mode==="down"||!visible(a)||a.record.trip.site!==site)return false;
+      const entered=a.record.trip.entered??a.record.trip.start,visit=farm.cameraHistory?.[a.record.seed]?.visits?.find(v=>v.site===site&&v.entered===entered);
+      if(!visit||visit.photo||now<visit.at||now-visit.at>2.5||origin.distanceTo(a.root.position)>58)return false;
+      projected.copy(a.root.position).add(new T.Vector3(0,.8,0)).project(cam);
+      return Math.abs(projected.x)<.92&&Math.abs(projected.y)<.92&&projected.z>=-1&&projected.z<=1;
+    });
+    if(!candidate)return;lastCameraPhoto=now;
+    let target;const previous=renderer.getRenderTarget();
+    try{
+      target=new T.WebGLRenderTarget(320,180);target.texture.colorSpace=T.SRGBColorSpace;
+      renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,cam);
+      const rgba=new Uint8Array(320*180*4);renderer.readRenderTargetPixels(target,0,0,320,180,rgba);
+      const c=document.createElement("canvas");c.width=320;c.height=180;const ctx=c.getContext("2d"),im=ctx.createImageData(320,180);
+      for(let y=0;y<180;y++)im.data.set(rgba.subarray((179-y)*320*4,(180-y)*320*4),y*320*4);
+      ctx.putImageData(im,0,0);let photo=c.toDataURL("image/jpeg",.55);if(photo.length>16000)photo=c.toDataURL("image/jpeg",.3);
+      if(attachCameraPhoto(farm,candidate.record.seed,site,candidate.record.trip.entered??candidate.record.trip.start,now,photo))save();
+    }catch(error){console.warn("Trail camera photo unavailable",error)}finally{renderer.setRenderTarget(previous);target?.dispose()}
   }
   function loop(now) {
     if (ended) return;
@@ -1430,9 +1589,17 @@ export function play(el, h, s, done, save, review) {
         const ratio=Math.min(devicePixelRatio,glass||zoom?1:.76);
         if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize()}
       }
+    }else if(animate.habitat&&!finish){
+      slowFrames=visitorFramePressure(slowFrames,dt);
+      if(slowFrames>=18)limited=true;
+      visitorCapacity=visitorCapacityStep(visitorCapacity,{dt,count:herd.length,pressure:slowFrames,limited,focused:glass||zoom});
+      if(limited){
+        const ratio=Math.min(devicePixelRatio,glass||zoom?1:.85);
+        if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize()}
+      }
     }else if(renderer.getPixelRatio()>1 && !finish){
-      slowFrames=Math.max(0,slowFrames+(dt>.042?1:-1));
-      if(slowFrames>=18){renderer.setPixelRatio(1);resize()}
+      slowFrames=visitorFramePressure(slowFrames,dt);
+      if(slowFrames>=18){limited=true;renderer.setPixelRatio(1);resize()}
     }
     t += dt;
     if(radio&&t>until)radio.hidden=true;
@@ -1441,6 +1608,13 @@ export function play(el, h, s, done, save, review) {
     if(!glass){observedAt=undefined;proof?.reset()}
     sign?.pulse?.(t,reduced);
     if(sign&&h.found)sign.update(dt,reduced);
+    if(visitorSky&&t>=nextVisitorSky){
+      nextVisitorSky=t+.75;
+      visitorSky=visitorWeather(h.c,wildlife.key,wildlife.seconds,calendar(wildlife).month);
+      animate.setWeather(visitorSky);
+      el.querySelector(".hud small").innerHTML=weatherLabel(visitorSky);
+      el.dataset.precipitation=visitorSky.precipitation??"";
+    }
     animate(t,herd,!!farm && (zoom || glass));
     if(film){
       if(film.draw(dt))return end("");
@@ -1486,7 +1660,13 @@ export function play(el, h, s, done, save, review) {
       }else{
         visit();
         if(cats&&t>=nextStalk){
-          stalking(herd,t,animate.obstacles);
+          stalking(herd,t,animate.obstacles,animate.habitat,animate.habitat?(cat,prey)=>{
+            if(!prey.record||prey.mode==="down"||prey.impacts?.length||!retirePredated(wildlife,h.c,prey.spec,prey.record))return false;
+            prey.hp=0;prey.mode="down";prey.expires=t+18;prey.naturalLoss=true;
+            delete prey.evasion;delete prey.predatorWarning;
+            save();notify(cat.spec.name+" caught prey");
+            return true;
+          }:undefined);
           nextStalk=t+.35;
         }
       }
@@ -1495,7 +1675,10 @@ export function play(el, h, s, done, save, review) {
       const a=herd[i];
       if (h.free && t>a.expires) {
         if (a.mode==="down") { removeAnimal(a); continue; }
-        a.mode="flee";
+        if(animate.habitat&&!a.bleed&&!a.hurt&&a.mode!=="charge"){
+          a.departing=true;
+          if(a.mode!=="flee")a.mode="walk";
+        }else a.mode="flee";
       }
       let reason = move(a, dt);
       if(ended)return;
@@ -1540,6 +1723,7 @@ export function play(el, h, s, done, save, review) {
         if(sample){
           nextSense=t+.5;
           el.querySelector(".hud small").innerHTML=weatherLabel(sky);
+          el.dataset.precipitation=sky.precipitation??"";
         }
         if(sweep)pan=0;
         for(const a of herd){
@@ -1571,6 +1755,41 @@ export function play(el, h, s, done, save, review) {
             disturb(wildlife,12);
             remember(a.record,now);
             notify(cue.spotted?"Movement spotted":"Deer spooked");
+          }
+        }
+      }
+    }
+    if(animate.habitat&&visitorSky){
+      pan=Math.max(0,pan-dt*.68)+Math.hypot(yaw-lastYaw,pitch-lastPitch);
+      lastYaw=yaw;lastPitch=pitch;
+      const sweep=pan>.58;
+      if(t>=nextSense){
+        nextSense=t+.5;
+        if(sweep)pan=0;
+        for(const a of herd){
+          if(a.departing||a.stalk||a.hurt||a.bleed||!["walk","watch","graze","drink","rest","alert"].includes(a.mode))continue;
+          const p=a.root.position,x=p.x-camera.position.x,z=p.z-camera.position.z;
+          if(Math.hypot(x,z)>48){a.concern=0;continue;}
+          let seen=false;
+          if(sweep&&Math.hypot(x,z)<34){
+            const delta=p.clone().sub(camera.position);delta.y+=a.root.scale.x*.8;
+            const distance=delta.length();
+            ray.set(camera.position,delta.normalize());
+            seen=!animate.blocked(ray,distance);
+          }
+          const tier=slot=>{const item=equipment(slot);return item&&matches(item,h.c,a.spec)?item.tier:0;};
+          const cue=visitorPerception({x,z,sky:visitorSky,type:a.spec.type,temper:Math.min(1,a.temper+.35*visitorLearned(wildlife,a.record)),cover,camo:tier("camo"),control:tier("control"),moving:sweep,lineOfSight:seen});
+          const neighbor=herd.some(b=>b!==a&&b.spec===a.spec&&b.mode==="flee"&&p.distanceToSquared(b.root.position)<64);
+          const state=visitorConcern(a.concern,cue,neighbor);
+          a.concern=state.value;
+          if(state.flee){
+            a.mode="flee";delete a.stalk;delete a.roamGoal;
+            disturbVisitor(wildlife,h.c,5,a.record?[a.record]:[]);
+            save();
+            notify("Wildlife spooked");
+          }else if(state.alert){
+            if(a.mode!=="alert")notify(cue.scent>0?"Downwind · alert":"Movement · alert");
+            a.mode="alert";a.timer=1.6;delete a.roamGoal;
           }
         }
       }
@@ -1626,7 +1845,7 @@ export function play(el, h, s, done, save, review) {
         Math.round(focus.root.position.distanceTo(camera.position)*(equipment("range")?.tier===2?10:1))/
         (equipment("range")?.tier===2?10:1)+" m";
       let v = focus.root.position.clone();
-      v.y = (farm?focus.root.position.y:0)+focus.root.scale.x * 0.88;
+      v.y = (farm||animate.habitat?focus.root.position.y:0)+focus.root.scale.x * 0.88;
       v.project(camera);
       $("bearing").textContent =
         Math.abs(v.x) > 0.94 || v.z > 1
@@ -1639,6 +1858,7 @@ export function play(el, h, s, done, save, review) {
               : "▲"
             : "";
     }
+    photographCamera();
     renderer.clear();
     renderer.render(scene, camera);
     const target=zoom && !reload ? 1 : 0;

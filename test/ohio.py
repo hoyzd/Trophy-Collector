@@ -191,6 +191,7 @@ with sync_playwright() as p:
     assert page.get_attribute("#inspection","aria-pressed")=="false"
     page.set_viewport_size({"width":568,"height":320})
     shot("compact")
+    assert page.locator("#inspection .fieldRarity").is_visible()
     unobstructed()
     page.set_viewport_size({"width":844,"height":390})
     tap("#binoculars")
@@ -208,16 +209,37 @@ with sync_playwright() as p:
     assert record["tag"]==dict(version=1,kind="trophy",year=1,identity=seed)
     assert record["genes"]["score"]==172 and record["genes"]["metrics"]["spread"]==56.4
     assert record["impacts"][0]["path"] and a["credits"]==record["reward"]>0
+    assert record["impacts"][0]["shotPose"]["rig"]=="buck-1"
+    assert record["impacts"][0]["shotPose"]["range"]>0
     assert all(r["seed"]!=seed for r in a["wildlife"]["regions"]["7"]["Whitetail"])
     page.wait_for_timeout(1400)
     shot("down")
     tap("#pause")
     tap("#review")
     page.wait_for_selector("dialog canvas")
-    assert "172 pts" in page.text_content(".seal")
+    if a["xp"]>=125:
+        page.wait_for_selector(".reward-celebration[open]")
+        assert page.locator(".reward-celebration").get_attribute("aria-label")=="Rank up"
+        assert page.locator(".reward-celebration h2").inner_text().casefold()=="rank up!"
+        tap(".reward-celebration button")
+    page.wait_for_function("(v)=>document.querySelector('.earnings').textContent.includes('+'+v.toLocaleString('en-US')+' XP')",arg=record["xp"])
+    # Ohio gross antler scores are measured in inches, not generic game points.
+    badge=page.locator(".seal strong")
+    expected=str(record["genes"]["score"])+" in"
+    assert badge.is_visible()
+    assert badge.text_content().strip()==expected, (badge.text_content(), badge.inner_text(), expected)
+    assert badge.inner_text().strip().casefold()==expected.casefold(), badge.inner_text()
     assert "XP" in page.inner_text(".earnings")
+    assert page.locator(".harvest-info .facts").is_visible()
+    assert page.locator(".harvest-footer .earnings").is_visible()
+    assert page.locator(".harvest-shot").is_visible()
     assert "Frontier Scout" in page.inner_text(".facts")
     shot("harvest")
+    tap("[data-cmd=exit]")
+    tap("#review")
+    page.wait_for_selector("dialog canvas")
+    assert not page.locator(".reward-celebration[open]").count()
+    assert not page.locator(".fresh-trophy").count()
     tap("[data-cmd=exit]")
     tap("#quit")
     tap("[data-action=inspectf0]")
@@ -227,6 +249,18 @@ with sync_playwright() as p:
     assert "20.3 in" in facts and "172 in" in facts
     assert "220.5 lbs" in facts and "30.1 in" in facts
     shot("inspect")
+    tap("[data-cmd=impact]")
+    assert "Recorded pose" in page.inner_text(".details")
+    assert "Contact 1/" in page.inner_text(".details")
+    assert page.locator("dialog canvas").get_attribute("data-xray")=="active"
+    assert int(page.locator("dialog canvas").get_attribute("data-xray-bones"))>=35
+    page.set_viewport_size({"width":568,"height":320})
+    assert page.locator(".harvest-footer").is_visible()
+    assert page.locator("dialog").evaluate("(d)=>d.scrollWidth<=d.clientWidth+2")
+    page.set_viewport_size({"width":844,"height":390})
+    tap("[data-cmd=fit]")
+    assert "Recorded pose" not in page.inner_text(".details")
+    assert page.locator("dialog canvas").get_attribute("data-xray")=="normal"
     tap("[data-cmd=impact]")
     shot("impact")
     assert record["bodyVersion"]=="buck-1" and record["phenotype"]["packed"]["version"]==1

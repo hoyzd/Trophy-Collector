@@ -1,4 +1,6 @@
 import * as T from "../vendor/three.module.min.js";
+import {randomStream} from "./dna.js";
+import {visitorHabitat,visitorTerrain,visitorCover} from "./v4Habitat.js";
 
 export function light(scene) {
   scene.add(new T.HemisphereLight(0xfff5df, 0xb59886, 1.65));
@@ -6,7 +8,8 @@ export function light(scene) {
   sun.position.set(-6, 9, 4);
   scene.add(sun);
 }
-export function world(scene, c, mission, clearChannel=false, scenery) {
+export function world(scene, c, mission, clearChannel=false, scenery, expanded=false) {
+  const habitat=expanded?visitorHabitat(c):null;
   light(scene);
   let forest = c > 3,
     wet = c === 2 || forest,
@@ -18,9 +21,9 @@ export function world(scene, c, mission, clearChannel=false, scenery) {
     scene.children[1].position.set(7, 4, 2);
     scene.children[0].color.set(0xd2d3f2);
   }
-  scene.fog = new T.FogExp2(sky, forest ? 0.029 : 0.017);
+  scene.fog = new T.FogExp2(sky, habitat?.fog??(forest ? 0.029 : 0.017));
   scene.background = new T.Color(sky);
-  const rand = Math.random;
+  const rand = habitat ? randomStream("regional-habitat/"+c) : Math.random;
   let dome = new T.SphereGeometry(145, 32, 28),
     colors = [];
   for (let i = 0; i < dome.attributes.position.count; i++) {
@@ -63,13 +66,13 @@ export function world(scene, c, mission, clearChannel=false, scenery) {
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.repeat.set(25, 25);
   map.anisotropy = 4;
-  const height=(x,z)=>c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
+  const height=(x,z)=>habitat?visitorTerrain(habitat,c,x,z):c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
   const obstacles=[];
   let ground = new T.Mesh(
-    new T.PlaneGeometry(200, 200,c===6?160:1,c===6?160:1),
+    new T.PlaneGeometry(200, 200,habitat||c===6?160:1,habitat||c===6?160:1),
     new T.MeshStandardMaterial({ map }),
   );
-  if(c===6){
+  if(habitat||c===6){
     const pos=ground.geometry.attributes.position;
     for(let i=0;i<pos.count;i++)pos.setZ(i,height(pos.getX(i),-pos.getY(i)));
     ground.geometry.computeVertexNormals();
@@ -124,8 +127,9 @@ export function world(scene, c, mission, clearChannel=false, scenery) {
     2 + rand() * (forest ? 11 : 5),
     -29 - rand() * 31,
   ]);
+  if(habitat)for(const t of visitorCover(habitat))trees.push([t.x,t.h,t.z]);
   trees.push([-10, 5, -15], [13, 6, -17]);
-  for(const [x,h,z] of trees)if(z>-31)obstacles.push({x,z,r:h*.057,tree:true});
+  for(const [x,h,z] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*.057,tree:true});
   const trunks=batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
     let [x, h, z] = trees[i];
     return [x, h / 2, z, h * 0.056, h, h * 0.056, 0x543c28];
@@ -163,8 +167,8 @@ export function world(scene, c, mission, clearChannel=false, scenery) {
     shade.material.opacity = 0.19;
   }
   let tufts = Array.from({ length: 2900 }, () => [
-    (rand() - 0.5) * 57,
-    rand() * -37,
+    (rand() - 0.5) * (habitat?habitat.half*2+12:57),
+    rand() * -(habitat?habitat.far+8:37),
     0.08 + rand() * 0.32,
   ]);
   const grass=batch(new T.ConeGeometry(1, 1, 3), tufts.length * 4, (i) => {
@@ -192,7 +196,7 @@ export function world(scene, c, mission, clearChannel=false, scenery) {
     0x68604e,
   ];
   if(clearChannel&&Math.abs(rock[0])<8&&rock[2]>-26)rock[2]-=12;
-  if(rock[4]>.33&&rock[2]>-26)obstacles.push({x:rock[0],z:rock[2],r:.76});return rock});
+  if(rock[4]>.33&&rock[2]>-(habitat?.far??26))obstacles.push({x:rock[0],z:rock[2],r:.76});return rock});
   const cover=[];
   function prop(asset,x,z,width,h,depth,yaw){
     if(!asset)return;
@@ -259,8 +263,25 @@ export function world(scene, c, mission, clearChannel=false, scenery) {
     bins.get(key).push(i);
   }
   const bent=new Set();
-  let nextGrass=0;
+  let nextGrass=0,skyTarget=null;
+  const sunIntensity=scene.children[1].intensity,ambientIntensity=scene.children[0].intensity;
+  const baseFog=scene.fog.density,baseSky=new T.Color(sky),nightSky=new T.Color(0x142239),twilightSky=new T.Color(0xa17f69),skyTint=new T.Color(),groundTint=new T.Color();
+  const domeMesh=scene.children.find(o=>o.geometry===dome);
+  let lastWeatherFrame=0;
   const animate=(t,herd=[]) => {
+    if(habitat&&skyTarget){
+      const dt=Math.max(0,Math.min(.2,t-lastWeatherFrame));
+      const blend=1-Math.exp(-1.7*dt);
+      scene.fog.density=T.MathUtils.lerp(scene.fog.density,baseFog*skyTarget.fog,blend);
+      scene.children[1].intensity=T.MathUtils.lerp(scene.children[1].intensity,sunIntensity*skyTarget.light,blend);
+      scene.children[0].intensity=T.MathUtils.lerp(scene.children[0].intensity,ambientIntensity*(.25+.75*skyTarget.light),blend);
+      const twilight=skyTarget.phase==="Dawn"||skyTarget.phase==="Dusk";
+      skyTint.copy(skyTarget.night?nightSky:twilight?twilightSky:baseSky);
+      scene.fog.color.lerp(skyTint,blend);scene.background.lerp(skyTint,blend);
+      domeMesh?.material.color.lerp(groundTint.set(skyTarget.night?0x334666:twilight?0xd9ad87:0xffffff),blend);
+      ground.material.color.lerp(groundTint.set(skyTarget.season==="Winter"?0xe4eaf0:skyTarget.season==="Autumn"||skyTarget.season==="Dry season"?0xbca681:skyTarget.season==="Spring"||skyTarget.season==="Wet season"?0xbad19f:0xffffff),blend);
+    }
+    lastWeatherFrame=t;
     if(t>=nextGrass){
       nextGrass=t+.18;
       const changed=bent.size;
@@ -290,7 +311,7 @@ export function world(scene, c, mission, clearChannel=false, scenery) {
     motes.position.x = Math.sin(t * 0.24) * 2;
     pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
   };
-  return Object.assign(animate,{height,obstacles,
+  return Object.assign(animate,{height,obstacles,habitat,setWeather(sky){if(habitat)skyTarget=sky;},
     blocked(ray,distance){
       const old=ray.far;
       ray.far=distance;

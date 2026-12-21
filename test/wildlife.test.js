@@ -38,9 +38,9 @@ test("both reserve racks use the measured paths and preserve the harvest revisio
 test("every playable species and regional boss has a model review disposition",()=>{
   const deer=["Whitetail","Albino whitetail","Mule"];
   const antelope=["Impala","Gazelle","Springbok","Lechwe","Waterbuck","Bongo","Oryx","Kudu","Sitatunga","Eland","Duiker"];
-  const heavy=["Wildebeest","Warthog","Cheetah","Lion","Zebra","Hippo","Rhino","Elephant"];
+  const heavy=["Wildebeest","Warthog","Cheetah","Lion","Zebra","Hippo","Rhino","Elephant","Okapi","Elk","Giraffe","Ostrich","Moose"];
   const canids=["Coyote","Silver-phase red fox"];
-  const pending=`Giraffe Buffalo Leopard Crocodile Ostrich Okapi Bushpig Elk Moose`.split(" ");
+  const pending=`Buffalo Leopard Crocodile Bushpig`.split(" ");
   pending.push("Eastern wild turkey","Feral hog");
   const current=species.filter(supported).map(s=>s.name);
   assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy,...antelope]));

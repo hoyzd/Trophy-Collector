@@ -1,3 +1,4 @@
+import {validShotPose} from "./v4ShotPose.js";
 // Fictional damage zones in normalized torso coordinates. Used for both
 // play and the analysis overlay. These are game rules, not ballistic data.
 export const volumes=[
@@ -41,6 +42,7 @@ export function recordInjury(a,now,gun) {
   }
   a.record.injury={
     at:now, hp:a.hp, bleed:a.bleed, limp:a.limp, distance:a.lastDistance,
+    ...(Number.isInteger(r?.site)&&r.site>=0&&r.site<8?{site:r.site}:{}),
     ...(a.ticket && r?.fade!==undefined ? {pendingTag:a.ticket,...(gun!==undefined?{gun}:{})}:{}),
     ...(a.genes?.farmRack || a.ticket && r?.fade!==undefined ? {genes:a.genes}:{}),
     impacts:a.impacts.slice(-4)
@@ -58,13 +60,14 @@ export function condition(wound,now,maxHP){
   };
 }
 export function validContact(hit) {
-  return hit && Array.isArray(hit.path) && hit.path.length<=16 &&
+  return hit && (hit.shotPose===undefined||validShotPose(hit.shotPose)) && Array.isArray(hit.path) && hit.path.length<=16 &&
     hit.path.every(i=>Number.isSafeInteger(i)&&i>=0) &&
     [hit.point,hit.direction,hit.contact,...(hit.inside===undefined?[]:[hit.inside])]
       .every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite));
 }
 export function validInjury(r,now){
   return r && Number.isFinite(r.at) && r.at>=0 && r.at<=now &&
+    (r.site===undefined||Number.isInteger(r.site)&&r.site>=0&&r.site<8) &&
     Number.isFinite(r.hp) && r.hp>0 && r.hp<=78 &&
     Number.isFinite(r.bleed) && r.bleed>=0 && r.bleed<=16 &&
     Number.isFinite(r.limp) && r.limp>=0 && r.limp<=.58 &&

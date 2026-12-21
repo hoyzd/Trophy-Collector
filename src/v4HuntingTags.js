@@ -60,7 +60,9 @@ export function tagPreview(observation,history,harvests,tick){
  if(a.high<1)return {status:"restricted",reason:"Young deer protected"};
  if(a.low<1)return {status:"unconfirmed",reason:"Study age"};
  if(harvests.some(r=>r?.genes?.seed===id))return {status:"restricted",reason:"Already harvested"};
- const management=whitetailManagement(history);
+ // Exact measurements must end in the current hunting year, just like field estimates.
+ const management=Array.isArray(history)&&history.at(-1)?.season===balance.year?
+   whitetailManagement(history):null;
  const repeated=observedManagement(history,id,balance.year);
  const kind=observation.sex==="Female"?"antlerless":
    a.low>=4.5&&(repeated||management?.identity===id&&management.kind==="management-review")?"management":"trophy";

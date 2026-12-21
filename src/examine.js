@@ -1,3 +1,7 @@
+import {growthViewer} from "./v4GrowthViewer.js";
+import {animateReward} from "./v4RewardPresentation.js";
+import {xrayViewer} from "./v4XrayViewer.js";
+import {contactReplay} from "./v4ImmersionKit.js";
 import {certification} from "./certification.js";
 import {renderedCrown} from "./v4RenderedCrown.js";
 import {inspectionBreakdown} from "./v4CrownMeasure.js";
@@ -5,7 +9,7 @@ import {contactPoint,isFox} from "./canid.js";
 import * as T from "../vendor/three.module.min.js";
 import {volumes} from "./impact.js";
 import {studio} from "./studio.js";
-import {rarities,displayMeasure} from "./genetics.js";
+import {rarities,displayMeasure,trophyTier,trophyRarity} from "./genetics.js";
 import {locations} from "./farm.js";
 import {icon} from "./icons.js";
 import {shells} from "./shells.js";
@@ -38,17 +42,18 @@ function analysis(view,hits){
   group.visible=false;
   return group;
 }
-export function examine(entry,save,build,summary){
+export function examine(entry,save,build,summary,entries=[]){
   const {r,g,spec,boss,profile}=entry;
   const dialog=document.createElement("dialog");
-  const exceptional=boss||g.tier>=3;
+  const tier=boss||r.legend?4:trophyTier(entry);
+  const exceptional=tier>=3;
   const place=profile?locations[profile.site]:r.c===7 ? locations[r.site] : chapters[r.c??hunts[r.n]?.c??6];
-  const label=r.side?"Shed antler":r.legend?"Permit legend":boss?"Legendary hunt":rarities[g.tier];
-  const badge=profile?profile.weight+" lbs":entry.score+" pts";
-  dialog.className="examine"+(exceptional?" exceptional":"");
+  const label=r.side?"Shed antler":r.legend?"Permit legend":boss?"Legendary hunt":trophyRarity(entry);
+  const badge=profile?profile.weight+" lbs":entry.score+(g?.farmRack&&!r.side?" in":" pts");
+  dialog.className="examine"+(exceptional?" exceptional":"")+(summary?.fresh?" fresh-trophy":"");
   dialog.setAttribute("aria-label","Trophy inspection");
   dialog.innerHTML=`<div class="showcase">
-    <div class="seal">${icon("Trophies")}<span>${label}</span><strong>${badge}</strong></div>
+    <div class="seal tier-${Math.max(0,tier)}">${icon("Trophies")}<span>${label}</span><strong>${badge}</strong></div>
     <div class="stage"></div>
     <div class="origin"><small>${place}</small><span>Drag to rotate · Pinch to zoom</span></div>
     </div><div class="notes">
@@ -56,7 +61,7 @@ export function examine(entry,save,build,summary){
     <h2></h2><div class="subtitle"></div>
     <div class="earnings"></div>
     <div class="tools"><button data-cmd="fit">Full view</button>
-    <button data-cmd="measure">${profile?(isFox(r.rig)?"Brush":"Scar"):"Measure"}</button><button data-cmd="impact">Impact</button></div>
+    <button data-cmd="measure">${profile?(isFox(r.rig)?"Brush":"Scar"):"Measure"}</button><button data-cmd="impact">Impact</button>${!profile&&!r.side&&contactReplay(r).length?'<button data-cmd="replay">Contact replay</button>':""}</div>
     <div class="details"></div><dl class="facts"></dl>
     <label>Trophy name<input maxlength="40" placeholder="Name this find"></label>
     <label class="caption"><input type="checkbox"> Include name and ${profile?"weight":"score"} in photo</label>
@@ -77,8 +82,9 @@ export function examine(entry,save,build,summary){
       if(value==null)continue;
       const amount=document.createElement("span");
       amount.innerHTML=icon(symbol);
-      amount.append("+"+value.toLocaleString("en-US")+" "+unit);
-      earnings.append(amount);
+      const counter=document.createElement("b");counter.textContent="+"+value.toLocaleString("en-US")+" "+unit;
+      amount.append(counter);earnings.append(amount);
+      if(summary?.fresh)animateReward(counter,value,unit);
     }
   }
   function fact(name,value){
@@ -102,7 +108,7 @@ export function examine(entry,save,build,summary){
     fact("Shot",Math.round(r.distance/.9144)+" yd · "+zoneSummary);
   }else{
     fact("Age / weight",g.age+" yr · "+displayMeasure(g.kg," kg"));
-    fact("Rarity",rarities[g.tier]);
+    fact("Rarity",trophyRarity(entry));
     if(g.length)fact(g.feature,displayMeasure(g.length," cm"));
     if(g.metrics&&g.feature==="Antler")fact("Spread",displayMeasure(g.metrics.spread," cm")+" · "+g.metrics.points+" points");
     if(g.farmRack && g.metrics && !r.side){
@@ -119,6 +125,26 @@ export function examine(entry,save,build,summary){
   if(r.date)fact("Date",new Date(r.date).toLocaleDateString());
   const view=studio($(".stage"),spec,g,boss,r.side,build);
   const model=view.model;
+  const xray=!profile&&!r.side?xrayViewer(view,r,spec):null;
+  if(xray){
+    dialog.classList.add("harvest-layout");
+    const info=document.createElement("section");info.className="harvest-info";
+    const caption=document.createElement("small");caption.className="harvest-kicker";caption.textContent="Trophy record";
+    info.append(caption,$("h2"),$(".subtitle"),$(".facts"));
+    dialog.prepend(info);
+    const footer=document.createElement("footer");footer.className="harvest-footer";
+    const status=document.createElement("small");status.textContent="Saved to trophy collection";
+    footer.append(status,$(".earnings"),$("[data-cmd=exit]"));dialog.append(footer);
+    const label=document.createElement("small");label.className="harvest-kicker";label.textContent="Shot analysis";
+    $(".notes .line").after(label);
+    const shot=document.createElement("div");shot.className="harvest-shot";
+    const zone=document.createElement("strong");zone.textContent=zoneSummary??"Recorded contact";
+    const range=document.createElement("span");range.textContent=(r.distance??"—")+" m · "+(r.impacts?.length??0)+" recorded contacts";
+    shot.append(zone,range);label.after(shot);
+    $("[data-cmd=fit]").textContent="Normal";
+    $("[data-cmd=impact]").textContent="X-ray";
+    const replay=$("[data-cmd=replay]");if(replay){replay.textContent="Next contact";const previous=document.createElement("button");previous.dataset.cmd="previous";previous.textContent="Previous";replay.before(previous);}
+  }
   const overlay=profile?new T.Mesh(new T.SphereGeometry(.018,12,10),
     new T.MeshBasicMaterial({color:0xffca4a})):r.impacts?.length?analysis(view,r.impacts):null;
   if(profile){
@@ -130,10 +156,11 @@ export function examine(entry,save,build,summary){
   const metric=r.side?r.metrics:g.metrics;
   function showFacts(){
     details.textContent=profile?profile.detail:g.version===2?
-      "ID "+g.seed.slice(0,8)+" · "+Math.round(g.maturity*100)+"% mature · "+rarities[g.potential]+" potential":
+      "ID "+g.seed.slice(0,8)+" · "+Math.round(g.maturity*100)+"% mature · "+trophyRarity({g:{tier:g.potential}})+" potential":
       "Legacy report · original saved traits";
   }
   function measure(){
+    xray?.hide();
     if(overlay)overlay.visible=false;
     if(profile){
       if(isFox(r.rig))view.frame(.1,.04,new T.Vector3(.39,.25,0),2.1);
@@ -174,12 +201,27 @@ export function examine(entry,save,build,summary){
     });
     details.append(list);
   }
+  const frames=contactReplay(r);let replayIndex=-1;
+  function showContact(){
+    if(xray){if(overlay)overlay.visible=false;details.textContent=(xray.active?xray.next():xray.show())??"Recorded pose unavailable";return;}
+    if(!frames.length||!overlay)return;
+    replayIndex=(replayIndex+1)%frames.length;
+    const frame=frames[replayIndex];view.reset();overlay.visible=true;
+    for(const [i,o] of overlay.children.entries())o.visible=i<volumes.length||Math.floor((i-volumes.length)/2)===frame.index;
+    const marker=overlay.children[volumes.length+frame.index*2];
+    if(marker)view.centerOn(marker,2.2);else view.draw();
+    details.textContent="Recorded impact "+(replayIndex+1)+" / "+frames.length+" · "+frame.zone+" · Next contact: tap replay again. Not a recorded video.";
+  }
+  const resetOverlay=()=>{if(overlay)for(const o of overlay.children)o.visible=true;replayIndex=-1;};
   const handlers={
+    replay:showContact,
+    previous:()=>{if(xray){if(overlay)overlay.visible=false;details.textContent=xray.previous()??"Recorded pose unavailable";}},
     exit:()=>dialog.close(),
-    fit:()=>{if(overlay)overlay.visible=false;view.reset();showFacts()},
+    fit:()=>{xray?.hide();resetOverlay();if(overlay)overlay.visible=false;view.reset();showFacts()},
     measure,
     impact:()=>{
-      view.reset();
+      resetOverlay();view.reset();
+      if(xray){if(overlay)overlay.visible=false;details.textContent=xray.show()??"Recorded pose unavailable";return;}
       if(profile){
         overlay.visible=true;
         view.frame(0,.05,overlay.position,1.65);
@@ -196,6 +238,7 @@ export function examine(entry,save,build,summary){
   };
   for(const b of dialog.querySelectorAll("button")){
     b.onclick=()=>{
+      if(b.dataset.cmd!=="replay")resetOverlay();
       handlers[b.dataset.cmd]();
       if(["fit","impact","measure"].includes(b.dataset.cmd)){
         for(const tab of $(".tools").children)tab.setAttribute("aria-pressed",tab===b);
@@ -208,7 +251,18 @@ export function examine(entry,save,build,summary){
   $(r.side?"[data-cmd=measure]":"[data-cmd=fit]").setAttribute("aria-pressed","true");
   if(r.side)measure();
   if(!profile && !r.side && r.phenotype)certification(dialog,view,r,spec);
+  if(!profile&&entry.lineage&&!r.side){
+    const panel=document.createElement("details"),heading=document.createElement("summary");
+    heading.textContent="Known bloodline";panel.append(heading);
+    const tree=entry.lineage;
+    for(const [title,rows] of [["Parents",tree.parents],["Grandparents",tree.grandparents],["Offspring ("+tree.offspringCount+")",tree.offspring]]){
+      const line=document.createElement("p");line.textContent=title+": "+(rows.map(a=>a.seed.slice(0,8)+" · "+a.status).join("; ")||"Not recorded");panel.append(line);
+    }
+    $(".notes").append(panel);
+  }
+  if(!profile)growthViewer(dialog,view,entry,entries,()=>{xray?.hide();if(overlay)overlay.visible=false;showFacts()});
   dialog.onclose=()=>{
+    xray?.dispose();
     overlay?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
     view.dispose();dialog.remove();
   };

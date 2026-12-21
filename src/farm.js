@@ -1,6 +1,9 @@
-import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
+import {baseSites,ownedSites,validPropertyExtension,refugePreference} from "./v4PropertyManagement.js";
+import {validFieldNames} from "./v4ImmersionKit.js";
+import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth,parcel} from "./landscape.js";
 import {recoverySeconds} from "./impact.js";
 import { decode, randomStream } from "./dna.js";
+import {personality,wildlifeRevision,weatherHabitat} from "./v4WildlifeFoundation.js";
 import {recordCameraVisit,validCameraHistory} from "./v4CameraHistory.js";
 import {habitatTick,validHabitatImprovement,habitatAttraction,habitatGrazing,habitatRest,habitatNutrition} from "./v4Habitat.js";
 export const ohio = 7;
@@ -11,13 +14,35 @@ export const locations = [
   "Travel corridor",
   "High ridge",
   "Willow ford",
+  "Northwoods hollow",
+  "Annex meadow",
 ];
 export const equipment = ["blind", "stand", "corn", "feeder", "camera"];
 const site = (n) => Number.isInteger(n) && n >= 0 && n < locations.length;
 const time = (n) => Number.isFinite(n) && Math.abs(n) < 2e10;
 const hex = (s) => typeof s === "string" && /^[0-9a-f]{32}$/.test(s);
 
-const daylightHour=at=>6+((at+90)%180)/15;
+// Cache only derived temperament; save files and existing routes are unchanged.
+const personalCache=new WeakMap();
+export function farmPersonality(a){
+ if(!a||a.generatorVersion!==wildlifeRevision)return null;
+ const cached=personalCache.get(a);
+ if(cached?.seed===a.seed&&cached?.dna===a.dna)return cached.value;
+ const p=personality(a.seed,a.dna),value=p?Object.freeze(p):null;
+ personalCache.set(a,{seed:a.seed,dna:a.dna,value});return value;
+}
+const cautionOf=a=>farmPersonality(a)?.caution??decode(a.dna).temper;
+// Extend the simulation clock through midnight without resetting routes,
+// biological age or player saves. At zero the existing noon start is kept.
+const daylightHour=at=>((at+180)%360+360)%360/15;
+export function ohioDaylight(hour,month){
+ const duration=12+3*Math.sin((month-2)*Math.PI/6);
+ const sunrise=12-duration/2,sunset=12+duration/2;
+ const solar=hour>=sunrise&&hour<=sunset?Math.max(0,Math.sin((hour-sunrise)/duration*Math.PI)):0;
+ const distance=Math.min(Math.abs(hour-sunrise),Math.abs(hour-sunset));
+ const phase=distance<1?(hour<12?"Dawn":"Dusk"):hour>=sunrise&&hour<=sunset?"Day":"Night";
+ return {sunrise,sunset,solar,phase,night:phase==="Night"};
+}
 export function farmTime(at){
   const minutes=Math.floor(daylightHour(at)*60);
   return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
@@ -25,17 +50,21 @@ export function farmTime(at){
 const lifeAt=(w,at)=>w.bioSeconds??at;
 export function conditions(w, at = w.seconds) {
   const hour=daylightHour(at);
-  const season=Math.floor(((Math.floor(lifeAt(w,at)/30)+1)%12)/3);
+  const month=Math.floor(lifeAt(w,at)/30)%12;
+  const season=Math.floor(((month+1)%12)/3);
+  const daylight=ohioDaylight(hour,month);
   const weather = [["Cloudy","Mist","Cloudy"],["Clear","Mist","Cloudy"],
     ["Clear","Mist","Clear"],["Clear","Mist","Cloudy"]][season][
     Math.floor(randomStream(w.key + "/sky/" + Math.floor(at / 60))() * 3)
   ];
   const wind=Math.floor(randomStream(w.key+"/wind/"+Math.floor(at/60))()*8);
+  const wet=randomStream(w.key+"/precipitation/"+Math.floor(at/60))();
+  const precipitation=weather!=="Clear"&&wet<.46?(season===0?"Snow":"Rain"):null;
   return {
     wind,season,life:lifeAt(w,at),
-    hour,
-    weather,
-    label:farmTime(at)+" · "+weather,
+    hour,...daylight,
+    weather,precipitation,
+    label:farmTime(at)+" · "+(precipitation??weather),
   };
 }
 // The wind arrow points downwind relative to the observation point.
@@ -43,11 +72,11 @@ export function conditions(w, at = w.seconds) {
 export function perception(a,plot,sky,x,z,at,seen){
   const distance=Math.hypot(x,z);
   const learned=a.memory?.site===a.trip.site && at-a.memory.at<240;
-  const caution=.8+.28*decode(a.dna).temper+((sky.life??at)/30-a.born>=48 ? .12:0)+(learned ? .12:0);
+  const caution=.8+.28*cautionOf(a)+((sky.life??at)/30-a.born>=48 ? .12:0)+(learned ? .12:0);
   const angle=sky.wind*Math.PI/4;
   const along=x*Math.sin(angle)-z*Math.cos(angle);
   const scent=along>0 && along>distance*.9 && distance<42*caution;
-  const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1);
+  const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1)*(sky.precipitation? .84:1)*(sky.night?.55:1);
   return {
     spotted:seen && !plot.blind && distance<sight,
     scent:scent ? caution*(plot.blind ? .26:plot.stand ? .46:1)*(1.4-distance/60) : 0
@@ -67,7 +96,7 @@ export function bond(a,b,at){
   return month<9 && Math.max(age(a),age(b))<48 ? 1:0;
 }
 export function configure(w, index, key) {
-  if (!site(index) || !equipment.includes(key)) return;
+  if (!site(index) || index>=ownedSites(w.farm) || !w.farm.plots[index] || !equipment.includes(key)) return;
   const p = w.farm.plots[index];
   p[key] = !p[key];
   if (key === "blind" && p.blind) p.stand = false;
@@ -110,9 +139,35 @@ export function needs(a,at){
   };
 }
 export const pressure=(plot,at)=>unit(((plot.quietAt??at)-at)/90);
+// Game-only spatial disturbance. Strong disturbances spill into nearby
+// parcels with distance falloff; routine small disturbances stay local.
+// Store existing quietAt timestamps, so old saves need no migration.
 export function disturb(w,seconds){
-  const plot=w.farm.plots[w.farm.site];
-  plot.quietAt=w.seconds+Math.min(120,90*pressure(plot,w.seconds)+seconds);
+  if(!Number.isFinite(seconds)||seconds<=0)return;
+  const at=w.seconds,site=w.farm.site,plots=w.farm.plots;
+  const origin=habitats[site]?.map;
+  if(!origin||!plots[site])return;
+  const add=(plot,amount)=>{
+    if(amount<=0)return;
+    const remaining=Math.max(0,(plot.quietAt??at)-at);
+    plot.quietAt=at+Math.min(120,remaining+amount);
+  };
+  add(plots[site],seconds);
+  if(seconds<35)return;
+  for(let i=0;i<Math.min(ownedSites(w.farm),plots.length);i++){
+    if(i===site)continue;
+    const point=habitats[i].map;
+    const distance=Math.hypot((point[0]-origin[0])*parcel.width/100,(point[1]-origin[1])*parcel.depth/100);
+    const spread=seconds*.7*Math.max(0,1-distance/720);
+    add(plots[i],spread);
+  }
+}
+// Read only; pressure reports use the same simulation clock and data as AI.
+export function pressureReport(w,at=w.seconds){
+  return w.farm.plots.slice(0,ownedSites(w.farm)).map((plot,site)=>{
+    const risk=pressure(plot,at),remaining=Math.max(0,Math.ceil((plot.quietAt??at)-at));
+    return {site,risk,remaining,label:risk>.5?"High pressure":risk>0?"Settling":"Quiet"};
+  });
 }
 export function remember(a,now){
   a.memory={site:a.trip.site,at:now};
@@ -144,22 +199,24 @@ function feed(w,a,now){
 }
 // Reserve a small number of approaching or visible crossings per site.
 // All other residents have a persistent site and a time to leave cover.
-const capacity=[11,6,9,7,10,5];
+const capacity=[11,6,9,7,10,5,7,9];
 export const crossings=Math.max(...capacity);
 // Older saves encode flight as speed above 1 m/s. New purposeful travel
 // can exceed that threshold without alarming companions or losing senses.
 export const fleeing=r=>r?.speed>1 && !r.travel;
-export function bed(a,at,initial=false,destination=a.trip?.site??(a.home+4)%locations.length){
+export function bed(a,at,initial=false,destination=a.trip?.site??(a.home+4)%baseSites){
   const rng=randomStream(a.seed+"/bed/"+at);
   // Long crossings and escapes cost more rest than a short stroll.
   const fatigue=fleeing(a.trip) ? 1 : Math.min(1.1,(a.trip?.span??15)/74);
-  a.trip={site:destination,until:at+(initial?9+90*rng():32+82*rng()+40*fatigue)};
+  const rest=initial?9+90*rng():32+82*rng()+40*fatigue;
+  const p=farmPersonality(a);
+  a.trip={site:destination,until:at+(initial||!p?rest:Math.min(159,rest*(.9+.2*p.persistence)))};
 }
 export const crossing = (r,site,now) => r.site===site && r.start<=now;
 export function preference(w,a,at,counts) {
-  const { hour, weather,season } = conditions(w, at);
-  const temper = decode(a.dna).temper;
-  const edge = hour < 9 || hour > 15;
+  const sky=conditions(w,at),{hour,weather,season}=sky;
+  const personality=farmPersonality(a),temper=cautionOf(a);
+  const edge = sky.phase==="Dawn"||sky.phase==="Dusk"||(!sky.night&&(hour<9||hour>15));
   const {hunger,thirst}=needs(a,at);
   return w.farm.plots.map((plot, i) => {
     if(counts && counts[i]>=capacity[i])return 0;
@@ -170,23 +227,29 @@ export function preference(w,a,at,counts) {
       1.7 + temper,
       edge ? 2.5 : 1.2,
       edge ? 1.5 : 2.1,
+      1.5+temper*1.3,
+      edge ? 2.6 : 1.1,
     ][i];
-    const affinity = i === (a.home + 4) % locations.length ? 2.6 : 1;
+    const affinity = i === (a.home + 4) % baseSites ? 2.6*(personality?1.2-.4*personality.curiosity:1) : 1;
     const forage = (attraction(plot,at)+(isField(i)?1.2:0))*(.25+1.8*hunger);
     const water = isCreek(i) ? thirst*thirst*5 : 0;
-    const familiar = a.trip?.site === i ? .34 : 1;
+    const familiar = a.trip?.site === i ? .34*(personality?.persistence===undefined?1:.8+.4*personality.persistence) : 1;
     const wary = a.memory?.site===i ? unit(1-(at-a.memory.at)/240) : 0;
     const caution = .68+.12*temper+(lifeAt(w,at)/30-a.born>=48 ? .13:0);
     const improved=habitatAttraction(plot,habitatTick(w,at),hunger,temper,!edge);
-    return (habitat+forage*(season===0?1.55:1)+water*(season===2?1.6:1)+improved)*affinity*familiar*
-      (1-caution*pressure(plot,at))*(1-.9*wary);
+    const nightPreference=sky.night?(isField(i)?1.35:1.08):1;
+    return (habitat+forage*(season===0?1.55:1)+water*(season===2?1.6:1)+improved)*affinity*familiar*nightPreference*
+      (1-caution*pressure(plot,at))*(1-.9*wary)*refugePreference(plot,temper,edge)*weatherHabitat(sky,{wooded:[1,3,5,6].includes(i),field:isField(i),temper});
   });
 }
 function destination(w,a,at,rng,counts) {
-  const weights=preference(w,a,at,counts);
+  const weights=preference(w,a,at,counts),social=farmPersonality(a)?.sociability;
   for(const b of w.regions[ohio].Whitetail){
     const site=b.trip?.site;
-    if(weights[site] && b.trip.start!==undefined && !fleeing(b.trip))weights[site]*=1+.36*bond(a,b,lifeAt(w,at));
+    if(weights[site] && b.trip.start!==undefined && !fleeing(b.trip)){
+      const kin=bond(a,b,lifeAt(w,at));
+      weights[site]*=1+.36*kin*(kin===3||social===undefined?1:.65+.7*social);
+    }
   }
   let draw = rng() * weights.reduce((x, y) => x + y);
   const site=weights.findIndex(v=>(draw-=v)<0);
@@ -219,8 +282,8 @@ function clearance(site,occupied){
 }
 function route(w,a,at,first,counts,leader){
   const rng=randomStream(a.seed+"/route/"+at);
-  const temper=decode(a.dna).temper;
-  const site=leader ? leader.site : first!==undefined ? first%locations.length :
+  const personality=farmPersonality(a),temper=cautionOf(a);
+  const site=leader ? leader.site : first!==undefined ? first%baseSites :
     counts[a.trip.site]<capacity[a.trip.site] && rng()>=pressure(w.farm.plots[a.trip.site],at) ? a.trip.site : destination(w,a,at,rng,counts);
   if(site<0)return;
   if(first===undefined && rng()<pressure(w.farm.plots[site],at)*.88){
@@ -235,7 +298,7 @@ function route(w,a,at,first,counts,leader){
   let lane =
     first === undefined
       ? rng()
-      : first < locations.length
+      : first < baseSites
         ? site===4 ? .49+.33*rng() : .12 + .21 * rng()
         : .29 + .68 * rng();
   const occupied = w.regions[ohio].Whitetail.filter(
@@ -270,7 +333,7 @@ function route(w,a,at,first,counts,leader){
   const start = leader ? leader.start+1.2 :
     first === undefined
       ? at + 1.8 + rng() * 3.4
-      : at - (span + stop) / speed + (first < locations.length ? 0 : 6);
+      : at - (span + stop) / speed + (first < baseSites ? 0 : 6);
   const [low,high]=space(lane)??[0,0];
   const offset=()=>{
     const limit=span*.145;
@@ -289,7 +352,7 @@ function route(w,a,at,first,counts,leader){
     dir,
     speed,
     lane,
-    wait:rest ? 34+20*rng() : food ? 22+13*rng() : wait,
+    wait:Math.min(54.9,(rest ? 34+20*rng() : food ? 22+13*rng() : wait)*(personality?.persistence===undefined?1:.9+.2*personality.persistence)),
     ...(food?{food}:water?{water}:{}),
     stop,
     span,
@@ -318,7 +381,7 @@ export function morning(w,a,index){
     }
     if(dam.water || group.filter(b=>b.trip.site===dam.site && b.trip.start!==undefined).length>=capacity[dam.site])return;
     const cover=a.trip;
-    route(w,a,w.seconds,locations.length+dam.site,null,dam);
+    route(w,a,w.seconds,baseSites+dam.site,null,dam);
     const r=a.trip;
     if(r===cover)return;
     // Don't use an opening far across the pasture just because it is empty.
@@ -332,10 +395,10 @@ export function morning(w,a,index){
   }
   // Resident sex alternates. Rotate cohorts so fields and creek banks
   // each receive mixed groups instead of inheriting the parcel parity.
-  const site=(index+Math.floor(index/locations.length))%locations.length;
+  const site=(index+Math.floor(index/baseSites))%baseSites;
   const rng=randomStream(a.seed+"/dawn");
   if(index>=36 || rng()>(isField(site)?.88:site===2?.7:.35))return;
-  route(w,a,w.seconds,locations.length+site);
+  route(w,a,w.seconds,baseSites+site);
   const r=a.trip;
   if(r.until!==undefined)return;
   r.start=w.seconds-(.19+.74*rng())*r.span/r.speed;
@@ -534,7 +597,7 @@ export function updateFarm(w, now = w.seconds) {
   const farm = (w.farm ??= {
     version: 1,
     site: 0,
-    plots: locations.map((_, i) => ({
+    plots: locations.slice(0,baseSites).map((_, i) => ({
       blind: false,
       stand: false,
       corn: i === 2,
@@ -543,14 +606,14 @@ export function updateFarm(w, now = w.seconds) {
       log: [],
     })),
   });
-  while(farm.plots.length<locations.length)
+  while(farm.plots.length<ownedSites(farm))
     farm.plots.push({blind:false,stand:false,corn:false,feeder:false,camera:false,log:[]});
   let sighting;
   if(farm.watch){
     if(!group.some(a=>a.seed===farm.watch))watch(w,null);
     else farm.trail??=cameraTrail(w);
   }
-  const counts=locations.map(()=>0), leaving=locations.map(()=>Infinity), ready=[];
+  const counts=farm.plots.map(()=>0), leaving=farm.plots.map(()=>Infinity), ready=[];
   for(const a of group){
     if(!a.trip){
       if(initial)route(w,a,now,group.indexOf(a),counts);
@@ -690,17 +753,19 @@ export function validFarm(w) {
   const f = w.farm,
     group = w.regions[ohio]?.Whitetail;
   if (!group) return f === undefined;
+  if(!validPropertyExtension(f))return false;
+  const site=n=>Number.isInteger(n)&&n>=0&&n<f.plots.length;
   return (
-    f?.version === 1 && validCameraHistory(f.cameraHistory,w.seconds,Math.floor((w.bioSeconds??w.seconds)/30),locations.length) && (f.census===undefined || f.census===1 || f.census===2) &&
+    f?.version === 1 && validFieldNames(f.names) && validCameraHistory(f.cameraHistory,w.seconds,Math.floor((w.bioSeconds??w.seconds)/30),f.plots.length) && (f.census===undefined || f.census===1 || f.census===2) &&
     (f.rackFrom===undefined || Number.isSafeInteger(f.rackFrom)) &&
     (f.legacySeason===undefined || Number.isSafeInteger(f.legacySeason)) &&
     site(f.site) && (f.watch===undefined || hex(f.watch)) &&
-    (f.trail===undefined || (f.watch && Array.isArray(f.trail) && f.trail.length<=locations.length &&
+    (f.trail===undefined || (f.watch && Array.isArray(f.trail) && f.trail.length<=f.plots.length &&
       f.trail.every((v,i)=>site(v?.site) && time(v.at) && v.at>=0 && v.at<=w.seconds &&
         Number.isSafeInteger(v.count) && v.count>0 && (!i || f.trail[i-1].at>=v.at)) &&
       new Set(f.trail.map(v=>v.site)).size===f.trail.length)) &&
     Array.isArray(f.plots) &&
-    (f.plots.length===locations.length || (f.census!==2 && f.plots.length===4 && f.site<4)) &&
+    (f.plots.length===ownedSites(f) || (f.census!==2 && f.plots.length===4 && f.site<4)) &&
     f.plots.every(
       (p,index) =>
         p && validHabitatImprovement(p.habitat,habitatTick(w),index) &&

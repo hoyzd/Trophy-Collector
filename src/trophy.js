@@ -1,5 +1,6 @@
 import {profiles} from "./profiles.js";
 import {decode,randomStream,odds} from "./dna.js";
+import {variationIntent} from "./v4WildlifeFoundation.js";
 
 // Generation 2. Paths are measured in cm relative to the head. Render and
 // measure the same sampled curves, including damaged tips and forks.
@@ -190,10 +191,14 @@ function separateTips(parts){
 // beam arcs and measurable points. Do not count bridges as free tips.
 function scoreFarm(g,parts){
   let inside=0,girth=0,total=0;
+  const measuredSides=new Set();
   for(const p of parts){
     const n=arc(p.path);
     if(p.kind==="Beam"){
       total+=n;
+      // A secondary beam contributes length, not another four girths or span.
+      if(measuredSides.has(p.side))continue;
+      measuredSides.add(p.side);
       inside+=Math.max(...p.path.map((v,i)=>Math.abs(v[2])-boneRadius(p,i/(p.path.length-1))));
       for(const t of [.155,.335,.515,.695])girth+=2*Math.PI*boneRadius(p,t);
     }else if(n>=2.54 && p.kind!=="Fused")total+=n;
@@ -305,12 +310,23 @@ function antler(spec,g,d,side){
   }
   return parts;
 }
+const hasVariation=(g,trait)=>g.mutationVersion===1&&variationIntent(g.variationDNA,{species:"Animal",structure:g.feature,body:true,coat:true}).includes(trait);
+function doubleBeam(g){return g.feature==="Antler"&&g.age>=2&&g.branching>=.35&&g.development>=12&&hasVariation(g,"Double main beam")}
+function secondBeam(parts,g,side){
+  if(!doubleBeam(g)||side!==(parseInt(g.seed.slice(-2),16)%2?1:-1))return parts;
+  const primary=parts.find(p=>p.kind==="Beam");if(!primary)return parts;
+  const root=primary.path[0],length=arc(primary.path),radius=primary.radius;
+  // A distinct pedicle and shorter, outward-curving beam, with its own path.
+  // The same part is rendered, measured and archived by existing consumers.
+  const path=primary.path.map((v,i)=>{const t=i/(primary.path.length-1);return [root[0]+(v[0]-root[0])*.62-radius*1.6,root[1]+(v[1]-root[1])*.73+length*.14*t,root[2]+(v[2]-root[2])*.72+side*(radius*1.8+length*.17*t)];});
+  return [...parts,{side,kind:"Beam",path,radius:radius*.62,tip:.047}];
+}
 export function formation(spec,g,onlySide){
   if(!g.development)return [];
   return (onlySide?[onlySide]:[-1,1]).flatMap(side=>{
     const d=decode(g.dna);
-    if(spec.name==="Whitetail" && g.rack===3)return whitetail(g,d,side);
-    return spec.type==="deer"?antler(spec,g,d,side):permanent(spec,g,d,side);
+    if(spec.name==="Whitetail" && g.rack===3)return secondBeam(whitetail(g,d,side),g,side);
+    return spec.type==="deer"?secondBeam(antler(spec,g,d,side),g,side):permanent(spec,g,d,side);
   });
 }
 export function measure(parts){
@@ -353,6 +369,8 @@ export function develop(spec,g,d,reference,quality,condition){
     g.girth*=.87+.08*extra;
     g.development*=.94+.07*extra;
   }
+  if(doubleBeam(g)&&!cactus)g.form="Non-typical";
+  if(!deer&&hasVariation(g,"Unusual permanent structure"))g.curve*=d.curl>.5?1.25:.8;
   const parts=formation(spec,g);
   const metrics=measure(parts);
   g.length=metrics.length;

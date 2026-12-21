@@ -1,3 +1,4 @@
+import {recordQuality} from "./v4PropertyManagement.js";
 import {annualHunt,settleTag} from "./ohioTags.js";
 import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
 import {marsh} from "./specialists.js";
@@ -10,7 +11,7 @@ import {stewardship} from "./v4HerdManagement.js";
 import {calendar,retire} from "./population.js";
 import { regions, species, ratings, trophyXP } from "./game.js";
 import { access } from "./progression.js";
-import { value } from "./genetics.js";
+import { value,trophyBonus } from "./genetics.js";
 import { fieldSupplies, matches } from "./supplies.js";
 
 export const tuning = {
@@ -52,9 +53,25 @@ export function encounter(h,random=Math.random) {
   let roll=random()*weights.reduce((a,b)=>a+b,0);
   return h.species.find((s,i)=>(roll-=weights[i])<0) || h.species[0];
 }
-export function waitTime(h) {
-  const camera=h.kit.find(i=>i.slot==="camera");
-  return tuning.wait+Math.random()*tuning.jitter-(camera?.tier||0)*tuning.cameraSeconds;
+export function visitorWindow(kit){
+  const camera=kit.find(i=>i.slot==="camera"),tier=Math.max(0,Math.min(4,camera?.tier||0));
+  const min=tuning.wait-tier*tuning.cameraSeconds;
+  return {min,max:min+tuning.jitter};
+}
+export function waitTime(h,random=Math.random) {
+  const {min,max}=visitorWindow(h.kit);
+  return min+random()*(max-min);
+}
+// Read-only briefing based on the exact selected in-game inventory.
+export function loadoutBrief(account,c,ids){
+  const species=localSpecies(c),slots=new Set(),items=[];
+  for(const id of ids){
+    const item=fieldSupplies.find(i=>i.id===id);
+    if(!item||!account.stock[item.id]||slots.has(item.slot)||!species.some(sp=>matches(item,c,sp)))continue;
+    slots.add(item.slot);items.push(item);
+  }
+  return {count:items.length,consumables:items.filter(i=>!i.permanent).map(i=>({name:i.name,remaining:account.stock[i.id]-1})),
+    permanent:items.filter(i=>i.permanent).length,visitor:c===ohio?null:visitorWindow(items)};
 }
 export function harvest(account,h,a,distance) {
   if ("next" in account || !h.started || !h.species.includes(a.spec) || a.paid) return;
@@ -71,13 +88,15 @@ export function harvest(account,h,a,distance) {
   a.paid=true;
   const order=h.ohio&&!h.ghost&&a.record?.seed===a.genes.seed&&stewardship(a.record,calendar(account.wildlife).tick);
   const bonus=order?.accepted?order.bonus:0;
-  const reward=h.ghost?2000:bonus+Math.round(value(fieldValue(a.spec,a.genes),a.genes)*ratings[a.zones.at(-1)]/100);
+  const premium=trophyBonus({g:a.genes,spec:a.spec,boss:!!h.ghost,mode:"Free Hunt"});
+  const reward=h.ghost?2000:bonus+Math.round(value(fieldValue(a.spec,a.genes),a.genes)*ratings[a.zones.at(-1)]/100*premium.credits);
   account.credits+=reward;
-  const xp=h.ghost?300:tuning.xp+trophyXP(a.genes);
+  const xp=h.ghost?300:Math.round((tuning.xp+trophyXP(a.genes))*premium.xp);
   account.xp+=xp;
   const gun=tag && a.record.injury?.pendingTag ? a.record.injury.gun??account.gun : account.gun;
   const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun,date:Date.now(),reward,xp};
+  if(h.ohio&&!h.ghost&&account.wildlife.farm.names?.[a.genes.seed])report.nickname=account.wildlife.farm.names[a.genes.seed];
   if(tag)report.tag=tag;
   if(bonus)report.stewardship=bonus;
   if(report.gun===marsh)report.shell=a.impacts?.at(-1)?.shell??h.shell??"slug";
@@ -94,5 +113,6 @@ export function harvest(account,h,a,distance) {
   // families on their established path until their renderers are verified.
   const saved=h.ohio && !h.ghost ? archiveRecoveredCrown(report,a,account.harvests):report;
   account.harvests.push(saved);
+  if(annual)recordQuality(account.wildlife,saved,calendar(account.wildlife).tick);
   return saved;
 }

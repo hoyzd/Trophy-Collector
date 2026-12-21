@@ -2,6 +2,7 @@ import {exactAgeLabel} from "./v4FieldHandling.js";
 import {observationMemory} from "./v4ObservationMemory.js";
 import {fieldPhenotype} from "./v4Phenotype.js";
 import {binocularProfile} from "./v4Binoculars.js";
+import {trophyTier,trophyRarities} from "./genetics.js";
 
 const activity={watch:"Watching",walk:"Walking",trot:"Trotting",flee:"Fleeing",
   graze:"Grazing",bedded:"Bedded",alert:"Alert",drink:"Drinking",drinking:"Drinking",
@@ -108,8 +109,9 @@ export function fieldReader(node,retain=false,ohioFree=false){
     const flags=[view.watched&&"★ Watched",actor.record?.injury&&"Wounded",view.status].filter(Boolean);
     const rows=Object.fromEntries(p?.rows??[]);
     const body=[rows.Age,rows.Weight].filter(Boolean).join(" · ");
+    const tier=p?.identity&&now-since>=1.5&&(actor.genes?.farmRack&&actor.genes?.metrics?rows.Rack:rows.Weight)?trophyTier({spec:actor.spec,g:actor.genes,boss:!!view.special}):-1;
     const lines=p?[
-      ["small",p.visibility],["strong",p.name],["span",p.facts],
+      ["small",p.visibility],["strong",p.name],...(tier>=0?[["rarity",trophyRarities[tier],tier]]:[]),["span",p.facts],
       ["span",[state,p.distance].filter(Boolean).join(" · ")],
       ["div",body],
       ...p.rows.filter(([key])=>key!=="Age"&&key!=="Weight").map(([label,value])=>["div",label,value]),
@@ -138,8 +140,9 @@ export function fieldReader(node,retain=false,ohioFree=false){
     previous=text;
     node.classList.add("fieldProfile");
     node.replaceChildren(...lines.filter(([,value])=>value).map(([tag,label,value])=>{
-      const row=document.createElement(tag);
+      const row=document.createElement(tag==="rarity"?"span":tag);
       row.textContent=label;
+      if(tag==="rarity"){row.className="fieldRarity tier-"+value;return row;}
       if(value){
         const b=document.createElement("b");
         b.textContent=value;

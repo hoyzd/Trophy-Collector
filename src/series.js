@@ -18,8 +18,9 @@ export function redeemRepeater(state,species){
 export const ghostSeed="fa115e7efa115e7efa115e7e00000001";
 export const ghostReport=a=>a.harvests.find(r=>r.legend==="white");
 export const surveyMask=a=>a.field?.survey??0;
-const sightings=a=>locations.filter((_,i)=>surveyMask(a)&(1<<i)).length;
+const sightings=a=>locations.slice(0,6).filter((_,i)=>surveyMask(a)&(1<<i)).length;
 export function survey(a,site){
+  if(!Number.isInteger(site)||site<0||site>=6)return false;
   const mask=surveyMask(a),bit=1<<site;
   if(mask&bit)return false;
   (a.field??={}).survey=mask|bit;
@@ -105,7 +106,7 @@ export function validSeries(state,species){
   const a=state.freeHunt,f=a.field;
   if(f!==undefined && (!f || typeof f!=="object" || Array.isArray(f) ||
     !validPursuit(f.pursuit,species) ||
-    (f.survey!==undefined && (!Number.isInteger(f.survey)||f.survey<0||f.survey>=2**locations.length)) ||
+    (f.survey!==undefined && (!Number.isInteger(f.survey)||f.survey<0||f.survey>=2**6)) ||
     (f.white!==undefined && f.white!==true) ||
     (f.frost!==undefined && typeof f.frost!=="boolean")))return false;
   if(!validStory(a))return false;

@@ -10,6 +10,7 @@ import { fusedCrown } from "../bone.js";
 import { profiles } from "../profiles.js";
 
 import {rigInstance} from "../rig.js";
+import {bindShotFrame} from "../v4ShotPose.js";
 
 let source;
 export async function prepare(high = true) {
@@ -213,6 +214,7 @@ export async function prepare(high = true) {
       position: new T.Vector3(-0.025, 0.757, 0),
       scale: new T.Vector3(0.5 * g.frame, 0.238 * g.chest * (1+(shape?.[0]??0)), 0.187 * g.chest * (1+(shape?.[1]??0))),
     };
+    const shotFrame=bindShotFrame(root,bone("Spine"),torso);
     const place = strideRig(bone);
     function pose(t, walk = 0, run = 0, limp = 0, gait) {
       place(t, walk, run, limp, gait);
@@ -229,6 +231,7 @@ export async function prepare(high = true) {
     return {
       root,
       torso,
+      shotFrame,
       bone,
       jaw: 0.294,
       head,

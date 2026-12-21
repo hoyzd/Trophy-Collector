@@ -1,0 +1,60 @@
+import * as T from "../vendor/three.module.min.js";
+
+// Fictional game-space coordinates only. The normalized classifier frame
+// follows the animated Spine joint rather than the stationary actor root.
+export function bindShotFrame(root,spine,torso){
+ root.updateMatrixWorld(true);
+ return spine.matrixWorld.clone().invert().multiply(root.matrixWorld)
+  .multiply(new T.Matrix4().compose(torso.position,new T.Quaternion(),torso.scale));
+}
+export function shotFrameMatrix(model){
+ const spine=model.bone?.("Spine");
+ if(!spine||!model.shotFrame)return null;
+ model.root.updateMatrixWorld(true);
+ return spine.matrixWorld.clone().multiply(model.shotFrame);
+}
+const rounded=x=>Math.round(x*100000)/100000;
+const nameOK=x=>typeof x==="string"&&/^[A-Za-z0-9_.-]{1,40}$/.test(x);
+const finite=(x,n)=>typeof x==="number"&&Number.isFinite(x)&&Math.abs(x)<=n;
+const vec=(v,n)=>Array.isArray(v)&&v.length===3&&v.every(x=>finite(x,n));
+function bonesOf(model){
+ const bones=[];model.root.traverse(o=>{if(o.isBone)bones.push(o)});
+ return bones;
+}
+export const sharedShotRig=rig=>["buck-1","mule-1","antelope-1"].includes(rig);
+export function validShotPose(p){
+ if(!p||p.version!==1||!sharedShotRig(p.rig)||!Array.isArray(p.bones)||p.bones.length<1||p.bones.length>48||
+    !finite(p.range,900)||p.range<=0||(p.interior!==undefined&&!vec(p.interior,10))||
+    (p.damage!==undefined&&(!finite(p.damage,10000)||p.damage<0)))return false;
+ const seen=new Set();
+ for(const r of p.bones){
+  if(!Array.isArray(r)||r.length!==8||!nameOK(r[0])||seen.has(r[0])||
+     !r.slice(1,4).every(x=>finite(x,10))||!r.slice(4).every(x=>finite(x,1.001))||
+     Math.abs(r.slice(4).reduce((sum,x)=>sum+x*x,0)-1)>.002)return false;
+  seen.add(r[0]);
+ }
+ return seen.has("Spine");
+}
+export function captureShotPose(model,range,interior,rig=model.bodyVersion??"buck-1"){
+ const bones=bonesOf(model).map(b=>[b.name,...b.position.toArray().map(rounded),...b.quaternion.toArray().map(rounded)]);
+ const p={version:1,rig,range:rounded(range),bones,...(interior?{interior:interior.toArray().map(rounded)}:{})};
+ return validShotPose(p)?p:null;
+}
+export function restoreShotPose(model,p,rig=model.bodyVersion??"buck-1"){
+ if(!validShotPose(p)||p.rig!==rig)return false;
+ const bones=bonesOf(model),byName=new Map(bones.map(b=>[b.name,b]));
+ if(bones.length!==p.bones.length||byName.size!==bones.length||p.bones.some(r=>!byName.has(r[0])))return false;
+ // Validate all joints before modifying any; never partly apply a pose.
+ for(const [name,x,y,z,qx,qy,qz,qw] of p.bones){
+  const b=byName.get(name);b.position.set(x,y,z);b.quaternion.set(qx,qy,qz,qw).normalize();
+ }
+ model.root.updateMatrixWorld(true);
+ return true;
+}
+export function shotRigLinks(model){
+ model.root.updateMatrixWorld(true);
+ return bonesOf(model).filter(b=>b.parent?.isBone).map(b=>[
+  model.root.worldToLocal(b.parent.getWorldPosition(new T.Vector3())),
+  model.root.worldToLocal(b.getWorldPosition(new T.Vector3()))
+ ]);
+}

@@ -2,7 +2,7 @@ import * as T from "../vendor/three.module.min.js";
 import {trophyCertificate,certificateFrame} from "./v4TrophyCertificate.js";
 import {archivedCrownInspection} from "./v4PhenotypeArchive.js";
 import {renderedCrown} from "./v4RenderedCrown.js";
-import {displayMeasure,rarities} from "./genetics.js";
+import {displayMeasure,trophyRarity} from "./genetics.js";
 
 // A read-only replay. Every line uses a segment in the recovered crown's
 // local frame. The studio can fuse a whole side into one mesh.
@@ -81,7 +81,7 @@ export function certification(dialog,view,report,spec){
       draw(active);
       if(complete){
         view.reset();
-        stamp.textContent=rarities[genes.tier]+" · "+score.value+(genes.farmRack?" in":" pts");
+        stamp.textContent=trophyRarity({g:genes,r:report,spec,mode:"Free Hunt"})+" · "+score.value+(genes.farmRack?" in":" pts");
         seal.textContent=stamp.textContent;
         action.textContent="Replay";
         action.onclick=play;
