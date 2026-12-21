@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {fresh,restore,species,regions} from "../src/game.js";
 import {genetics} from "../src/genetics.js";
+import {ohio} from "../src/farm.js";
 import {habitat,express,advance,validWildlife} from "../src/population.js";
 import {wildlifeRevision,validVariationDNA,founderVariation,inheritVariation} from "../src/v4WildlifeFoundation.js";
 const key="ab".repeat(16),spec=species.find(s=>s.name==="Whitetail");
@@ -95,19 +96,19 @@ test("revision-2 whitetail upper tail enlarges actual crown only",()=>{
  assert.ok(a.score>ordinary.score);
 });
 test("release activation affects only newly generated Ohio whitetails",()=>{
- const s=fresh(),w=habitat(s.freeHunt,6,regions[6],key);
- const a=w.regions[6].Whitetail[0],before=structuredClone(a),genes=express(w,spec,a);
- habitat(s.freeHunt,6,regions[6],key,true);
+ const s=fresh(),w=habitat(s.freeHunt,ohio,regions[ohio],key);
+ const a=w.regions[ohio].Whitetail[0],before=structuredClone(a),genes=express(w,spec,a);
+ habitat(s.freeHunt,ohio,regions[ohio],key,true);
  assert.equal(w.ohioGeneticsRevision,wildlifeRevision);
  assert.equal(w.geneticsRevision,undefined);
  assert.deepEqual(a,before);assert.deepEqual(express(w,spec,a),genes);
  habitat(s.freeHunt,0,regions[0],key,true);
  assert.ok(Object.values(w.regions[0]).flat().every(a=>a.generatorVersion===undefined));
- w.regions[6].Whitetail.splice(1);
- advance(w,30,species);
- const arrived=w.regions[6].Whitetail.find(x=>x.seed!==a.seed);
+ const existing=new Set(w.regions[ohio].Whitetail.map(x=>x.seed));
+ let arrived;
+ for(let i=0;i<36&&!arrived;i++){advance(w,30,species);arrived=w.regions[ohio].Whitetail.find(x=>!existing.has(x.seed));}
  assert.ok(arrived);assert.equal(arrived.generatorVersion,wildlifeRevision);
  const restored=restore(JSON.stringify(s)).freeHunt.wildlife;
  assert.equal(restored.ohioGeneticsRevision,wildlifeRevision);
- assert.equal(restored.regions[6].Whitetail.find(x=>x.seed===arrived.seed).generatorVersion,wildlifeRevision);
+ assert.equal(restored.regions[ohio].Whitetail.find(x=>x.seed===arrived.seed).generatorVersion,wildlifeRevision);
 });
