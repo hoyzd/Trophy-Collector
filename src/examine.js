@@ -1,3 +1,4 @@
+import {contactReplay} from "./v4ImmersionKit.js";
 import {certification} from "./certification.js";
 import {renderedCrown} from "./v4RenderedCrown.js";
 import {inspectionBreakdown} from "./v4CrownMeasure.js";
@@ -56,7 +57,7 @@ export function examine(entry,save,build,summary){
     <h2></h2><div class="subtitle"></div>
     <div class="earnings"></div>
     <div class="tools"><button data-cmd="fit">Full view</button>
-    <button data-cmd="measure">${profile?(isFox(r.rig)?"Brush":"Scar"):"Measure"}</button><button data-cmd="impact">Impact</button></div>
+    <button data-cmd="measure">${profile?(isFox(r.rig)?"Brush":"Scar"):"Measure"}</button><button data-cmd="impact">Impact</button>${!profile&&!r.side&&contactReplay(r).length?'<button data-cmd="replay">Contact replay</button>':""}</div>
     <div class="details"></div><dl class="facts"></dl>
     <label>Trophy name<input maxlength="40" placeholder="Name this find"></label>
     <label class="caption"><input type="checkbox"> Include name and ${profile?"weight":"score"} in photo</label>
@@ -174,12 +175,24 @@ export function examine(entry,save,build,summary){
     });
     details.append(list);
   }
+  const frames=contactReplay(r);let replayIndex=-1;
+  function showContact(){
+    if(!frames.length||!overlay)return;
+    replayIndex=(replayIndex+1)%frames.length;
+    const frame=frames[replayIndex];view.reset();overlay.visible=true;
+    for(const [i,o] of overlay.children.entries())o.visible=i<volumes.length||Math.floor((i-volumes.length)/2)===frame.index;
+    const marker=overlay.children[volumes.length+frame.index*2];
+    if(marker)view.centerOn(marker,2.2);else view.draw();
+    details.textContent="Recorded impact "+(replayIndex+1)+" / "+frames.length+" · "+frame.zone+" · Next contact: tap replay again. Not a recorded video.";
+  }
+  const resetOverlay=()=>{if(overlay)for(const o of overlay.children)o.visible=true;replayIndex=-1;};
   const handlers={
+    replay:showContact,
     exit:()=>dialog.close(),
-    fit:()=>{if(overlay)overlay.visible=false;view.reset();showFacts()},
+    fit:()=>{resetOverlay();if(overlay)overlay.visible=false;view.reset();showFacts()},
     measure,
     impact:()=>{
-      view.reset();
+      resetOverlay();view.reset();
       if(profile){
         overlay.visible=true;
         view.frame(0,.05,overlay.position,1.65);
@@ -196,6 +209,7 @@ export function examine(entry,save,build,summary){
   };
   for(const b of dialog.querySelectorAll("button")){
     b.onclick=()=>{
+      if(b.dataset.cmd!=="replay")resetOverlay();
       handlers[b.dataset.cmd]();
       if(["fit","impact","measure"].includes(b.dataset.cmd)){
         for(const tab of $(".tools").children)tab.setAttribute("aria-pressed",tab===b);

@@ -59,5 +59,5 @@ export function fieldPan(x,z,yaw){
 // Replay recorded contacts only; never synthesize an unrecorded impact.
 export function contactReplay(r){
  if(!Array.isArray(r?.impacts))return [];
- return r.impacts.filter(h=>h&&typeof h.zone==="string"&&Array.isArray(h.contact)&&h.contact.length===3&&h.contact.every(Number.isFinite)).map((h,i)=>({index:i,zone:h.zone,contact:h.contact.slice()}));
+ return r.impacts.flatMap((h,i)=>h&&typeof h.zone==="string"&&Array.isArray(h.contact)&&h.contact.length===3&&h.contact.every(Number.isFinite)?[{index:i,zone:h.zone,contact:h.contact.slice()}]:[]);
 }

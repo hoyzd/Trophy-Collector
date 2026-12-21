@@ -1,3 +1,4 @@
+import {validFieldNames} from "./v4ImmersionKit.js";
 import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
 import {recoverySeconds} from "./impact.js";
 import { decode, randomStream } from "./dna.js";
@@ -691,7 +692,7 @@ export function validFarm(w) {
     group = w.regions[ohio]?.Whitetail;
   if (!group) return f === undefined;
   return (
-    f?.version === 1 && validCameraHistory(f.cameraHistory,w.seconds,Math.floor((w.bioSeconds??w.seconds)/30),locations.length) && (f.census===undefined || f.census===1 || f.census===2) &&
+    f?.version === 1 && validFieldNames(f.names) && validCameraHistory(f.cameraHistory,w.seconds,Math.floor((w.bioSeconds??w.seconds)/30),locations.length) && (f.census===undefined || f.census===1 || f.census===2) &&
     (f.rackFrom===undefined || Number.isSafeInteger(f.rackFrom)) &&
     (f.legacySeason===undefined || Number.isSafeInteger(f.legacySeason)) &&
     site(f.site) && (f.watch===undefined || hex(f.watch)) &&
