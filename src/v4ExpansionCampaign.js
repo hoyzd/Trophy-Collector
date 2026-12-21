@@ -33,7 +33,11 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
  const ready=new Map(),sessions=createExpansionSessionBook();
  if(typeof canLaunch==="function"&&engine&&registry instanceof Map){
   for(const draft of all){
-   const slot=regionSlot(draft.definition.id),runtime=registry.get(slot);
+   const slot=regionSlot(draft.definition.id),source=registry.get(slot);
+   if(!source)continue;
+   // Bind an immutable-by-ownership snapshot; later registry mutation cannot
+   // replace a reviewed species, proof or weapon mapping mid-hunt.
+   let runtime;try{runtime=copy(source);}catch{continue;}
    if(!runtime||runtime.region!==slot||runtime.regionId!==draft.definition.id)continue;
    // Map every draft site to a distinct, real expansion field.
    const physical=Array.from({length:6},(_,i)=>runtime.sites?.[i]);
@@ -49,7 +53,8 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
    if(!bound||!bound.loadoutAllowed(equipped,owned))return null;
    const site=expansionSiteForSlot(slot,bound.contract.site);
    if(!site)return null;
-   return {contract:bound.contract,field:{id:site.id,site:site.site},assess:bound.assess};
+   return {contract:bound.contract,field:{id:site.id,site:site.site},assess:bound.assess,
+     roster:[...new Set(Object.values(entry.runtime.species))]};
  }
  return Object.freeze({
   readySlots:()=>[...ready.keys()],
@@ -58,7 +63,7 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
    const launch=contract(slot,id,equipped,owned);if(!launch)return null;
    const sites=Object.values(ready.get(slot).runtime.sites).filter(i=>!!expansionSiteForSlot(slot,i));
    const session=sessions.start({id:sessionId,region:slot,sites,assess:launch.assess});
-   return session?{contract:launch.contract,field:launch.field,session,equipped}:null;
+   return session?{contract:launch.contract,field:launch.field,roster:launch.roster,session,equipped}:null;
   }
  });
 }
