@@ -3,6 +3,7 @@ import {compileDraft} from "./v4ExpansionDraftCompiler.js";
 import {bindReviewedContract} from "./v4ExpansionContractBinding.js";
 import {reviewRegionDraft} from "./v4ExpansionRegionReview.js";
 import {regionSlot,regionId} from "./v4RegionSlots.js";
+import {createExpansionSessionBook} from "./v4ExpansionObjectives.js";
 import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
 
 const all=expansionCatalog.map(r=>compileDraft(r,expansionChapterCards[r.id],regionSlot(r.id)));
@@ -29,7 +30,7 @@ export function expansionDependencies(slot,{species=[],proofs=[],weaponClasses=[
 // engine, then checks progression at the moment of launching. It does not
 // manufacture receipts, unlocks, a model roster, or synthetic field events.
 export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
- const ready=new Map();
+ const ready=new Map(),sessions=createExpansionSessionBook();
  if(typeof canLaunch==="function"&&engine&&registry instanceof Map){
   for(const draft of all){
    const slot=regionSlot(draft.definition.id),runtime=registry.get(slot);
@@ -41,9 +42,7 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
    if(review.ready)ready.set(slot,{draft,runtime});
   }
  }
- return Object.freeze({
-  readySlots:()=>[...ready.keys()],
-  contract(slot,id,equipped,owned){
+ function contract(slot,id,equipped,owned){
    const entry=ready.get(slot);if(!entry||canLaunch(slot,"contract",id)!==true)return null;
    const job=entry.draft.jobs.find(j=>j.id===id);if(!job)return null;
    const bound=bindReviewedContract(job,entry.runtime,engine);
@@ -51,6 +50,15 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
    const site=expansionSiteForSlot(slot,bound.contract.site);
    if(!site)return null;
    return {contract:bound.contract,field:{id:site.id,site:site.site},assess:bound.assess};
+ }
+ return Object.freeze({
+  readySlots:()=>[...ready.keys()],
+  contract,
+  openSession(slot,id,equipped,owned,sessionId){
+   const launch=contract(slot,id,equipped,owned);if(!launch)return null;
+   const sites=Object.values(ready.get(slot).runtime.sites).filter(i=>!!expansionSiteForSlot(slot,i));
+   const session=sessions.start({id:sessionId,region:slot,sites,assess:launch.assess});
+   return session?{contract:launch.contract,field:launch.field,session}:null;
   }
  });
 }
