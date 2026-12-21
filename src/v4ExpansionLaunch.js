@@ -17,9 +17,9 @@ export function prepareExpansionHunt(state,launch,ids=[]){
  if(!Array.isArray(roster)||!roster.length||roster.some(spec=>!supported(spec))||
  new Set(launch.roster).size!==launch.roster.length||roster.length!==launch.roster.length||
  !roster.every(spec=>launch.roster.includes(spec.name)))return null;
- if(job.objective.requirements.some(r=>!roster.some(spec=>spec.name===r.where.species)))return null;
+ if(job.objective.requirements.some(r=>!roster.some(spec=>spec.name===r.where.species&&(r.kind!=="shed"||spec.type==="deer"))))return null;
  if(job.objective.requirements.some(r=>r.where.site!==job.site||
- !(job.survey?["sighting","track"].includes(r.kind):r.kind==="harvest")))return null;
+ !(job.survey?["sighting","track","shed"].includes(r.kind):r.kind==="harvest")))return null;
  const kit=ids.map(id=>fieldSupplies.find(item=>item.id===id));
  if(kit.some(item=>!item||!account.stock?.[item.id]||!roster.some(spec=>matches(item,job.region,spec)))||
  new Set(kit.map(item=>item.slot)).size!==kit.length)return null;
