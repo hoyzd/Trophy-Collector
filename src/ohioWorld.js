@@ -445,20 +445,21 @@ export function ohioWorld(scene, w, assets = {}) {
       // Only the dense inner band conceals a target. Leave gaps around the
       // outer leaves clear. Scope, shot and deer sight use this same ray.
       const site=w.farm.site;
-      const edge=(clearing[site]-1.6)/Math.abs(x);
-      if((assets.shrub || assets.tree) && edge<distance){
-        const depth=-z*edge;
+      const edge=Math.abs(x)>.00001?(Math.sign(x)*(clearing[site]-1.6)-ray.origin.x)/x:Infinity;
+      if((assets.shrub || assets.tree) && edge>0 && edge<distance){
+        const depth=-(ray.origin.z+z*edge);
         if(depth>=(isCreek(site)?9:20) && depth<=habitats[site].far+3 &&
-          ray.origin.y+y*edge < current.ground(x*edge,-depth)+(site===4?2.6:2))return true;
+          ray.origin.y+y*edge < current.ground(ray.origin.x+x*edge,-depth)+(site===4?2.6:2))return true;
       }
       const plot = w.farm.plots[w.farm.site];
       const hit = ({ x: px, z: pz, r, h }) => {
-        const t = (px * x + pz * z) / (x * x + z * z);
+        const dx=px-ray.origin.x,dz=pz-ray.origin.z;
+        const t = (dx * x + dz * z) / (x * x + z * z);
         return (
           t > 0 &&
           t < distance &&
           ray.origin.y + t * y < h + current.ground(px,pz) &&
-          Math.hypot(px - t * x, pz - t * z) < r
+          Math.hypot(dx - t * x, dz - t * z) < r
         );
       };
       return (
