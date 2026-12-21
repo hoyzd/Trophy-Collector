@@ -797,12 +797,12 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   }
   const center=new T.Vector3();
   function nearSightLine(a){
-    if(!farm)return true;
+    if(!farm&&!animate.habitat)return true;
     // Loose bound includes pedicles, rack and tail. Only the deformed
     // triangles decide contact or a range reading.
     center.copy(a.root.position);
     center.y+=a.genes.unit;
-    return ray.ray.distanceSqToPoint(center)<(3.5*Math.max(1,a.genes.unit))**2;
+    return ray.ray.distanceSqToPoint(center)<(5.5*Math.max(1,a.genes.unit||1,a.root.scale.x,a.spec.size))**2;
   }
   function markContact(part,point){
     const mark=new T.Mesh(new T.SphereGeometry(.022,7,6),new T.MeshBasicMaterial({color:0x611c17}));
@@ -1060,7 +1060,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     ray.setFromCamera(zero,camera);
     let nearest=Infinity,target=null;
     for(const a of herd){
-      if(!visible(a))continue;
+      if(!visible(a)||!nearSightLine(a))continue;
       a.root.updateMatrixWorld(true);
       const hit=ray.intersectObject(a.root,true).find(hit=>hit.object.visible&&hit.object.userData.zone);
       if(hit&&hit.distance<nearest){nearest=hit.distance;target=a;}
