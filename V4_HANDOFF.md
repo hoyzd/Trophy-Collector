@@ -1,5 +1,9 @@
 # V4 continuation · Ohio Free Hunt
 
+**Ohio Free Hunt · verified in production** [main b8b6edb](https://github.com/hoyzd/Trophy-Collector/actions/runs/50711396506), build 4.ad5de791b1dc. Development d979734 on expansion-v2. Verified 130 deployed payloads and the offline Ohio route. 61 development and 41 isolated release Node files passed. Chromium touch ohio_orders.py exercised all shortcuts, study, accepting a doe order, reload and matched harvest paying 254 CR including 120 CR on both branches. First test aimed centrally and did not recover the doe. Moved test aim to the shoulder and allowed additional frames before shooting. No real iPhone test.
+
+src/v4HerdManagement, fieldProfile, population, free, hunt, app and property use the existing wallet, clock and recovery checks. Optional studies (12 seasonal estimate ranges max per deer) and orderTick are absent in older saves. No backfill. Only credit the accepted animal, once upon retirement. Adult doe +120, mature trophy +200 and conservative low estimates in consecutive mature hard-rack years +260. Newborns still use two-parent inheritance. No annual tag limits added. Next priorities are matching trophy certificate paths to the actual renderer, refining terminal flight and validating performance on larger groups.
+
 ## Active priority · Ohio Free Hunt immersion
 
 **Production verified** [aa40fc9](https://github.com/hoyzd/Trophy-Collector/actions/runs/50710681992), build 4.6dcad7d1b37d. Published only the Ohio work through development a7079dc, leaving the unfinished chapter conversion off main. Local release worktree ../scratch/v4-release passed 40 Node files plus Chromium ohio.py and farm_calendar.py. Live verify_release.py checked 129 cached payloads by digest, then selected Ohio offline. The runner warned about deprecated Node 20 actions. Production main is no longer dc3ccb7.
