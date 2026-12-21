@@ -375,7 +375,8 @@ function render(page = 8) {
       <strong>${icon("logo")} <span>Trophy Collector</span></strong>
       <div class="wallet atlasWallet">${atlasWallet()}</div></header>
       <section class="atlasScreen">${page===12?regionalHub(s,atlasRegion,atlasActivity,atlasMission,atlasGear):
-        page===13?regionalSelection(s,lastRegion):page===15?expansionMenu(campaignExpansion(),expansionSelection,s.freeHunt,rifles):expeditionPage(s)}</section>`;
+        page===13?regionalSelection(s,lastRegion):page===15?expansionMenu(campaignExpansion(),expansionSelection,s.freeHunt,rifles,toast):expeditionPage(s)}</section>`;
+    if(page===15)toast="";
     return;
   }
   current = hunts[Math.min(s.next, 65)];
