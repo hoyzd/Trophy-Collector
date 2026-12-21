@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {expansionDrafts} from "../src/v4ExpansionCampaign.js";
-import {expansionObjectiveEngine as engine,createExpansionSessionBook,recordExpansionSighting} from "../src/v4ExpansionObjectives.js";
+import {expansionObjectiveEngine as engine,createExpansionSessionBook,recordExpansionSighting,recordExpansionHarvest} from "../src/v4ExpansionObjectives.js";
 const session=(events)=>({id:"field",region:8,events});
 const event=(kind,animalId,over={})=>({kind,animalId,sessionId:"field",region:8,site:0,species:"Deer",...over});
 const req=(kind,count=1,where={})=>({kind,count,distinctBy:kind==="evidence"?"evidenceId":"animalId",where:{species:"Deer",site:0,...where}});
@@ -76,4 +76,23 @@ test("field sightings use resident identity, actual range and year-converted age
  assert.equal(s.progress().complete,true);
  assert.equal(s.finish().complete,true);
  assert.equal(s.progress(),null);
+});
+
+test("harvest proof requires a settled matching trophy and its recorded impacts",()=>{
+ const book=createExpansionSessionBook();
+ const o={protect:[],requirements:[req("harvest",1,{maxHits:1,minAge:3,minDistanceM:75})]};
+ const s=book.start({id:"recovery",region:8,sites:[0],assess:x=>engine.evaluateObjective(o,x)});
+ const actor={mode:"down",paid:true,spec:{name:"Deer"},record:{seed:"resident-a",sex:"Male"},genes:{seed:"resident-a"}};
+ const report={c:8,id:2,gun:3,genes:{seed:"resident-a"},distance:81,zones:["Lung"],impacts:[{zone:"Lung"}]};
+ const facts={site:0,region:8,speciesId:2,weapon:3,distanceM:80.7,ageMonths:48};
+ assert.equal(recordExpansionHarvest(s,{...actor,paid:false},report,facts),false);
+ assert.equal(recordExpansionHarvest(s,actor,{...report,gun:4},facts),false);
+ assert.equal(recordExpansionHarvest(s,actor,{...report,genes:{seed:"different"}},facts),false);
+ assert.equal(recordExpansionHarvest(s,actor,{...report,impacts:[]},facts),false);
+ assert.equal(recordExpansionHarvest(s,actor,{...report,distance:20},facts),false);
+ assert.equal(s.progress().complete,false);
+ assert.equal(recordExpansionHarvest(s,actor,report,facts),true);
+ assert.equal(s.progress().complete,true);
+ assert.equal(recordExpansionHarvest(s,actor,report,facts),false);
+ assert.equal(s.finish().complete,true);
 });
