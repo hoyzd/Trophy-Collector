@@ -1,3 +1,4 @@
+import {expansionTrophyBoard} from "./v4ExpansionTrophyBoard.js";
 import {fieldSupplies,matches,selectedScope} from "./supplies.js";
 import {regions} from "./game.js";
 import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
@@ -21,6 +22,7 @@ export function expansionMenu(controller,selected,account,rifles,notice=""){
  let detail='<h2>Select a region</h2><p>Finish each region to unlock the next.</p>';
  if(row){
   detail='<h2>'+escape(row.name)+'</h2><p>'+row.contracts+'/40 contracts · '+row.trophies+'/5 trophies</p>';
+  detail+='<div class="expansionTrophyBoard" aria-label="Regional trophy board">'+expansionTrophyBoard(account,selected).sort((a,b)=>Number(b.final)-Number(a.final)||a.number-b.number).map(t=>'<div class="expansionPlaque'+(t.final?' final':"")+'">'+(t.recovered?'<button data-action="inspectf'+t.index+'">'+escape(t.name)+'</button>':'<span aria-label="Unrevealed trophy">?</span>')+'</div>').join("")+'</div>';
   if(!row.available)detail+='<p>'+escape(reasons[row.reason]??"Locked")+'</p>';
   else if(row.complete){
    const owned=(account?.gear??[]).flatMap((g,i)=>g&&typeof rifles[i]==="string"?[i]:[]);
