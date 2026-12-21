@@ -17,6 +17,11 @@ test("only sustained fast frames under actual herd load increase capacity",()=>{
  assert.equal(higher.ceiling,24);
  assert.equal(simulate(higher,24).ceiling,24);
  assert.equal(visitorRigBudget(0,false,higher.ceiling),24);
+ let peak=higher;
+ for(const count of [24,28,32,36])peak=simulate(peak,count,.016,760);
+ assert.equal(peak.ceiling,40);
+ assert.equal(visitorRigBudget(0,false,peak.ceiling),40);
+ assert.equal(simulate(higher,24,.028,900).ceiling,24);
 });
 test("pressure immediately limits admission, rather than removing already present wildlife",()=>{
  const high={ceiling:24,stable:8};

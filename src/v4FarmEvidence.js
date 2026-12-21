@@ -6,6 +6,7 @@ const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const valid=(a,t)=>a&&id(a.seed)&&["Male","Female"].includes(a.sex)&&Number.isSafeInteger(a.born)&&a.born<=t;
 const parents=a=>Array.isArray(a.parents)?[...new Set(a.parents.filter(p=>id(p)&&p!==a.seed))].slice(0,2):[];
 const states=["external","departed","harvested"];
+const lineageStates=[...states,"predated"];
 export const pedigreeLimit=256,reportLimit=12;
 export function archiveRelative(w,a,status,tick,herd){
  if(!valid(a,tick)||!nat(tick)||!states.includes(status)||!Array.isArray(herd))return false;
@@ -85,7 +86,7 @@ export function farmReportView(rows,herd,tick){
 // for legacy archive rows. Keep the original Ohio archive independently.
 export const lineageLimit=512;
 export function archiveLineage(w,species,a,status,tick){
- if(!valid(a,tick)||!nat(tick)||!states.includes(status)||typeof species!=="string"||!validDNA(a.dna))return false;
+ if(!valid(a,tick)||!nat(tick)||!lineageStates.includes(status)||typeof species!=="string"||!validDNA(a.dna))return false;
  const h=w.lineage??={};if(Object.hasOwn(h,a.seed))return false;
  h[a.seed]={species,seed:a.seed,sex:a.sex,born:a.born,parents:parents(a),dna:a.dna,status,at:tick,
   ...(validVariationDNA(a.variationDNA)?{variationDNA:a.variationDNA}:{})};
@@ -101,7 +102,7 @@ export function validLineage(w,roster,tick,live){
  if(!h||typeof h!=="object"||Array.isArray(h))return false;
  const entries=Object.entries(h),names=new Set(roster.map(s=>s.name));
  return entries.length<=lineageLimit&&entries.every(([k,a])=>valid(a,tick)&&k===a.seed&&!live.has(k)&&names.has(a.species)&&
-  states.includes(a.status)&&nat(a.at)&&a.at>=a.born&&a.at<=tick&&validDNA(a.dna)&&
+  lineageStates.includes(a.status)&&nat(a.at)&&a.at>=a.born&&a.at<=tick&&validDNA(a.dna)&&
   (a.variationDNA===undefined||validVariationDNA(a.variationDNA))&&Array.isArray(a.parents)&&a.parents.length<=2&&
   a.parents.every(p=>id(p)&&p!==k)&&new Set(a.parents).size===a.parents.length);
 }

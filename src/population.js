@@ -170,6 +170,15 @@ export function retire(w,c,spec,seed){
   if(c===ohio && w.farm.watch===seed)watch(w,null);
   return true;
 }
+// Natural predation is a separate population event, never a player harvest.
+export function retirePredated(w,c,spec,record){
+  if(!Number.isInteger(c)||c<0||c>=ohio||!record)return false;
+  const group=w.regions?.[c]?.[spec.name],i=group?.indexOf(record)??-1;
+  if(i<0||record.injury)return false;
+  if(!archiveLineage(w,spec.name,record,"predated",calendar(w).tick))return false;
+  group.splice(i,1);
+  return true;
+}
 function shed(w,spec,a,tick){
   const g=express(w,spec,a);
   if(g.stage!=="Hard"||!g.length)return;
