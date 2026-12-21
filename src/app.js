@@ -1,3 +1,4 @@
+import {sightStyle,setSightStyle,sightOptions} from "./v4SightStyle.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
 import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
 import {canid,loadCanid} from "./canid.js";
@@ -503,7 +504,7 @@ function slider() {
   return `<label>Aim sensitivity <input type="range" min=".3" max="2" step=".05" value="${s.sensitivity}"></label>`;
 }
 function settings() {
-  return `${slider()} ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
+  return `${slider()} <label>Scope sight picture <select data-sight-style>${sightOptions(s)}</select></label> ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
 <p><a href="src/story/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Canid rig adapted from Animated Wolf Scene by Roo · CC BY 4.0</a></p>
 <h2>Local save</h2><p id="localSaveStatus" role="status">${localSaveStatus()}</p>${btn("Verify save now","verifySave")} ${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
 <h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap 4× for the scope or 8× for binoculars (B). Gold eligibility text marks qualifying targets. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
@@ -542,7 +543,7 @@ function finishTrial(h,error,hit){
 async function start(h) {
   if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
   document.body.className = "playing";
-  main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="lessPower" aria-label="Reduce magnification" hidden>−</button>':""}
  ${h.ohio||h.free?'<button id="power" aria-label="Change binocular magnification" hidden></button>':""}
  <button id="breathHold" hidden aria-pressed="false" aria-label="Hold for in-game stability" title="Hold to steady · H">${icon("breath")}<span id="breathCharge">100%</span></button>
@@ -550,7 +551,7 @@ async function start(h) {
  ${h.ohio?'<output id="rangeRead" hidden></output><button id="farmButton">Map</button><div id="farmMap" hidden></div>':""}
  <button hidden id="lure"></button><button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars" aria-pressed="false" title="Binoculars">${icon("optics")}<span id="glassBadge">8×</span></button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free||h.regional?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
  <div id="stick"><i></i></div><button id="scope" aria-label="Scope" aria-pressed="false" title="Scope">${icon("scope")}<span id="scopeBadge">4×</span></button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
- <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
+ <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<label>Scope sight picture <select data-sight-style>${sightOptions(s)}</select></label><button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;
   try {
     document.documentElement
@@ -662,6 +663,13 @@ main.onchange = async (e) => {
     return;
   }
   if(protectedSave)return;
+  if(e.target.matches("[data-sight-style]")){
+    if(setSightStyle(s,e.target.value)){
+      const field=main.querySelector("#field");if(field)field.dataset.sight=sightStyle(s);
+      save();
+    }
+    return;
+  }
   if(e.target.matches('.kit[aria-label="scope"]') && tab===9 && region===ohio){
     const gun=main.querySelector("#weapon").value;
     (s.freeHunt.mounts??={})[gun]=e.target.value;
