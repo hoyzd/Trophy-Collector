@@ -121,3 +121,52 @@ export function facialPigment(mark,t,angle){
  const rgb=mark.light?[2.4,2.15,1.75]:[.23,.16,.13];
  return rgb.map(v=>1+(v-1)*weight);
 }
+
+// Session-only decisions for the older visitor-based Free Hunt maps.
+// Persistent Ohio routes use the farm clock instead. No saved trophy or
+// genetic fields are changed. Scripted encounters keep their authored AI.
+const unit=n=>Math.max(0,Math.min(1,n));
+export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,lastDrink=0,lastRest=0,position,water=()=>false,obstacles=[],group}){
+ const r=randomStream(seed+"/visitor/"+step),p=position;
+ const hunger=unit((at-lastMeal)/50),thirst=unit((at-lastDrink)/42),fatigue=unit((at-lastRest)/65);
+ const predator=["cat","mane","croc"].includes(type);
+ const cover=obstacles.some(o=>o.tree&&Math.hypot(p.x-o.x,p.z-o.z)<4);
+ const clear=(x,z)=>!obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.8);
+ const candidates=[];
+ for(let i=0;i<12;i++){
+   const angle=i*Math.PI/6,dist=3+4*r();
+   const x=Math.max(-15,Math.min(15,p.x+dist*Math.cos(angle))),z=Math.max(-27,Math.min(-10,p.z+dist*Math.sin(angle)));
+   if(clear(x,z)&&Math.hypot(x-p.x,z-p.z)>1.5)candidates.push({x,z});
+ }
+ const wet=candidates.filter(v=>water(v.x,v.z));
+ const dry=candidates.filter(v=>!water(v.x,v.z));
+ const travel=goal=>({mode:"walk",duration:5+4*r(),goal});
+ if(thirst>.45&&water(p.x,p.z))return {mode:"drink",duration:4+3*r()};
+ if(thirst>.65&&wet.length)return travel(wet[Math.floor(r()*wet.length)]);
+ if(!predator&&hunger>.4&&!water(p.x,p.z)&&r()<.45+.45*hunger)return {mode:"graze",duration:5+6*r()};
+ if(fatigue>.65&&cover&&!water(p.x,p.z))return {mode:"rest",duration:7+4*r()};
+ if(group&&Math.hypot(group.x-p.x,group.z-p.z)>2.5&&r()<.55){
+   const goal={x:Math.max(-15,Math.min(15,group.x)),z:Math.max(-27,Math.min(-10,group.z))};
+   if(clear(goal.x,goal.z))return travel(goal);
+ }
+ if(r()<.18+.3*temper)return {mode:"watch",duration:2+3*r()};
+ const sheltered=dry.filter(v=>obstacles.some(o=>o.tree&&Math.hypot(v.x-o.x,v.z-o.z)<4));
+ const pool=fatigue>.5&&sheltered.length?sheltered:dry;
+ if(pool.length)return travel(pool[Math.floor(r()*pool.length)]);
+ return {mode:"watch",duration:2+2*r()};
+}
+// Wet weather and mist alter the value of cover, not a deer's genes.
+export function weatherHabitat(sky,{wooded=false,field=false,temper=.5}={}){
+ if(!sky?.precipitation&&sky?.weather!=="Mist")return 1;
+ if(sky.precipitation==="Snow")return wooded?1.28+.22*temper:field?.82:1;
+ if(sky.precipitation==="Rain")return wooded?1.2+.25*temper:field?.83:1;
+ return wooded?1.08:field?1.06:1;
+}
+
+// World-space unit direction, including pure depth travel. The renderer's
+// heading is atan2(-z,x); a deeper destination must decrease world z.
+export function visitorVector(position,goal){
+ if(!goal)return null;
+ const x=goal.x-position.x,z=goal.z-position.z,d=Math.hypot(x,z);
+ return Number.isFinite(d)&&d>.01?{x:x/d,z:z/d}:null;
+}

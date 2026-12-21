@@ -135,6 +135,7 @@ export function classify(hit, s) {
   }
   return rate(zone, s);
 }
+import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
@@ -1236,10 +1237,20 @@ export function play(el, h, s, done, save, review) {
         }else if(tree){
           a.mode="rub";a.timer=3.8;a.tree=tree;
         }
-      }else if(near&&near.record?.herd===record.herd&&near.mode==="walk"&&a.temper>.6){
+      }else if(near&&near.record?.herd===record?.herd&&near.mode==="walk"&&a.temper>.6){
         a.dir=near.dir;a.mode="walk";
       }
     }
+    // Preserve scripted, defensive, predator and rut behavior. Ordinary
+    // visitors choose destinations using needs and visible terrain.
+    if(h.free&&!h.regional&&!h.ghost&&!a.stalk&&!["spar","rub","trot","charge","flee","alert"].includes(a.mode)){
+      const state=a.routine??={step:0,lastMeal:t-24,lastDrink:t-19,lastRest:t-30};
+      const friend=parent?.root.position??(near&&record&&near.record?.herd===record.herd?near.root.position:null);
+      const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
+        lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend});
+      a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;
+      if(choice.mode==="walk"&&choice.goal)a.dir=choice.goal.x>=p.x?1:-1;
+    }else delete a.roamGoal;
     if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type,fieldPan(p.x,p.z,yaw));
   }
   function move(a, dt) {
@@ -1312,7 +1323,17 @@ export function play(el, h, s, done, save, review) {
       }
       if(a.boundAt!==undefined&&t-a.boundAt>.24)a.mode="flee";
       const fast=["charge","flee"].includes(a.mode);
-      if((a.timer-=dt)<0&&!fast)chooseActivity(a);
+      if((a.timer-=dt)<0&&!fast){
+        if(a.routine){
+          if(a.mode==="graze")a.routine.lastMeal=t;
+          if(a.mode==="drink"&&animate.water(p.x,p.z))a.routine.lastDrink=t;
+          if(a.mode==="rest")a.routine.lastRest=t;
+        }
+        chooseActivity(a);
+      }
+      if(!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&Math.hypot(p.x-a.roamGoal.x,p.z-a.roamGoal.z)<.75){
+        a.timer=0;delete a.roamGoal;a.mode="watch";
+      }
       const walking=fast||a.mode==="walk"||a.mode==="trot";
       let speed=walking?a.spec.speed*(fast?.75:a.mode==="trot"?.32:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
       const dist=Math.hypot(p.x,p.z);
@@ -1327,7 +1348,9 @@ export function play(el, h, s, done, save, review) {
       }else if(walking){
         const pursuit=!fast&&a.stalk;
         if(pursuit)speed=pursuit.pace;
-        let lateral=a.mode==="flee"?-.37:0;
+        const route=!fast&&!pursuit&&a.mode==="walk"?visitorVector(p,a.roamGoal):null;
+        if(route)a.dir=route.x>=0?1:-1;
+        let lateral=route?.z??(a.mode==="flee"?-.37:0);
         const steer=(x,z,r)=>{
           const dx=(x-p.x)*a.dir,dz=p.z-z;
           if(dx<-.24||dx>r+1.5||Math.abs(dz)>r+.58)return;
@@ -1338,12 +1361,12 @@ export function play(el, h, s, done, save, review) {
         if(pursuit){
           const goal=pursuit.prey.root.position;
           lateral+=T.MathUtils.clamp((p.z-goal.z)/Math.max(.4,Math.abs(goal.x-p.x)),-1.5,1.5);
-        }else if(!fast){
+        }else if(!fast&&!route){
           const thirsty=a.record&&a.temper>.54&&a.genes.nutrition<.91;
           lateral+=T.MathUtils.clamp(((thirsty?-20:-14)-p.z)*.18,-.72,.72);
         }
         lateral=T.MathUtils.clamp(lateral,-1.65,1.65);
-        speed*=turn(a.root,Math.atan2(-lateral,a.dir),dt);
+        speed*=turn(a.root,Math.atan2(-lateral,route?.x??a.dir),dt);
         p.x+=Math.cos(a.root.rotation.y)*speed*dt;
         p.z-=Math.sin(a.root.rotation.y)*speed*dt;
         // Unlock only once the protected animal has physically left the sightline.
