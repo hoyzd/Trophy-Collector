@@ -36,14 +36,20 @@ export function expansionProgressAt(raw,slot){
   trophies:done.filter(j=>j.kind==="trophy").length,complete:completed===jobs.length,
   next:jobs[completed]?{...jobs[completed]}:null};
 }
+export function expansionRegionAccess(raw,slot,{legacyComplete,readySlots}={}){
+ const state=readExpansionProgress(raw),index=slots.indexOf(slot);
+ if(!state||index<0)return {available:false,reason:"unknown"};
+ if(legacyComplete!==true)return {available:false,reason:"legacy"};
+ if(!slots.slice(0,index).every(s=>state.completed[s]===45))return {available:false,reason:"previous"};
+ if(!Array.isArray(readySlots)||!slots.slice(0,index+1).every(s=>readySlots.includes(s)))return {available:false,reason:"review"};
+ return {available:true,reason:null};
+}
 // Strictly ordered; all prior regions must remain reviewed and complete.
 // A readiness flag alone, or completing all contracts without the trophies,
 // is never enough to unlock another region.
 export function canLaunchExpansion(raw,slot,kind,id,{legacyComplete,readySlots}={}){
  const state=readExpansionProgress(raw),index=slots.indexOf(slot);
- if(!state||index<0||legacyComplete!==true||!Array.isArray(readySlots)||
-    !slots.slice(0,index+1).every(s=>readySlots.includes(s))||
-    !slots.slice(0,index).every(s=>state.completed[s]===45))return false;
+ if(!state||!expansionRegionAccess(state,slot,{legacyComplete,readySlots}).available)return false;
  const next=ordered.get(slot)[state.completed[slot]??0];
  return !!next&&next.kind===kind&&next.id===id;
 }
