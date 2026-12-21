@@ -2,7 +2,7 @@ import {species} from "./game.js";
 import {expansionCatalog} from "./v4ExpansionCampaignData.js";
 import {regionId} from "./v4RegionSlots.js";
 import {createExpansionCampaignBridge} from "./v4ExpansionCampaign.js";
-import {createExpansionProgression} from "./v4ExpansionProgression.js";
+import {createExpansionProgression,expansionProgressAt,expansionRegionAccess} from "./v4ExpansionProgression.js";
 import {expansionObjectiveEngine} from "./v4ExpansionObjectives.js";
 import {commitExpansionReward} from "./v4ExpansionReward.js";
 import {prepareExpansionHunt} from "./v4ExpansionLaunch.js";
@@ -41,7 +41,14 @@ export function createExpansionController({state,registry,legacyComplete,persist
    const handle=Object.freeze({hunt,launch,settle:()=>close(true),abandon:()=>close(false)});
    active=handle;return handle;
  }
- return Object.freeze({readySlots:bridge.readySlots,
+ function status(slot){
+  const p=expansionProgressAt(account.expansionProgress,slot),gate=expansionRegionAccess(account.expansionProgress,slot,access());
+  if(!p)return null;
+  const mission=gate.available&&p.next?bridge.briefing(slot,p.next.kind,p.next.id):null;
+  return {contracts:p.contracts,trophies:p.trophies,complete:p.complete,available:gate.available,reason:gate.reason,
+   mission:mission?{...mission,id:p.next.id}:null};
+ }
+ return Object.freeze({readySlots:bridge.readySlots,status,
   openContract:(slot,id,gun,kit=[])=>open(slot,id,gun,kit,"contract"),
   openTrophy:(slot,id,gun,kit=[])=>open(slot,id,gun,kit,"trophy")});
 }
