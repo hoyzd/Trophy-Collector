@@ -8,12 +8,14 @@ export const habitats = [
   {map:[58,84], near:24, far:214, half:47, rise:8, cover:51, bedding:[51,-110], groves:[[-8,39],[8,67],[-10,101],[9,131]]},
   {map:[47,17], near:24, far:475, half:109, rise:18, cover:119, bedding:[122,-336], groves:[]},
   {map:[81,61], near:23, far:71, half:33, rise:5, cover:34, bedding:[-38,-39], groves:[[-7,32],[9,47],[-10,59]]},
+  {map:[12,14], near:26, far:165, half:45, rise:11, cover:48, bedding:[-52,-86], groves:[[-14,39],[10,66],[-12,95],[13,124]]},
+  {map:[86,12], near:30, far:310, half:76, rise:12, cover:83, bedding:[83,-182], groves:[[15,110],[-21,195]]},
 ];
 // Half-width of each clearing. Both the wildlife clock and the rendered
 // hedgerows use this boundary, independent of the current lens or camera.
-export const clearing=[82,36,34,43,105,29];
+export const clearing=[82,36,34,43,105,29,41,72];
 export const isCreek=site=>site===1||site===5;
-export const isField=site=>site===0||site===4;
+export const isField=site=>site===0||site===4||site===7;
 
 // Bias trips toward the near and middle distances. A saved trip retains
 // its normalized lane, start time, direction and speed across the expansion.

@@ -1,3 +1,4 @@
+import {mayFire,ownedSites} from "./v4PropertyManagement.js";
 import {annualHunt,preflightTags,inspectionTicket} from "./ohioTags.js";
 import {study,stewardship} from "./v4HerdManagement.js";
 import {ammoProfile,ammoStats,ammoProfiles} from "./v4AmmoProfiles.js";
@@ -347,6 +348,7 @@ export function play(el, h, s, done, save, review) {
     const map=$("farmMap");
     map.hidden=false;
     property(map,wildlife,save,index=>{
+      if(!Number.isInteger(index)||index<0||index>=ownedSites(farm))return;
       const changed=farm.site!==index;
       farm.site=index;map.hidden=true;mapping=false;
       if(glass){glass=false;el.classList.remove("glassing")}
@@ -684,6 +686,7 @@ export function play(el, h, s, done, save, review) {
   function fire() {
     if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
     if(h.survey)return notify("Survey · Use binoculars");
+    if(annual&&!mayFire(farm,farm.site))return notify("Wildlife refuge · Observation and recovery only");
     if(channel&&!channel.ashore)return notify("Wait for dry ground");
     if(h.crossing)return notify(h.clearLane?"Hold · Doe crossing":"Hold · Oryx crossing");
     if(h.regional&&!h.confirmed)return notify(h.trial&&!h.scouted?h.entry.cue:"Confirm with binoculars first");

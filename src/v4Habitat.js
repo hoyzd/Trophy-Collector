@@ -6,7 +6,7 @@ export const crops=Object.freeze({
 });
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 export const habitatTick=(w,at=w.seconds)=>Math.floor((w.bioSeconds??at)/30);
-export const cropSite=site=>[0,2,4].includes(site);
+export const cropSite=site=>[0,2,4,7].includes(site);
 export function validHabitatImprovement(value,tick,site){
   if(value===undefined)return true;
   if(!value||typeof value!=="object"||Array.isArray(value)||!nat(tick))return false;
