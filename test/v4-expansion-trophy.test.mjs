@@ -27,3 +27,17 @@ test("trophy gate and receipt are committed together or neither is retained",()=
  assert.equal(a.harvests.length,1);assert.equal(a.credits,400);assert.equal(a.expansionProgress.completed[8],9);
  assert.equal(commitExpansionReward(a,after,before,300,80,()=>true,report),false);
 });
+
+test("reviewed trophies require a settled animated actor and immutable actual contacts",()=>{
+ const profile=bindExpansionTrophy(authored,runtime);assert.ok(profile);
+ assert.equal(bindExpansionTrophy(authored,{...runtime,trophyProfiles:{[authored.id]:{...p,bodyVersion:"wrong-rig"}}}),null);
+ const s=createTrophySession(profile,0,species.indexOf(spec));
+ const hit={zone:"Lungs",path:[0],point:[0,0,0],direction:[1,0,0],contact:[0,0,0]};
+ const actor={mode:"down",settled:false,expansionTrophy:p.id,spec,bodyVersion:p.bodyVersion,genes:p.genes,zones:["Lungs"],impacts:[hit]};
+ const facts={distance:81,region:8,site:0,date:120};
+ assert.equal(s.recover(actor,facts),false);actor.settled=true;
+ assert.equal(s.recover(actor,facts),true);hit.point[0]=42;
+ assert.equal(s.recover(actor,facts),false);assert.equal(s.finish().complete,true);
+ const result=s.completedResult();assert.equal(result.report.impacts[0].point[0],0);result.report.impacts[0].point[0]=17;
+ assert.equal(s.completedResult().report.impacts[0].point[0],0);
+});

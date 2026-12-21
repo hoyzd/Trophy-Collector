@@ -28,12 +28,12 @@ export function createTrophySession(profile,weapon,speciesId){
  return Object.freeze({
   progress,
   recover(actor,{distance,site,region,shell,date=Date.now()}={}){
-   if(closed||report||!actor||actor.mode!=="down"||actor.expansionTrophy!==profile.id||
+   if(closed||report||!actor||actor.mode!=="down"||actor.settled!==true||actor.expansionTrophy!==profile.id||
     actor.spec?.name!==profile.species||actor.bodyVersion!==profile.bodyVersion||
     JSON.stringify(actor.genes)!==JSON.stringify(profile.genes)||site!==profile.site||region!==profile.region||
     !Number.isFinite(distance)||distance<0||!nat(date)||!Array.isArray(actor.impacts)||!actor.impacts.length||
     !Array.isArray(actor.zones)||actor.zones.length!==actor.impacts.length||
-    !actor.impacts.every((hit,i)=>validContact(hit)&&hit.zone===actor.zones[i]))return false;
+    !actor.impacts.every((hit,i)=>validContact(hit)&&hit.zone===actor.zones[i]&&["Body","Head","Neck","Lungs","Heart","Horns","Abdomen"].includes(hit.zone)))return false;
    report=copy({expansionTrophy:profile.id,c:region,site,id:speciesId,genes:actor.genes,bodyVersion:actor.bodyVersion,
     gun:weapon,distance:Math.round(distance),zones:actor.zones,impacts:actor.impacts,date,reward:profile.reward,xp:profile.xp,...(shell?{shell}:{})});
    return true;
