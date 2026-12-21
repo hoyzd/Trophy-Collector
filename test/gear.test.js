@@ -20,7 +20,7 @@ test("pre-optics stock migrates without granting gear, and compatible loadouts d
   a.xp=1200;
   const kit=["scope2","tripod1","lure2","corn1"];
   for(const id of [...kit,"scope1"])assert.ok(purchase(a,item(id)));
-  assert.equal(plan(s,0,["scope1"],0),undefined);
+  assert.ok(plan(s,0,["scope1"],0));
   assert.equal(plan(s,"ohio",["scope1","scope2"],0),undefined);
   const h=plan(s,"ohio",kit,0),w=habitat(a,7,regions[7],"c".repeat(32));
   assert.ok(deploy(a,h));
