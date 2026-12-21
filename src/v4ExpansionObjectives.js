@@ -131,7 +131,7 @@ export function recordExpansionSighting(session,actor,{site,distanceM,ageMonths,
     !text(actor.record?.seed)||!text(actor.spec?.name)||!natural(site)||
     !Number.isFinite(distanceM)||distanceM<0)return false;
  const e={kind:"sighting",animalId:actor.record.seed,species:actor.spec.name,site,distanceM};
- if(text(actor.mode))e.mode=actor.mode;
+ if(text(actor.mode))e.mode=["graze","feed"].includes(actor.mode)?"feeding":actor.mode;
  if(text(actor.record.sex))e.sex=actor.record.sex;
  if(Number.isFinite(ageMonths)&&ageMonths>=0)e.age=ageMonths/12;
  if(text(weather))e.weather=weather;

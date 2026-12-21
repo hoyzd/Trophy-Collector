@@ -96,3 +96,8 @@ test("harvest proof requires a settled matching trophy and its recorded impacts"
  assert.equal(recordExpansionHarvest(s,actor,report,facts),false);
  assert.equal(s.finish().complete,true);
 });
+
+test("actual feeding modes satisfy behavior observations",()=>{
+ const book=createExpansionSessionBook(),o={protect:["Deer"],requirements:[req("sighting",1,{mode:"feeding"})]};
+ for(const mode of ["graze","feed","walk"]){const s=book.start({id:mode,region:8,sites:[0],assess:x=>engine.evaluateObjective(o,x)});recordExpansionSighting(s,{mode,record:{seed:"a"},spec:{name:"Deer"}},{site:0,distanceM:80});assert.equal(s.finish().complete,mode!=="walk");}
+});
