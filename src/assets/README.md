@@ -147,3 +147,7 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Giraffe candidate revision
 
 `giraffe.glb` adapts [Mint's Giraffe](https://mint.gg/free-3d-models/giraffe), CC0 1.0. Source SHA-256 `36e1d03c693e325ea005ef7dec989a66cb6a3be6ac3860ae5abb25ef052765ab`. Reoriented, rigged with 20 joints including two neck segments, compressed textures, flattened donor ossicones and attached individually generated measured ossicones. `python dev/giraffe.py dev/model-intake/candidates/giraffe.glb`. Drinking posture and ossicone seating must pass visual review; no external runtime assets.
+
+### Draft four-species candidate rigs
+
+`buffalo.glb`: [Mint Cape Buffalo](https://mint.gg/free-3d-models/cape-buffalo), CC0. `leopard.glb`: [Mint Leopard](https://mint.gg/free-3d-models/leopard), CC0. `crocodile.glb`: [Mint Crocodile](https://mint.gg/free-3d-models/crocodile), CC0. `ostrich.glb`: [Mint Ostrich](https://mint.gg/free-3d-models/ostrich), CC0. Pinned source digests and measured rest landmarks are in dev/model-intake/batch_rig.py. New weights, compressed materials and species-specific animation paths. Buffalo donor horn suppression, leopard neutral stance, crocodile jaw/tail and ostrich biped stride all require visual inspection before release.

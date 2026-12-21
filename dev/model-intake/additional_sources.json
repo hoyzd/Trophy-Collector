@@ -1,0 +1,18 @@
+[
+  {
+    "species": "Moose-cow",
+    "source": "https://mint.gg/free-3d-models/cow-moose",
+    "download": "https://cdn.mint.gg/owned-artifacts/96528fcd109d2216080dc17b6cfcf213f7591985ec7615e2ab4c18789b4f8ad9",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Antlerless alternate donor avoids fixed racks; adapt with existing generated antlers."
+  },
+  {
+    "species": "Boar-donor",
+    "source": "https://mint.gg/free-3d-models/wild-boar",
+    "download": "https://cdn.mint.gg/owned-artifacts/b5649c47975ba42e257e5c17b38a1631e60ce3f12bbac99d652b9b39314e8f1c",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Wild boar candidate for feral hog or substantial bushpig-specific adaptation; NOT a bushpig model."
+  }
+]

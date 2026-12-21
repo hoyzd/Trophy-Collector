@@ -4,7 +4,7 @@ import {loadAsset} from "./assets.js";
 
 // Keep shipped builders available by revision. Only current entries are
 // used on live wildlife. Older saves without a revision keep classic bodies.
-const revisions={Giraffe:["giraffe-1"],Elk:["elk-1"],Okapi:["okapi-1"],Wildebeest:["wildebeest-1"],Warthog:["warthog-1"],Cheetah:["cheetah-1"],Lion:["lion-1"],Zebra:["zebra-1"],Whitetail:["buck-1"],Mule:["mule-1"],Hippo:["hippo-1"],Rhino:["rhino-1"],Elephant:["elephant-1"]};
+const revisions={Buffalo:["buffalo-1"],Leopard:["leopard-1"],Crocodile:["crocodile-1"],Ostrich:["ostrich-1"],Giraffe:["giraffe-1"],Elk:["elk-1"],Okapi:["okapi-1"],Wildebeest:["wildebeest-1"],Warthog:["warthog-1"],Cheetah:["cheetah-1"],Lion:["lion-1"],Zebra:["zebra-1"],Whitetail:["buck-1"],Mule:["mule-1"],Hippo:["hippo-1"],Rhino:["rhino-1"],Elephant:["elephant-1"]};
 for(const name of Object.keys(builds))revisions[name]=["antelope-1"];
 const current=spec=>revisions[spec.name]?.at(-1);
 const deer=async high=>(await import("./buck/model.js")).prepare(high);
@@ -12,7 +12,12 @@ const ungulate=file=>async()=>{
   const [{hoofed},asset]=await Promise.all([import("./zebra.js"),loadAsset(file)]);
   return (...args)=>hoofed(asset,...args);
 };
+const batch=file=>async()=>{const [{batchAnimal},asset]=await Promise.all([import("./batchWildlife.js"),loadAsset(file)]);return (...args)=>batchAnimal(asset,...args);};
 const builders={
+  "buffalo-1":batch("buffalo.glb"),
+  "leopard-1":batch("leopard.glb"),
+  "crocodile-1":batch("crocodile.glb"),
+  "ostrich-1":batch("ostrich.glb"),
   "buck-1":deer,
   "mule-1":deer,
   "antelope-1":deer,
