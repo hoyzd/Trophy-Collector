@@ -1,0 +1,44 @@
+[
+  {
+    "species": "Moose-cow",
+    "source": "https://mint.gg/free-3d-models/cow-moose",
+    "download": "https://cdn.mint.gg/owned-artifacts/96528fcd109d2216080dc17b6cfcf213f7591985ec7615e2ab4c18789b4f8ad9",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Antlerless alternate donor avoids fixed racks; adapt with existing generated antlers.",
+    "file": "moose-cow.glb",
+    "sha256": "3d674a471903ae8bffe0d319b0646677211632e3f82ff0fd62f293438c62c278",
+    "bytes": 1607748,
+    "triangles": 18896,
+    "meshes": 1,
+    "skins": 0,
+    "joints": 0,
+    "animations": [],
+    "extensions": [],
+    "nodeNames": [
+      "Mesh"
+    ],
+    "status": "downloaded-not-approved"
+  },
+  {
+    "species": "Boar-donor",
+    "source": "https://mint.gg/free-3d-models/wild-boar",
+    "download": "https://cdn.mint.gg/owned-artifacts/b5649c47975ba42e257e5c17b38a1631e60ce3f12bbac99d652b9b39314e8f1c",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Wild boar candidate for feral hog or substantial bushpig-specific adaptation; NOT a bushpig model.",
+    "file": "boar-donor.glb",
+    "sha256": "7b0a5b2a02b54ff356dad8936289fb12259dd20697e3e1ba8626032f0f5b40a1",
+    "bytes": 2397180,
+    "triangles": 19102,
+    "meshes": 1,
+    "skins": 0,
+    "joints": 0,
+    "animations": [],
+    "extensions": [],
+    "nodeNames": [
+      "Mesh"
+    ],
+    "status": "downloaded-not-approved"
+  }
+]
