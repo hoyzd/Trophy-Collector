@@ -6,7 +6,7 @@ import {contactPoint,isFox} from "./canid.js";
 import * as T from "../vendor/three.module.min.js";
 import {volumes} from "./impact.js";
 import {studio} from "./studio.js";
-import {rarities,displayMeasure} from "./genetics.js";
+import {rarities,displayMeasure,trophyTier,trophyRarity} from "./genetics.js";
 import {locations} from "./farm.js";
 import {icon} from "./icons.js";
 import {shells} from "./shells.js";
@@ -42,14 +42,15 @@ function analysis(view,hits){
 export function examine(entry,save,build,summary){
   const {r,g,spec,boss,profile}=entry;
   const dialog=document.createElement("dialog");
-  const exceptional=boss||g.tier>=3;
+  const tier=boss||r.legend?4:trophyTier(entry);
+  const exceptional=tier>=3;
   const place=profile?locations[profile.site]:r.c===7 ? locations[r.site] : chapters[r.c??hunts[r.n]?.c??6];
-  const label=r.side?"Shed antler":r.legend?"Permit legend":boss?"Legendary hunt":rarities[g.tier];
+  const label=r.side?"Shed antler":r.legend?"Permit legend":boss?"Legendary hunt":trophyRarity(entry);
   const badge=profile?profile.weight+" lbs":entry.score+" pts";
   dialog.className="examine"+(exceptional?" exceptional":"");
   dialog.setAttribute("aria-label","Trophy inspection");
   dialog.innerHTML=`<div class="showcase">
-    <div class="seal">${icon("Trophies")}<span>${label}</span><strong>${badge}</strong></div>
+    <div class="seal tier-${Math.max(0,tier)}">${icon("Trophies")}<span>${label}</span><strong>${badge}</strong></div>
     <div class="stage"></div>
     <div class="origin"><small>${place}</small><span>Drag to rotate · Pinch to zoom</span></div>
     </div><div class="notes">
@@ -103,7 +104,7 @@ export function examine(entry,save,build,summary){
     fact("Shot",Math.round(r.distance/.9144)+" yd · "+zoneSummary);
   }else{
     fact("Age / weight",g.age+" yr · "+displayMeasure(g.kg," kg"));
-    fact("Rarity",rarities[g.tier]);
+    fact("Rarity",trophyRarity(entry));
     if(g.length)fact(g.feature,displayMeasure(g.length," cm"));
     if(g.metrics&&g.feature==="Antler")fact("Spread",displayMeasure(g.metrics.spread," cm")+" · "+g.metrics.points+" points");
     if(g.farmRack && g.metrics && !r.side){
