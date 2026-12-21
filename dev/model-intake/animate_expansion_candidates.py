@@ -61,15 +61,16 @@ def bake(file,cfg):
             i=len(samplers);samplers.append({'input':input,'output':output,'interpolation':'LINEAR'})
             channels.append({'sampler':i,'target':{'node':nodes[bone],'path':'rotation'}})
         t=[2*math.pi*i/24 for i in range(25)]
-        track('Neck',[(.06 if moving else .025)*math.sin(x)+(0.12 if name=='Alert' else 0) for x in t])
-        track('Head',[.035*math.cos(x)-(.08 if name=='Alert' else 0) for x in t])
+        head_gain=cfg.get('headGain',1.)
+        track('Neck',[head_gain*((.06 if moving else .025)*math.sin(x)+(0.12 if name=='Alert' else 0)) for x in t])
+        track('Head',[head_gain*(.035*math.cos(x)-(.08 if name=='Alert' else 0)) for x in t])
         for side,sgn in [('L',1),('R',-1)]:
             track('Ear'+side,[sgn*(.08*math.sin(x+sgn)+(.11 if name=='Alert' else 0)) for x in t],1)
         for i,limb in enumerate(['HindL','HindR','ForeL','ForeR']):
             if not moving:continue
             wave=[x+phases[i]*2*math.pi for x in t]
             direction=-1 if limb.startswith('Hind') else 1
-            gain=cfg.get('gaitScale',1.)
+            gain=cfg.get('gaitScale',1.)*(cfg.get('runGain',1.) if name=='Run' else 1.)
             if cfg['style']=='hare':
                 # A conservative preliminary hop, not a released gait.
                 track(limb,[gain*speed*math.sin(x) for x in wave])

@@ -268,7 +268,9 @@
       "Asymmetric donor stance requires paw placement review",
       "Jaw and muzzle deformation review"
     ],
-    "gaitScale": 0.57
+    "gaitScale": 0.57,
+    "runGain": 0.72,
+    "headGain": 0.9
   },
   "black-bear": {
     "height": 0.98,
@@ -335,7 +337,9 @@
       "Review revised body proportions in side and three-quarter views and animated gait"
     ],
     "torsoLengthExtra": 0.18,
-    "gaitScale": 0.88
+    "gaitScale": 0.88,
+    "runGain": 0.72,
+    "headGain": 0.65
   },
   "wild-coyote": {
     "height": 0.65,
@@ -540,7 +544,9 @@
       "Review revised body proportions in side and three-quarter views and animated gait"
     ],
     "torsoLengthExtra": 0.14,
-    "gaitScale": 0.76
+    "gaitScale": 0.76,
+    "runGain": 0.9,
+    "headGain": 0.58
   },
   "snowshoe-hare": {
     "height": 0.43,
@@ -605,7 +611,9 @@
     "blockers": [
       "Crouched resting source requires a separate locomotion deformation review"
     ],
-    "gaitScale": 0.4
+    "gaitScale": 0.2,
+    "sourcePose": "crouched",
+    "sourceReplacementRequired": true
   },
   "yellow-bellied-marmot": {
     "height": 0.5,
@@ -673,6 +681,8 @@
     "style": "upright",
     "blockers": [
       "Upright source can support alert posture only; acquire standing quadrupedal locomotion mesh"
-    ]
+    ],
+    "sourcePose": "upright",
+    "sourceReplacementRequired": true
   }
 }

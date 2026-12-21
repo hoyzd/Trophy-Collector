@@ -102,7 +102,8 @@ def inspect(name):
         d.text((x0+10,y0+5),label,fill=(230,235,230))
     sheet.save(out/(name+'.png'))
     return {'species':name,'status':'pose-review-required','edgeStretchP99':round(worst,3),'lowestVertexM':round(ground,4),'sourceHeightM':round(float(np.ptp(p[:,1])),3),'sourceLengthM':round(float(np.ptp(p[:,0])),3),'locomotionClip':walk['name'] if walk else None,'clipMetrics':clip_metrics,
-        'requiresRepair':any(c['requiresRepair'] for c in clip_metrics.values()) or walk is None}
+        'sourceReplacementRequired':bool(profiles[name].get('sourceReplacementRequired')),
+        'requiresRepair':any(c['requiresRepair'] for c in clip_metrics.values()) or walk is None or bool(profiles[name].get('sourceReplacementRequired'))}
 rows=[]
 for name in profiles:
     result=inspect(name);rows.append(result);print(json.dumps(result),flush=True)
