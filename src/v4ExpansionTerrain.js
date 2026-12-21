@@ -1,3 +1,4 @@
+import {regionId} from "./v4RegionSlots.js";
 import {expansionView} from "./v4FieldScale.js";
 // Expansion field terrain, separate from legacy numeric indices and save state.
 // This module does not register or unlock maps. Distances are local game metres.
@@ -852,3 +853,6 @@ export function expansionHeight(p,x,z){
   y*=clamp((r-1)/.55,0,1);}
  return Math.max(0,y);
 }
+
+// Only called after a higher-level campaign/field gate has approved entry.
+export function expansionSiteForSlot(slot,site){return expansionSite(regionId(slot),site);}

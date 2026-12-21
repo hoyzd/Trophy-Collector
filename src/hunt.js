@@ -1,3 +1,4 @@
+import {regionId} from "./v4RegionSlots.js";
 import {fieldView,visitorExitLimit} from "./v4FieldScale.js";
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
 import {attachCameraPhoto} from "./v4CameraHistory.js";
@@ -164,8 +165,9 @@ export function play(el, h, s, done, save, review) {
   const cats=h.free&&!farm&&h.species.some(s=>s.type==="cat"||s.type==="mane");
   let nextStalk=0;
   let nextVisit = h.leads?.length ? 2 : h.free ? waitTime(h) : Infinity;
+  if(h.expansionField&&(farm||regionId(h.c)!==h.expansionField.id))throw Error("Expansion field region mismatch");
   let { scene, camera, resize } = setup(el,!!farm),
-    animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey),
+    animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey,h.expansionField??null),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
   if(!farm){camera.far=fieldView.cameraFar;camera.updateProjectionMatrix();}
   const terrainIndex=animate.habitat?visitorObstacleIndex(animate.obstacles):null;

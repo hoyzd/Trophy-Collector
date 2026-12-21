@@ -1,3 +1,4 @@
+import {isVisitorSlot,regionKey} from "./v4RegionSlots.js";
 import {captureHabitat} from "./v4PropertyManagement.js";
 import {archiveRelative,validFarmPedigree,beginFarmYear,recordFarmEvent,validFarmReports,archiveLineage,validLineage} from "./v4FarmEvidence.js";
 import {validStudies} from "./v4HerdManagement.js";
@@ -101,7 +102,7 @@ export function habitat(account,c,species,key=seedId(),enableOhioGenetics=false,
 // One-time introduction of new residents per region. Existing individuals,
 // harvested identities, age, sex and genetics remain untouched.
 export function expandVisitorCensus(w,c,species){
- if(!Number.isInteger(c)||c<0||c>=ohio||!w.regions[c]||w.visitorCensus?.[c]===1)return false;
+ if(!isVisitorSlot(c)||!w.regions[c]||w.visitorCensus?.[c]===1)return false;
  const groups=w.regions[c];
  if(!species.every(s=>Array.isArray(groups[s.name])))return false;
  (w.visitorCensus??={})[c]=1;
@@ -281,11 +282,11 @@ export function validWildlife(w,regions){
     !w.regions||typeof w.regions!=="object"||!Array.isArray(w.ground)||w.ground.length>32||!Array.isArray(w.sheds))return false;
   if((w.geneticsRevision!==undefined&&w.geneticsRevision!==wildlifeRevision)||
     (w.ohioGeneticsRevision!==undefined&&w.ohioGeneticsRevision!==wildlifeRevision)||!validFarm(w))return false;
-  if(w.visitorCensus!==undefined&&(!w.visitorCensus||typeof w.visitorCensus!=="object"||Array.isArray(w.visitorCensus)||Object.entries(w.visitorCensus).some(([c,v])=>!/^[0-6]$/.test(c)||v!==1||!Object.hasOwn(w.regions,c))))return false;
+  if(w.visitorCensus!==undefined&&(!w.visitorCensus||typeof w.visitorCensus!=="object"||Array.isArray(w.visitorCensus)||Object.entries(w.visitorCensus).some(([c,v])=>!isVisitorSlot(regionKey(c))||v!==1||!Object.hasOwn(w.regions,c)||!Object.hasOwn(regions,c))))return false;
   if(!visitorPressureValid(w))return false;
   const ids=new Set(),tick=calendar(w).tick;
   for(const [c,region] of Object.entries(w.regions)){
-    if(!/^\d$/.test(c)||!Object.hasOwn(regions,c)||!region||Object.keys(region).length!==regions[c].length)return false;
+    if(regionKey(c)===null||!Object.hasOwn(regions,c)||!region||Object.keys(region).length!==regions[c].length)return false;
     for(const spec of regions[c]){
       const group=region[spec.name];
       if(!Array.isArray(group)||group.length>populationLimit(c,spec,w))return false;

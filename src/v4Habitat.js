@@ -1,3 +1,4 @@
+import {isVisitorSlot,regionKey,regionId} from "./v4RegionSlots.js";
 import {randomStream} from "./dna.js";
 import {legacyView} from "./v4FieldScale.js";
 // Optional plot improvements; all bonuses are bounded game ecology values.
@@ -124,8 +125,24 @@ const climates=[
  ["Mist","Mist","Rain","Rain"],
  ["Clear","Cloudy","Mist","Rain"]
 ];
+// Regional weather profiles use saved simulation time and stable IDs.
+const expansionClimate={
+ colorado:[["Clear","Cloudy","Mist","Rain"],"north",3],
+ florida:[["Clear","Cloudy","Rain","Rain"],"tropical",0],
+ brazil:[["Mist","Rain","Rain","Cloudy"],"tropical",0],
+ canada:[["Clear","Cloudy","Mist","Rain"],"north",5],
+ texas:[["Clear","Clear","Cloudy","Rain"],"north",2],
+ alaska:[["Clear","Cloudy","Mist","Rain"],"north",8],
+ "australian-outback":[["Clear","Clear","Clear","Cloudy"],"south",2],
+ montana:[["Clear","Cloudy","Mist","Rain"],"north",4],
+ siberia:[["Clear","Cloudy","Mist","Rain"],"north",6],
+ louisiana:[["Clear","Mist","Rain","Rain"],"tropical",0],
+ "new-zealand":[["Clear","Cloudy","Mist","Rain"],"south",3],
+ himalayas:[["Clear","Cloudy","Mist","Rain"],"north",2]
+};
 export function visitorWeather(region,key,seconds,month=Math.floor(seconds/30)%12){
- const climate=climates[region];
+ const added=expansionClimate[regionId(region)];
+ const climate=climates[region]??added?.[0];
  if(!climate||!Number.isFinite(seconds))return null;
  const at=Math.max(0,seconds),slot=Math.floor(at/75);
  const rng=randomStream(String(key)+"/visitor-weather/"+region+"/"+slot);
@@ -133,14 +150,17 @@ export function visitorWeather(region,key,seconds,month=Math.floor(seconds/30)%1
  const wind=Math.floor(rng()*8);
  const hour=((at+210)%360)/15;
  const minutes=Math.floor(hour*60),clock=String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
- const northern=region===6,season=northern?["Winter","Spring","Summer","Autumn"][Math.floor(((month+1)%12)/3)]:([0,1,2,3,10,11].includes(month)?"Wet season":"Dry season");
- const daylightHours=northern?12+3*Math.sin((month-2)*Math.PI/6):12;
+ const hemisphere=added?.[1]??(region===6?"north":"tropical");
+ const shifted=(month+(hemisphere==="south"?6:0))%12;
+ const seasonal=hemisphere!=="tropical";
+ const season=seasonal?["Winter","Spring","Summer","Autumn"][Math.floor(((shifted+1)%12)/3)]:([0,1,2,3,10,11].includes(month)?"Wet season":"Dry season");
+ const daylightHours=seasonal?12+(added?.[2]??3)*Math.sin((shifted-2)*Math.PI/6):12;
  const sunrise=12-daylightHours/2,sunset=12+daylightHours/2;
  const sun=clamp(Math.sin((hour-sunrise)/daylightHours*Math.PI),0,1);
  const day=hour>=sunrise&&hour<=sunset,twilight=Math.min(Math.abs(hour-sunrise),Math.abs(hour-sunset))<1;
  const phase=twilight?(hour<12?"Dawn":"Dusk"):day?"Day":"Night";
  const light=.19+.81*Math.pow(sun,.6);
- const snow=northern&&season==="Winter"&&weather==="Rain";
+ const snow=seasonal&&season==="Winter"&&weather==="Rain"&&(!added||!["texas","australian-outback"].includes(regionId(region)));
  const night=phase==="Night";
  return {weather:snow?"Snow":weather,precipitation:weather==="Rain"?(snow?"Snow":"Rain"):null,wind,hour,season,phase,night,
   fog:weather==="Mist"?1.75:weather==="Rain"?1.43:weather==="Cloudy"?1.12:1,
@@ -293,7 +313,7 @@ export function visitorPressure(w,c){
  return clamp(entry.value*Math.exp(-Math.max(0,w.seconds-entry.at)/240),0,100);
 }
 export function disturbVisitor(w,c,amount,residents=[]){
- if(!Number.isInteger(c)||c<0||c>6||!w.regions?.[c]||!Number.isFinite(amount)||amount<=0)return false;
+ if(!isVisitorSlot(c)||!w.regions?.[c]||!Number.isFinite(amount)||amount<=0)return false;
  (w.visitorPressure??={})[c]={value:clamp(visitorPressure(w,c)+amount,0,100),at:w.seconds};
  for(const a of residents)if(a&&typeof a==="object")a.visitorAlarm=w.seconds;
  return true;
@@ -303,5 +323,5 @@ export function visitorLearned(w,a){
 }
 export function visitorPressureValid(w){
  const value=w.visitorPressure;
- return value===undefined||!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.entries(value).every(([c,v])=>/^[0-6]$/.test(c)&&Object.hasOwn(w.regions,c)&&v&&Number.isFinite(v.value)&&v.value>=0&&v.value<=100&&Number.isFinite(v.at)&&v.at>=0&&v.at<=w.seconds+1e-6);
+ return value===undefined||!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.entries(value).every(([c,v])=>isVisitorSlot(regionKey(c))&&Object.hasOwn(w.regions,c)&&v&&Number.isFinite(v.value)&&v.value>=0&&v.value<=100&&Number.isFinite(v.at)&&v.at>=0&&v.at<=w.seconds+1e-6);
 }
