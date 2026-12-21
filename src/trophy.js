@@ -296,7 +296,15 @@ function antler(spec,g,d,side){
     elk?[[0,0,0],[-.04,.16,.36],[-.21,.36,.61],[-.48,.51,.78],[-.79,.6,.65]]:
     mule?[[0,0,0],[-.08,.21,.39],[-.11,.38,.79],[-.07,.57,1],[.1,.87,.82]]:
     [[0,0,0],[-.12,.19,.38],[-.06,.29,.83],[.23,.32,1],[.52,.35,.64]];
-  const path=curve(shape.map(([x,y,z])=>[x*L*g.curve-g.unit*3,y*H+profiles[spec.name][5]*g.unit*84,side*(g.unit*5+z*W)]),8);
+  // Opt-in cervid revision: inherited beam bend and flare vary the
+  // normalized skeleton while preserving the original skull socket.
+  const contour=g.antlerMorph===1?shape.map(([x,y,z],i)=>{
+    const t=i/(shape.length-1),bend=Math.sin(Math.PI*t);
+    return [x+(d.fork-.5)*.25*t*t+(d.curl-.5)*.14*bend,
+      y*(.85+.30*d.beam)+(d.height-.5)*.14*bend,
+      z*(.90+.20*d.balance)+(d.width-.5)*.18*bend];
+  }):shape;
+  const path=curve(contour.map(([x,y,z])=>[x*L*g.curve-g.unit*3,y*H+profiles[spec.name][5]*g.unit*84,side*(g.unit*5+z*W)]),8);
   const beam={side,kind:"Beam",path,radius,palm};
   const parts=[beam];
   const abnormal=g.form==="Non-typical", cactus=g.form==="Cactus";
@@ -317,7 +325,8 @@ function antler(spec,g,d,side){
       (.83+.28*r())*(.92+.12*year())*(i===count-1&&!fork?.74:1);
     const delta=brow?[elk?.8:.38,.78,-.12]:moose?[.4-i*.14,.59,.57]:
       elk?[.49,1,-.09]:fork?[i===1?.65:-.56,1,.13]:[.27-frac*.45,1,-.14];
-    const end=start.map((x,k)=>x+delta[k]*length*(k===2?side:1));
+    const spread=g.antlerMorph===1?[.8+.4*d.fork,.85+.3*d.tine,.75+.5*d.width]:[1,1,1];
+    const end=start.map((x,k)=>x+delta[k]*spread[k]*length*(k===2?side:1));
     const broken=g.stage==="Hard" && (g.month>=10||g.month<3) && year()<.035;
     const tine=branch(start,end,brow?"Brow":"Tine",radius*.78,broken);
     if(!broken&&(fork || cactus || (abnormal&&i===1&&d.fork>.31))){
