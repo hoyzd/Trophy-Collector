@@ -1,4 +1,5 @@
 import {habitats,parcel} from "./landscape.js";
+import {cameraHistoryEntries,cameraAge} from "./v4CameraHistory.js";
 import {
   locations, portions, pressure,
   conditions, farmTime,
@@ -31,8 +32,17 @@ export function weatherLabel({label,wind}){
     <path fill="currentColor" d="M8 0 14 15 8 12 2 15Z"/></svg>`;
 }
 export function property(host, w, save, travel) {
-  let selected = w.farm.site;
+  let selected = w.farm.site, historySeed, historyOpen=false;
   function show() {
+    const priorPanel=host.querySelector(".cameraHistory");
+    if(priorPanel)historyOpen=priorPanel.open;
+    const archive=travel?[]:cameraHistoryEntries(w.farm);
+    const current=archive.find(a=>a.seed===historySeed)??archive.find(a=>a.seed===w.farm.watch)??archive[0];
+    historySeed=current?.seed;
+    const history=travel?"":`<details class="cameraHistory" ${historyOpen?"open":""}><summary>Trail camera history · ${archive.length} recorded deer</summary>
+      <p>Recorded visits only. Earlier sightings are not recreated. Each deer keeps its first and most recent camera records.</p>
+      ${current?`<label>Individual deer <select data-history>${archive.map(a=>`<option value="${a.seed}" ${a.seed===historySeed?"selected":""}>${a.sex} · ${a.seed.slice(0,8)}${w.regions[ohio].Whitetail.some(v=>v.seed===a.seed)?"":" · Archived"}</option>`).join("")}</select></label>
+      <div class="cameraHistoryRows">${current.visits.map(v=>`<div><b>Year ${Math.floor(v.tick/12)+1} · Month ${v.tick%12+1} · ${farmTime(v.at)}</b><span>${locations[v.site]} · Age ${cameraAge(v.ageMonths)}</span></div>`).join("")}</div>`:"<p>Place a trail camera and allow wildlife to pass it to begin recording.</p>"}</details>`;
     const plot = w.farm.plots[selected];
     const risk=pressure(plot,w.seconds);
     const trail=cameraTrail(w),pin=w.farm.watch;
@@ -68,7 +78,9 @@ export function property(host, w, save, travel) {
           <b>${i===0?"Latest · ":""}${locations[site]}</b>
           <span>${farmTime(at)} · ${elapsed(at)} · ${count} visit${count===1?"":"s"}</span>
         </button>`).join("")||"Awaiting new camera sightings"}</div>`:""}
-      </div>`;
+      </div>${history}`;
+    const historyPicker=host.querySelector("[data-history]");
+    if(historyPicker)historyPicker.onchange=()=>{historySeed=historyPicker.value;show();};
     for(const b of host.querySelectorAll("[data-watch]"))
       b.onclick=()=>{
         watch(w,b.dataset.watch);
