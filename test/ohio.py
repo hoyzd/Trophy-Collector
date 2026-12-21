@@ -219,7 +219,8 @@ with sync_playwright() as p:
     page.wait_for_selector("dialog canvas")
     if a["xp"]>=125:
         page.wait_for_selector(".reward-celebration[open]")
-        assert "Rank up" in page.inner_text(".reward-celebration")
+        assert page.locator(".reward-celebration").get_attribute("aria-label")=="Rank up"
+        assert page.locator(".reward-celebration h2").inner_text().casefold()=="rank up!"
         tap(".reward-celebration button")
     page.wait_for_function("(v)=>document.querySelector('.earnings').textContent.includes('+'+v.toLocaleString('en-US')+' XP')",arg=record["xp"])
     # Ohio gross antler scores are measured in inches, not generic game points.
