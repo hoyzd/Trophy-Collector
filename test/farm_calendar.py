@@ -18,6 +18,9 @@ with sync_playwright() as p:
     camp()
     initial={a["seed"]:a["dna"] for a in wildlife()["regions"]["7"]["Whitetail"]}
     assert page.input_value("#season")=="Fall"
+    page.locator(".habitatPlan summary").tap()
+    page.tap('[data-habitat="clover"]')
+    page.tap('[data-habitat="cover"]')
     for target in ["Winter","Spring","Summer"]:
         page.select_option("#season",target)
         page.tap("#advanceSeason")
@@ -28,6 +31,8 @@ with sync_playwright() as p:
     camp()
     assert wildlife()==current and page.input_value("#season")=="Summer"
     assert sum(initial.get(a["seed"])==a["dna"] for a in current["regions"]["7"]["Whitetail"])>40
+    assert "100% seasonal forage" in page.text_content(".habitatPlan")
+    assert "Restored cover · Established" in page.text_content(".habitatPlan")
     page.tap(".depart")
     page.wait_for_function('document.querySelector("#ammo").textContent')
     page.wait_for_timeout(1500)

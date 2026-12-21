@@ -2,7 +2,8 @@ import * as T from "../vendor/three.module.min.js";
 import { randomStream } from "./dna.js";
 import { conditions, portions, resources } from "./farm.js";
 import {clearing,isField,isCreek,habitats,elevation,creekCenter,creekWidth,trailCenter} from "./landscape.js";
-import {atmosphere,terrain,stream} from "./ohioTerrain.js";
+import {habitatTick,habitatEffect,crops} from "./v4Habitat.js";
+import {atmosphere,terrain,stream,cropStrip} from "./ohioTerrain.js";
 import { light } from "./world.js";
 
 // Plots use the same local coordinates. The wildlife schedule, not the
@@ -39,6 +40,7 @@ export function ohioWorld(scene, w, assets = {}) {
       creek = isCreek(i),
       trail = i === 3;
     const {cover,far,half,bedding,groves}=habitats[i];
+    const plot=w.farm.plots[i], planting=plot.habitat;
     const {season}=conditions(w);
     const leaves=new T.Color([0xaba49c,0xb8ef88,0x87d67c,0xffffff][season]);
     const ground=(x,z)=>elevation(i,x,z);
@@ -47,7 +49,7 @@ export function ohioWorld(scene, w, assets = {}) {
     function add(type, color, x, y, z, sx, sy, sz, rz = 0, ry = 0, tag = "") {
       // Cull dense ground cover in patches. A single property-wide
       // bounding sphere kept every grass vertex live even at 12×.
-      const cell=type==="shrub" ? "/"+Math.sign(x)+"/"+Math.floor(-z/90) :
+      const cell=tag==="forage"||tag==="shelter" ? "" : type==="shrub" ? "/"+Math.sign(x)+"/"+Math.floor(-z/90) :
         type==="grass" ? "/"+Math.floor(x/12)+"/"+Math.floor(z/16) : "";
       const key = type + tag + cell;
       if (!batches.has(key)) batches.set(key, { type, tag, list: [] });
@@ -126,7 +128,30 @@ export function ohioWorld(scene, w, assets = {}) {
       }
       add("leaf", 0x514d2a, x, -0.062, z, h * 0.43, 0.142, h * 0.3);
     };
-    terrain(parent,i,assets,tiles);
+    const paint=terrain(parent,i,assets,tiles,!!planting?.crop);
+    // Management uses its own placement stream so it never moves a tree
+    // or changes existing sightlines elsewhere on the property.
+    if(planting?.crop && assets.grass){
+      const row=randomStream("sward/"+i);
+      for(let n=0;n<330;n++){
+        const x=(n%15-7)*(i===2?1.38:1.92)+row()*.42;
+        const d=6+Math.floor(n/15)*(i===2?1.6:2.35)+row()*.8;
+        if(cropStrip(i,x,d)<.5 || groves.some(([gx,gd])=>Math.hypot(x-gx,d-gd)<3))continue;
+        const h=.18+.19*row();
+        add("grass",0xffffff,x,h*.44,-d,1.12,h,1.18,0,row()*6.28,"forage");
+      }
+    }
+    const shelter=[];
+    if(planting?.cover!==undefined && assets.shrub){
+      // Keep the thicket on the near bank, outside all travel lanes.
+      for(let j=0;j<5;j++){
+        const x=(i%2?-1:1)*((creek?5:9)+j*1.4);
+        const z=-(creek?6:16)+.9*Math.sin(j*4);
+        const h=1.9+.55*Math.cos(j*3);
+        add("shrub",0xbbcd95,x,h*.43,z,3.4,h,3.3,0,j,"shelter");
+        shelter.push({x,z,r:.88,h:h*.65});
+      }
+    }
     const water=creek?stream(parent):null;
     // Far ridge, broken hedgerows and a sheltered strip at each route end.
     // Keep the full active crossing clear of tree trunks.
@@ -182,19 +207,13 @@ export function ohioWorld(scene, w, assets = {}) {
         box(0x60432d,x,.69,-d,.14,1.4,.14);
         for(const y of [.52,1.03])box(0x906443,x,y,-d-2,.09,.11,4);
       }
-      for (let j = 0; j < 24; j++)
-        for (let n = 0; n < 22; n++)
-          add(
-            "log",
-            0xb58b39,
-            (j - 11.5) + rand(-.08,.08),
-            0.085,
-            -n * .89,
-            0.05,
-            0.17,
-            0.05,
-            rand(-0.34, 0.34),
-          );
+      for(let j=0;j<24;j++)for(let n=0;n<22;n++){
+        const x=j-11.5+rand(-.08,.08),d=n*.89,lean=rand(-.34,.34);
+        // New plantings replace the old stubble. Consume the same layout
+        // draws regardless of cultivation to keep neighboring scenery fixed.
+        if(!planting?.crop || cropStrip(i,x,d)<.5)
+          add("log",0xb58b39,x,.085,-d,.05,.17,.05,lean);
+      }
     }
     if(i===5){
       // A pair of willow screens leave a gap over the shallow crossing.
@@ -334,7 +353,39 @@ export function ohioWorld(scene, w, assets = {}) {
       parent.add(batch);
     }
     scene.add(parent);
-    return { parent, blocks, water, ground,season };
+    const foliage=parent.children.filter(obj=>obj.userData.tag==="forage"||obj.userData.tag==="shelter");
+    const bases=foliage.map(obj=>obj.instanceMatrix.array.slice());
+    let lastMonth;
+    function grow(){
+      const tick=habitatTick(w);
+      if(!planting || tick===lastMonth)return;
+      lastMonth=tick;
+      const effect=habitatEffect(plot,tick);
+      const brassica=planting.crop==="brassica";
+      const color=new T.Color(brassica?0xb4cf78:0x80c365);
+      const progress=planting.crop ? (tick-planting.planted)/crops[planting.crop].establish:0;
+      const growth=effect.cropReady ? .29+.71*effect.forage : .12+.26*progress;
+      if(paint)paint(color,.16+.71*growth);
+      // Ground each plant at its own elevation when resizing. Change
+      // instance data once per simulated month, never on every frame.
+      for(const [index,obj] of foliage.entries()){
+        const crop=obj.userData.tag==="forage";
+        const scale=crop?growth*(brassica?1.12:.78):Math.min(1,.22+.26*(tick-planting.cover));
+        const data=obj.instanceMatrix.array,base=bases[index];
+        for(let j=0;j<obj.count;j++){
+          const k=j*16;
+          data[k+5]=base[k+5]*scale;
+          data[k+13]=base[k+13]+(data[k+5]-base[k+5])*(crop ? .44 : .43);
+          if(crop)obj.setColorAt(j,color);
+        }
+        obj.instanceMatrix.needsUpdate=true;
+        if(crop)obj.instanceColor.needsUpdate=true;
+        obj.computeBoundingSphere();
+        obj.visible=true;
+      }
+      for(const b of shelter)b.active=effect.coverReady;
+    }
+    return { parent, blocks, water, ground,season,grow,shelter };
   }
   let current;
   function switchTo(i) {
@@ -342,7 +393,10 @@ export function ohioWorld(scene, w, assets = {}) {
     current = plots[i] ??= build(i);
     current.parent.visible = true;
     for (const obj of current.parent.children)
-      if (obj.userData.tag) obj.visible = w.farm.plots[i][obj.userData.tag];
+      if (obj.userData.tag && !["forage","shelter"].includes(obj.userData.tag))
+        obj.visible = w.farm.plots[i][obj.userData.tag];
+    current.grow();
+    lastSky=-1;
   }
   const daylight=new T.Color(0xd1e0e8), warm=new T.Color(0xffce95);
   let lastSky=-1;
@@ -351,6 +405,7 @@ export function ohioWorld(scene, w, assets = {}) {
     if(current.water)current.water.offset.x=-t*.062;
     const tick=(Math.floor(w.seconds*3)*habitats.length+w.farm.site)*2+Number(magnifying);
     if(lastSky===tick)return;
+    current.grow();
     for(const obj of current.parent.children){
       const tag=obj.userData.tag;
       if(tag==="corn" || tag==="scatter")obj.visible=!!portions(
@@ -399,7 +454,7 @@ export function ohioWorld(scene, w, assets = {}) {
         );
       };
       return (
-        blockers.some(hit) ||
+        blockers.some(hit) || current.shelter.some(b=>b.active && hit(b)) ||
         (plot.feeder &&
           hit({ x: 3, z: -20, r: 0.46, h: 2.45 })) ||
         (plot.camera && hit({ x: -4, z: -8, r: 0.15, h: 1.6 }))
