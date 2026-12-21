@@ -84,14 +84,15 @@ export function createExpansionSessionBook(){
    used.add(id);
    const allowedSites=new Set(sites),events=[],harvested=new Set();
    let closed=false,invalidHarvest=false;
-   const finish=()=>{
+   const progress=()=>{
     if(closed)return null;
-    closed=true;
     const result=assess({id,region,events:events.map(e=>({...e}))});
     if(!result)return null;
     return invalidHarvest?{...result,failed:true,complete:false}:result;
    };
+   const finish=()=>{if(closed)return null;const result=progress();closed=true;return result;};
    return Object.freeze({
+    progress,
     record(payload){
      if(closed||!plain(payload)||!kinds.has(payload.kind))return false;
      // Session identity comes from the launch, not from a mutable payload.
@@ -121,4 +122,19 @@ export function createExpansionSessionBook(){
    });
   }
  });
+}
+
+// Accept only a real, living resident identified by the field engine.
+// A caller supplies the actual unobstructed binocular hit, never a UI estimate.
+export function recordExpansionSighting(session,actor,{site,distanceM,ageMonths,weather,hour}={}){
+ if(!session||typeof session.record!=="function"||!actor||actor.mode==="down"||
+    !text(actor.record?.seed)||!text(actor.spec?.name)||!natural(site)||
+    !Number.isFinite(distanceM)||distanceM<0)return false;
+ const e={kind:"sighting",animalId:actor.record.seed,species:actor.spec.name,site,distanceM};
+ if(text(actor.mode))e.mode=actor.mode;
+ if(text(actor.record.sex))e.sex=actor.record.sex;
+ if(Number.isFinite(ageMonths)&&ageMonths>=0)e.age=ageMonths/12;
+ if(text(weather))e.weather=weather;
+ if(Number.isFinite(hour)&&hour>=0&&hour<24)e.hour=hour;
+ return session.record(e);
 }
