@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fresh,restore,regions,species} from "../src/game.js";
+import {habitat,retire,advance,calendar} from "../src/population.js";
+import {farmReportView,validFarmPedigree,familyOf} from "../src/v4FarmEvidence.js";
+test("real Ohio lifecycle records removals, rolls the calendar and restores optional evidence",()=>{
+ const s=fresh(),account=s.freeHunt,spec=regions[7][0],w=habitat(account,7,regions[7],"6".repeat(32)),herd=w.regions[7].Whitetail;
+ const seed=herd[0].seed,opening=herd.length;
+ assert.equal(retire(w,7,spec,seed),true);assert.equal(retire(w,7,spec,seed),false);
+ assert.equal(w.farmReports[0].harvests,1);
+ assert.equal(w.farmPedigree[seed].status,"harvested");
+ assert.equal(herd.length,opening-1);
+ assert.equal(validFarmPedigree(w.farmPedigree,herd,calendar(w).tick),true);
+ advance(w,13*30-w.seconds,species);
+ assert.equal(w.farmReports.length,2);
+ const views=farmReportView(w.farmReports,herd,calendar(w).tick);
+ assert.ok(views.every(v=>v.balanced));
+ assert.equal(familyOf(herd,w.farmPedigree,seed,calendar(w).tick).target.status,"harvested");
+ const loaded=restore(JSON.stringify(s));
+ assert.deepEqual(loaded.freeHunt.wildlife.farmReports,w.farmReports);
+ assert.deepEqual(loaded.freeHunt.wildlife.farmPedigree,w.farmPedigree);
+});

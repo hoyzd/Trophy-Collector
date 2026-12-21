@@ -1,3 +1,4 @@
+import {archiveRelative,validFarmPedigree,beginFarmYear,recordFarmEvent,validFarmReports} from "./v4FarmEvidence.js";
 import {validStudies} from "./v4HerdManagement.js";
 import {validInjury,recoverySeconds} from "./impact.js";
 import {genome,randomStream,validDNA} from "./dna.js";
@@ -75,6 +76,7 @@ export function habitat(account,c,species,key=seedId()){
       w.farm.census=2;
       w.farm.rackFrom=Math.floor((calendar(w).tick-3)/12);
     }else updateFarm(w);
+    beginFarmYear(w,calendar(w).tick,group);
   }
   return w;
 }
@@ -122,6 +124,11 @@ function validSightings(a){
 export function retire(w,c,spec,seed){
   const group=w.regions[c][spec.name],i=group.findIndex(a=>a.seed===seed);
   if(i<0)return false;
+  if(+c===ohio&&spec.name==="Whitetail"){
+    const tick=calendar(w).tick;
+    recordFarmEvent(w,tick,group,"harvests");
+    archiveRelative(w,group[i],"harvested",tick,group);
+  }
   group.splice(i,1);
   if(c===ohio && w.farm.watch===seed)watch(w,null);
   return true;
@@ -159,6 +166,8 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
       const spec=species.find(s=>s.name===name),life=traits[name][1]*12;
       const r=randomStream(w.key+"/"+c+"/"+name+"/"+tick);
       const deer=spec.type==="deer",limit=populationLimit(c);
+      const ohioHerd=+c===ohio&&name==="Whitetail";
+      if(ohioHerd)beginFarmYear(w,tick,group);
       for(let i=group.length-1;i>=0;i--){
         const a=group[i],age=tick-a.born;
         // A mortally struck resident awaits recovery at its original site.
@@ -166,6 +175,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
         if(a.injury?.pendingTag)continue;
         if(deer && month===(name==="Moose"?0:name==="Elk"?2:1))shed(w,spec,a,tick);
         if(!active.has(a.seed)&&(age>=life || r()<.001+.09*Math.max(0,age/life-.72) || (group.length>=limit&&r()<.012))){
+          if(ohioHerd){recordFarmEvent(w,tick,group,"departures");archiveRelative(w,a,"departed",tick,group);}
           group.splice(i,1);
           continue;
         }
@@ -192,14 +202,20 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
             }
             const calf=resident(w,spec,mother.herd,[mother,father],0,racks.get(father));
             calf.born=tick;
+            if(ohioHerd){
+              if(!group.includes(father))archiveRelative(w,father,"external",tick,[...group,calf]);
+              recordFarmEvent(w,tick,group,"births");
+            }
             group.push(calf);
           }
         }
       }
       // Low numbers admit a migrant at month boundaries. Never fill
       // vacancies on travel or grant the genetics of a harvested deer.
-      if(group.length<(+c===ohio?65:4) || (group.length<limit-1 && r()<.085))
+      if(group.length<(+c===ohio?65:4) || (group.length<limit-1 && r()<.085)){
+        if(ohioHerd)recordFarmEvent(w,tick,group,"arrivals");
         group.push(resident(w,spec,r()<.5?0:1,null,effort(+c,spec)));
+      }
     }
     w.ground=w.ground.slice(-32);
     w.seconds=at;
@@ -238,6 +254,8 @@ export function validWildlife(w,regions){
       }
     }
   }
+  if(!validFarmPedigree(w.farmPedigree,w.regions[ohio]?.Whitetail??[],tick)||!validFarmReports(w.farmReports,tick))return false;
+  if((w.farmPedigree!==undefined||w.farmReports!==undefined)&&!w.regions[ohio]?.Whitetail)return false;
   return w.sheds.every(x=>nat(x.date)) && [...w.ground,...w.sheds].every(x=>x&&(x.c===undefined||x.c===ohio&&Object.hasOwn(locations,x.site)&&Number.isInteger(x.site))&&regions[reserve].some(s=>s.name===x.species)&&
     [-1,1].includes(x.side)&&nat(x.season)&&nat(x.tick)&&nat(x.score)&&[x.x,x.z].every(Number.isFinite)&&
     validGenes(x.genes)&&x.genes.version===2&&x.genes.feature==="Antler"&&x.genes.length>0&&
