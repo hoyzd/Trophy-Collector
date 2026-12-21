@@ -37,6 +37,10 @@ def read_model(item):
     for obj in g.get("buffers", []) + g.get("images", []):
         if "uri" in obj and not obj["uri"].startswith("data:"):
             raise ValueError("External model dependency")
+    # Some services return a valid GLB containing an access notice rather
+    # than the requested asset. Treat this as denied access, not art.
+    if any(marker in json.dumps(g).lower() for marker in ("bulk downloads are not allowed","download not allowed","access denied","login required")):
+        raise ValueError("Source returned a download-restriction placeholder")
     if not g.get("meshes") or not g.get("scenes"):
         raise ValueError("No renderable scene")
     tris = 0

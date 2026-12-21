@@ -5,7 +5,7 @@
     "download": "https://www.innerscene.com/api/library/ostrich-a92752fd/download",
     "license": "CC0-1.0",
     "creator": "Innerscene",
-    "notes": "Higher-resolution study mesh, 16.5 MB. Reject if sculpted anatomy, feather quality, or biped silhouette is worse than the shipped model.",
+    "notes": "GLB contains publisher's bulk download restriction notice; no animal mesh acquired. Do not retry or circumvent.",
     "file": "ostrich-cc0-v2.glb",
     "sha256": "efd9872cc501c00100ac228893104667e403e7622448567f4ce64c67600ca1c6",
     "bytes": 229024,
@@ -18,7 +18,7 @@
     "nodeNames": [
       "BULK DOWNLOADS ARE NOT ALLOWED. INNERSCENE.COM/TOOLS/LIBRARY. REF C8367-44D0A"
     ],
-    "status": "downloaded-not-approved"
+    "status": "access-denied-placeholder"
   },
   {
     "species": "Leopard-cc0-v2",
@@ -26,7 +26,7 @@
     "download": "https://www.innerscene.com/api/library/leopard-4ae8cc29/download",
     "license": "CC0-1.0",
     "creator": "Innerscene",
-    "notes": "Higher-resolution 7.4 MB species model. Must inspect four paws, long tail, body proportions and complete rosette distribution.",
+    "notes": "GLB contains publisher's bulk download restriction notice; no animal mesh acquired. Do not retry or circumvent.",
     "file": "leopard-cc0-v2.glb",
     "sha256": "6f285289e53a8d439be78ffba64dfbb31ef9f37808a48e5c2098787ccaca063f",
     "bytes": 232480,
@@ -39,7 +39,7 @@
     "nodeNames": [
       "BULK DOWNLOADS ARE NOT ALLOWED. INNERSCENE.COM/TOOLS/LIBRARY. REF 32CE8-3176B"
     ],
-    "status": "downloaded-not-approved"
+    "status": "access-denied-placeholder"
   },
   {
     "species": "Crocodile-cc0-v2",
@@ -47,7 +47,7 @@
     "download": "https://www.innerscene.com/api/library/nile-crocodile-07a59619/download",
     "license": "CC0-1.0",
     "creator": "Innerscene",
-    "notes": "Nile crocodile 6.3 MB study mesh. Require anatomical snout, feet, scutes, long tapering tail, separate jaw.",
+    "notes": "GLB contains publisher's bulk download restriction notice; no animal mesh acquired. Do not retry or circumvent.",
     "file": "crocodile-cc0-v2.glb",
     "sha256": "ec0fcae78023d6a9e320061d26180ebcd3d0e290e1edfbcbdb046d0cd93697b3",
     "bytes": 232480,
@@ -60,7 +60,7 @@
     "nodeNames": [
       "BULK DOWNLOADS ARE NOT ALLOWED. INNERSCENE.COM/TOOLS/LIBRARY. REF CE39A-B21F4"
     ],
-    "status": "downloaded-not-approved"
+    "status": "access-denied-placeholder"
   },
   {
     "species": "Bushpig-relative-v2",
@@ -68,7 +68,7 @@
     "download": "https://cdn.3dassets.dev/assets/21671/v1/model.glb",
     "license": "CC0-1.0",
     "creator": "3D Assets",
-    "notes": "Congeneric red river hog, not the actual bushpig; compare head/ear proportions only. Not approved as a substitute.",
+    "notes": "Cartoon geometry; different species. Not eligible for release.",
     "file": "bushpig-relative-v2.glb",
     "sha256": "7885a0a87672383c2b83eeaf49b33bff7bbb6b3a2971f0c3d749248a13863ffe",
     "bytes": 262116,
@@ -86,6 +86,6 @@
       "red-river-hog_1",
       "red-river-hog_2"
     ],
-    "status": "downloaded-not-approved"
+    "status": "rejected-visual-quality"
   }
 ]
