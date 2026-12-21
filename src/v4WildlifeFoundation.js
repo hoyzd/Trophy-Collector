@@ -162,3 +162,11 @@ export function weatherHabitat(sky,{wooded=false,field=false,temper=.5}={}){
  if(sky.precipitation==="Rain")return wooded?1.2+.25*temper:field?.83:1;
  return wooded?1.08:field?1.06:1;
 }
+
+// World-space unit direction, including pure depth travel. The renderer's
+// heading is atan2(-z,x); a deeper destination must decrease world z.
+export function visitorVector(position,goal){
+ if(!goal)return null;
+ const x=goal.x-position.x,z=goal.z-position.z,d=Math.hypot(x,z);
+ return Number.isFinite(d)&&d>.01?{x:x/d,z:z/d}:null;
+}

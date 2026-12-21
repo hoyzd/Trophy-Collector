@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitorDecision,weatherHabitat} from "../src/v4WildlifeFoundation.js";
+import {visitorDecision,weatherHabitat,visitorVector} from "../src/v4WildlifeFoundation.js";
 const base={seed:"a".repeat(32),position:{x:0,z:-16},type:"deer",at:100,lastMeal:90,lastDrink:0,lastRest:90};
 test("thirst uses actual water and never drinks on dry ground",()=>{
  const water=(x,z)=>z<-17;
@@ -19,4 +19,11 @@ test("wet Ohio weather favors shelter and clear weather keeps baseline",()=>{
  assert.equal(weatherHabitat({weather:"Clear"},{field:true}),1);
  assert.ok(weatherHabitat({precipitation:"Rain"},{wooded:true})>1);
  assert.ok(weatherHabitat({precipitation:"Snow"},{field:true})<1);
+});
+test("visitor heading moves into depth and can travel straight forward or back",()=>{
+ const p={x:2,z:-16};
+ assert.deepEqual(visitorVector(p,{x:2,z:-22}),{x:0,z:-1});
+ assert.deepEqual(visitorVector(p,{x:2,z:-12}),{x:0,z:1});
+ assert.equal(visitorVector(p,p),null);
+ const v=visitorVector(p,{x:5,z:-20});assert.ok(Math.abs(v.x-.6)<1e-9&&Math.abs(v.z+.8)<1e-9);
 });
