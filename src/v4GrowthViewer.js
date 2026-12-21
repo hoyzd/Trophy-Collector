@@ -3,7 +3,7 @@ import {studio} from "./studio.js";
 
 // A historical preview is isolated from the actual trophy, its certificate,
 // impact replay and saved measurements. At most one extra studio exists.
-export function growthViewer(dialog,view,entry,entries){
+export function growthViewer(dialog,view,entry,entries,beforePreview=()=>{}){
  const frames=lifetimeAntlers(entry,entries);if(frames.length<2)return;
  const stage=dialog.querySelector(".stage"),notes=dialog.querySelector(".notes"),showcase=dialog.querySelector(".showcase");
  const bar=document.createElement("div");
@@ -24,6 +24,7 @@ export function growthViewer(dialog,view,entry,entries){
  function restore(){release();index=latest;view.draw();render()}
  function step(direction){
   const i=Math.max(0,Math.min(latest,index+direction));if(i===index)return;
+  beforePreview();
   if(i===latest)return restore();
   release();
   try{
@@ -36,6 +37,7 @@ export function growthViewer(dialog,view,entry,entries){
  back.onclick=()=>step(-1);next.onclick=()=>step(1);
  // Trophy tools always operate on the actual harvest, never the preview.
  const actual=()=>{if(index!==latest)restore()};
+ dialog.addEventListener("click",e=>{if(e.target.closest("[data-cmd]"))actual()},true);
  notes.addEventListener("click",actual,true);
  dialog.addEventListener("close",()=>{notes.removeEventListener("click",actual,true);release()},{once:true});
  render();

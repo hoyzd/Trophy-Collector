@@ -1,0 +1,54 @@
+import * as T from "../vendor/three.module.min.js";
+
+// Decorative, game-rig-aligned skeleton. These meshes are not additional
+// damage volumes. The classifier remains the single source of hit results.
+export function xraySkeleton(model,frame,group){
+ const root=model.root,inverse=root.matrixWorld.clone().invert();
+ const local=inverse.clone().multiply(frame),up=new T.Vector3(0,1,0);
+ const joint=name=>{const b=model.bone?.(name);return b?b.getWorldPosition(new T.Vector3()).applyMatrix4(inverse):null};
+ const point=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(local);
+ let count=0;
+ function mesh(geometry,opacity=.76){
+  const o=new T.Mesh(geometry,new T.MeshBasicMaterial({color:0xe6e2ce,transparent:true,opacity,depthTest:false,depthWrite:false}));
+  o.renderOrder=7;group.add(o);count++;return o;
+ }
+ function link(a,b,r=.012){
+  if(!a||!b)return;
+  const d=b.clone().sub(a),length=d.length();if(length<.001)return;
+  const o=mesh(new T.CylinderGeometry(r*.72,r,length,7,1));
+  o.position.copy(a).lerp(b,.5);o.quaternion.setFromUnitVectors(up,d.normalize());
+ }
+ function ball(p,r){if(!p)return;const o=mesh(new T.SphereGeometry(r,8,6));o.position.copy(p)}
+ function curve(points,r=.006,opacity=.66){
+  if(points.length<2)return;
+  mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),Math.max(8,points.length*2),r,5,false),opacity);
+ }
+ for(const side of ["Left","Right"])for(const front of [true,false]){
+  const base=front?"Front":"Rear",names=[base+"Upper",base+(front?"Elbow":"Stifle"),base+"Lower",base+"Foot"];
+  const p=names.map(n=>joint(n+side));
+  for(let i=0;i<p.length-1;i++){link(p[i],p[i+1],i===0?.018:.010);ball(p[i],i===0?.022:.014)}
+  ball(p.at(-1),.012);
+ }
+ link(joint("Spine"),joint("Neck"),.022);
+ link(joint("Neck"),joint("Skull"),.018);
+ link(joint("Spine"),joint("Tail"),.012);
+ // Stylized vertebrae and ribs in the same virtual torso frame.
+ const spine=Array.from({length:11},(_,i)=>point(-.79+i*.15,.61+.06*Math.sin(i*.34),0));
+ for(let i=0;i<spine.length;i++){ball(spine[i],.018);if(i)link(spine[i-1],spine[i],.011)}
+ for(let rib=0;rib<8;rib++){
+  const x=-.44+rib*.135,shape=.78+.14*Math.sin(rib*Math.PI/8);
+  for(const side of [-1,1])curve(Array.from({length:10},(_,i)=>{
+    const a=i*Math.PI*.86/9;return point(x-.09*Math.sin(a),.12+.53*Math.cos(a),side*shape*.68*Math.sin(a));
+   }),.0058);
+ }
+ curve([point(-.32,-.39,0),point(.04,-.43,0),point(.49,-.37,0)],.008);
+ const head=model.bone?.("Skull");
+ if(head){
+  const headLocal=inverse.clone().multiply(head.matrixWorld);
+  const hp=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(headLocal);
+  const o=mesh(new T.SphereGeometry(1,12,8),.68);
+  o.matrixAutoUpdate=false;o.matrix.copy(headLocal).multiply(new T.Matrix4().compose(new T.Vector3(.035,.008,0),new T.Quaternion(),new T.Vector3(.067,.057,.049)));
+  for(const side of [-1,1])curve([hp(-.014,-.025,side*.032),hp(.048,-.046,side*.035),hp(.114,-.048,side*.021)],.008);
+ }
+ return count;
+}

@@ -125,6 +125,21 @@ export function examine(entry,save,build,summary,entries=[]){
   const model=view.model;
   const xray=!profile&&!r.side?xrayViewer(view,r,spec):null;
   if(xray){
+    dialog.classList.add("harvest-layout");
+    const info=document.createElement("section");info.className="harvest-info";
+    const caption=document.createElement("small");caption.className="harvest-kicker";caption.textContent="Trophy record";
+    info.append(caption,$("h2"),$(".subtitle"),$(".facts"));
+    dialog.prepend(info);
+    const footer=document.createElement("footer");footer.className="harvest-footer";
+    const status=document.createElement("small");status.textContent="Saved to trophy collection";
+    footer.append(status,$(".earnings"),$("[data-cmd=exit]"));dialog.append(footer);
+    const label=document.createElement("small");label.className="harvest-kicker";label.textContent="Shot analysis";
+    $(".notes .line").after(label);
+    const shot=document.createElement("div");shot.className="harvest-shot";
+    const zone=document.createElement("strong");zone.textContent=zoneSummary??"Recorded contact";
+    const range=document.createElement("span");range.textContent=(r.distance??"—")+" m · "+(r.impacts?.length??0)+" recorded contacts";
+    shot.append(zone,range);label.after(shot);
+    $("[data-cmd=fit]").textContent="Normal";
     $("[data-cmd=impact]").textContent="X-ray";
     const replay=$("[data-cmd=replay]");if(replay){replay.textContent="Next contact";const previous=document.createElement("button");previous.dataset.cmd="previous";previous.textContent="Previous";replay.before(previous);}
   }
@@ -243,7 +258,7 @@ export function examine(entry,save,build,summary,entries=[]){
     }
     $(".notes").append(panel);
   }
-  if(!profile)growthViewer(dialog,view,entry,entries);
+  if(!profile)growthViewer(dialog,view,entry,entries,()=>{xray?.hide();if(overlay)overlay.visible=false;showFacts()});
   dialog.onclose=()=>{
     xray?.dispose();
     overlay?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});

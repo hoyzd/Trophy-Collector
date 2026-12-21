@@ -1,6 +1,7 @@
 import * as T from "../vendor/three.module.min.js";
 import {volumes} from "./impact.js";
-import {captureShotPose,restoreShotPose,shotFrameMatrix,shotRigLinks,validShotPose} from "./v4ShotPose.js";
+import {captureShotPose,restoreShotPose,shotFrameMatrix,validShotPose} from "./v4ShotPose.js";
+import {xraySkeleton} from "./v4XraySkeleton.js";
 
 // Replay the saved game rig, not an invented anatomical or ballistic video.
 // The only drawn solid internal shapes are the game's existing damage volumes.
@@ -22,6 +23,8 @@ export function xrayViewer(view,report,spec){
  function hide(){
   if(!active)return;
   active=false;group.visible=false;clear();
+  view.canvas.dataset.xray="normal";
+  delete view.canvas.dataset.xrayBones;
   for(const [m,material] of originals)m.material=material;
   restoreShotPose(model,normal);view.draw();
  }
@@ -36,10 +39,11 @@ export function xrayViewer(view,report,spec){
   if(!restoreShotPose(model,hit.shotPose)){hide();return null}
   const frame=shotFrameMatrix(model);
   if(!frame){hide();return null}
+  const entering=!active;
   index=chosen;active=true;clear();group.visible=true;
+  view.canvas.dataset.xray="active";
   for(const [m] of originals)m.material=skin;
-  const rig=shotRigLinks(model).flat();
-  if(rig.length)line(rig,0xe4f2ee,.94,true);
+  view.canvas.dataset.xrayBones=String(xraySkeleton(model,frame,group));
   const local=root.matrixWorld.clone().invert().multiply(frame);
   for(const {zone,center,radii,color} of volumes){
    const selected=zone===hit.zone;
@@ -54,7 +58,7 @@ export function xrayViewer(view,report,spec){
   if(hit.shotPose.interior)line([entry,new T.Vector3(...hit.shotPose.interior)],0xfff4bd);
   const dot=new T.Mesh(new T.SphereGeometry(.018,12,8),new T.MeshBasicMaterial({color:0xffc761,depthTest:false,depthWrite:false}));
   dot.position.copy(entry);dot.renderOrder=10;group.add(dot);
-  view.draw();
+  if(entering)view.frame(0,.04,undefined,1);else view.draw();
   const damage=hit.shotPose.damage;
   return "Recorded pose · Contact "+(original+1)+"/"+report.impacts.length+" · "+hit.zone+" · "+Math.round(hit.shotPose.range)+" m"+
    (damage===undefined?"":" · "+damage+" game damage (shot total)")+
