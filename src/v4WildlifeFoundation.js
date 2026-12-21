@@ -126,16 +126,18 @@ export function facialPigment(mark,t,angle){
 // Persistent Ohio routes use the farm clock instead. No saved trophy or
 // genetic fields are changed. Scripted encounters keep their authored AI.
 const unit=n=>Math.max(0,Math.min(1,n));
-export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,lastDrink=0,lastRest=0,position,water=()=>false,obstacles=[],group}){
+export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,lastDrink=0,lastRest=0,position,water=()=>false,obstacles=[],group,habitat}){
  const r=randomStream(seed+"/visitor/"+step),p=position;
  const hunger=unit((at-lastMeal)/50),thirst=unit((at-lastDrink)/42),fatigue=unit((at-lastRest)/65);
  const predator=["cat","mane","croc"].includes(type);
  const cover=obstacles.some(o=>o.tree&&Math.hypot(p.x-o.x,p.z-o.z)<4);
  const clear=(x,z)=>!obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.8);
+ const half=habitat?.half??15,far=habitat?.far??27;
+ const bounded=(x,z)=>({x:Math.max(-half,Math.min(half,x)),z:Math.max(-far,Math.min(-10,z))});
  const candidates=[];
  for(let i=0;i<12;i++){
    const angle=i*Math.PI/6,dist=3+4*r();
-   const x=Math.max(-15,Math.min(15,p.x+dist*Math.cos(angle))),z=Math.max(-27,Math.min(-10,p.z+dist*Math.sin(angle)));
+   const {x,z}=bounded(p.x+dist*Math.cos(angle),p.z+dist*Math.sin(angle));
    if(clear(x,z)&&Math.hypot(x-p.x,z-p.z)>1.5)candidates.push({x,z});
  }
  const wet=candidates.filter(v=>water(v.x,v.z));
@@ -146,7 +148,7 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
  if(!predator&&hunger>.4&&!water(p.x,p.z)&&r()<.45+.45*hunger)return {mode:"graze",duration:5+6*r()};
  if(fatigue>.65&&cover&&!water(p.x,p.z))return {mode:"rest",duration:7+4*r()};
  if(group&&Math.hypot(group.x-p.x,group.z-p.z)>2.5&&r()<.55){
-   const goal={x:Math.max(-15,Math.min(15,group.x)),z:Math.max(-27,Math.min(-10,group.z))};
+   const goal=bounded(group.x,group.z);
    if(clear(goal.x,goal.z))return travel(goal);
  }
  if(r()<.18+.3*temper)return {mode:"watch",duration:2+3*r()};
