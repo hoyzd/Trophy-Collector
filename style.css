@@ -2047,3 +2047,52 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
   #field #inspection.fieldProfile {padding:4px 6px;line-height:1.08}
   #inspection.fieldProfile small:last-child:not(:first-child) {margin-top:1px}
 }
+
+/* Ohio recorded-contact harvest workspace; older reports retain their layout. */
+.examine.harvest-layout[open]{width:min(98vw,1250px);height:96dvh;grid-template-columns:minmax(150px,25%) minmax(0,1fr) minmax(180px,29%);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"info stage notes" "footer footer footer";background:#101a17}
+.harvest-layout .harvest-info{grid-area:info;min-width:0;overflow:auto;padding:12px;border-right:1px solid var(--line);touch-action:pan-y}
+.harvest-layout .showcase{grid-area:stage;min-width:0;min-height:0}
+.harvest-layout .notes{grid-area:notes;min-width:0;min-height:0;border-left:1px solid var(--line);padding:8px 10px 12px}
+.harvest-kicker{color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.09em;font-size:10px}
+.harvest-info h2{font-size:clamp(19px,3vw,28px);line-height:1.08;margin:8px 0 4px;overflow-wrap:anywhere}
+.harvest-info .subtitle{font-size:11px;margin-bottom:10px}
+.harvest-layout .facts{font-size:12px;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:5px}
+.harvest-layout .facts dt,.harvest-layout .facts dd{padding:5px 0;overflow-wrap:anywhere}
+.harvest-layout .notes .line{position:static;padding:0;margin:0 0 8px;min-height:0}
+.harvest-shot{display:grid;gap:2px;margin:8px 0;color:#d9e8db;padding:8px;background:#192d26;border:1px solid #385344;border-radius:6px}
+.harvest-shot strong{font:22px Barlow;color:#f0c980;overflow-wrap:anywhere}
+.harvest-shot span{font-size:11px}
+.harvest-layout .notes .tools{margin-block:7px;gap:4px}
+.harvest-layout .notes button{min-height:42px;padding:5px;font-size:12px}
+.harvest-layout .notes .details{font-size:12px;line-height:1.4}
+.harvest-layout .notes .caption{font-size:11px}
+.harvest-layout .origin{padding:6px 8px;gap:4px}
+.harvest-layout .origin span{display:none}
+.harvest-layout .seal{font-size:clamp(12px,2vw,21px);padding:7px 8px;gap:5px}
+.harvest-layout .seal strong{font-size:clamp(18px,3vw,32px)}
+.harvest-layout .seal svg{width:20px;flex-shrink:0}
+.harvest-footer{grid-area:footer;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:6px 12px;border-top:1px solid var(--line);background:#19251e;min-width:0}
+.harvest-footer small{color:#b9c9b9;font-size:10px}
+.harvest-layout .harvest-footer .earnings{background:none;border:0;padding:0;margin:0;gap:6px 12px;flex:1;justify-content:center;min-width:0}
+.harvest-footer .earnings span{font-size:clamp(14px,2.3vw,22px);white-space:nowrap}
+.harvest-footer button{min-height:42px;min-width:82px;background:#e8c689;color:#1b221a;border-color:#e8c689;font-weight:700}
+.harvest-layout.certifying[open]{grid-template-columns:minmax(0,1fr) minmax(240px,39%);grid-template-areas:"stage notes" "footer footer"}
+.harvest-layout.certifying .harvest-info{display:none}
+@media(max-height:450px) and (orientation:landscape){
+ .examine.harvest-layout[open]{grid-template-columns:minmax(125px,24%) minmax(0,1fr) minmax(155px,29%)}
+ .harvest-layout.certifying[open]{grid-template-columns:minmax(0,1fr) minmax(235px,40%)}
+ .harvest-layout .harvest-info,.harvest-layout .notes{padding:6px 8px}
+ .harvest-layout .facts{font-size:11px;line-height:1.3}
+ .harvest-layout .facts dt,.harvest-layout .facts dd{padding:4px 0}
+ .harvest-layout .harvest-footer{padding:3px 8px}
+ .harvest-layout .harvest-footer small{display:none}
+ .harvest-layout .notes button{min-height:38px}
+ .harvest-layout .harvest-shot{padding:5px;margin:4px 0}
+}
+@media(max-width:650px) and (orientation:portrait){
+ .examine.harvest-layout[open]{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,43%) minmax(0,1fr) auto;grid-template-areas:"stage stage" "info notes" "footer footer"}
+ .harvest-layout .harvest-info,.harvest-layout .notes{padding:8px}
+ .harvest-layout .harvest-footer small{display:none}
+ .harvest-layout .harvest-footer .earnings{justify-content:flex-start}
+ .harvest-layout.certifying[open]{grid-template-columns:1fr;grid-template-rows:minmax(0,43%) minmax(0,1fr) auto;grid-template-areas:"stage" "notes" "footer"}
+}

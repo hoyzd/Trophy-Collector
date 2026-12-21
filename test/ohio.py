@@ -209,6 +209,8 @@ with sync_playwright() as p:
     assert record["tag"]==dict(version=1,kind="trophy",year=1,identity=seed)
     assert record["genes"]["score"]==172 and record["genes"]["metrics"]["spread"]==56.4
     assert record["impacts"][0]["path"] and a["credits"]==record["reward"]>0
+    assert record["impacts"][0]["shotPose"]["rig"]=="buck-1"
+    assert record["impacts"][0]["shotPose"]["range"]>0
     assert all(r["seed"]!=seed for r in a["wildlife"]["regions"]["7"]["Whitetail"])
     page.wait_for_timeout(1400)
     shot("down")
@@ -222,6 +224,9 @@ with sync_playwright() as p:
     assert badge.text_content().strip()==expected, (badge.text_content(), badge.inner_text(), expected)
     assert badge.inner_text().strip().casefold()==expected.casefold(), badge.inner_text()
     assert "XP" in page.inner_text(".earnings")
+    assert page.locator(".harvest-info .facts").is_visible()
+    assert page.locator(".harvest-footer .earnings").is_visible()
+    assert page.locator(".harvest-shot").is_visible()
     assert "Frontier Scout" in page.inner_text(".facts")
     shot("harvest")
     tap("[data-cmd=exit]")
@@ -233,6 +238,18 @@ with sync_playwright() as p:
     assert "20.3 in" in facts and "172 in" in facts
     assert "220.5 lbs" in facts and "30.1 in" in facts
     shot("inspect")
+    tap("[data-cmd=impact]")
+    assert "Recorded pose" in page.inner_text(".details")
+    assert "Contact 1/" in page.inner_text(".details")
+    assert page.locator("dialog canvas").get_attribute("data-xray")=="active"
+    assert int(page.locator("dialog canvas").get_attribute("data-xray-bones"))>=35
+    page.set_viewport_size({"width":568,"height":320})
+    assert page.locator(".harvest-footer").is_visible()
+    assert page.locator("dialog").evaluate("(d)=>d.scrollWidth<=d.clientWidth+2")
+    page.set_viewport_size({"width":844,"height":390})
+    tap("[data-cmd=fit]")
+    assert "Recorded pose" not in page.inner_text(".details")
+    assert page.locator("dialog canvas").get_attribute("data-xray")=="normal"
     tap("[data-cmd=impact]")
     shot("impact")
     assert record["bodyVersion"]=="buck-1" and record["phenotype"]["packed"]["version"]==1

@@ -20,6 +20,7 @@ import {ohioWorld} from "./ohioWorld.js";
 import {locations,conditions,updateFarm,fleeing,flush,provision,crossing,position,disturb,remember,perception,alertDeer} from "./farm.js";
 import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
+import {captureShotPose} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
 import {stalking,openLane,pursuitRole} from "./predators.js";
 import {pose,turn,collapse} from "./motion.js";
@@ -779,6 +780,11 @@ export function play(el, h, s, done, save, review) {
       contact:a.root.worldToLocal(nearest.point.clone()).toArray()};
     // Child path and local position follow animated joints in both views.
     for(let o=part;o!==a.root;o=o.parent)impact.path.unshift(o.parent.children.indexOf(o));
+    if(farm&&!h.ghost&&a.bodyVersion==="buck-1"&&a.spec.name==="Whitetail"&&a.shotFrame){
+      const inside=path.inside?a.root.worldToLocal(part.localToWorld(new T.Vector3(...path.inside))):null;
+      const pose=captureShotPose(a,nearest.distance,inside);
+      if(pose)impact.shotPose=pose;
+    }
     if(h.shell)impact.shell=h.shell;
     return {zone:z,impact,part,point,distance:nearest.distance};
   }
@@ -795,7 +801,10 @@ export function play(el, h, s, done, save, review) {
       a.hitSide=Math.sign(impact.direction[2])||1;
       a.reaction=z==="Body"?.52:z==="Abdomen"?.8:1;
     }
-    a.hp-=gun.power*severity;
+    const damage=gun.power*severity;
+    // One aggregate damage amount per actual trigger event, never per pellet.
+    if(impact.shotPose)impact.shotPose.damage=Math.round(damage*100)/100;
+    a.hp-=damage;
     a.lastDistance=distance;
     a.bleed=Math.min(16,a.bleed+bleed);
     a.limp=Math.min(.58,a.limp+severity*.23);
