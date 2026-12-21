@@ -32,3 +32,4 @@ jobs:
           done
           python test/gear.py
           python test/ohio.py
+          python test/regional_herds.py
