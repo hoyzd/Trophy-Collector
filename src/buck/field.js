@@ -1,5 +1,6 @@
 import * as T from "../../vendor/three.module.min.js";
 import { tuck,restHeight } from "./stride.js";
+import {visitorGait} from "../motion.js";
 import { traceTorso } from "../impact.js";
 import {shotFrameMatrix} from "../v4ShotPose.js";
 import {elevation} from "../landscape.js";
@@ -147,17 +148,19 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
   const farm=trip.site!==undefined;
   const walking = a.walking ?? (speed ? 1 : 0);
   a.walking = T.MathUtils.damp(walking, speed ? 1 : 0, 9, dt);
-  const run=farm?smooth(speed,2.1,4.2):smooth(speed,1,2.8);
+  const visitor=!farm&&a.routine?visitorGait(a.spec.type,speed/Math.max(.25,a.genes.unit)):null;
+  const run=farm?smooth(speed,2.1,4.2):visitor?.run??smooth(speed,1,2.8);
   a.running=T.MathUtils.damp(a.running??0,run,11,dt);
   a.watching=T.MathUtils.damp(a.watching??0,alert?1:0,7,dt);
-  const trot=smooth(speed,.95,1.65);
-  const stride=farm ? .65+.36*trot+.83*a.running : .49+.45*run;
+  const trot=visitor?.trot??smooth(speed,.95,1.65);
+  const stride=farm ? .65+.36*trot+.83*a.running : visitor ? .49+.36*trot+.72*a.running : .49+.45*run;
   const cadence=speed/Math.cos(q.yaw)/(stride*.92*a.genes.unit);
   a.stride=(a.stride??a.phase)+dt*(speed?Math.min(4.8,cadence):1);
   const inertia=T.MathUtils.damp(a.pace??speed,speed,5,dt);
   a.pace=inertia;
   const gait=farm?{stride,trot,stance:.62-.2*trot-.22*a.running,
-    alert:a.watching,pitch:(speed-inertia)*.019}:undefined;
+    alert:a.watching,pitch:(speed-inertia)*.019}:visitor?{stride,trot,stance:visitor.stance,
+    alert:a.watching,pitch:T.MathUtils.clamp((speed-inertia)*.019,-.12,.12)}:undefined;
   a.pose(a.stride,a.walking,a.running,a.limp||0,gait);
   a.fold=q.fold;
   if(q.fold>0){

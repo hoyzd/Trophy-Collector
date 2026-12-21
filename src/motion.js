@@ -3,13 +3,30 @@ const {clamp,lerp}=MathUtils;
 const flat=()=>0;
 const point=new Vector3();
 const TAU=Math.PI*2;
+// Ordinary Free Hunt visitors: continuous, speed-driven gait selection.
+// Heavy mammals retain longer support phases instead of deer-like bounds.
+export function visitorGait(type,speed){
+  const v=Number.isFinite(speed)?Math.max(0,speed):0;
+  const heavy=["elephant","hippo","rhino","croc"].includes(type);
+  const trot=MathUtils.smoothstep(v,.85,1.8);
+  const run=MathUtils.smoothstep(v,2.1,4.2)*(heavy?.18:1);
+  return {trot,run,stance:.64-(heavy?.10:.18)*trot-(heavy?.08:.22)*run,
+    stride:1.02+.28*trot+(heavy?.20:.56)*run,lift:.13+.035*trot+.08*run};
+}
+export function visitorFoot(phase,stance){
+  const u=MathUtils.euclideanModulo(phase,1);
+  const swing=Math.max(0,(u-stance)/(1-stance));
+  return {u,swing,reach:stance/2-u+MathUtils.smoothstep(swing,0,1),
+    lift:Math.sin(Math.PI*swing)**2};
+}
 
 // Two-bone sagittal IK with opposite elbow and stifle bend. Feet advance
 // during swing only, sliding back in local space during the stance interval.
 export function pose(a,dt,speed=0,height=flat,contact){
   const {root,body,neck,head,legs,mode,spec,y,h}=a;
   const scale=root.scale.x,local=speed/scale;
-  const stride=y*(local>2?1.56:1.02),blend=1-Math.exp(-6*dt);
+  const gait=a.routine?visitorGait(spec.type,local):null;
+  const stride=y*(gait?.stride??(local>2?1.56:1.02)),blend=1-Math.exp(-6*dt);
   const activity=mode==="graze"||mode==="drink";
   a.phase=(a.phase||0)+dt*(1.7+.36/scale);
   a.gait=(a.gait||0)+local*dt/stride;
@@ -19,20 +36,27 @@ export function pose(a,dt,speed=0,height=flat,contact){
   const t=a.phase;
   body.position.y=lerp(body.position.y,-.041*y-(a.stalk&&!a.stalk.rush?.105:.016)*a.walk+.009*Math.sin(t*1.42)
     -a.rest*(y-h*.91)-a.feed*.104*y,blend);
-  body.rotation.z=(a.hurt||0)*.19-.065*a.feed;
+  body.rotation.z=(a.hurt||0)*.19-.065*a.feed+
+    (gait?.run??0)*a.walk*.045*Math.sin(TAU*a.gait);
   const bow=spec.type==="tall"?-2.13:spec.type==="bird"?-2.32:spec.type==="croc"?-.14:
     ["elephant","hippo","rhino","pig"].includes(spec.type)?-.74:-1.86;
   neck.rotation.z=lerp(neck.rotation.z,a.feed*bow+(a.stalk?-.21:mode==="alert"?.21:mode==="spar"?-.93+.14*Math.sin(t*5):mode==="rub"?-.62+.21*Math.sin(t*6):.056*Math.sin(t)),blend);
   head.rotation.z=lerp(head.rotation.z,-neck.rotation.z*.51+(activity?.08*Math.sin(4*t):0),blend);
   head.rotation.y=lerp(head.rotation.y,mode==="rub"?.4*Math.sin(t*5):(mode==="watch"?.52:.095)*Math.sin(t*.87),blend);
-  a.ears.forEach((ear,i)=>ear.rotation.y=.34*Math.sin(3*t+i)*Math.pow(Math.max(0,Math.sin(t+i)),5));
+  const attentive=gait&&(mode==="watch"||mode==="alert");
+  a.ears.forEach((ear,i)=>ear.rotation.y=.34*Math.sin(3*t+i)*Math.pow(Math.max(0,Math.sin(t+i)),5)
+    +(attentive?(i?1:-1)*.18:0));
   a.tail.rotation.y=.17*Math.sin(t*2.1)+.45*Math.pow(Math.max(0,Math.sin(t*.7)),9);
   root.updateMatrixWorld(true);
   legs.forEach((l,i)=>{
-    const u=(a.gait+[0,.52,.5,.02][i]+(local>2&&i>=2?.16:0))%1;
-    const swing=Math.max(0,(u-.56)/.44);
-    const x=(swing?-.28+.56*swing:.28-u)*stride*a.walk;
-    const lift=Math.sin(Math.PI*swing)*a.walk*y*(local>2?.25:.14);
+    const phase=gait&&legs.length===4?
+      lerp(lerp([0,.25,.5,.75][i],[0,.5,.5,0][i],gait.trot),[.46,0,.55,.09][i],gait.run):
+      [0,.52,.5,.02][i]+(local>2&&i>=2?.16:0);
+    const foot=gait?visitorFoot(a.gait+phase,gait.stance):null;
+    const u=foot?.u??(a.gait+phase)%1;
+    const swing=foot?.swing??Math.max(0,(u-.56)/.44);
+    const x=(foot?.reach??(swing?-.28+.56*swing:.28-u))*stride*a.walk;
+    const lift=(foot?.lift??Math.sin(Math.PI*swing))*a.walk*y*(gait?.lift??(local>2?.25:.14));
     point.set(l.position.x+x,0,l.position.z).applyMatrix4(root.matrixWorld);
     const ground=(height(point.x,point.z)-root.position.y)/scale;
     const down=y+body.position.y+l.position.x*Math.sin(body.rotation.z)-ground-.046-lift;
