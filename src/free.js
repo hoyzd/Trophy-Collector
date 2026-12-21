@@ -1,3 +1,4 @@
+import {expansionHarvestSite} from "./v4ExpansionHarvestRegion.js";
 import {recordQuality} from "./v4PropertyManagement.js";
 import {annualHunt,settleTag} from "./ohioTags.js";
 import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
@@ -92,7 +93,7 @@ export function harvest(account,h,a,distance) {
   const xp=h.ghost?300:Math.round((tuning.xp+trophyXP(a.genes))*premium.xp);
   account.xp+=xp;
   const gun=tag && a.record.injury?.pendingTag ? a.record.injury.gun??account.gun : account.gun;
-  const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
+  const report={...expansionHarvestSite(h),...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun,date:Date.now(),reward,xp};
   if(h.ohio&&!h.ghost&&account.wildlife.farm.names?.[a.genes.seed])report.nickname=account.wildlife.farm.names[a.genes.seed];
   if(tag)report.tag=tag;

@@ -1,3 +1,4 @@
+import {validHarvestRegion} from "./v4ExpansionHarvestRegion.js";
 import {expansionRegionRosters} from "./v4ExpansionRoster.js";
 import {validExpansionTrophyRecords} from "./v4ExpansionTrophyRecords.js";
 import {readExpansionProgress} from "./v4ExpansionProgression.js";
@@ -299,7 +300,7 @@ export function restore(raw) {
     !validTrials(s.freeHunt,species,validReport,ratings) ||
     ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
-      validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
+      validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && validHarvestRegion(r,regions,species) && validGenes(r.genes) &&
       (r.c!==7||species[r.id]===deer[0]&&r.genes.version===2&&r.genes.rack===3&&Number.isInteger(r.site)&&Object.hasOwn(locations,r.site)) &&
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] && (!specialists[r.gun] || s.freeHunt.gear[r.gun]) &&
       Array.isArray(r.zones) && r.zones.every(z=>typeof z==="string"&&Object.hasOwn(ratings,z))) ||
