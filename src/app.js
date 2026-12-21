@@ -373,7 +373,7 @@ function render(page = 8) {
     strip.scrollLeft=card.offsetLeft-(strip.clientWidth-card.offsetWidth)/2;
   }
   if(tab===9&&region===ohio){
-    const w=habitat(wallet,ohio,localSpecies(ohio));
+    const w=habitat(wallet,ohio,localSpecies(ohio),undefined,true);
     const map=document.querySelector("#farmPlan");
     property(map,w,save,undefined,wallet);
     map.onclick=e=>{
@@ -1116,7 +1116,7 @@ async function handleAction(a,e) {
   if(a==="pursuit" && tab===10)return start(pursuit(s));
   if(a.startsWith("scout") && tab===10){
     region=ohio;
-    const w=habitat(s.freeHunt,ohio,localSpecies(ohio));
+    const w=habitat(s.freeHunt,ohio,localSpecies(ohio),undefined,true);
     w.farm.site=n;
     return render(9);
   }
