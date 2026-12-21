@@ -53,6 +53,7 @@ test("reader retains a fully identified profile until another identification or 
     const node={children:[],classList:{add(){},remove(){}},setAttribute(){},
       removeAttribute(){},replaceChildren(...children){this.children=children}};
     const reader=fieldReader(node,true);
+
     const a={spec:whitetail,genes:grow(1245,{months:50})},b={spec:whitetail,genes:grow(20132)};
     const id=actor=>actor.genes.seed.slice(0,8);
     const has=s=>node.children.some(n=>n.textContent.includes(s));
@@ -74,5 +75,17 @@ test("reader retains a fully identified profile until another identification or 
     reader.clear();
     assert.equal(reader.lost(200),false);
     assert.equal(node.children.length,0);
+
+    const ohio=fieldReader(node,true,true);
+    for(let i=0;i<=10;i++)ohio.read(a,1+i*.2,{...view,ageMonths:50});
+    assert.ok(has(" yr")&&!has("4 yr 2 mo"));
+    assert.equal(ohio.lost(10.99),true);
+    assert.equal(ohio.lost(11.01),false);
+    for(let i=0;i<=10;i++)ohio.read(b,12+i*.2,view);
+    node.onclick();
+    assert.equal(ohio.lost(24),true);
+    assert.ok(has("Pinned")&&has(id(b)));
+    node.onclick();
+    assert.equal(ohio.lost(24.1),false);
   }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
 });

@@ -221,7 +221,7 @@ export function play(el, h, s, done, save, review) {
     keys = {},
     drag = null;
   const $ = (id) => el.querySelector("#" + id);
-  const reader=fieldReader($("inspection"),!h.ghost && !h.regional && !h.trial);
+  const reader=fieldReader($("inspection"),!h.ghost && !h.regional && !h.trial,!!farm && h.free);
   const breath=breathMeter(), breathButton=$("breathHold");
   let breathView="";
   const breathEligible=()=>zoom&&!glass&&!paused&&!ended&&!finish&&!reload&&!cool&&!h.survey;
