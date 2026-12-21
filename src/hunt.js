@@ -347,10 +347,11 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   }
   const active=new Set();
   const shedSurvey=expansionSurvey&&expansionRequirements.some(r=>r.kind==="shed");
-  const sheds=h.free&&(farm||h.c===6||shedSurvey)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
-    farm?item=>item.c===h.c&&item.site===farm.site:shedSurvey?item=>acceptsRegionalShed(item,h.c,h.expansionField.site):undefined,
-    shedSurvey?{species:h.species,blocked:animate.blocked,canCollect:()=>glass&&!paused&&!ended&&!finish,onCollected:(item,report)=>{
-      if(recordExpansionShed(observation,item,report,{region:h.c,site:h.expansionField.site})&&refreshExpansion()?.complete){finish=1.42;notify("Objective complete");}
+  const regionalSheds=shedSurvey||h.expansionFree;
+  const sheds=h.free&&(farm||h.c===6||regionalSheds)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
+    farm?item=>item.c===h.c&&item.site===farm.site:regionalSheds?item=>acceptsRegionalShed(item,h.c,h.expansionField.site):undefined,
+    regionalSheds?{species:h.species,blocked:animate.blocked,canCollect:()=>glass&&!paused&&!ended&&!finish,onCollected:(item,report)=>{
+      if(shedSurvey&&recordExpansionShed(observation,item,report,{region:h.c,site:h.expansionField.site})&&refreshExpansion()?.complete){finish=1.42;notify("Objective complete");}
     }}:undefined):null;
   const visible=a=>!farm||a.root.visible;
   function optics(){
