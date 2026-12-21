@@ -1,3 +1,4 @@
+import {growthViewer} from "./v4GrowthViewer.js";
 import {contactReplay} from "./v4ImmersionKit.js";
 import {certification} from "./certification.js";
 import {renderedCrown} from "./v4RenderedCrown.js";
@@ -39,7 +40,7 @@ function analysis(view,hits){
   group.visible=false;
   return group;
 }
-export function examine(entry,save,build,summary){
+export function examine(entry,save,build,summary,entries=[]){
   const {r,g,spec,boss,profile}=entry;
   const dialog=document.createElement("dialog");
   const exceptional=boss||g.tier>=3;
@@ -222,6 +223,7 @@ export function examine(entry,save,build,summary){
   $(r.side?"[data-cmd=measure]":"[data-cmd=fit]").setAttribute("aria-pressed","true");
   if(r.side)measure();
   if(!profile && !r.side && r.phenotype)certification(dialog,view,r,spec);
+  if(!profile)growthViewer(dialog,view,entry,entries);
   dialog.onclose=()=>{
     overlay?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
     view.dispose();dialog.remove();

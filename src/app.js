@@ -669,7 +669,7 @@ function settings() {
 }
 function openTrophy(entry,saveName,build,summary) {
   try {
-    return examine(entry,saveName,build || undefined,summary);
+    return examine(entry,saveName,build || undefined,summary,catalogue(s));
   } catch (error) {
     document.querySelector(".examine")?.remove();
     console.warn(error);
