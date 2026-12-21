@@ -1,5 +1,7 @@
 import {study,stewardship} from "./v4HerdManagement.js";
+import {ammoProfile,ammoStats,ammoProfiles} from "./v4AmmoProfiles.js";
 import {scopePowers} from "./supplies.js";
+import {breathMeter} from "./v4BreathMeter.js";
 import {guides,objective,evidence,finalReport} from "./story.js";
 import {landing,shedSign,reserveEvidence,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {fieldReader} from "./fieldProfile.js";
@@ -155,6 +157,11 @@ export function play(el, h, s, done, save, review) {
   let { scene, camera, resize } = setup(el,!!farm),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
+  const selectedAmmo=h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey&&equipped!==marsh?ammoProfile(account,equipped):"standard";
+  if(selectedAmmo!=="standard"){
+    gun=ammoStats(gun,selectedAmmo);
+    const badge=document.createElement("span");badge.textContent=" · "+ammoProfiles[selectedAmmo].label;el.querySelector(".weapon")?.append(badge);
+  }
   const trails=[];
   let trail;
   function plotTrail(){
@@ -214,6 +221,33 @@ export function play(el, h, s, done, save, review) {
     drag = null;
   const $ = (id) => el.querySelector("#" + id);
   const reader=fieldReader($("inspection"),!h.ghost && !h.regional && !h.trial);
+  const breath=breathMeter(), breathButton=$("breathHold");
+  let breathView="";
+  const breathEligible=()=>zoom&&!glass&&!paused&&!ended&&!finish&&!reload&&!cool&&!h.survey;
+  function breathHud(){
+    if(!breathButton)return;
+    const eligible=breathEligible();
+    if(!eligible)breath.release();
+    const v=breath.read(),percent=Math.round(v.charge*100);
+    const visible=zoom&&!glass&&!paused&&!ended&&!finish&&!h.survey;
+    const key=[visible,eligible,v.active,v.locked,percent].join("/");
+    if(key===breathView)return;
+    breathView=key;
+    breathButton.hidden=!visible;
+    breathButton.disabled=!eligible||v.locked;
+    breathButton.setAttribute("aria-pressed",String(v.active));
+    breathButton.setAttribute("aria-label",v.locked?"Recovering stamina":"Hold for in-game stability");
+    $("breathCharge").textContent=percent+"%";
+    breathButton.style.setProperty("--breath-charge",percent+"%");
+  }
+  function releaseBreath(){breath.release();breathHud();}
+  if(breathButton){
+    breathButton.onpointerdown=e=>{e.preventDefault();if(breath.press(breathEligible())){breathButton.setPointerCapture(e.pointerId);breathHud();}};
+    breathButton.onpointerup=breathButton.onpointercancel=breathButton.onlostpointercapture=releaseBreath;
+    breathButton.onkeydown=e=>{if(e.code==="Space"||e.code==="Enter"){e.preventDefault();e.stopPropagation();if(!e.repeat)breath.press(breathEligible());breathHud();}};
+    breathButton.onkeyup=e=>{if(e.code==="Space"||e.code==="Enter"){e.preventDefault();e.stopPropagation();releaseBreath();}};
+    breathButton.onblur=releaseBreath;
+  }
   if(h.shell && !h.survey){
     optics();
     const badge=document.createElement("span");
@@ -243,6 +277,7 @@ export function play(el, h, s, done, save, review) {
     farm?item=>item.c===h.c&&item.site===farm.site:undefined):null;
   const visible=a=>!farm||a.root.visible;
   function optics(){
+    breathHud();
     $("glassBadge").textContent=binocularPower+"×";
     $("scopeBadge").textContent=magnifications[powerIndex]+"×";
     $("binoculars").setAttribute("aria-pressed",String(glass));
@@ -306,7 +341,7 @@ export function play(el, h, s, done, save, review) {
   let mapping=false,travelling=false;
   function openMap(){
     if(h.ghost||h.regional||paused||ended||travelling)return;
-    mapping=paused=true;keys={};reset();drag=null;
+    mapping=paused=true;releaseBreath();keys={};reset();drag=null;
     const map=$("farmMap");
     map.hidden=false;
     property(map,wildlife,save,index=>{
@@ -599,7 +634,7 @@ export function play(el, h, s, done, save, review) {
   }
   function aim() {
     let [x, y] = sway(t, h.boss&&!h.regional, gun.accuracy);
-    const stability = glass && farm ? .28 : zoom && support ? .35 : 1;
+    const stability = (glass && farm ? .28 : zoom && support ? .35 : 1)*(breathEligible()&&breath.read().active?.55:1);
     camera.rotation.set(pitch + y*stability, yaw + x*stability, 0);
     camera.updateMatrixWorld();
   }
@@ -1051,6 +1086,7 @@ export function play(el, h, s, done, save, review) {
   function pause(value) {
     if(mapping)return;
     paused = value;
+    releaseBreath();
     keys = {};
     reset();
     drag = null;
@@ -1113,6 +1149,7 @@ export function play(el, h, s, done, save, review) {
       return;
     }
     if(document.querySelector("dialog[open]"))return;
+    if(e.code==="KeyH"){e.preventDefault();if(!e.repeat)breath.press(breathEligible());breathHud();return;}
     if(e.target===$("scopeSlider")&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","PageUp","PageDown","Space"].includes(e.code))return;
     keys[e.code] = 1;
     if(mapping){
@@ -1125,7 +1162,7 @@ export function play(el, h, s, done, save, review) {
         e.code
       ]?.();
   };
-  window.onkeyup = (e) => delete keys[e.code];
+  window.onkeyup = (e) => {if(e.code==="KeyH")releaseBreath();delete keys[e.code];};
   document.onvisibilitychange = () => {
     if (document.hidden && !film) pause(true);
   };
@@ -1323,7 +1360,7 @@ export function play(el, h, s, done, save, review) {
     // delta at deployment could replay the same monthly wildlife events.
     let dt = T.MathUtils.clamp((now - last) / 1000,0,.08);
     last = Math.max(now,last);
-    if (paused || innerWidth < innerHeight) return;
+    if (paused || innerWidth < innerHeight){releaseBreath();return;}
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
     if(farm){
       // Leave optics at native CSS resolution, including after a travel.
@@ -1480,6 +1517,8 @@ export function play(el, h, s, done, save, review) {
       }
     }
     camera.updateProjectionMatrix();
+    breath.step(dt,breathEligible());
+    breathHud();
     aim();
     if ((glass && t>=nextScan) || (ranging && t>=nextRange)) {
       scan();
