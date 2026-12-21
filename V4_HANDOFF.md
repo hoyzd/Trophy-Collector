@@ -1,5 +1,11 @@
 # V4 continuation · Ohio Free Hunt
 
+## Production verified · Ohio flight
+
+[main 9bc6d3d](https://github.com/hoyzd/Trophy-Collector/actions/runs/50783160481) from development 0d05f1d and 830197f on top of production b465d0c. Published build 4.25e75ccc8335 matched 144 payloads and loaded the Ohio setup offline. 56 release test files passed. TEST_FLIGHT=1 uses a seeded saved wound and the real simulation, camera transfer, return, settlement and reload. Both trees passed that and normal Chromium touch ohio.py, including shooting, recovery and certificate replay. landscape.py measured unobstructed centerlines of 426 yd at Crop field and 519 yd at High ridge. Fixed delayed collapse on the wrong terrain. Ohio Free Hunt binocular ages are estimates again with eight seconds of last-seen retention unless pinned. The production camera history and other regions retain their age display. Flight duration is optional, original cooldown rules outside active Ohio recovery still apply.
+
+Next work includes family sightings and quiet periods, leg IK under body pitch, and visible effects of existing plot improvements. Recheck independent annual tag progress before integrating it.
+
 ## Ohio handoff · December 21 · active work
 
 * Current production b465d0c, Armory Pages 50739776710 reported successful by the independent developer. Last live digest verification here was [bae21d3](https://github.com/hoyzd/Trophy-Collector/actions/runs/50712171370), 4.a39af225cd3b, 135 payloads and offline Ohio setup. Development 23fae82 shipped replayable certification for new measured Ohio Free Hunt whitetail racks. src/certification.js, v4PackedCrown, v4PhenotypeArchive, v4TrophyMeasurement, v4TrophyCertificate, examine, free, app and hunt use the recovered geometry and recorded score. 46 release test files and Chromium ohio.py passed with 172 in recovery, highlights, skip, replay and reload. Checked 568×320 parchment contrast. No official score claims. Optional archive limit 32 KiB per crown, 256 KiB total. No retrospective rescoring. Other species, unmeasured and legacy specimens do not get synthetic certificates.
