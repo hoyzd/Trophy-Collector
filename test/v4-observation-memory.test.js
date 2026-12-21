@@ -26,3 +26,11 @@ test("rejects time regression and invalid or expired observations",()=>{
  assert.equal(m.observe("",{},11),null);
  assert.equal(m.pin(19),false);
 });
+
+test("binocular session memory persists without timeout and replaces only on observation",()=>{
+ const m=observationMemory(null);m.observe("a",{name:"A"},1);
+ assert.equal(m.recall(10000).identity,"a");assert.equal(m.recall(10000).live,false);
+ m.pin(10000);m.observe("b",{name:"B"},10001);assert.equal(m.recall(10001).identity,"a");
+ m.unpin(10002);assert.equal(m.recall(10002).identity,"a");m.observe("b",{name:"B"},10003);
+ assert.equal(m.recall(10003).identity,"b");m.clear();assert.equal(m.recall(10004),null);
+});

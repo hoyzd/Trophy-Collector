@@ -1,3 +1,4 @@
+import {exactAgeLabel} from "./v4FieldHandling.js";
 import {observationMemory} from "./v4ObservationMemory.js";
 import {fieldPhenotype} from "./v4Phenotype.js";
 import {binocularProfile} from "./v4Binoculars.js";
@@ -33,7 +34,7 @@ export function fieldReadout(animal,view){
   const distance=rangefinder?Math.round(distanceM/.9144)+" yd":band(p.distanceM," yd",1/.9144,5);
   const facts=[p.sex,p.coat,p.points&&animal.form,p.sex&&rack&&animal.stage==="Shed"&&"Shed"].filter(Boolean);
   const rows=[];
-  if(p.ageYears)rows.push(["Age",band(p.ageYears," yr")]);
+  if(p.ageYears)rows.push(["Age",exactAgeLabel(animal.age,view.ageMonths)]);
   if(p.weightKg)rows.push(["Weight",band(p.weightKg," lb",1/.45359237,5)]);
   if(p.rackInches)rows.push(["Rack",band(p.rackInches," in")]);
   if(p.points)rows.push(["Points",band(p.points,"")]);
@@ -46,7 +47,7 @@ export function fieldReadout(animal,view){
 }
 
 export function fieldReader(node,retain=false){
-  const memory=retain?observationMemory():null;
+  const memory=retain?observationMemory(null):null;
   let clock=0;
   function actionable(on,pinned=false){
     if(!memory)return;
@@ -119,6 +120,8 @@ export function fieldReader(node,retain=false){
       const old=memory.recall(now);
       if(old?.pinned)return showSnapshot(old);
       const ready=p?.identity && now-since>=1.5;
+      // Keep the completed previous observation while identifying a new animal.
+      if(!ready&&old)return showSnapshot(old);
       actionable(!!ready);
       if(ready){
         lines[0][1]="Live · Tap to pin";

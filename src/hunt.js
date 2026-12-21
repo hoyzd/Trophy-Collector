@@ -6,6 +6,7 @@ import {fieldReader} from "./fieldProfile.js";
 import {whiteBuck} from "./whiteGhost.js";
 import {groupContacts,shellEffect,shells} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
+import {boltActionScopeExit,scopeBlocked} from "./v4FieldHandling.js";
 import {survey,series,notePursuit,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
 import {farmPose,reservePose,fall,skinHit} from "./buck/field.js";
@@ -212,7 +213,7 @@ export function play(el, h, s, done, save, review) {
     keys = {},
     drag = null;
   const $ = (id) => el.querySelector("#" + id);
-  const reader=fieldReader($("inspection"),!!farm && !h.ghost && !h.regional);
+  const reader=fieldReader($("inspection"),!h.ghost && !h.regional && !h.trial);
   if(h.shell && !h.survey){
     optics();
     const badge=document.createElement("span");
@@ -231,6 +232,7 @@ export function play(el, h, s, done, save, review) {
         gun=stats(h.trial?{gear:[]}:account,equipped,h.shell);
         ammo=0;
         reload=reloadDuration=reloadSeconds();
+        lowerScope();
         refresh();
         if(!h.trial)save();
       };
@@ -648,6 +650,7 @@ export function play(el, h, s, done, save, review) {
         {filter:"brightness(1)",transform:"none"}],{duration:165});
     }
     ray.setFromCamera(zero, camera);
+    if(boltActionScopeExit(equipped))lowerScope();
     if(hide){
       const hit=hide.contact(ray);
       if(!hit)return end("Missed · The animal bolted");
@@ -796,9 +799,15 @@ export function play(el, h, s, done, save, review) {
     const base=h.regional||h.ghost?(account.stock.belt?1.136:1.42):reloadTime(account,save);
     return base*(model?.reload??(equipped===repeater?1.42:1));
   }
+  function lowerScope(){
+    zoom=false;
+    el.classList.remove("scoped");
+    optics();
+  }
   function load() {
-    if (!paused && !reload && ammo < gun.mag && !finish) {
+    if (!paused && !reload && ammo < gun.mag && !finish && !ended && !travelling) {
       reload = reloadDuration = reloadSeconds();
+      lowerScope();
       sound("reload");
     }
   }
@@ -842,7 +851,8 @@ export function play(el, h, s, done, save, review) {
       $("rangeRead").classList.toggle("held",!target);
     }
     if(!glass)return;
-    const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
+    const residentAge=target?.record&&wildlife&&Number.isSafeInteger(target.record.born)?calendar(wildlife).tick-target.record.born:undefined;
+    const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics,residentAge);
     if(channel&&!channel.identify(target)){
       $("inspection").textContent=h.survey?(target?.target?"Hold steady":"Follow the wake"):
         channel.ashore?"Find him on the bank":"Wait for dry ground";
@@ -1016,7 +1026,7 @@ export function play(el, h, s, done, save, review) {
       const tick=deer && calendar(wildlife).tick;
       const order=deer && stewardship(deer,tick);
       const dir=ray.ray.direction,yaw=target.root.rotation.y;
-      reader.read(target,t,{power:binocularPower,advanced:!!account.stock.optics,
+      reader.read(target,t,{power:binocularPower,advanced:!!account.stock.optics,ageMonths:residentAge,
         sky:farm?conditions(wildlife):undefined,distanceM:nearest,rangefinder:!!ranging,
         broadside:Math.abs(dir.z*Math.cos(yaw)+dir.x*Math.sin(yaw)),
         behavior,watched:!!farm?.watch&&farm.watch===target.record?.seed,
@@ -1033,8 +1043,7 @@ export function play(el, h, s, done, save, review) {
       : (farm && trail.read(camera,t)) || "Center an animal to inspect";
   }
   function scope() {
-    if (glass) return;
-    if (paused) return;
+    if (glass || paused || ended || finish || travelling || scopeBlocked(equipped,{reload,cool})) return;
     zoom = !zoom;
     el.classList.toggle("scoped", zoom);
     optics();
