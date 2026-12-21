@@ -1411,8 +1411,9 @@ export function play(el, h, s, done, save, review) {
       }else if(walking){
         const pursuit=!fast&&a.stalk;
         if(pursuit)speed=pursuit.pace;
-        const routeGoal=a.departing?a.exitGoal:a.roamGoal;
-        const route=!pursuit&&(a.departing||!fast&&a.mode==="walk")?visitorVector(p,routeGoal):null;
+        const evading=animate.habitat&&a.mode==="trot"&&a.evasion?.until>t;
+        const routeGoal=a.departing?a.exitGoal:evading?a.evasion.goal:a.roamGoal;
+        const route=!pursuit&&(a.departing||evading||!fast&&a.mode==="walk")?visitorVector(p,routeGoal):null;
         if(route)a.dir=route.x>=0?1:-1;
         let lateral=route?.z??(a.mode==="flee"?-.37:0);
         const steer=(x,z,r)=>{
@@ -1609,7 +1610,7 @@ export function play(el, h, s, done, save, review) {
       }else{
         visit();
         if(cats&&t>=nextStalk){
-          stalking(herd,t,animate.obstacles);
+          stalking(herd,t,animate.obstacles,animate.habitat);
           nextStalk=t+.35;
         }
       }
