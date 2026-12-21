@@ -75,6 +75,7 @@ export function loadoutBrief(account,c,ids){
 }
 export function harvest(account,h,a,distance) {
   if ("next" in account || !h.started || !h.species.includes(a.spec) || a.paid) return;
+  if(h.c>=8&&(!h.expansionField||!Number.isFinite(distance)||distance<=0||!a.record||!a.impacts?.length||!Object.hasOwn(ratings,a.zones?.at(-1))||!account.gear[h.gun]))return;
   if(h.ghost && (!lastPage(account) || !account.field?.white || (surveyMask(account)&10)!==10 || !h.identified ||
     !a.target || a.genes.seed!==ghostSeed || ghostReport(account)))return;
   const annual=annualHunt(h);

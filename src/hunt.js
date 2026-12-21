@@ -991,7 +991,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     if(h.free){
       a.expires=t+14;
       const report=harvest(account,h,a,distance);
-      if(!report)return;
+      if(!report){
+        if(observation){if(a.record)retireUnrecovered(wildlife,h.c,a.spec,a.record);return end("Harvest settlement unavailable");}
+        return;
+      }
       const saved=save(report);
       if(observation){
         if(saved!==true)return end("Harvest could not be saved");
