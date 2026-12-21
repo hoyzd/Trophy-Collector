@@ -732,10 +732,10 @@ function finishTrial(h,error,hit){
 
 async function start(h,expansion=null) {
   if (!h || protectedSave || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length) ||
-    (h.expansionField&&!expansion) || (expansion&&(expansion.hunt!==h||!expansion.launch?.session))){expansion?.abandon();return;}
+    (h.expansionField&&!expansion) || (expansion&&(expansion.hunt!==h||!campaignExpansion()?.owns(expansion)||(!expansion.launch?.session&&expansion.kind!=="free")))){expansion?.abandon();return;}
   if(!expansion)rememberRegion(h.c);
   document.body.className = "playing";
-  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${expansion?"Regional campaign":h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${expansion?h.title:h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${expansion?.kind==="free"?"Free Hunt":expansion?"Regional campaign":h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${expansion?h.title:h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="lessPower" aria-label="Reduce magnification" hidden>−</button>':""}
  ${h.ohio||h.free?'<button id="power" aria-label="Change binocular magnification" hidden></button>':""}
  <button id="breathHold" hidden aria-pressed="false" aria-label="Hold for in-game stability" title="Hold to steady · H">${icon("breath")}<span id="breathCharge">100%</span></button>
@@ -777,6 +777,7 @@ async function start(h,expansion=null) {
       if(!host.isConnected){expansion?.abandon();return;}
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
+      if(expansion?.kind==="free"){expansion.settle();toast=error==="Hunt abandoned"?"Free Hunt ended":error||"Free Hunt ended";return render(15);}
       if(expansion){
         const completed=!error&&expansion.settle();
         if(!completed)expansion.abandon();
@@ -978,6 +979,11 @@ async function handleAction(a,e) {
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
   if(tab===15&&a.startsWith("expansionRegion")&&n>=8&&n<20){expansionSelection=n;return render(15);}
+  if(tab===15&&a==="expansionFree"){
+    const c=campaignExpansion(),site=Number(main.querySelector("#expansionSite")?.value),gun=Number(main.querySelector("#expansionWeapon")?.value);
+    const handle=c?.openFree(expansionSelection,site,gun);if(!handle)return;
+    freeMode=true;return start(handle.hunt,handle);
+  }
   if(tab===15&&a==="expansionLaunch"){
     const c=campaignExpansion(),mission=c?.status(expansionSelection)?.mission,gun=Number(main.querySelector("#expansionWeapon")?.value);
     if(!mission||!Number.isSafeInteger(gun))return;
