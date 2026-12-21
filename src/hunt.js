@@ -4,6 +4,7 @@ import {landing,shedSign,reserveEvidence,strapSign,bellSign,collarSign,feedingSi
 import {whiteBuck} from "./whiteGhost.js";
 import {groupContacts,shellEffect,shells} from "./shells.js";
 import {specialists,marsh} from "./specialists.js";
+import {boltActionScopeExit,scopeBlocked} from "./v4FieldHandling.js";
 import {survey,series,notePursuit,ghostSeed,repeater} from "./series.js";
 import {rangeAt} from "./landscape.js";
 import {farmPose,reservePose,fall,skinHit} from "./buck/field.js";
@@ -232,6 +233,7 @@ export function play(el, h, s, done, save, review) {
         gun=stats(h.trial?{gear:[]}:account,equipped,h.shell);
         ammo=0;
         reload=reloadDuration=reloadSeconds();
+        lowerScope();
         refresh();
         if(!h.trial)save();
       };
@@ -647,6 +649,8 @@ export function play(el, h, s, done, save, review) {
         {filter:"brightness(1)",transform:"none"}],{duration:165});
     }
     ray.setFromCamera(zero, camera);
+    // Preserve the shot ray; the scope exit only changes the subsequent view.
+    if(boltActionScopeExit(equipped))lowerScope();
     if(hide){
       const hit=hide.contact(ray);
       if(!hit)return end("Missed · The animal bolted");
@@ -791,9 +795,15 @@ export function play(el, h, s, done, save, review) {
     const base=h.regional||h.ghost?(account.stock.belt?1.136:1.42):reloadTime(account,save);
     return base*(model?.reload??(equipped===repeater?1.42:1));
   }
+  function lowerScope(){
+    zoom=false;
+    el.classList.remove("scoped");
+    optics();
+  }
   function load() {
-    if (!paused && !reload && ammo < gun.mag && !finish) {
+    if (!paused && !reload && ammo < gun.mag && !finish && !ended && !travelling) {
       reload = reloadDuration = reloadSeconds();
+      lowerScope();
       sound("reload");
     }
   }
@@ -838,7 +848,8 @@ export function play(el, h, s, done, save, review) {
       $("rangeRead").classList.toggle("held",!target);
     }
     if(!glass)return;
-    const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics);
+    const residentAge=target?.record&&wildlife&&Number.isSafeInteger(target.record.born)?calendar(wildlife).tick-target.record.born:undefined;
+    const description=target&&inspect(target.spec,target.genes,h.free ? fieldValue(target.spec,target.genes) : h.pay,account.stock.optics,residentAge);
     if(channel&&!channel.identify(target)){
       $("inspection").textContent=h.survey?(target?.target?"Hold steady":"Follow the wake"):
         channel.ashore?"Find him on the bank":"Wait for dry ground";
@@ -1014,8 +1025,8 @@ export function play(el, h, s, done, save, review) {
       : (farm && trail.read(camera,t,fieldEvidence?.trackReader)) || "Center an animal to inspect";
   }
   function scope() {
-    if (glass) return;
-    if (paused) return;
+    if (glass || paused || ended || finish || travelling) return;
+    if(scopeBlocked(equipped,{reload,cool}))return;
     zoom = !zoom;
     el.classList.toggle("scoped", zoom);
     optics();
