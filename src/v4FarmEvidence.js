@@ -58,14 +58,14 @@ const events=["births","arrivals","departures","harvests"];
 const censusOK=c=>c&&["total","male","female","young","developing","mature","pending"].every(k=>nat(c[k])&&c[k]<=88)&&c.male+c.female===c.total&&c.young+c.developing+c.mature===c.total&&c.pending<=c.total;
 export function validFarmReports(rows,tick){
  if(rows===undefined)return true;
- return Array.isArray(rows)&&rows.length>0&&rows.length<=reportLimit&&nat(tick)&&rows.every((r,i)=>r&&nat(r.year)&&nat(r.startTick)&&Math.floor(r.startTick/12)===r.year&&r.startTick<=tick&&censusOK(r.opening)&&events.every(k=>nat(r[k])&&r[k]<=1000000)&&(!i||r.year===rows[i-1].year+1&&r.startTick===r.year*12&&r.opening.total===rows[i-1].closing?.total)&&(i===rows.length-1?r.closing===undefined&&r.year===Math.floor(tick/12):censusOK(r.closing)));
+ return Array.isArray(rows)&&rows.length>0&&rows.length<=reportLimit&&nat(tick)&&rows.every((r,i)=>r&&nat(r.year)&&nat(r.startTick)&&Math.floor(r.startTick/12)===r.year&&r.startTick<=tick&&censusOK(r.opening)&&events.every(k=>nat(r[k])&&r[k]<=1000000)&&(!i||r.year>rows[i-1].year&&(rows[i-1].coverageGap===true||r.year===rows[i-1].year+1&&r.startTick===r.year*12&&r.opening.total===rows[i-1].closing?.total))&&(i===rows.length-1?r.closing===undefined&&r.coverageGap===undefined&&r.year===Math.floor(tick/12):censusOK(r.closing)&&(r.coverageGap===undefined||r.coverageGap===true)));
 }
 export function beginFarmYear(w,tick,herd){
  const year=Math.floor(tick/12),last=w.farmReports?.at(-1);
  if(last?.year===year)return true;
- const opening=farmCensus(herd,tick);if(!opening||last&&(year!==last.year+1||last.closing))return false;
+ const opening=farmCensus(herd,tick);if(!opening||last&&(year<=last.year||last.closing))return false;
  const rows=w.farmReports??=[];
- if(last)last.closing=opening;
+ if(last){last.closing=opening;if(year!==last.year+1||tick!==year*12)last.coverageGap=true;}
  rows.push({year,startTick:tick,opening,births:0,arrivals:0,departures:0,harvests:0});
  if(rows.length>reportLimit)rows.shift();return true;
 }
@@ -75,5 +75,5 @@ export function recordFarmEvent(w,tick,herd,event){
 }
 export function farmReportView(rows,herd,tick){
  const now=farmCensus(herd,tick);if(!now||!validFarmReports(rows,tick))return [];
- return (rows??[]).map(r=>{const closing=r.closing??now;return {...r,opening:{...r.opening},closing:{...closing},partial:r.startTick!==r.year*12,current:r.closing===undefined,balanced:r.opening.total+r.births+r.arrivals-r.departures-r.harvests===closing.total}}).reverse();
+ return (rows??[]).map(r=>{const closing=r.closing??now;return {...r,opening:{...r.opening},closing:{...closing},partial:r.startTick!==r.year*12||r.coverageGap===true,current:r.closing===undefined,balanced:r.coverageGap!==true&&r.opening.total+r.births+r.arrivals-r.departures-r.harvests===closing.total}}).reverse();
 }

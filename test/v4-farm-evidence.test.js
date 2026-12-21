@@ -39,3 +39,10 @@ test("annual ledger records actual events and partial first year, bounded across
  for(let t=24;t<=180;t+=12)beginFarmYear(w,t,herd);
  assert.equal(w.farmReports.length,12);assert.equal(validFarmReports(w.farmReports,180),true);
 });
+
+test("clock jumps preserve earlier reports but label missing year boundaries",()=>{
+ const w={},herd=[a(1,"Female",-40)];beginFarmYear(w,9,herd);beginFarmYear(w,17,herd);
+ assert.equal(validFarmReports(w.farmReports,17),true);const view=farmReportView(w.farmReports,herd,17);
+ assert.equal(view[0].partial,true);assert.equal(view[1].partial,true);assert.equal(view[1].balanced,false);
+ beginFarmYear(w,48,herd);assert.equal(validFarmReports(w.farmReports,48),true);
+});
