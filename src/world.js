@@ -1,3 +1,4 @@
+import {renderedFieldHeight,terrainOccludes} from "./v4TerrainSightline.js";
 import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
 import {visitorHabitat,visitorTerrain,visitorCover} from "./v4Habitat.js";
@@ -335,7 +336,8 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     blocked(ray,distance){
       const old=ray.far;
       ray.far=distance;
-      const hit=ray.intersectObjects([trunks,rocks,...cover],false).length>0;
+      const hit=ray.intersectObjects([trunks,rocks,...cover],false).length>0||
+        ((habitat||c===6)&&terrainOccludes((x,z)=>renderedFieldHeight(height,x,z),ray.ray.origin,ray.ray.direction,distance));
       ray.far=old;
       return hit;
     },
