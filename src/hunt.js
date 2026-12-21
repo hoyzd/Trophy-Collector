@@ -634,7 +634,7 @@ export function play(el, h, s, done, save, review) {
     remember(record,wildlife.seconds);
     if(gun.silent && !fleeing(trip) && !(trip.alertUntil>wildlife.seconds))
       alertDeer(trip,wildlife.seconds,4);
-    else flush(record,wildlife.seconds,3.2*(1-limp));
+    else flush(record,wildlife.seconds,(4.7+decode(record.dna).temper)*(1-limp));
   }
   function fire() {
     if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
@@ -745,7 +745,12 @@ export function play(el, h, s, done, save, review) {
     a.lastDistance=distance;
     a.bleed=Math.min(16,a.bleed+bleed);
     a.limp=Math.min(.58,a.limp+severity*.23);
-    if(farm&&a.hp>0)flush(a.record,wildlife.seconds,3*(1-a.limp));
+    if(farm && a.hp>0){
+      a.struckAt=t;
+      a.reflex=z==="Abdomen"?2:(parseInt(a.genes.seed.slice(-2),16)+a.impacts.length)%3;
+      const pace=[2.55,5.7,4.25][a.reflex];
+      flush(a.record,wildlife.seconds,Math.max(1.25,pace*(1-a.limp*.75)));
+    }
     if(a.record){
       a.record.health=Math.max(.22,a.record.health-severity*.29);
       if(a.hp>0){
@@ -1458,7 +1463,7 @@ export function play(el, h, s, done, save, review) {
             }
           }
           if(cue.spotted || a.concern>=7){
-            flush(a.record,now,3.2*(1-a.limp));
+            flush(a.record,now,(4.7+a.temper)*(1-a.limp));
             disturb(wildlife,12);
             remember(a.record,now);
             notify(cue.spotted?"Movement spotted":"Deer spooked");

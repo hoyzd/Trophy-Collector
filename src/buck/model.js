@@ -208,8 +208,8 @@ export async function prepare(high = true) {
       scale: new T.Vector3(0.5 * g.frame, 0.238 * g.chest * (1+(shape?.[0]??0)), 0.187 * g.chest * (1+(shape?.[1]??0))),
     };
     const place = strideRig(bone);
-    function pose(t, walk = 0, run = 0, limp = 0) {
-      place(t, walk, run, limp);
+    function pose(t, walk = 0, run = 0, limp = 0, gait) {
+      place(t, walk, run, limp, gait);
       if(spec.name==="Duiker"){
         neck.rotation.z-=.46-.15*run;
         head.rotation.z+=.25;

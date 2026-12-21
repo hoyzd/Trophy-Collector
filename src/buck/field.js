@@ -130,21 +130,27 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
   const speed = q.speed;
   a.velocity = speed;
   if(!mode)a.mode=!speed?"watch":fleeing(trip)?"flee":speed>1.42?"trot":"walk";
+  const farm=trip.site!==undefined;
   const walking = a.walking ?? (speed ? 1 : 0);
   a.walking = T.MathUtils.damp(walking, speed ? 1 : 0, 9, dt);
-  a.stride =
-    (a.stride ?? a.phase) +
-    dt * (speed ? Math.min(4, speed / Math.cos(q.yaw) / ((.49+.45*smooth(speed,1,2.8)) * .92 * a.genes.unit)) : 1);
-  const run=smooth(speed,1,2.8);
+  const run=farm?smooth(speed,2.1,4.2):smooth(speed,1,2.8);
   a.running=T.MathUtils.damp(a.running??0,run,11,dt);
-  a.pose(a.stride,a.walking,a.running,a.limp||0);
+  a.watching=T.MathUtils.damp(a.watching??0,alert?1:0,7,dt);
+  const trot=smooth(speed,.95,1.65);
+  const stride=farm ? .65+.36*trot+.83*a.running : .49+.45*run;
+  const cadence=speed/Math.cos(q.yaw)/(stride*.92*a.genes.unit);
+  a.stride=(a.stride??a.phase)+dt*(speed?Math.min(4.8,cadence):1);
+  const inertia=T.MathUtils.damp(a.pace??speed,speed,5,dt);
+  a.pace=inertia;
+  const gait=farm?{stride,trot,stance:.62-.2*trot-.22*a.running,
+    alert:a.watching,pitch:(speed-inertia)*.019}:undefined;
+  a.pose(a.stride,a.walking,a.running,a.limp||0,gait);
   a.fold=q.fold;
   if(q.fold>0){
     tuck(a,q.fold);
     p.y-=restHeight(q.fold)*a.genes.unit;
     if(!mode)a.mode="bedded";
   }
-  a.watching=T.MathUtils.damp(a.watching??0,alert?1:0,7,dt);
   const sip=mode==="drink"||trip.water && q.resting && !alert;
   if(trip.water){
     // Follow the bank tangent and turn toward the creek while stopped.
@@ -161,12 +167,26 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
   let feed = (trip.rest||trip.rise?0:1-a.watching)*
     (1 - a.walking) *
     (eat||sip ? .96+.04*Math.sin(t*3+a.phase) :
-      smooth(Math.sin(t*.95+a.phase),-.26,.44)*(trip.decision==="graze"||trip.site===0||trip.site===4?1:.3));
+      smooth(Math.sin(t*(farm?.36:.95)+a.phase),-.26,.44)*(trip.decision==="graze"||trip.site===0||trip.site===4?1:.3));
   if(mode){
     const rut=mode==="rub"||mode==="spar";
     const target=rut?.43+.09*Math.sin(6*t):eat||sip?feed:0;
     feed=T.MathUtils.damp(a.feeding||0,target,7,dt);
     if(mode==="rub")a.head.rotation.y+=.4*Math.sin(5*t);
+  }
+  if(farm){
+    feed=T.MathUtils.damp(a.feeding??0,feed,alert?8:4,dt);
+    if(!mode && !alert && !eat && !sip && feed>.5)a.mode="graze";
+    const wound=a.record.injury;
+    if(wound && speed && !q.fold){
+      const age=t-(a.struckAt??-10);
+      const check=smooth(age,.25,.54)*(1-smooth(age,.54,.94));
+      if(check && (a.limp>.35 || a.reflex===2)){
+        tuck(a,.32*check);
+        p.y-=restHeight(.32*check)*a.genes.unit;
+        a.neck.rotation.z-=.43*check;
+      }
+    }
   }
   a.feeding=feed;
   a.neck.rotation.z += .23*a.watching-feed*1.86;
@@ -183,7 +203,7 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
     a.head.rotation.y+=(a.hitSide??1)*jolt*.18;
     if(a.genes.farmRack && fleeing(trip) && !q.fold){
       // Short bound or a foreleg check, blended back into the escape stride.
-      const reflex=parseInt(a.genes.seed.slice(-2),16)%3;
+      const reflex=a.reflex??parseInt(a.genes.seed.slice(-2),16)%3;
       if(reflex===1){
         p.y+=.14*jolt;
         a.root.rotation.z+=.075*jolt*Math.cos(Math.PI*a.hurt/.42);
@@ -218,8 +238,13 @@ export function fall(a, dt, height=level) {
   a.fall = (a.fall || 0) + dt;
   const last=a.impacts.at(-1);
   const hindFirst=last.zone==="Abdomen" || last.contact?.[0]<-.15;
-  const duration=1.03+.16*(.5+.5*Math.sin(a.phase))+.08*(a.genes.unit-1);
-  const bend=smooth(a.fall,0,.62),roll=smooth(a.fall,.19,duration);
+  const critical=a.record?.trip && ["Neck","Head","Heart"].includes(last.zone);
+  const duration=critical?.72:1.03+.16*(.5+.5*Math.sin(a.phase))+.08*(a.genes.unit-1);
+  const bend=smooth(a.fall,0,critical?.4:.62),roll=smooth(a.fall,critical?.08:.19,duration);
+  if(a.record?.trip){
+    a.stride=(a.stride||0)+dt*(a.velocity||0)*(1-bend)/1.6;
+    a.bone("Spine").rotation.z*=1-bend;
+  }
   const front=smooth(a.fall,hindFirst ? .16 : 0,.62);
   const rear=smooth(a.fall,hindFirst?0:.15,.68);
   a.pose(a.stride??0,(a.walking??0)*(1-bend),a.running??0);

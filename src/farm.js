@@ -214,7 +214,7 @@ function route(w,a,at,first,counts,leader){
     a.trip.until=at+8+12*rng();
     return;
   }
-  const wait = site === 3 ? 3 : 7 + rng() * 10;
+  const wait = site === 3 ? 6 : 12 + rng() * 12;
   const dir = leader?.dir ?? (rng() < 0.5 ? 1 : -1);
   const span=clearing[site];
   const plot = w.farm.plots[site];
@@ -275,7 +275,7 @@ function route(w,a,at,first,counts,leader){
     dir,
     speed,
     lane,
-    wait:rest ? 12+13*rng() : food ? 10+12*rng() : wait,
+    wait:rest ? 20+9*rng() : food ? 16+11*rng() : wait,
     ...(food?{food}:water?{water}:{}),
     stop,
     span,
@@ -310,7 +310,7 @@ export function alertDeer(r,now,duration){
 }
 export const arrived=r=>r.start+((r.span??12)+r.stop)/r.speed+(r.listen?.duration??0);
 const departure=r=>arrived(r)+r.wait;
-const finish=r=>departure(r)+((r.span??12)+(r.turn?r.stop:-r.stop))/r.speed+(r.pause?.duration??0);
+const finish=r=>departure(r)+(r.bolt===undefined?0:.275)+((r.span??12)+(r.turn?r.stop:-r.stop))/r.speed+(r.pause?.duration??0);
 
 // Reassess at the clearing, using conditions on arrival, not on departure
 // from cover. Retain the decision so switching cameras cannot change it.
@@ -366,7 +366,12 @@ export function position(trip, now) {
   const check=trip.listen;
   const since=check ? now-start-check.distance/speed : -1;
   const listening=since>=0 && since<check.duration;
-  const elapsed=now-start-(since>0?Math.min(since,check.duration):0);
+  // Integrate the initial push-off analytically so returning to the site
+  // reconstructs the same position even when the animal was off camera.
+  const launch=trip.bolt===undefined ? 0 : Math.max(0,now-trip.bolt-wait);
+  const ramp=Math.min(launch,.55);
+  const delay=ramp*(1-ramp/1.1);
+  const elapsed=now-start-delay-(since>0?Math.min(since,check.duration):0);
   const approach=(span+stop)/speed;
   const away=elapsed-approach-wait;
   const stopTime=trip.pause ? away-trip.pause.distance/speed : -1;
@@ -375,7 +380,7 @@ export function position(trip, now) {
   const walked=away-(stopTime>0 ? Math.min(stopTime,trip.pause.duration):0);
   const inbound=elapsed<approach;
   const distance=speed*(inbound?elapsed:Math.max(0,walked));
-  let progress=distance,velocity=speed;
+  let progress=distance,velocity=trip.bolt===undefined?speed:speed*ramp/.55;
   if(trip.travel && !resting){
     // Analytic acceleration and braking for each leg. Integrating the
     // trapezoidal speed profile gives exactly the scheduled stop distance,
@@ -431,6 +436,7 @@ export function flush(a, now, speed) {
   trip.wait = trip.rise ? Math.max(0,trip.rise.at+.82-now) : 0;
   delete trip.alertUntil;
   trip.speed = speed;
+  trip.bolt=now;
 }
 // A watched route is evidence only. Look up the last recorded visit per
 // camera, never a resident's current or future trip. Logs are newest first.
@@ -622,6 +628,7 @@ export function validFarm(w) {
         time(r.until) && r.until<=w.seconds+160 && Object.keys(r).length===2;
       return (
         r &&
+        (r.bolt===undefined || past(r.bolt)&&fleeing(r)) &&
         site(r.site) && (r.entered===undefined || time(r.entered) && r.entered<=w.seconds) &&
         ([r.entry,r.exit].every(n=>n===undefined) ||
           (!r.water && [r.entry,r.exit].every(n=>Number.isFinite(n)&&Math.abs(n)<=r.span*.145))) &&
