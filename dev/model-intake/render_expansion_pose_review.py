@@ -65,6 +65,18 @@ def inspect(name):
     rest=np.linalg.norm(p[edges[:,0]]-p[edges[:,1]],axis=1)
     keep=rest>max(1e-5,np.ptp(p[:,0])*.0005)
     worst=0;ground=0
+    clip_metrics={}
+    # Evaluate every frame of every motion clip, not only the four rendered
+    # samples. A clean walk cannot hide a broken run or alert pose.
+    for clip in doc['animations']:
+        worst_clip=1.;lowest=0.
+        for frame in range(25):
+            v=pose(clip,frame)
+            ratio=np.linalg.norm(v[edges[:,0]]-v[edges[:,1]],axis=1)[keep]/rest[keep]
+            worst_clip=max(worst_clip,float(np.percentile(np.maximum(ratio,1/np.maximum(ratio,1e-9)),99)))
+            lowest=min(lowest,float(v[:,1].min()))
+        clip_metrics[clip['name']]={'edgeStretchP99':round(worst_clip,3),'lowestVertexM':round(lowest,4),
+            'requiresRepair':worst_clip>1.6 or lowest<-.025}
     width,height=340,220;sheet=Image.new('RGB',(width*3,height*2+35),(25,31,32));d=ImageDraw.Draw(sheet)
     d.text((10,10),name+' — ACTUAL MESH / NOT APPROVED',fill=(230,235,230))
     extent=max(np.ptp(p[:,0]),np.ptp(p[:,1]))*1.28
@@ -89,7 +101,8 @@ def inspect(name):
             d.polygon(pts,fill=tuple(shaded[f]))
         d.text((x0+10,y0+5),label,fill=(230,235,230))
     sheet.save(out/(name+'.png'))
-    return {'species':name,'status':'pose-review-required','edgeStretchP99':round(worst,3),'lowestVertexM':round(ground,4),'sourceHeightM':round(float(np.ptp(p[:,1])),3),'sourceLengthM':round(float(np.ptp(p[:,0])),3),'locomotionClip':walk['name'] if walk else None}
+    return {'species':name,'status':'pose-review-required','edgeStretchP99':round(worst,3),'lowestVertexM':round(ground,4),'sourceHeightM':round(float(np.ptp(p[:,1])),3),'sourceLengthM':round(float(np.ptp(p[:,0])),3),'locomotionClip':walk['name'] if walk else None,'clipMetrics':clip_metrics,
+        'requiresRepair':any(c['requiresRepair'] for c in clip_metrics.values()) or walk is None}
 rows=[]
 for name in profiles:
     result=inspect(name);rows.append(result);print(json.dumps(result),flush=True)
