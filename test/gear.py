@@ -29,6 +29,21 @@ with sync_playwright() as pw:
     page.tap("nav [data-action=page2]")
     page.wait_for_selector(".armoryCategories")
     page.wait_for_selector("#preview canvas")
+    # Locked previews must neither grant the finish nor change the saved profile.
+    page.tap('[data-action="armoryCategory:finish"]')
+    before_finish=page.evaluate("localStorage.getItem('trophy.v2')")
+    page.tap('[data-action="finishPreview:bronze"]')
+    page.wait_for_selector('#preview[data-asset="rifle"]')
+    assert page.locator('[data-action="customFinish:bronze"]').is_disabled()
+    assert page.evaluate("localStorage.getItem('trophy.v2')")==before_finish
+    page.tap('[data-action="finishPreview:walnut"]')
+    page.tap('[data-action="customFinish:walnut"]')
+    assert page.evaluate("JSON.parse(localStorage['trophy.v2']).freeHunt.finishes[0]")=="walnut"
+    page.tap('[data-action="finishPreview:original"]')
+    page.tap('[data-action="customFinish:original"]')
+    assert page.evaluate("!JSON.parse(localStorage['trophy.v2']).freeHunt.finishes")
+    page.tap('[data-action="armoryCategory:scope"]')
+    page.wait_for_selector("#preview canvas")
     page.evaluate("window.originalPreview=document.querySelector('#preview canvas')")
     before=page.evaluate("localStorage.getItem('trophy.v2')")
     page.tap('[data-action="armoryCategory:power"]')

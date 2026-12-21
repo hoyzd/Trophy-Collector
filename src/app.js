@@ -1,4 +1,4 @@
-import {manufacturer,heritage,finishCatalog,finishEligible,selectFinish,appearance,weaponUse} from "./v4ImmersionKit.js";
+import {manufacturer,heritage,selectFinish,appearance,weaponUse,finishWorkspace,renderFinishWorkspace} from "./v4ImmersionKit.js";
 import {lodgeScene} from "./v4LodgeScene.js";
 import {careerGoals,validLegacy,claimLegacy,careerTitles,selectTitle,earnPermit,lodgePrice,expandLodge,lodgeWalls,moveDisplay,toggleHall,selectedHall,relatedTrophies,benchmark,trophyId,individuals} from "./v4Legacy.js";
 import {speciesRecords,regionalRecords,collectionBook,hallOfFame,antlerHistory} from "./v4RecordBooks.js";
@@ -447,7 +447,8 @@ function render(page = 8) {
   }
   if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
   if (tab === 2){
-    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost,appearance(wallet,g));
+    const finish=activeCategory()==="finish"?finishView()?.candidate.appearance:appearance(wallet,g);
+    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost,finish);
     bindAttachmentScroll(main.querySelector(".opticCards"),g,activeCategory());
     updateArmoryComparison();
   }
@@ -496,7 +497,7 @@ function contracts() {
 const armorySize=()=>freeMode?rifles.length:repeater;
 // Transient per-weapon, per-category state; never stored in the save.
 const armoryCategory=new Map(),attachmentSelections=new Map(),attachmentScroll=new Map();
-const categories=()=>freeMode?armoryCategories(account(),g):[];
+const categories=()=>freeMode?[...armoryCategories(account(),g),...(finishWorkspace(account(),g)?[{id:"finish",label:"Finishes"}]:[])]:[];
 function activeCategory(){
   const available=categories(),preferred=armoryCategory.get(g);
   return available.some(c=>c.id===preferred)?preferred:available[0]?.id;
@@ -505,9 +506,10 @@ const attachmentKey=(weapon,category)=>weapon+":"+category;
 const attachmentSelection=(category)=>attachmentSelections.get(attachmentKey(g,category));
 const opticView=()=>freeMode?scopeWorkspace(account(),g,attachmentSelection("scope")):null;
 const upgradeView=()=>upgradeWorkspace(account(),g,activeCategory(),attachmentSelection(activeCategory()));
+const finishView=()=>finishWorkspace(account(),g,attachmentSelection("finish"));
 function attachmentMarkup(){
   const category=activeCategory();
-  return category?renderAttachmentWorkspace(account(),g,category,attachmentSelection(category)):"";
+  return category==="finish"?renderFinishWorkspace(finishView()):category?renderAttachmentWorkspace(account(),g,category,attachmentSelection(category)):"";
 }
 function bindAttachmentScroll(cards,weapon,category){
   if(!cards||!category)return;
@@ -548,7 +550,7 @@ function armory() {
     price = model?.price??prices[g];
   const custom=categories(),customizing=custom.length>0;
   const special=g===repeater,collect=special&&!own;
-  const maker=manufacturer(g),finishPanel=freeMode&&own&&g!==marsh?`<details class="legacyPanels"><summary>Custom workshop · ${maker?.name??"Sporting equipment"}</summary><p>Cosmetic stock finishes and decorative metalwork earned through actual individual harvests. No gameplay stat bonus.</p><div class="choices">${["original",...Object.keys(finishCatalog)].map(id=>btn((s.finishes?.[g]??"original")===id?"✓ "+(finishCatalog[id]?.label??"Original"):(finishCatalog[id]?.label??"Original")+(id!=="original"&&!finishEligible(s,g,id)?" · "+finishCatalog[id].minimum+" trophies":""),"customFinish:"+id,"",!finishEligible(s,g,id))).join("")}</div></details>`:"";
+  const maker=manufacturer(g);
   const action=collect?btn("Unlock · "+repeaterCost+" TC · Have "+fieldBalance(),"redeemLever","gold",fieldBalance()<repeaterCost):
     btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(model?.xp??rifleXP[g])+" XP")+" · "+money(price)+" CR",
       "buy","gold",!unlocked(s,g)||(!own && price>s.credits)||g===s.gun);
@@ -570,7 +572,7 @@ ${["power", "accuracy", "mag", "silent"]
   })
   .join("")}
 ${freeMode?ammoSelector(s,g,true):""}${action}
-</div></div>${attachmentMarkup()}${finishPanel}${customizing?"":`<p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>`}
+</div></div>${attachmentMarkup()}${customizing?"":`<p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>`}
 ${g===marsh?`<p>Slug concentrates power in one impact. Buckshot divides it across seven contacts. Switch loads in Free Hunt or while paused.</p>
   <p><a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Italian Hunting Shotgun by Icaro Arrigoni · CC BY 4.0</a></p>`:""}
 ${model?.contract?`<p>${btn(trialReport(s,g)?"Replay trial":"Try a loaner","trial"+g)} <b>${model.contract}</b> · ${model.goal} ${btn(own?"Prepare hunt":"Field series",own?"specialist"+g:"page10")}</p>`:""}
@@ -949,7 +951,18 @@ async function handleAction(a,e) {
     else if(a==="legacyPermit"&&tab===4)changed=earnPermit(s,goals);
     if(changed){save();return render(tab);}return;
   }
-  if(a.startsWith("customFinish:")&&tab===2&&freeMode){if(selectFinish(account(),g,a.slice(13))){save();return render(2);}return;}
+  if(a.startsWith("finishPreview:")&&tab===2&&freeMode&&activeCategory()==="finish"){
+    const id=a.slice("finishPreview:".length),view=finishView();
+    if(view?.cards.some(c=>c.id===id)&&id!==view.selected){
+      attachmentSelections.set(attachmentKey(g,"finish"),id);
+      return render(2);
+    }
+    return;
+  }
+  if(a.startsWith("customFinish:")&&tab===2&&freeMode&&activeCategory()==="finish"){
+    const id=a.slice("customFinish:".length),view=finishView();
+    if(view?.selected===id&&selectFinish(account(),g,id)){save();return render(2);}return;
+  }
   if(a.startsWith("armoryCategory:")||a.startsWith("opticPreview:")||a==="opticCommit"||
      a.startsWith("upgradePreview:")||a.startsWith("upgradeCommit:")){
     if(tab!==2||!freeMode)return;
@@ -959,6 +972,7 @@ async function handleAction(a,e) {
       const selected=a.slice("armoryCategory:".length);
       if(selected!==category&&categories().some(c=>c.id===selected)){
         armoryCategory.set(g,selected);
+        if(selected==="finish"||category==="finish")return render(2);
         refreshAttachmentPanel(category);
       }
       return;

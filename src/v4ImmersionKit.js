@@ -13,6 +13,9 @@ export const heritage=[{gun:0,label:"Frontier Scout · classic field line",targe
 export const finishCatalog=Object.freeze({
  walnut:{label:"Dark walnut",stock:0x8a5737,metal:0x4d555a,minimum:0},
  rosewood:{label:"Rosewood",stock:0xb7684b,metal:0xc5a16b,minimum:10},
+ slate:{label:"Slate & ebony",stock:0x292b2d,metal:0x697c88,minimum:5},
+ amber:{label:"Amber maple",stock:0xc69753,metal:0x4a4544,minimum:15},
+ bronze:{label:"Bronze scroll",stock:0x49342b,metal:0xb17b4e,minimum:30,pattern:"scroll"},
  silver:{label:"Silver scroll & walnut",stock:0x95643c,metal:0xb9c4c7,minimum:20,pattern:"scroll"},
  gold:{label:"Commemorative gold inlay",stock:0x623f27,metal:0xd2aa56,minimum:50,pattern:"inlay"}
 });
@@ -31,6 +34,29 @@ export function selectFinish(a,g,id){
  return true;
 }
 export function appearance(a,g){const id=a?.finishes?.[g];return finishEligible(a,g,id)&&knownFinish(id)?finishCatalog[id]:null;}
+// Read-only workshop previews are deliberately separate from earned finishes.
+export function finishWorkspace(a,g,selection){
+ if(!owned(a,g))return null;
+ const equipped=a.finishes?.[g]??"original", count=weaponUse(a,g);
+ const selected=selection==="original"||knownFinish(selection)?selection:equipped;
+ const cards=["original",...Object.keys(finishCatalog)].map(id=>{
+  const item=finishCatalog[id],minimum=item?.minimum??0;
+  return {id,label:item?.label??"Original",minimum,remaining:Math.max(0,minimum-count),
+    equipped:id===equipped,eligible:finishEligible(a,g,id),appearance:item??null};
+ });
+ return {equipped,selected,count,cards,current:cards.find(c=>c.id===equipped),candidate:cards.find(c=>c.id===selected)};
+}
+export function renderFinishWorkspace(view){
+ if(!view)return "";
+ const {candidate,current,count}=view;
+ const hex=n=>"#"+n.toString(16).padStart(6,"0");
+ return `<div class="opticWorkspace" aria-label="Finish customization">
+ <div class="opticHeading"><div><small>COSMETIC WORKSHOP</small><h3>Finishes</h3></div>
+ <div class="opticCompare"><small>Equipped → Preview</small><b>${current.label} → ${candidate.label}</b></div>
+ <button data-action="customFinish:${candidate.id}" ${candidate.eligible&&!candidate.equipped?"":"disabled"}>${candidate.equipped?"Equipped":candidate.eligible?"Apply finish":candidate.remaining+" trophies to unlock"}</button></div>
+ <div class="opticCards" role="group" aria-label="Available finishes">${view.cards.map(c=>`<button class="opticCard" data-action="finishPreview:${c.id}" aria-pressed="${c.id===view.selected}"><small>${c.equipped?"EQUIPPED":c.eligible?"UNLOCKED":c.minimum+" TROPHIES"}</small><b>${c.label}</b>${c.appearance?`<span aria-hidden="true" style="display:block;height:10px;border-radius:4px;background:linear-gradient(90deg,${hex(c.appearance.stock)} 50%,${hex(c.appearance.metal)} 50%)"></span>`:"<span>Factory finish</span>"}</button>`).join("")}</div>
+ <small>${count} individual trophies with this weapon · ${candidate.eligible?"Preview freely; apply to save.":candidate.remaining+" more to earn this finish."} Cosmetic only.</small></div>`;
+}
 export function validFinishes(a,free){
  const f=a?.finishes;
  return f===undefined||free&&object(f)&&Object.keys(f).length<=9&&Object.entries(f).every(([k,v])=>String(Number(k))===k&&knownFinish(v)&&finishEligible(a,Number(k),v));
