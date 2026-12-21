@@ -1,0 +1,14 @@
+name: Expansion terrain unit checks
+on:
+  push:
+    branches: [v4/twenty-region-terrain]
+jobs:
+  terrain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/world.js
+      - run: node --test test/v4-expansion-terrain.test.mjs
