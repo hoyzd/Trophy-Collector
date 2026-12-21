@@ -211,6 +211,15 @@ export function collect(w,item,date=Date.now()){
   w.sheds.push({...item,date});
   return pair?"Matching pair":"Shed collected";
 }
+export function collectVerified(w,item,persist,date=Date.now()){
+  if(typeof persist!=="function")return false;
+  const index=w.ground.indexOf(item),length=w.sheds.length;
+  if(index<0)return false;
+  const result=collect(w,item,date);if(!result)return false;
+  let ok=false;try{ok=persist()===true;}catch{}
+  if(ok)return result;
+  w.sheds.splice(length);w.ground.splice(index,0,item);return false;
+}
 // Advance all discovered regions only at month boundaries. Active visitors
 // finish their current encounter before mortality and migration can remove them.
 export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){

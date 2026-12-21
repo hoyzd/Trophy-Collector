@@ -1,6 +1,6 @@
 import {deer} from "./reserve.js";
 import {crown} from "./anatomy.js";
-import {collect} from "./population.js";
+import {collectVerified} from "./population.js";
 import * as T from "../vendor/three.module.min.js";
 // Each static field shed is a single mesh. Keep the individual parts in
 // the inspector, where the player can focus on any measured point.
@@ -64,11 +64,10 @@ export function shedField(scene,w,button,save,notify,height,accept=item=>item.c=
   button.onpointerdown=e=>{
     e.preventDefault();
     if(!focused||!canCollect())return;
-    const item=focused,result=collect(w,item);
+    const item=focused,result=collectVerified(w,item,save);
     sync();
-    if(!result)return;
-    const saved=save();notify(result);
-    if(saved===true)onCollected?.(item,w.sheds.at(-1));
+    if(!result){notify("Collection could not be saved");return;}
+    notify(result);onCollected?.(item,w.sheds.at(-1));
   };
   sync();
   return {sync,scan};
