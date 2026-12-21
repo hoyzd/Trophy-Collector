@@ -12,3 +12,10 @@ test("regional shed placement is deterministic, dry and tied to the actual regio
  }
  assert.equal(expansionShedLocation(6,{seed:"a"},3,1),null);
 });
+
+import {retainGroundSheds,validGroundShedCapacity} from "../src/v4ExpansionShedLocation.js";
+test("one reserve's natural sheds cannot evict all of another reserve's evidence",()=>{
+ const rows=Array.from({length:40},(_,i)=>({c:8,i})).concat(Array.from({length:40},(_,i)=>({c:9,i})),Array.from({length:40},(_,i)=>({i})));
+ const kept=retainGroundSheds(rows);assert.equal(kept.length,96);assert.equal(kept[0].i,8);
+ assert.equal(validGroundShedCapacity(rows),false);assert.equal(validGroundShedCapacity(kept),true);
+});

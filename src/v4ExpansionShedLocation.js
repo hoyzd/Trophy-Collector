@@ -18,3 +18,16 @@ export function expansionShedLocation(region,resident,season,side){
 export function acceptsRegionalShed(item,region,site){
  return !!item&&item.c===region&&item.site===site&&region>=8&&!!expansionSiteForSlot(region,site);
 }
+
+// Retain the established 32-item legacy limit and give each expansion
+// region its own bounded natural shed cache instead of evicting other maps.
+export function retainGroundSheds(items){
+ const buckets=new Map();
+ for(const item of items){const key=item.c>=8?item.c:"legacy";if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(item);}
+ const kept=new Set([...buckets.values()].flatMap(rows=>rows.slice(-32)));
+ return items.filter(item=>kept.has(item));
+}
+export function validGroundShedCapacity(items){
+ if(!Array.isArray(items)||items.length>32*13)return false;
+ return retainGroundSheds(items).length===items.length;
+}

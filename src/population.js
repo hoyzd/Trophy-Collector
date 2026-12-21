@@ -1,4 +1,4 @@
-import {expansionShedLocation,acceptsRegionalShed} from "./v4ExpansionShedLocation.js";
+import {expansionShedLocation,acceptsRegionalShed,retainGroundSheds,validGroundShedCapacity} from "./v4ExpansionShedLocation.js";
 import {isVisitorSlot,regionKey} from "./v4RegionSlots.js";
 import {captureHabitat} from "./v4PropertyManagement.js";
 import {archiveRelative,validFarmPedigree,beginFarmYear,recordFarmEvent,validFarmReports,archiveLineage,validLineage} from "./v4FarmEvidence.js";
@@ -269,7 +269,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
         group.push(resident(w,spec,r()<.5?0:1,null,effort(+c,spec),0,c));
       }
     }
-    w.ground=w.ground.slice(-32);
+    w.ground=retainGroundSheds(w.ground);
     w.seconds=at;
     if(tracked)w.bioSeconds=tick*monthSeconds;
     updateFarm(w);
@@ -282,7 +282,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
 export function validWildlife(w,regions){
   if(!w||w.version!==1||!hex(w.key)||!nat(w.serial)||!Number.isFinite(w.seconds)||w.seconds<0||w.seconds>1e10||
     (w.bioSeconds!==undefined && (!Number.isFinite(w.bioSeconds)||w.bioSeconds<0||w.bioSeconds>w.seconds+1e-6))||
-    !w.regions||typeof w.regions!=="object"||!Array.isArray(w.ground)||w.ground.length>32||!Array.isArray(w.sheds))return false;
+    !w.regions||typeof w.regions!=="object"||!validGroundShedCapacity(w.ground)||!Array.isArray(w.sheds))return false;
   if((w.geneticsRevision!==undefined&&w.geneticsRevision!==wildlifeRevision)||
     (w.ohioGeneticsRevision!==undefined&&w.ohioGeneticsRevision!==wildlifeRevision)||!validFarm(w))return false;
   if(w.visitorCensus!==undefined&&(!w.visitorCensus||typeof w.visitorCensus!=="object"||Array.isArray(w.visitorCensus)||Object.entries(w.visitorCensus).some(([c,v])=>!isVisitorSlot(regionKey(c))||v!==1||!Object.hasOwn(w.regions,c)||!Object.hasOwn(regions,c))))return false;
