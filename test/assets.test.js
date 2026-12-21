@@ -19,6 +19,8 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     else if(file==="zebra.glb")assert.ok(bytes.length<990000,"on-demand zebra budget");
     else if(file==="hippo.glb")assert.ok(bytes.length<2900000,"on-demand regional budget");
     else if(file==="rhino.glb")assert.ok(bytes.length<2000000,"on-demand rhino budget");
+    else if(file==="giraffe.glb")assert.ok(bytes.length<1350000,"on-demand giraffe budget");
+    else if(file==="elk.glb")assert.ok(bytes.length<1200000,"on-demand elk budget");
     else if(file==="okapi.glb")assert.ok(bytes.length<1050000,"on-demand okapi budget");
     else if(file==="elephant.glb")assert.ok(bytes.length<850000,"on-demand elephant budget");
     else total += bytes.length;
@@ -65,11 +67,11 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
       assert.ok(doc.nodes.some(n=>n.name==="ForeLFoot"));
       continue;
     }
-    if(file==="okapi.glb"){
+    if(file==="okapi.glb"||file==="elk.glb"||file==="giraffe.glb"){
       assert.equal(doc.asset.extras.license,"CC0-1.0");
       assert.ok(manifest.includes(doc.asset.extras.source));
-      assert.equal(triangles,19672);
-      assert.equal(doc.skins[0].joints.length,19);
+      assert.equal(triangles,file==="giraffe.glb"?19522:file==="elk.glb"?19452:19672);
+      assert.equal(doc.skins[0].joints.length,file==="giraffe.glb"?20:19);
       assert.equal(doc.images.length,3);
       assert.ok(doc.nodes.some(n=>n.name==="ForeLFoot"));
       const p=doc.meshes[0].primitives[0],a=doc.accessors[p.attributes.WEIGHTS_0];
