@@ -36,3 +36,14 @@ export function prepareExpansionHunt(state,launch,ids=[]){
  ...(launch.equipped===marsh?{shell:account.shell??"slug"}:{}),minimum:0,time:trophy?.time??300,title:job.title,...(trophy?{expansionTrophy:trophy,boss:true}:{}),
  expansionArtifacts:artifacts.map(a=>({...a})),expansionLeads:[...new Set(job.objective.requirements.map(r=>r.where.species))]};
 }
+
+// Free exploration uses the same real six sites and roster, but no campaign
+// mission session or progression proof. The controller checks access first.
+export function prepareExpansionFreeHunt(state,slot,site,gun,ids,access){
+ if(access?.available!==true||access.complete!==true||slot<8||!Number.isSafeInteger(gun)||!state?.freeHunt?.gear?.[gun])return null;
+ const field=expansionSiteForSlot(slot,site),roster=regions[slot];
+ if(!field||!roster?.length||roster.some(spec=>!supported(spec)))return null;
+ const kit=expansionFieldKit(state.freeHunt,slot,roster,ids);if(!kit)return null;
+ return {free:true,c:slot,expansionField:{id:field.id,site},expansionFree:true,i:site,ohio:false,kit,species:roster.slice(),gun,
+ ...(gun===marsh?{shell:state.freeHunt.shell??"slug"}:{}),minimum:0,time:Infinity,title:field.name};
+}
