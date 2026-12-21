@@ -1,5 +1,13 @@
 # V4 continuation · December 20, 2026
 
+## Active priority · Ohio Free Hunt immersion
+
+Owner paused the wider V4 conversion. Development on expansion-v2 starting at 2d4d31a. Before changes I checked origin/v4-foundation beca201 (handoff 61), draft PR #4 90c372b and main dc3ccb7. Do not ship the development campaign pilot. Keep the unfinished bow work isolated on local checkpoint/bow-practice-2d4d31a at b533ddc. Investigate negative first-frame dt before resuming it.
+
+* 92481c3, b37ffef · Ohio gait, staggered gallop and push-off, injury responses, wider terrain, dawn occupancy, variable crossing budgets and linked groups. In src/buck, farm, population, hunt, landscape and ohioWorld/Terrain. Chromium touch emulation tested downwind flight, abdominal wound exit/re-entry and 172-inch recovery including offline reload before widening. Six-site traversal and resume passed again after dawn distribution. Switches took 1.15–1.38 s, 3.90 FPS in a short SwiftShader field sample including cold rigs. No hardware or iPhone claim. Still review live gait, foot sliding, larger herd performance and long wound flight.
+* 2656a58 · Calendar, census and vegetation tint. Selective reuse of v4SeasonPlan from checkpoint 61. Optional wildlife.bioSeconds defaults to existing seconds, month length 15 min in Ohio, 30 s elsewhere. Camp confirms a shared calendar advance through the existing monthly simulation. test/farm_calendar.py passed winter through summer, reload, deployment and slower clock. All 58 Node files passed. No save reset, new asset or licence change.
+
+
 Read [V4_MASTER_ROADMAP.md](V4_MASTER_ROADMAP.md). Check git status, fetch and inspect commits before editing. Check for concurrent work. Use expansion-v2 only for development. A separate assistant has v4-foundation, never overwrite its commits. The updated authorization permits verified production releases until explicitly stopped. The same thread resumes every five hours from Dec 20 2026 at 7:34 PM America/New_York. Skip overlapping runs, never assume capacity replenished or buy credits.
 
 - Development 3a5824f following 73ae0e9 and c9008cd on expansion-v2. Earlier release history cc600b1 follows e1c006e, which synchronizes the identical local d005150 and GitHub 5931c9f release trees. Reconciled 17a47b4 with e606d4f at 640cea5, verified identical tree despite 34/2 history divergence. Documentation-only commits follow code checkpoints.
