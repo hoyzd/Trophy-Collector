@@ -1,3 +1,4 @@
+import {ammoProfile,ammoStats,ammoProfiles} from "./v4AmmoProfiles.js";
 import {scopePowers} from "./supplies.js";
 import {breathMeter} from "./v4BreathMeter.js";
 import {guides,objective,evidence,finalReport} from "./story.js";
@@ -158,6 +159,11 @@ export function play(el, h, s, done, save, review) {
   let { scene, camera, resize } = setup(el,!!farm),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
+  const selectedAmmo=h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey&&equipped!==marsh?ammoProfile(account,equipped):"standard";
+  if(selectedAmmo!=="standard"){
+    gun=ammoStats(gun,selectedAmmo);
+    const badge=document.createElement("span");badge.textContent=" · "+ammoProfiles[selectedAmmo].label;el.querySelector(".weapon")?.append(badge);
+  }
   const trails=[];
   let trail;
   function plotTrail(){
