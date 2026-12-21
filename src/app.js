@@ -41,32 +41,40 @@ import {
 import { play, preview, stop } from "./hunt.js";
 import { enable, sound } from "./audio.js";
 import { icon } from "./icons.js";
+import { readLocalProfile, exportLocalProfile, installLocalProfile, saveKey } from "./v4LocalProfile.js";
 const main = document.querySelector("main"),
-  key = "trophy.v2",
+  key = saveKey,
   tabs = ["Campaign", "Contracts", "Armory", "Trophies", "Journal"];
-let protectedSave = false,
-  s = fresh(),
-  tab = 0,
-  current,
-  g,
-  toast = "";
-try {
-  const raw = localStorage.getItem(key) ?? localStorage.getItem("trophy.v1");
-  if (raw !== null) {
-    s = restore(raw);
-    if (localStorage.getItem(key) === null) save();
-  }
-} catch {
-  protectedSave = true;
-  alert("Save unreadable. Saving is paused until you import a backup in Settings.");
+const profileStorage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)};
+let profile=readLocalProfile(profileStorage,restore,fresh),
+  protectedSave=profile.status==="recovery",
+  s=profile.state,
+  tab=0,current,g,toast="";
+if(profile.status==="ready"&&profile.source!==key){
+  try{profile=installLocalProfile(profileStorage,profile.raw,restore);s=profile.state;}
+  catch{profile={...profile,status:"recovery",state:null};protectedSave=true;s=null;}
 }
 function save() {
-  if (protectedSave) return;
-  try {
-    localStorage[key] = JSON.stringify(s);
-  } catch {
+  if(protectedSave)return false;
+  try{
+    profileStorage.setItem(key,JSON.stringify(s));
+    return true;
+  }catch{
     alert("Storage unavailable. Export a backup in Settings.");
+    return false;
   }
+}
+function downloadProfile(){
+  const raw=exportLocalProfile(profile,s);
+  if(raw===null){
+    alert("Stored save could not be read. Reopen the original game in the same browser or import an existing backup.");
+    return;
+  }
+  const link=document.createElement("a"),url=URL.createObjectURL(new Blob([raw],{type:"application/json"}));
+  link.href=url;
+  link.download=protectedSave?"trophy-original-recovery.json":"trophy-save.json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 const pad = (n) => String(n).padStart(2, "0"),
   money = (n) => n.toLocaleString("en-US");
@@ -245,6 +253,15 @@ function equipment(shop = false) {
 
 function render(page = 8) {
   stop();
+  if(protectedSave){
+    tab=5;document.body.className="";
+    main.innerHTML=`<header><strong>TROPHY <b>COLLECTOR</b></strong></header>
+      <section><article class="page5"><h2>Save recovery</h2><p role="alert">Your stored profile could not be opened by this build. Progress has not been reset. Playing and saving are paused to protect your original data.</p>
+      <p>Keep the original save and try a compatible update or import a known-good backup. Do not clear site data.</p>
+      ${btn("Export original save","export","gold",profile.raw===null)}
+      <label class="file">Import save<input type="file" accept=".json,application/json"></label></article></section>`;
+    return;
+  }
   if (page===9 || page===10 || page===11) freeMode=true;
   else if (![2,6,7].includes(page)) freeMode=false;
   const wallet=account();
@@ -600,12 +617,27 @@ async function start(h) {
   }
 }
 main.oninput = (e) => {
+  if(protectedSave)return;
   if (e.target.type === "range") {
     s.sensitivity = +e.target.value;
     save();
   }
 };
 main.onchange = async (e) => {
+  if(e.target.type==="file"){
+    if(!e.target.files[0])return;
+    try{
+      const raw=await e.target.files[0].text();
+      restore(raw);
+      if(confirm("Replace local progress with this save?")){
+        const next=installLocalProfile(profileStorage,raw,restore);
+        profile=next;s=next.state;protectedSave=false;
+        render();
+      }
+    }catch{alert("Save could not be imported or stored. Keep your original backup and try again.");}
+    return;
+  }
+  if(protectedSave)return;
   if(e.target.matches('.kit[aria-label="scope"]') && tab===9 && region===ohio){
     const gun=main.querySelector("#weapon").value;
     (s.freeHunt.mounts??={})[gun]=e.target.value;
@@ -636,22 +668,13 @@ main.onchange = async (e) => {
   }
   if (e.target.id==="region") {region=Number(e.target.value); return render(9);}
   if (e.target.id==="category") {category=e.target.value; return render(6);}
-  if (e.target.type !== "file" || !e.target.files[0]) return;
-  try {
-    let next = restore(await e.target.files[0].text());
-    if (confirm("Replace local progress with this save?")) {
-      protectedSave = false;
-      s = next;
-      save();
-      render();
-    }
-  } catch {
-    alert("Invalid save file");
-  }
+
 };
 main.onclick = async (e) => {
   let a = e.target.closest("button")?.dataset.action;
   if (!a) return;
+  if(a==="export")return downloadProfile();
+  if(protectedSave)return;
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
   if(a.startsWith("armoryCategory:")||a.startsWith("opticPreview:")||a==="opticCommit"||
@@ -870,16 +893,7 @@ main.onclick = async (e) => {
     localStorage.mute = localStorage.mute === "1" ? "0" : "1";
     return render(5);
   }
-  if (a === "export") {
-    let link = document.createElement("a");
-    link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(s)], { type: "application/json" }),
-    );
-    link.download = "trophy-save.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-    return;
-  }
+
   if (a === "next" || a === "prev") g = (g + (a === "next" ? 1 : armorySize()-1)) % armorySize();
   else if (buy(account(), g, a === "buy" ? undefined : n)) {
     const upgraded=stats(account(),g);
