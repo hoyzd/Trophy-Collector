@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {expansionRoster,expansionWeaponModels} from "../src/v4ExpansionRuntimeCatalog.js";
+import {species,rifles} from "../src/game.js";
+import {expansionDependencies} from "../src/v4ExpansionCampaign.js";
+test("expansion roster maps only genuine existing species and reports missing animals",()=>{
+ const roster=expansionRoster(8);
+ assert.equal(roster.mapping["Mule deer"],"Mule");
+ assert.equal(roster.mapping.Elk,"Elk");
+ assert.ok(roster.missing.includes("Bighorn sheep"));
+ assert.ok(roster.missing.includes("Mountain lion"));
+ assert.equal(expansionRoster(7),null);
+ for(let slot=8;slot<20;slot++){
+  const r=expansionRoster(slot);
+  assert.ok(Object.values(r.mapping).every(n=>species.some(s=>s.name===n)));
+  assert.ok(r.missing.length>0);
+ }
+});
+test("weapon mappings do not silently substitute unavailable weapon classes",()=>{
+ const models=expansionWeaponModels();
+ assert.ok(models.rifle.includes(0));
+ assert.deepEqual(models["lever-action"],[5]);
+ assert.deepEqual(models["small-game"],[6]);
+ assert.deepEqual(models.shotgun,[8]);
+ assert.equal(models.bow,undefined);assert.equal(models.ar,undefined);
+ assert.ok(Object.values(models).flat().every(i=>rifles[i]));
+ assert.ok(expansionDependencies(8,{weaponClasses:Object.keys(models)}).missingWeaponClasses.includes("bow"));
+});
