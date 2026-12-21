@@ -48,6 +48,18 @@ export function deploy(account,h) {
   h.started=true;
   return true;
 }
+// Reserve consumables only when the resulting setup is actually persisted.
+export function deployVerified(account,h,persist){
+ if(typeof persist!=="function"||!account||!h||!Array.isArray(h.kit)||!account.gear?.[h.gun])return false;
+ const previousGun=account.gun,had=Object.hasOwn(h,"started"),started=h.started;
+ const stock=new Map(h.kit.filter(i=>!i.permanent).map(i=>[i.id,account.stock[i.id]]));
+ if(!deploy(account,h))return false;
+ let ok=false;try{ok=persist()===true;}catch{}
+ if(ok)return true;
+ account.gun=previousGun;for(const [id,count] of stock)account.stock[id]=count;
+ if(had)h.started=started;else delete h.started;
+ return false;
+}
 export function encounter(h,random=Math.random) {
   const weights=h.species.map(s=>1+effectiveness(h.kit,h.c,s)*tuning.attraction);
   let roll=random()*weights.reduce((a,b)=>a+b,0);
