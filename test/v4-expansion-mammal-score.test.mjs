@@ -20,3 +20,20 @@ test("each expansion mammal can inherit all six supported coat categories",()=>{
   assert.equal(pigment(spec,{tone:.5}),"Natural");
  }
 });
+
+import {trophyScoreCutoffs,trophyTier,trophyRarity,trophyBonus} from "../src/genetics.js";
+import {wildlifeRevision} from "../src/v4WildlifeFoundation.js";
+test("every mammal and sex reaches all eight shared rarity labels without inheriting deer thresholds",()=>{
+ for(const spec of expansionMammals)for(const sex of ["Male","Female"])for(const generatorVersion of [undefined,wildlifeRevision]){
+  const g=genetics(spec,"cd".repeat(16),0,false,{sex,months:120,generatorVersion});
+  const mature={...g,maturity:1},cut=trophyScoreCutoffs(spec,mature);
+  assert.ok(cut[0]<cut[1]&&cut[1]<cut[2]);
+  for(let tier=0;tier<5;tier++)assert.equal(trophyTier({spec,g:{...mature,tier,score:cut[0]-1}}),tier);
+  for(let i=0;i<3;i++)assert.equal(trophyTier({spec,g:{...mature,tier:4,score:cut[i]}}),5+i);
+  const entry={spec,g:{...mature,tier:4,score:cut[2]}};
+  assert.equal(trophyRarity(entry),"Unicorn");assert.equal(trophyBonus(entry).credits,5);
+  assert.equal(trophyTier({...entry,g:{...entry.g,maturity:.8}}),4);
+  assert.equal(trophyTier({...entry,boss:true}),4);
+  assert.equal(trophyTier({...entry,g:{...entry.g,coat:"Albino"}}),7);
+ }
+});
