@@ -1,5 +1,6 @@
+import {expansionEvidenceField} from "./v4ExpansionEvidenceField.js";
 import {acceptsRegionalShed} from "./v4ExpansionShedLocation.js";
-import {recordExpansionSighting,recordExpansionHarvest,recordExpansionTrack,recordExpansionShed} from "./v4ExpansionObjectives.js";
+import {recordExpansionSighting,recordExpansionHarvest,recordExpansionTrack,recordExpansionShed,recordExpansionEvidence} from "./v4ExpansionObjectives.js";
 import {regionId} from "./v4RegionSlots.js";
 import {fieldView,visitorExitLimit} from "./v4FieldScale.js";
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
@@ -160,7 +161,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     h.expansionField.site!==expansionLaunch.field?.site||
     expansionLaunch.contract?.region!==h.c||expansionLaunch.contract?.site!==h.expansionField.site||
     !Array.isArray(expansionRequirements)||!expansionRequirements.length||
-    !expansionRequirements.every(r=>expansionSurvey?["sighting","track","shed"].includes(r.kind):r.kind==="harvest")||
+    !expansionRequirements.every(r=>expansionSurvey?["sighting","track","shed","evidence"].includes(r.kind):r.kind==="harvest")||
     (!expansionSurvey&&(!Number.isSafeInteger(expansionLaunch.equipped)||expansionLaunch.equipped!==h.gun||
       !s.freeHunt?.gear?.[h.gun]))||
     !h.free||h.ohio||h.regional||h.trial||h.ghost||h.hide||h.survey)){
@@ -347,6 +348,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     $("lessPower").hidden=$("power").hidden||binocularPower===glassLevels[0];
     $("rangeRead").hidden=!ranging;
   }
+  const expansionEvidence=observation&&h.expansionArtifacts?.length?expansionEvidenceField(scene,animate,h.expansionArtifacts,h.expansionEvidenceTextures):null;
   let channel,sign,hide,film,radio,until=0,observedAt;
   const creek=h.survey&&h.entry.stalk&&h.plate?.asset?creekWatch(h.plate.asset,scene,animate):null;
   function say(line){
@@ -730,6 +732,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     if (ended) return;
     ended = true;
     if(h.free)save();
+    expansionEvidence?.dispose();
     channel?.dispose();
     sign?.dispose();
     creek?.dispose();
@@ -1037,6 +1040,14 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     }
     if(!glass)return;
     const residentAge=target?.record&&wildlife&&Number.isSafeInteger(target.record.born)?calendar(wildlife).tick-target.record.born:undefined;
+    if(expansionSurvey&&!finish&&expansionEvidence){
+      const clue=expansionEvidence.scan(camera);
+      if(clue&&recordExpansionEvidence(observation,clue,{region:h.c,site:h.expansionField.site})){
+        expansionEvidence.acknowledge(clue.id);
+        if(refreshExpansion()?.complete)finish=1.42;
+        notify("Evidence documented");
+      }
+    }
     let expansionTrack=null;
     if(expansionSurvey&&!finish&&expansionRequirements.some(r=>r.kind==="track")){
       const mark=expansionTrack=trail.readEvidence(camera,t);

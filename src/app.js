@@ -757,6 +757,11 @@ async function start(h,expansion=null) {
         undefined]);
       h.build=build;
       h.scenery=props;
+      if(expansion&&h.expansionArtifacts?.length){
+        const {loadExpansionEvidence}=await import("./v4ExpansionEvidenceField.js");
+        h.expansionEvidenceTextures=await loadExpansionEvidence(h.expansionArtifacts);
+        if(!host.isConnected){for(const texture of h.expansionEvidenceTextures.values())texture.dispose();expansion.abandon();return;}
+      }
       if(!host.isConnected){expansion?.abandon();return;}
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
