@@ -102,6 +102,20 @@ export function crown(head,s,g,boss=false,side){
   return root;
 }
 const section=(rows)=>rows.map(([x,y,h,w])=>[x,y,0,h,w]);
+// Foot silhouettes follow species and limb rather than a generic toe count.
+// Geometry stays on the existing articulated foot socket; no changes to
+// trophy measurement, skeletal hierarchy or historical rack geometry.
+export function footAnatomy(spec,front){
+ const t=spec.type;
+ if(t==="elephant")return {kind:"pad",lengths:[1],nails:front>0?4:3,spread:0,length:1.3};
+ if(t==="rhino")return {kind:"hoof",lengths:[.77,1,.77],spread:.66,length:1.25};
+ if(t==="hippo")return {kind:"hoof",lengths:[.8,1,1,.8],spread:.58,length:1.24};
+ if(t==="cat"||t==="mane")return {kind:"paw",lengths:[.8,1,1,.8],spread:.52,length:1.48};
+ if(t==="croc")return {kind:"claw",lengths:front>0?[.68,.9,1,.88,.63]:[.72,1,.92,.7],spread:.64,length:1.55,claws:3};
+ if(t==="bird")return {kind:"claw",lengths:[1,.63],spread:.73,length:2.4,claws:1};
+ if(spec.name==="Zebra")return {kind:"hoof",lengths:[1],spread:0,length:1.2};
+ return {kind:"hoof",lengths:[1,1],spread:.75,length:1.18};
+}
 export function anatomy(scene,s,boss,g,skin,oval){
   const t=s.type,name=s.name,d=decode(g.dna),r=randomStream(g.seed+"/details");
   const cat=["mane","cat"].includes(t),bird=t==="bird",croc=t==="croc",ele=t==="elephant";
@@ -192,13 +206,25 @@ export function anatomy(scene,s,boss,g,skin,oval){
       loft(joint,skin,[[0,f*.51,0,f*.42],[0,0,0,f*.83],[ankle*.54,-lower*.21,0,f*.74],
         [ankle,-lower*.44,0,f*(stout?.83:.61)],[ankle*.63,-lower*.69,0,f*(stout?.81:.46)],
         [0,-lower,0,f*(stout?.89:.53)]],"Body",10);
-      const toes=stout||name==="Zebra"||name==="Okapi"?1:cat||croc?3:2;
+      const shape=footAnatomy(s,front),toes=shape.lengths.length;
+      foot.userData.anatomy=shape.kind;
       for(let j=0;j<toes;j++){
-        const offset=(j-(toes-1)*.5)*f*.54;
-        const len=bird?.157:f*(cat?1.62:1.18);
-        if(croc||bird||cat)detail.push(loft(foot,dark,[[len*.78,-.005,offset,.014],[len*1.1,-.012,offset,.01],[len*1.23,-.038,offset,.001]],"Body",6));
-        loft(foot,cat?skin:dark,[[-f*.62,0,offset,.012],[-f*.33,.01,offset,.05,f*.85/toes],
-          [len*.45,0,offset,.045,f*1.09/toes],[len,-.011,offset,.027,f*.75/toes],[len*1.07,-.017,offset,.006]],"Body",8);
+        const offset=(j-(toes-1)*.5)*f*shape.spread*(bird?side:1);
+        const len=f*shape.length*shape.lengths[j];
+        const width=f*(shape.kind==="pad"?1.32:shape.kind==="paw"?.98:1.09)/toes;
+        const mat=shape.kind==="paw"||shape.kind==="pad"||shape.kind==="claw"?skin:dark;
+        const digit=loft(foot,mat,[[-f*.62,0,offset,.012],[-f*.33,.01,offset,.05,width*.78],
+          [len*.45,0,offset,.045,width],[len,-.011,offset,.027,width*.68],[len*1.07,-.017,offset,.006]],"Body",8);
+        digit.userData.footPart="digit";
+        if(shape.claws&&j<shape.claws){
+          const claw=loft(foot,dark,[[len*.78,-.005,offset,.014],[len*1.1,-.012,offset,.01],[len*1.23,-.038,offset,.001]],"Body",6);
+          claw.userData.footPart="claw";detail.push(claw);
+        }
+      }
+      if(shape.nails)for(let j=0;j<shape.nails;j++){
+        const offset=(j-(shape.nails-1)*.5)*f*.44,len=f*shape.length;
+        const nail=loft(foot,"#7c7163",[[len*.69,-.002,offset,.012],[len*.92,-.009,offset,.021,f*.17],[len*1.055,-.022,offset,.003]],"Body",6);
+        nail.userData.footPart="nail";detail.push(nail);
       }
       Object.assign(leg,{joint,foot,upper,lower,front,side});
       legs.push(leg);
