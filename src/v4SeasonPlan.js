@@ -14,8 +14,11 @@ export function planSeason(seconds,target,monthSeconds=30,{nextYear=false}={}){
  const anchor=seasonMonths[target]%12;
  let endTick=year*12+anchor;
  if(current===target&&!nextYear)return {target,fromTick:tick,toTick:tick,seconds:0,months:0};
- if(endTick*monthSeconds<seconds)endTick+=12;
- if(nextYear&&current===target&&endTick<=tick)endTick+=12;
+ if(current===target&&nextYear){
+  // December belongs to the winter whose January anchor is next year.
+  if(target==="Winter"&&month===11)endTick+=12;
+  endTick+=12;
+ }else if(endTick*monthSeconds<seconds)endTick+=12;
  const delta=endTick*monthSeconds-seconds;
  if(!Number.isSafeInteger(endTick)||!Number.isFinite(delta)||delta<0)return null;
  return {target,fromTick:tick,toTick:endTick,seconds:delta,months:endTick-tick};
