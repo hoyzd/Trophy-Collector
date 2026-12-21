@@ -1,4 +1,5 @@
 import * as T from "../vendor/three.module.min.js";
+import {randomStream} from "./dna.js";
 import {visitorHabitat,visitorTerrain,visitorCover} from "./v4Habitat.js";
 
 export function light(scene) {
@@ -22,7 +23,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   }
   scene.fog = new T.FogExp2(sky, habitat?.fog??(forest ? 0.029 : 0.017));
   scene.background = new T.Color(sky);
-  const rand = Math.random;
+  const rand = habitat ? randomStream("regional-habitat/"+c) : Math.random;
   let dome = new T.SphereGeometry(145, 32, 28),
     colors = [];
   for (let i = 0; i < dome.attributes.position.count; i++) {

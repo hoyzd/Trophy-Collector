@@ -136,7 +136,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
-import {visitorEntry,visitorWeather} from "./v4Habitat.js";
+import {visitorEntry,visitorWeather,visitorPathClear,visitorHeading} from "./v4Habitat.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
@@ -408,7 +408,7 @@ export function play(el, h, s, done, save, review) {
       optics();
     };
   }
-  function spawn(spec, index, target,record) {
+  function spawn(spec, index, target,record,entry) {
     const job=record && racks?.take(record);
     let genes = job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
     if(farm && record?.injury?.genes && (record.injury.pendingTag || wildlife.seconds-record.injury.at<recoverySeconds))
@@ -431,10 +431,7 @@ export function play(el, h, s, done, save, review) {
       0,
       h.free ? -12-Math.random()*8 : -(target ? 12 + h.i * 0.49 + index * 1.3 : 18 + index),
     );
-    if(animate.habitat){
-      const entry=visitorEntry(animate.habitat,Math.random,(x,z)=>!animate.water(x,z)&&!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+1.2)&&!herd.some(b=>Math.hypot(x-b.root.position.x,z-b.root.position.z)<2));
-      if(entry){x=entry.x;a.root.position.set(x,animate.height(x,entry.z),entry.z);}
-    }
+    if(entry){x=entry.x;a.root.position.set(x,animate.height(x,entry.z),entry.z);}
     if(target&&h.framing){
       const factor=h.framing.distance/-a.root.position.z;
       a.root.position.x*=factor;
@@ -631,12 +628,15 @@ export function play(el, h, s, done, save, review) {
   }
   function visit() {
     if (t < nextVisit || herd.length >= tuning.maxHerd) return;
+    // Resolve physical availability before marking a resident seen.
+    const entry=animate.habitat?visitorEntry(animate.habitat,Math.random,(x,z)=>!animate.water(x,z)&&!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+1.2)&&!herd.some(b=>Math.hypot(x-b.root.position.x,z-b.root.position.z)<2)):null;
+    if(animate.habitat&&!entry){nextVisit=t+2;return;}
     // One lead per outstanding species, still subject to visitor availability.
     const lead=h.leads?.shift();
     const first=(lead && h.species.find(spec=>spec.name===lead)) || encounter(h);
     for(const spec of new Set([first,...h.species])){
       const record=visitor(wildlife,h.c,spec,effectiveness(h.kit,h.c,spec),active);
-      if(record){spawn(spec,0,true,record);save();break}
+      if(record){spawn(spec,0,true,record,entry);save();break}
     }
     nextVisit = t + (h.leads?.length ? 10 : waitTime(h));
   }
@@ -1379,9 +1379,18 @@ export function play(el, h, s, done, save, review) {
           lateral+=T.MathUtils.clamp(((thirsty?-20:-14)-p.z)*.18,-.72,.72);
         }
         lateral=T.MathUtils.clamp(lateral,-1.65,1.65);
-        speed*=turn(a.root,Math.atan2(-lateral,route?.x??a.dir),dt);
-        p.x+=Math.cos(a.root.rotation.y)*speed*dt;
-        p.z-=Math.sin(a.root.rotation.y)*speed*dt;
+        let heading=Math.atan2(-lateral,route?.x??a.dir);
+        const pad=Math.min(.7,.22*a.root.scale.x);
+        if(animate.habitat){
+          const goal=pursuit?pursuit.prey.root.position:route?a.roamGoal:{x:p.x+Math.cos(heading)*3,z:p.z-Math.sin(heading)*3};
+          const clearHeading=visitorHeading(p,goal,animate.obstacles,pad);
+          if(clearHeading===null){speed=0;if(!fast&&!pursuit)a.timer=0;}
+          else heading=clearHeading;
+        }
+        speed*=turn(a.root,heading,dt);
+        const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
+        if(!animate.habitat||visitorPathClear(p,next,animate.obstacles,pad)){p.x=next.x;p.z=next.z;}
+        else speed=0;
         // Unlock only once the protected animal has physically left the sightline.
         if(h.crossing&&!a.target&&p.x>2.65){
           h.crossing=false;

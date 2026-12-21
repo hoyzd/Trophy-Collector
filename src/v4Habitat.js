@@ -138,3 +138,29 @@ export function visitorWeather(region,key,seconds){
   thirst:region===3&&weather==="Clear"?1.4:weather==="Rain"?.8:1,
   label:clock+" · "+weather};
 }
+
+// Segment checks prevent fast-moving visitor rigs crossing solid props
+// between frames. An actor already overlapping a prop may move outward.
+export function visitorPathClear(from,to,obstacles=[],padding=.35){
+ const dx=to.x-from.x,dz=to.z-from.z,d2=dx*dx+dz*dz;
+ return obstacles.every(o=>{
+  const r=o.r+padding,ax=from.x-o.x,az=from.z-o.z,bx=to.x-o.x,bz=to.z-o.z;
+  const initial=ax*ax+az*az,final=bx*bx+bz*bz;
+  if(initial<r*r)return final>initial&&ax*dx+az*dz>=0;
+  const u=d2?clamp(-(ax*dx+az*dz)/d2,0,1):0;
+  return (ax+dx*u)**2+(az+dz*u)**2>=r*r;
+ });
+}
+// Use one direct segment or a bounded local detour around obstacles;
+// do not teleport or change the actor's saved identity.
+export function visitorHeading(from,goal,obstacles=[],padding=.35){
+ const dx=goal.x-from.x,dz=goal.z-from.z,dist=Math.hypot(dx,dz);
+ if(dist<.01)return null;
+ const angle=Math.atan2(-dz,dx),reach=Math.min(2.4,dist);
+ for(const offset of [0,.42,-.42,.85,-.85,1.3,-1.3,1.57,-1.57]){
+  const heading=angle+offset;
+  const to={x:from.x+Math.cos(heading)*reach,z:from.z-Math.sin(heading)*reach};
+  if(visitorPathClear(from,to,obstacles,padding))return heading;
+ }
+ return null;
+}
