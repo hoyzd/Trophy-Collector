@@ -2,7 +2,7 @@ import * as T from "../../vendor/three.module.min.js";
 import { tuck,restHeight } from "./stride.js";
 import {visitorGait} from "../motion.js";
 import { traceTorso } from "../impact.js";
-import {shotFrameMatrix} from "../v4ShotPose.js";
+import {shotFrameMatrix,sharedShotRig} from "../v4ShotPose.js";
 import {elevation} from "../landscape.js";
 import { position,bank,fleeing } from "../farm.js";
 
@@ -24,9 +24,9 @@ export function skinHit(a, hit, ray) {
   const { position: center, scale } = a.torso;
   const p = local(hit.point),
     point = part.worldToLocal(hit.point.clone());
-  // Only the Ohio whitetail pilot uses the pose-relative frame. Other
-  // rigs and existing game modes keep their established classifier.
-  const frame=a.bodyVersion==="buck-1"&&a.spec?.name==="Whitetail"&&a.record?.trip?shotFrameMatrix(a):null;
+  // Shared ungulate rigs use their actual animated classifier frame.
+  // All unrelated models keep the established classifier.
+  const frame=sharedShotRig(a.bodyVersion)&&a.shotFrame?shotFrameMatrix(a):null;
   const inv=frame?.clone().invert();
   const normalized=inv?hit.point.clone().applyMatrix4(inv):null;
   const torsoPoint=normalized?normalized.clone().multiply(scale).add(center):p;

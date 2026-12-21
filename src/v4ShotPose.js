@@ -21,8 +21,9 @@ function bonesOf(model){
  const bones=[];model.root.traverse(o=>{if(o.isBone)bones.push(o)});
  return bones;
 }
+export const sharedShotRig=rig=>["buck-1","mule-1","antelope-1"].includes(rig);
 export function validShotPose(p){
- if(!p||p.version!==1||p.rig!=="buck-1"||!Array.isArray(p.bones)||p.bones.length<1||p.bones.length>48||
+ if(!p||p.version!==1||!sharedShotRig(p.rig)||!Array.isArray(p.bones)||p.bones.length<1||p.bones.length>48||
     !finite(p.range,900)||p.range<=0||(p.interior!==undefined&&!vec(p.interior,10))||
     (p.damage!==undefined&&(!finite(p.damage,10000)||p.damage<0)))return false;
  const seen=new Set();
@@ -34,13 +35,13 @@ export function validShotPose(p){
  }
  return seen.has("Spine");
 }
-export function captureShotPose(model,range,interior){
+export function captureShotPose(model,range,interior,rig=model.bodyVersion??"buck-1"){
  const bones=bonesOf(model).map(b=>[b.name,...b.position.toArray().map(rounded),...b.quaternion.toArray().map(rounded)]);
- const p={version:1,rig:"buck-1",range:rounded(range),bones,...(interior?{interior:interior.toArray().map(rounded)}:{})};
+ const p={version:1,rig,range:rounded(range),bones,...(interior?{interior:interior.toArray().map(rounded)}:{})};
  return validShotPose(p)?p:null;
 }
-export function restoreShotPose(model,p){
- if(!validShotPose(p))return false;
+export function restoreShotPose(model,p,rig=model.bodyVersion??"buck-1"){
+ if(!validShotPose(p)||p.rig!==rig)return false;
  const bones=bonesOf(model),byName=new Map(bones.map(b=>[b.name,b]));
  if(bones.length!==p.bones.length||byName.size!==bones.length||p.bones.some(r=>!byName.has(r[0])))return false;
  // Validate all joints before modifying any; never partly apply a pose.
