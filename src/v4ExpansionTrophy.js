@@ -1,3 +1,4 @@
+import {currentBodyVersion} from "./wildlife.js";
 import {validGenes} from "./genetics.js";
 import {validContact} from "./impact.js";
 import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
@@ -10,7 +11,7 @@ export function bindExpansionTrophy(authored,runtime){
  if(!authored||!p||p.id!==authored.id||p.region!==region||region<8||
  p.species!==runtime.species?.[authored.species]||!p.species||
  !expansionSiteForSlot(region,p.site)||!validGenes(p.genes)||p.genes.version!==2||
- typeof p.bodyVersion!=="string"||!p.bodyVersion||!nat(p.reward)||!nat(p.xp)||
+ typeof p.bodyVersion!=="string"||p.bodyVersion!==currentBodyVersion({name:p.species})||!nat(p.reward)||!nat(p.xp)||
  !Number.isFinite(p.hp)||p.hp<1||p.hp>500||!Number.isFinite(p.time)||p.time<30||p.time>600)return null;
  const models=runtime.modelsByClass?.[p.requiredClass];
  if(typeof p.requiredClass!=="string"||!Array.isArray(models)||!models.length||!models.every(nat))return null;
@@ -21,6 +22,7 @@ export function bindExpansionTrophy(authored,runtime){
 // animated target and recorded shot contacts can produce a receipt.
 export function createTrophySession(profile,weapon,speciesId){
  if(!profile||!profile.models?.includes(weapon)||!nat(speciesId))return null;
+ profile=copy(profile);
  let report=null,closed=false,completed=false;
  const progress=()=>closed?null:{failed:false,complete:!!report,progress:[{kind:"harvest",count:report?1:0,required:1}]};
  return Object.freeze({

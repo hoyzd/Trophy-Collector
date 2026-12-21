@@ -47,6 +47,7 @@ const builders={
 };
 
 export const supported=spec=>!!current(spec);
+export const currentBodyVersion=spec=>spec&&current(spec)||null;
 export async function fieldBuilder(species,{strict=false}={}){
   if(strict&&species.some(spec=>!supported(spec)))throw Error("Unreviewed wildlife renderer");
   const ready=new Map();
