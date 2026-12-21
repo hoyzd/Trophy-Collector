@@ -275,12 +275,7 @@ function render(page = 8) {
   if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
   if (tab === 2){
     preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost);
-    const cards=main.querySelector(".opticCards");
-    if(cards){
-      cards.scrollLeft=opticScroll.get(g)??0;
-      const weapon=g;
-      cards.addEventListener("scroll",()=>opticScroll.set(weapon,cards.scrollLeft),{passive:true});
-    }
+    bindOpticScroll(main.querySelector(".opticCards"),g);
   }
   if (toast) {
     let o = document.createElement("aside");
@@ -328,6 +323,11 @@ const armorySize=()=>freeMode?rifles.length:repeater;
 // Transient per-weapon selection and carousel position; never stored in the save.
 const opticSelections=new Map(),opticScroll=new Map();
 const opticView=()=>freeMode?scopeWorkspace(account(),g,opticSelections.get(g)):null;
+function bindOpticScroll(cards,weapon){
+  if(!cards)return;
+  cards.scrollLeft=opticScroll.get(weapon)??0;
+  cards.addEventListener("scroll",()=>opticScroll.set(weapon,cards.scrollLeft),{passive:true});
+}
 function refreshOpticPanel(){
   const panel=main.querySelector(".opticWorkspace");
   if(!panel)return;
@@ -337,7 +337,7 @@ function refreshOpticPanel(){
   panel.outerHTML=renderScopeWorkspace(opticView());
   const next=main.querySelector(".opticWorkspace");
   if(!next)return;
-  next.querySelector(".opticCards").scrollLeft=left;
+  bindOpticScroll(next.querySelector(".opticCards"),g);
   if(focus)Array.from(next.querySelectorAll("button")).find(b=>b.dataset.action===focus)?.focus({preventScroll:true});
 }
 const fieldBalance=()=>series(s,allSpecies).balance;
