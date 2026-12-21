@@ -546,7 +546,8 @@
     "torsoLengthExtra": 0.14,
     "gaitScale": 0.76,
     "runGain": 0.9,
-    "headGain": 0.58
+    "headGain": 0.42,
+    "earGain": 0.4
   },
   "snowshoe-hare": {
     "height": 0.43,
