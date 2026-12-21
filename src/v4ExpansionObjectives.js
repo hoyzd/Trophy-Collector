@@ -178,3 +178,8 @@ export function recordExpansionShed(session,item,saved,{region,site}={}){
  !natural(saved.date)||!natural(item.tick)||saved.tick!==item.tick||item.genes.feature!=="Antler")return false;
  return session.record({kind:"shed",animalId:item.genes.seed,species:item.species,site});
 }
+
+export function recordExpansionEvidence(session,artifact,{region,site}={}){
+ if(!session||typeof session.record!=="function"||artifact?.kind!=="field-record"||artifact.region!==region||artifact.site!==site||!natural(region)||!natural(site)||!text(artifact.id)||!text(artifact.species)||!Number.isFinite(artifact.distanceM)||artifact.distanceM<=0)return false;
+ return session.record({kind:"evidence",evidenceId:artifact.id,species:artifact.species,site});
+}
