@@ -10,7 +10,7 @@ import {stewardship} from "./v4HerdManagement.js";
 import {calendar,retire} from "./population.js";
 import { regions, species, ratings, trophyXP } from "./game.js";
 import { access } from "./progression.js";
-import { value } from "./genetics.js";
+import { value,trophyBonus } from "./genetics.js";
 import { fieldSupplies, matches } from "./supplies.js";
 
 export const tuning = {
@@ -70,9 +70,10 @@ export function harvest(account,h,a,distance) {
   a.paid=true;
   const order=h.ohio&&!h.ghost&&a.record?.seed===a.genes.seed&&stewardship(a.record,calendar(account.wildlife).tick);
   const bonus=order?.accepted?order.bonus:0;
-  const reward=h.ghost?2000:bonus+Math.round(value(fieldValue(a.spec,a.genes),a.genes)*ratings[a.zones.at(-1)]/100);
+  const premium=trophyBonus({g:a.genes,spec:a.spec,boss:!!h.ghost,mode:"Free Hunt"});
+  const reward=h.ghost?2000:bonus+Math.round(value(fieldValue(a.spec,a.genes),a.genes)*ratings[a.zones.at(-1)]/100*premium.credits);
   account.credits+=reward;
-  const xp=h.ghost?300:tuning.xp+trophyXP(a.genes);
+  const xp=h.ghost?300:Math.round((tuning.xp+trophyXP(a.genes))*premium.xp);
   account.xp+=xp;
   const gun=tag && a.record.injury?.pendingTag ? a.record.injury.gun??account.gun : account.gun;
   const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,

@@ -46,7 +46,7 @@ export function examine(entry,save,build,summary){
   const exceptional=tier>=3;
   const place=profile?locations[profile.site]:r.c===7 ? locations[r.site] : chapters[r.c??hunts[r.n]?.c??6];
   const label=r.side?"Shed antler":r.legend?"Permit legend":boss?"Legendary hunt":trophyRarity(entry);
-  const badge=profile?profile.weight+" lbs":entry.score+" pts";
+  const badge=profile?profile.weight+" lbs":entry.score+(g?.farmRack&&!r.side?" in":" pts");
   dialog.className="examine"+(exceptional?" exceptional":"");
   dialog.setAttribute("aria-label","Trophy inspection");
   dialog.innerHTML=`<div class="showcase">
@@ -132,7 +132,7 @@ export function examine(entry,save,build,summary){
   const metric=r.side?r.metrics:g.metrics;
   function showFacts(){
     details.textContent=profile?profile.detail:g.version===2?
-      "ID "+g.seed.slice(0,8)+" · "+Math.round(g.maturity*100)+"% mature · "+rarities[g.potential]+" potential":
+      "ID "+g.seed.slice(0,8)+" · "+Math.round(g.maturity*100)+"% mature · "+trophyRarity({g:{tier:g.potential}})+" potential":
       "Legacy report · original saved traits";
   }
   function measure(){

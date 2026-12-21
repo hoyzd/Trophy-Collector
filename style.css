@@ -2021,3 +2021,16 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 .examine .seal.tier-7{--tier-halo:20px}
 .examine .seal:is(.tier-5,.tier-6,.tier-7)::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.4;background:radial-gradient(circle at 12% 25%,var(--tier-light) 0 1px,transparent 2px),radial-gradient(circle at 65% 70%,var(--tier-light) 0 1px,transparent 3px);background-size:71px 39px,97px 43px}
 @media(prefers-reduced-motion:no-preference){.examine .seal.tier-3{animation:rarity-pulse 1.8s ease-in-out 2}.examine .seal:is(.tier-5,.tier-6,.tier-7)::before{animation:rarity-particles 4s linear 2}.examine .seal.tier-6::before{animation-duration:2.6s;animation-iteration-count:3}.examine .seal.tier-7::before{animation-duration:2s;animation-iteration-count:5}@keyframes rarity-pulse{50%{box-shadow:inset 0 -2px 25px var(--tier-glow)}}@keyframes rarity-particles{to{background-position:71px -39px,97px -43px}}}
+
+/* Compact observed-rarity badge; no animation in reduced-motion mode. */
+#inspection.fieldProfile .fieldRarity{display:block;width:fit-content;max-width:100%;padding:2px 6px;margin:2px 0 4px;border:1px solid var(--field-rarity);border-radius:3px;color:var(--field-rarity);background:var(--field-rarity-bg);font-size:.92em;font-weight:750;line-height:1.15;overflow-wrap:anywhere}
+.fieldRarity.tier-0{--field-rarity:#d8dfd9;--field-rarity-bg:#29332e}
+.fieldRarity.tier-1{--field-rarity:#9ef4a5;--field-rarity-bg:#153f26}
+.fieldRarity.tier-2{--field-rarity:#90d5ff;--field-rarity-bg:#173c68}
+.fieldRarity.tier-3{--field-rarity:#e7c5ff;--field-rarity-bg:#492078}
+.fieldRarity.tier-4{--field-rarity:#ffe4a0;--field-rarity-bg:#725021}
+.fieldRarity.tier-5{--field-rarity:#ff9ba9;--field-rarity-bg:#681c36}
+.fieldRarity.tier-6{--field-rarity:#f4ffff;--field-rarity-bg:#36465e}
+.fieldRarity.tier-7{--field-rarity:#fff;--field-rarity-bg:#3d245c}
+#inspection.fieldProfile .fieldRarity.tier-7{background:linear-gradient(100deg,#55324e,#2b5548,#3a325d);border-image:linear-gradient(90deg,#ff8ca0,#ffd174,#82e9b8,#8dd7ff,#cf9fff) 1;background-size:200% 100%}
+@media(prefers-reduced-motion:no-preference){#inspection.fieldProfile .fieldRarity.tier-7{animation:unicorn-spectrum 4s linear 2 alternate}}

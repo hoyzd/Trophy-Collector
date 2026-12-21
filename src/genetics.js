@@ -101,8 +101,8 @@ export function displayMeasure(value,unit) {
 export function displaySighting(text) {
   return text.replace(/(\d+(?:\.\d+)?)( (?:kg|cm))\b/g,(_,n,unit)=>displayMeasure(Number(n),unit));
 }
-export function describe(g) {
-  return [g.sex,g.stage,g.form && g.feature==="Antler" && g.form,rarities[g.tier],g.coat,g.score+" pts",g.age+" yr",displayMeasure(g.kg," kg"),
+export function describe(g,entry={g}) {
+  return [g.sex,g.stage,g.form && g.feature==="Antler" && g.form,trophyRarity(entry),g.coat,g.score+(g.farmRack?" in":" pts"),g.age+" yr",displayMeasure(g.kg," kg"),
     g.length && g.feature+" "+displayMeasure(g.length," cm"),g.mane && "Mane "+Math.round(g.mane*100)+"%"].filter(Boolean).join(" · ");
 }
 export function inspect(spec,g,base,advanced,ageMonths) {
@@ -115,7 +115,7 @@ export function inspect(spec,g,base,advanced,ageMonths) {
   }
   const lines = [spec.name,g.sex,exactAge,g.stage,g.size<1?"Small":g.size<1.12?"Mature":"Large",
     g.score<90?"Standard":g.score<140?"Fine":"Exceptional"];
-  if (advanced) lines.push(rarities[g.tier],
+  if (advanced) lines.push(trophyRarity({spec,g}),
     "~"+displayMeasure(Math.round(g.kg/5)*5," kg"),g.length && "~"+displayMeasure(Math.round(g.length/5)*5," cm"),
     "~"+Math.round(g.score/10)*10+" pts","~"+Math.round(value(base,g)/10)*10+" CR");
   return lines.filter(Boolean).join(" · ");
