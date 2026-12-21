@@ -1,3 +1,4 @@
+import {observationMemory} from "./v4ObservationMemory.js";
 import {fieldPhenotype} from "./v4Phenotype.js";
 import {binocularProfile} from "./v4Binoculars.js";
 
@@ -42,10 +43,53 @@ export function fieldReadout(animal,view){
     distance,rows,visibility:detail>=35?"Move closer or zoom in":seconds<1.5?"Hold steady":"Field estimate"};
 }
 
-export function fieldReader(node){
+export function fieldReader(node,retain=false){
+  const memory=retain?observationMemory():null;
+  let clock=0;
+  function actionable(on,pinned=false){
+    if(!memory)return;
+    if(!on){
+      for(const key of ["tabindex","role","aria-pressed","aria-label"])node.removeAttribute(key);
+      return;
+    }
+    node.tabIndex=0;
+    node.setAttribute("role","button");
+    node.setAttribute("aria-pressed",String(pinned));
+    node.setAttribute("aria-label",pinned?"Unpin observation":"Pin observation");
+  }
+  function toggle(){
+    const stored=memory.recall(clock);
+    if(!stored)return;
+    if(stored.pinned)memory.unpin(clock);
+    else memory.pin(clock);
+    const snapshot=memory.recall(clock);
+    if(snapshot)showSnapshot(snapshot);
+    else clear();
+  }
+  if(memory){
+    node.onclick=toggle;
+    node.onkeydown=e=>{
+      if(e.code==="Enter"||e.code==="Space"){e.preventDefault();e.stopPropagation();toggle()}
+    };
+  }
+  function lost(now){
+    subject=undefined;
+    clock=now;
+    const stored=memory?.recall(now);
+    if(!stored)return false;
+    showSnapshot(stored);
+    return true;
+  }
+  function showSnapshot({profile,pinned}){
+    profile[0][1]=pinned?"Pinned · Tap to unpin":"Last seen · Tap to pin";
+    actionable(true,pinned);
+    draw(profile);
+  }
   let subject,phenotype,since,last,previous;
   const clear=()=>{
     subject=previous=undefined;
+    memory?.clear();
+    actionable(false);
     node.classList.remove("fieldProfile");
     node.replaceChildren();
   };
@@ -68,6 +112,20 @@ export function fieldReader(node){
       ...p.rows.filter(([key])=>key!=="Age"&&key!=="Weight").map(([label,value])=>["div",label,value]),
       ["small",[p.identity,...flags].filter(Boolean).join(" · ")]
     ]:[["small","Identifying · Hold steady"],["span",view.status]];
+    if(memory){
+      clock=now;
+      const old=memory.recall(now);
+      if(old?.pinned)return showSnapshot(old);
+      const ready=p?.identity && now-since>=1.5;
+      actionable(!!ready);
+      if(ready){
+        lines[0][1]="Live · Tap to pin";
+        memory.observe(phenotype.identity,lines,now);
+      }
+    }
+    draw(lines);
+  }
+  function draw(lines){
     const text=JSON.stringify(lines);
     if(text===previous)return;
     previous=text;
@@ -83,5 +141,5 @@ export function fieldReader(node){
       return row;
     }));
   }
-  return {clear,read};
+  return {clear,read,lost};
 }

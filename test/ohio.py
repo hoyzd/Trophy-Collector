@@ -110,6 +110,11 @@ with sync_playwright() as p:
         }""")
     unobstructed()
     shot("optics")
+    page.wait_for_selector("#inspection[aria-pressed=false]")
+    tap("#inspection")
+    assert "Pinned" in page.text_content("#inspection")
+    tap("#inspection")
+    assert page.get_attribute("#inspection","aria-pressed")=="false"
     page.set_viewport_size({"width":568,"height":320})
     unobstructed()
     shot("compact")
