@@ -151,3 +151,7 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Ostrich
 
 `ostrich.glb` adapts [Mint Ostrich](https://mint.gg/free-3d-models/ostrich) (CC0 1.0), source SHA-256 `35717a309cf7cb9ae4daf352e7a3c1ab4c76335511c19c27f95faf8ed8f25aec`. Adaptation: independent 13-joint biped skeleton, reorientation, embedded texture compression and individual coat variations. The reproducible generator is `python dev/model-intake/batch_rig.py ostrich` when the pinned source is placed at dev/model-intake/candidates/ostrich.glb. Raw source not included in production.
+
+### Moose
+
+`moose.glb` adapts [Mint Cow Moose](https://mint.gg/free-3d-models/cow-moose) under CC0 1.0. Pinned source SHA-256: `3d674a471903ae8bffe0d319b0646677211632e3f82ff0fd62f293438c62c278`. Antlerless donor, 19-joint skeleton and compressed maps; individual antlers are generated and measured in game. Reproduce with `python dev/moose.py dev/model-intake/candidates/moose-cow.glb`. Donor is a cow body: mature bull morphology and trophy geometry remain follow-up art work.
