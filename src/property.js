@@ -1,3 +1,4 @@
+import {familyOf,cameraActivity,farmCensus,farmReportView} from "./v4FarmEvidence.js";
 import {habitats,parcel} from "./landscape.js";
 import {cameraHistoryEntries,cameraAge} from "./v4CameraHistory.js";
 import {crops,cropSite,habitatTick,habitatEffect,improveHabitat} from "./v4Habitat.js";
@@ -33,7 +34,7 @@ export function weatherLabel({label,wind}){
     <path fill="currentColor" d="M8 0 14 15 8 12 2 15Z"/></svg>`;
 }
 export function property(host, w, save, travel) {
-  let selected = w.farm.site, historySeed, historyOpen=false, habitatOpen=false;
+  let selected = w.farm.site, historySeed, historyOpen=false, habitatOpen=false, evidenceOpen=false, familySeed;
   function show() {
     const priorPanel=host.querySelector(".cameraHistory");
     if(priorPanel)historyOpen=priorPanel.open;
@@ -55,6 +56,26 @@ export function property(host, w, save, travel) {
       <p>Seasonal forage and restored cover influence actual wildlife visits. Improvements mature over biological months. This pilot has no credit cost.</p>
       <div class="habitatControls"><div><b>Food plot</b><span>${cropStatus}</span>${cropSite(selected)?`<div>${Object.entries(crops).map(([id,c])=>`<button type="button" data-habitat="${id}" aria-pressed="${improvement.crop===id}" ${improvement.crop===id?"disabled":""}>${c.label}</button>`).join("")}<button type="button" data-habitat="clearCrop" ${crop?"":"disabled"}>Clear plot</button></div>`:"<span>This location has no suitable planting area.</span>"}</div>
       <div><b>Bedding cover</b><span>${coverStatus}</span><div><button type="button" data-habitat="cover" ${improvement.cover===undefined?"":"disabled"}>Restore cover</button><button type="button" data-habitat="clearCover" ${improvement.cover===undefined?"disabled":""}>Remove</button></div></div></div></details>`;
+    const priorEvidence=host.querySelector(".farmEvidence");
+    if(priorEvidence)evidenceOpen=priorEvidence.open;
+    const herd=w.regions[ohio].Whitetail;
+    const census=travel?null:farmCensus(herd,tick);
+    const relatives=travel?[]:[...herd,...Object.values(w.farmPedigree??{})];
+    if(!relatives.some(a=>a.seed===familySeed))familySeed=relatives.find(a=>a.seed===w.farm.watch)?.seed??relatives[0]?.seed;
+    const tree=travel?null:familyOf(herd,w.farmPedigree,familySeed,tick);
+    const activity=travel?[]:cameraActivity(w.farm.cameraHistory,locations.length,tick);
+    const reports=travel?[]:farmReportView(w.farmReports,herd,tick);
+    const peak=Math.max(1,...activity.map(a=>a.visits));
+    const describe=a=>a.seed.slice(0,8)+" · "+(a.sex??"Unresolved")+" · "+a.status;
+    const relation=(name,rows)=>`<div><b>${name}</b><span>${rows.map(a=>describe(a)+(a.sharedParents?" · "+(a.sharedParents===2?"Full sibling":"Half sibling"):"")).join("<br>")||"No recorded relationship"}</span></div>`;
+    const evidence=travel||!census?"":`<details class="farmEvidence" ${evidenceOpen?"open":""}><summary>Property records · ${census.total} deer</summary>
+      <div class="farmEvidenceGrid"><section><h4>Herd census</h4><p>${census.male} male · ${census.female} female · ${census.pending} pending recovery</p>
+      <p>${census.young} under 1 yr · ${census.developing} developing · ${census.mature} mature (4.5+ yr)</p><small>Simulated population census, not a field sighting.</small></section>
+      <section><h4>Family records</h4><label>Individual <select data-family>${relatives.map(a=>`<option value="${a.seed}" ${a.seed===familySeed?"selected":""}>${a.seed.slice(0,8)} · ${a.sex}${a.status?" · "+a.status:""}</option>`).join("")}</select></label>
+      ${tree?`<div class="farmRelations">${relation("Parents",tree.parents)}${relation("Siblings",tree.siblings)}${relation("Offspring",tree.offspring)}</div>`:"<p>No resident records yet.</p>"}
+      <small>Known parent IDs only. Older and evicted records may be unavailable.</small></section>
+      <section><h4>Camera activity · last 12 months</h4>${activity.map(a=>`<div class="activityRow"><span>${locations[a.site]}</span><meter min="0" max="${peak}" value="${a.visits}">${a.visits}</meter><small>${a.visits} visits · ${a.individuals} deer</small></div>`).join("")}<small>Retained camera evidence only; zero does not mean no wildlife.</small></section>
+      <section><h4>Annual population reports</h4>${reports.map(r=>`<div class="farmAnnual"><b>Year ${r.year+1}${r.current?" · Current":""}${r.partial?" · Partial":""}</b><span>${r.opening.total} → ${r.closing.total} deer · ${r.births} births · ${r.arrivals} arrivals · ${r.departures} departures · ${r.harvests} harvests</span>${r.balanced?"":"<small>Counts do not reconcile; historical coverage incomplete.</small>"}</div>`).join("")||"<p>Recording begins with the next managed outing.</p>"}<small>Departures include natural loss or dispersal; earlier totals are not reconstructed.</small></section></div></details>`;
     const risk=pressure(plot,w.seconds);
     const trail=cameraTrail(w),pin=w.farm.watch;
     const elapsed=at=>{
@@ -90,10 +111,12 @@ export function property(host, w, save, travel) {
           <b>${i===0?"Latest · ":""}${locations[site]}</b>
           <span>${farmTime(at)} · ${elapsed(at)} · ${count} visit${count===1?"":"s"}</span>
         </button>`).join("")||"Awaiting new camera sightings"}</div>`:""}
-      </div>${habitat}${history}`;
+      </div>${habitat}${history}${evidence}`;
     for(const b of host.querySelectorAll("[data-habitat]"))b.onclick=()=>{
       if(!travel&&improveHabitat(w,selected,b.dataset.habitat)){save();show();}
     };
+    const familyPicker=host.querySelector("[data-family]");
+    if(familyPicker)familyPicker.onchange=()=>{familySeed=familyPicker.value;show();};
     const historyPicker=host.querySelector("[data-history]");
     if(historyPicker)historyPicker.onchange=()=>{historySeed=historyPicker.value;show();};
     for(const b of host.querySelectorAll("[data-watch]"))
