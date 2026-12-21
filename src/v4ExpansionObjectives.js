@@ -72,3 +72,53 @@ export function evaluateObjective(objective,session){
  return {failed,complete:!failed&&progress.every(r=>r.count>=r.required),progress};
 }
 export const expansionObjectiveEngine=Object.freeze({validObjective,validateRegion,evaluateObjective});
+
+// Runtime-owned, single-use field sessions. Only canonical field callbacks
+// may record observations; this is not an API for UI or save data.
+export function createExpansionSessionBook(){
+ const used=new Set();
+ return Object.freeze({
+  start({id,region,sites,assess}={}){
+   if(!text(id)||used.has(id)||!natural(region)||!Array.isArray(sites)||
+      !sites.length||!sites.every(natural)||typeof assess!=="function")return null;
+   used.add(id);
+   const allowedSites=new Set(sites),events=[],harvested=new Set();
+   let closed=false,invalidHarvest=false;
+   const finish=()=>{
+    if(closed)return null;
+    closed=true;
+    const result=assess({id,region,events:events.map(e=>({...e}))});
+    if(!result)return null;
+    return invalidHarvest?{...result,failed:true,complete:false}:result;
+   };
+   return Object.freeze({
+    record(payload){
+     if(closed||!plain(payload)||!kinds.has(payload.kind))return false;
+     // Session identity comes from the launch, not from a mutable payload.
+     const e={sessionId:id,region,kind:payload.kind};
+     for(const key of ["site","species","animalId","evidenceId","mode","sex","age",
+       "distanceM","hour","weather","hits","weapon","recovered","protected"]){
+      const value=payload[key];
+      if(["string","number","boolean"].includes(typeof value))e[key]=value;
+     }
+     if((payload.sessionId!==undefined&&payload.sessionId!==id)||
+        (payload.region!==undefined&&payload.region!==region)||
+        !allowedSites.has(e.site)||!validEvent(e,{id,region})){
+      if(e.kind==="harvest")invalidHarvest=true;
+      return false;
+     }
+     if(e.kind==="harvest"){
+      // The first recovered harvest is authoritative; a replay cannot
+      // alter the weapon, number of hits or other objective facts.
+      if(harvested.has(e.animalId))return false;
+      harvested.add(e.animalId);
+     }
+     events.push(e);
+     return true;
+    },
+    finish,
+    abandon(){if(closed)return false;closed=true;events.length=0;return true;}
+   });
+  }
+ });
+}
