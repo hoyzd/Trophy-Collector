@@ -1879,3 +1879,85 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
   .scorePaper .register {max-height:clamp(56px,calc(100dvh - 274px),108px)}
   .scorePaper .register div {padding:2px 0}
 }
+
+/* Camp-only trail camera history, separate from the in-hunt map. */
+.cameraHistory{margin:10px 0;padding:12px;background:#182420;border:1px solid var(--line);border-radius:8px;min-width:0}
+.cameraHistory summary{cursor:pointer;color:var(--gold);font-weight:bold;min-height:36px;line-height:36px}
+.cameraHistory p{font-size:12px;color:#c2cebc;margin:6px 0 10px}
+.cameraHistory label{display:block;font-size:12px;color:#d4dabe}
+.cameraHistory select{width:100%;margin:4px 0 8px}
+.cameraHistoryRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px}
+.cameraHistoryRows>div{display:flex;flex-direction:column;gap:3px;padding:8px;background:#0f1c17;border-radius:4px;color:#d4dabe;font-size:12px}
+.cameraHistoryRows b{color:#f4efdd;font-variant-numeric:tabular-nums}
+
+/* Camp habitat planner, compact and independent of the hunting HUD. */
+.habitatPlan{margin:10px 0;padding:12px;background:#182420;border:1px solid var(--line);border-radius:8px;min-width:0}
+.habitatPlan summary{cursor:pointer;color:var(--gold);font-weight:bold;min-height:36px;line-height:1.4;padding:8px 0}
+.habitatPlan p{font-size:12px;color:#c2cebc;margin:6px 0 10px}
+.habitatControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.habitatControls>div{display:flex;flex-direction:column;gap:6px;padding:8px;background:#0f1c17;border-radius:6px;color:#d4dabe;font-size:12px;min-width:0}
+.habitatControls>div>div{display:flex;gap:6px;flex-wrap:wrap}
+.habitatControls button{min-height:40px;padding:6px 10px;white-space:normal;font-size:12px}
+.habitatControls button:disabled{opacity:.6}
+
+/* Scoped arcade stamina indicator; no additional menu. */
+#field #breathHold{left:50%;bottom:calc(max(4%,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%);width:84px;height:44px;border-radius:8px;display:flex;gap:5px;align-items:center;justify-content:center;font-size:12px;background:linear-gradient(90deg,#576b3e80 var(--breath-charge,100%),#18221de8 var(--breath-charge,100%));color:#eee8d0;z-index:3;touch-action:none}
+#field #breathHold svg{width:22px;height:22px}
+#field #breathHold[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#field #breathHold:disabled{opacity:.6}
+#field #breathHold[hidden],#field.glassing #breathHold,#field:has(#pausePanel:not([hidden])) #breathHold,#field:has(#farmMap:not([hidden])) #breathHold{display:none}
+
+/* User-selected scope artwork; center remains the original game aim point. */
+#field.scoped[data-sight="fine"] #reticle {background:radial-gradient(#e84426 1px,transparent 1.6px),linear-gradient(#151515,#151515) center/1px 100% no-repeat,linear-gradient(#151515,#151515) center/100% 1px no-repeat}
+#field.scoped[data-sight="dot"] #reticle {background:radial-gradient(#e84426 2px,transparent 3px)}
+#field.scoped[data-sight="ring"] #reticle {background:radial-gradient(circle, #e84426 1.5px,transparent 2.5px 13px,#171d18 13px 15px,transparent 16px)}
+#field #pausePanel select{width:100%;min-height:40px;font-size:14px}
+
+/* Preview-first Armory attachment rail; weapon canvas stays mounted on selection. */
+.opticWorkspace{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#17251f;min-width:0}
+.opticHeading{display:grid;grid-template-columns:minmax(80px,.7fr) minmax(120px,1.3fr) auto;gap:8px;align-items:center}
+.opticHeading h3{margin:0;font-size:16px}
+.opticHeading small,.opticWorkspace>small{font-size:10px;color:#c6c9b9}
+.opticCompare{display:grid;gap:3px;min-width:0}
+.opticCompare b{font-size:13px;overflow-wrap:anywhere;color:var(--gold)}
+.opticHeading button{font-size:12px;min-height:44px;padding:5px 10px;white-space:normal}
+.opticCards{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:6px 0;scroll-snap-type:x proximity}
+.opticCard{display:grid;gap:3px;flex:0 0 128px;min-height:62px;padding:5px 8px;text-align:left;scroll-snap-align:start;border:1px solid var(--line);border-radius:6px;background:#26392e;color:inherit}
+.opticCard b{font-size:12px}
+.opticCard small,.opticCard span{font-size:11px;white-space:nowrap}
+.opticCard[aria-pressed=true]{border-color:var(--gold);background:#3b4630}
+.opticCard:focus-visible,.opticHeading button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+@media(orientation:landscape) and (max-height:550px){
+  .page2:has(.opticWorkspace) .specs .line{min-height:35px;padding-block:2px}
+  .page2:has(.opticWorkspace) #preview{min-height:100px}
+  .page2:has(.opticWorkspace) .shop center{font-size:10px;padding:2px}
+  .opticWorkspace{margin:5px 0;padding:4px 6px}
+  .opticCards{padding:3px 0}
+  .opticCard{min-height:52px;gap:2px}
+}
+@media(max-width:550px) and (orientation:portrait){
+  .opticHeading{grid-template-columns:1fr 1fr}
+  .opticHeading button{grid-column:1/-1}
+}
+
+/* Persistent category rail: preserve the central WebGL canvas during browsing. */
+.armoryPreviewBody{display:flex;flex:1;min-width:0;min-height:0}
+.armoryPreviewBody #preview{min-width:0}
+.armoryCategories{display:flex;flex-direction:column;gap:3px;padding:4px;flex:0 0 auto;max-width:35%;background:#16241de8;border-right:1px solid var(--line)}
+.page2 .shop .armoryCategories[aria-label]{font:inherit;padding:4px}
+.armoryCategories button{font:600 12px/1.1 Barlow,sans-serif;min-height:44px;padding:3px 7px;text-align:left;background:#26392e;border:1px solid var(--line);border-radius:4px;color:inherit;white-space:normal}
+.armoryCategories button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#3b4630}
+.armoryCategories button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.armoryProjected{color:#b6dbac;font-weight:600}
+.opticCard:disabled{opacity:.62}
+@media(orientation:landscape) and (max-height:550px){
+  .armoryCategories{gap:1px;padding:2px}
+  .page2 .shop .armoryCategories[aria-label]{padding:2px}
+  .armoryCategories button{min-height:34px;font-size:11px;padding:2px 5px}
+  .page2:has(.armoryCategories) .shop{gap:7px}
+}
+@media(orientation:portrait){
+  .armoryPreviewBody{flex-direction:column}
+  .armoryCategories{flex-direction:row;max-width:none;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .armoryCategories button{flex:0 0 auto}
+}

@@ -1,4 +1,6 @@
 import {habitats,parcel} from "./landscape.js";
+import {cameraHistoryEntries,cameraAge} from "./v4CameraHistory.js";
+import {crops,cropSite,habitatTick,habitatEffect,improveHabitat} from "./v4Habitat.js";
 import {
   locations, portions, pressure,
   conditions, farmTime,
@@ -31,9 +33,28 @@ export function weatherLabel({label,wind}){
     <path fill="currentColor" d="M8 0 14 15 8 12 2 15Z"/></svg>`;
 }
 export function property(host, w, save, travel) {
-  let selected = w.farm.site;
+  let selected = w.farm.site, historySeed, historyOpen=false, habitatOpen=false;
   function show() {
+    const priorPanel=host.querySelector(".cameraHistory");
+    if(priorPanel)historyOpen=priorPanel.open;
+    const archive=travel?[]:cameraHistoryEntries(w.farm);
+    const current=archive.find(a=>a.seed===historySeed)??archive.find(a=>a.seed===w.farm.watch)??archive[0];
+    historySeed=current?.seed;
+    const history=travel?"":`<details class="cameraHistory" ${historyOpen?"open":""}><summary>Trail camera history · ${archive.length} recorded deer</summary>
+      <p>Recorded visits only. Earlier sightings are not recreated. Each deer keeps its first and most recent camera records.</p>
+      ${current?`<label>Individual deer <select data-history>${archive.map(a=>`<option value="${a.seed}" ${a.seed===historySeed?"selected":""}>${a.sex} · ${a.seed.slice(0,8)}${w.regions[ohio].Whitetail.some(v=>v.seed===a.seed)?"":" · Archived"}</option>`).join("")}</select></label>
+      <div class="cameraHistoryRows">${current.visits.map(v=>`<div><b>Year ${Math.floor(v.tick/12)+1} · Month ${v.tick%12+1} · ${farmTime(v.at)}</b><span>${locations[v.site]} · Age ${cameraAge(v.ageMonths)}</span></div>`).join("")}</div>`:"<p>Place a trail camera and allow wildlife to pass it to begin recording.</p>"}</details>`;
     const plot = w.farm.plots[selected];
+    const priorHabitat=host.querySelector(".habitatPlan");
+    if(priorHabitat)habitatOpen=priorHabitat.open;
+    const tick=habitatTick(w), improvement=plot.habitat??{}, effect=habitatEffect(plot,tick);
+    const crop=crops[improvement.crop];
+    const cropStatus=crop?(effect.cropReady?`Established · ${Math.round(effect.forage*100)}% seasonal forage`:`Establishing · ${Math.max(0,crop.establish-(tick-improvement.planted))} mo remaining`):"No planted crop";
+    const coverStatus=improvement.cover===undefined?"Natural cover":effect.coverReady?"Restored cover · Established":`Regrowing · ${Math.max(0,3-(tick-improvement.cover))} mo remaining`;
+    const habitat=travel?"":`<details class="habitatPlan" ${habitatOpen?"open":""}><summary>Habitat improvements · ${locations[selected]}</summary>
+      <p>Seasonal forage and restored cover influence actual wildlife visits. Improvements mature over biological months. This pilot has no credit cost.</p>
+      <div class="habitatControls"><div><b>Food plot</b><span>${cropStatus}</span>${cropSite(selected)?`<div>${Object.entries(crops).map(([id,c])=>`<button type="button" data-habitat="${id}" aria-pressed="${improvement.crop===id}" ${improvement.crop===id?"disabled":""}>${c.label}</button>`).join("")}<button type="button" data-habitat="clearCrop" ${crop?"":"disabled"}>Clear plot</button></div>`:"<span>This location has no suitable planting area.</span>"}</div>
+      <div><b>Bedding cover</b><span>${coverStatus}</span><div><button type="button" data-habitat="cover" ${improvement.cover===undefined?"":"disabled"}>Restore cover</button><button type="button" data-habitat="clearCover" ${improvement.cover===undefined?"disabled":""}>Remove</button></div></div></div></details>`;
     const risk=pressure(plot,w.seconds);
     const trail=cameraTrail(w),pin=w.farm.watch;
     const elapsed=at=>{
@@ -69,7 +90,12 @@ export function property(host, w, save, travel) {
           <b>${i===0?"Latest · ":""}${locations[site]}</b>
           <span>${farmTime(at)} · ${elapsed(at)} · ${count} visit${count===1?"":"s"}</span>
         </button>`).join("")||"Awaiting new camera sightings"}</div>`:""}
-      </div>`;
+      </div>${habitat}${history}`;
+    for(const b of host.querySelectorAll("[data-habitat]"))b.onclick=()=>{
+      if(!travel&&improveHabitat(w,selected,b.dataset.habitat)){save();show();}
+    };
+    const historyPicker=host.querySelector("[data-history]");
+    if(historyPicker)historyPicker.onchange=()=>{historySeed=historyPicker.value;show();};
     for(const b of host.querySelectorAll("[data-watch]"))
       b.onclick=()=>{
         watch(w,b.dataset.watch);

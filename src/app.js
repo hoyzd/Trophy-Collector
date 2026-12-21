@@ -1,6 +1,11 @@
 import {catalog,bookFinished,openingGate,startOpening,openingReceipt,reconcileOhioTrophies} from "./ohioContracts.js";
+import { scopeWorkspace, commitScopeSelection } from "./v4ArmoryOptics.js";
+import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmoryCategories, renderAttachmentWorkspace } from "./v4ArmoryUpgrades.js";
+import {readLocalProfile,exportLocalProfile,installLocalProfile,persistLocalProfile,prepareProfileRelease,saveKey} from "./v4LocalProfile.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
+import {ammoOptions,selectAmmoProfile} from "./v4AmmoProfiles.js";
+import {sightStyle,setSightStyle,sightOptions} from "./v4SightStyle.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
 import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
 import {canid,loadCanid} from "./canid.js";
@@ -45,43 +50,63 @@ import { play, preview, stop } from "./hunt.js";
 import { enable, sound } from "./audio.js";
 import { icon } from "./icons.js";
 const main = document.querySelector("main"),
-  key = "trophy.v2",
+  key = saveKey,
   tabs = ["Campaign", "Contracts", "Armory", "Trophies", "Journal"];
-let protectedSave = false,
-  s = fresh(),
-  tab = 0,
-  current,
-  g,
-  toast = "";
-try {
-  const raw = localStorage.getItem(key) ?? localStorage.getItem("trophy.v1");
-  if (raw !== null) {
-    s = restore(raw);
-    if (localStorage.getItem(key) === null) save();
+const profileStorage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)};
+let profile=readLocalProfile(profileStorage,restore,fresh),
+    protectedSave=profile.status==="recovery",s=profile.state,tab=0,current,g,toast="";
+const saveWarnings={
+  changed:"The stored save changed in another window or was removed. Export your current progress before reopening the game.",
+  invalid:"Current progress could not be validated. Export a backup before updating.",
+  quota:"Browser storage is full. Export a backup before continuing.",
+  unverified:"The browser did not retain the last save. Export a backup before continuing.",
+  storage:"Browser storage is unavailable. Export a backup before continuing.",
+  recovery:"The original save needs recovery. Export it before continuing."
+};
+let saveFailure="";
+if(!protectedSave&&profile.source!==key){
+  const initial=persistLocalProfile(profileStorage,profile,s,restore);
+  if(initial.ok)profile=initial.profile;
+  else{
+    saveFailure=initial.reason;
+    if(profile.raw!==null){profile={...profile,status:"recovery",state:null};protectedSave=true;s=null;}
   }
-} catch {
-  protectedSave = true;
-  alert("Save unreadable. Saving is paused until you import a backup in Settings.");
+}
+function localSaveStatus(){
+  return saveFailure?(saveWarnings[saveFailure]??saveWarnings.storage):
+    profile.source===key?"Progress stored in this browser. Keep using the same browser and game address.":"Save not yet verified.";
+}
+function acceptSave(result){
+  const previous=saveFailure;
+  if(result.ok){profile=result.profile;saveFailure="";}
+  else saveFailure=result.reason;
+  const status=document.getElementById("localSaveStatus");
+  if(status)status.textContent=localSaveStatus();
+  if(!result.ok&&previous!==saveFailure)alert(saveWarnings[saveFailure]??saveWarnings.storage);
+  return result.ok;
 }
 function save(recovery) {
-  if (protectedSave) return;
-  try {
-    localStorage[key] = JSON.stringify(s);
-  } catch(error) {
-    // Only the brand new optional path capture may be omitted on quota
-    // failure. Never evict another trophy to make room for a certificate.
-    if(error.name==="QuotaExceededError" && recovery?.phenotype && s.freeHunt.harvests.at(-1)===recovery){
-      try{
-        localStorage[key]=JSON.stringify(s,function(k,v){
-          return this===recovery && k==="phenotype"?undefined:v;
-        });
-        delete recovery.phenotype;
-        alert("Harvest saved without the optional certificate. Storage is nearly full.");
-        return;
-      }catch{}
-    }
-    alert("Storage unavailable. Export a backup in Settings.");
+  if(protectedSave)return false;
+  let result=persistLocalProfile(profileStorage,profile,s);
+  // Preserve the existing quota fallback, but never remove older trophies.
+  if(!result.ok&&result.reason==="quota"&&recovery?.phenotype&&s.freeHunt.harvests.at(-1)===recovery){
+    const certificate=recovery.phenotype;
+    delete recovery.phenotype;
+    result=persistLocalProfile(profileStorage,profile,s);
+    if(!result.ok)recovery.phenotype=certificate;
+    else alert("Harvest saved without the optional certificate. Storage is nearly full.");
   }
+  return acceptSave(result);
+}
+function prepareRelease(){
+  return acceptSave(prepareProfileRelease(profileStorage,profile,s,restore));
+}
+function downloadProfile(){
+  const raw=exportLocalProfile(profile,s);
+  if(raw===null){alert("Stored save could not be read. Reopen the original browser or import a known-good backup.");return;}
+  const link=document.createElement("a"),url=URL.createObjectURL(new Blob([raw],{type:"application/json"}));
+  link.href=url;link.download=protectedSave?"trophy-original-recovery.json":"trophy-save.json";
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 const pad = (n) => String(n).padStart(2, "0"),
   money = (n) => n.toLocaleString("en-US");
@@ -175,6 +200,10 @@ function shellSelector(a,hidden=false){
   return `<label id="loadChoice" ${hidden?"hidden":""}>12 gauge<select id="shell">${Object.entries(shells).map(([key,load])=>
     `<option value="${key}" ${(a.shell??"slug")===key?"selected":""}>${load.label} · ${load.hint}</option>`).join("")}</select></label>`;
 }
+function ammoSelector(a,gun,armory=false){
+  if(!a.gear[gun]||gun===marsh)return "";
+  return `<label class="ammoChoice">Game ammunition<select data-ammo-profile="${gun}"${armory?' data-armory-ammo="true"':""}>${ammoOptions(a,gun)}</select></label>`;
+}
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
   const options=fieldSupplies.filter(item=>(region!==ohio||["scope","support","range"].includes(item.slot)||["corn","lure"].includes(item.base))&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
@@ -189,6 +218,7 @@ function preparation() {
   <label>Weapon<select id="weapon">${rifles.map((name,i)=>a.gear[i]?
     `<option value="${i}" ${i===a.gun?"selected":""}>${name}</option>`:"").join("")}</select></label>
   ${a.gear[marsh]?shellSelector(a,a.gun!==marsh):""}
+  <div id="ammoProfileChoice">${ammoSelector(a,a.gun)}</div>
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,a.gun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
@@ -214,7 +244,7 @@ function preparation() {
     `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
 }
 const regionPreference="trophy.lastRegion";
-let atlasRegion=hunts[Math.min(s.next,hunts.length-1)].c;
+let atlasRegion=hunts[Math.min(s?.next??0,hunts.length-1)].c;
 try {
   const remembered=localStorage.getItem(regionPreference);
   if(remembered!==null && order.includes(Number(remembered)))atlasRegion=Number(remembered);
@@ -299,6 +329,11 @@ function accountTabs(){
 }
 function render(page = 8) {
   stop();
+  if(protectedSave){
+    tab=5;document.body.className="";
+    main.innerHTML=`<header><strong>TROPHY <b>COLLECTOR</b></strong></header><section><article class="page5"><h2>Save recovery</h2><p role="alert">Your stored profile could not be opened. Progress has not been reset. Playing and saving are paused to protect your original data.</p><p>Keep the original save, try a compatible update or import a known-good backup. Do not clear site data.</p>${updatePanel()}${btn("Export original save","export","gold",profile.raw===null)}<label class="file">Import save<input type="file" accept=".json,application/json"></label></article></section>`;
+    return;
+  }
   if(page===12)rememberRegion(atlasRegion);
   if(page===9)rememberRegion(region);
   if(page===11)rememberRegion(boardId);
@@ -399,8 +434,11 @@ function render(page = 8) {
     save();
   }
   if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
-  if (tab === 2)
+  if (tab === 2){
     preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost);
+    bindAttachmentScroll(main.querySelector(".opticCards"),g,activeCategory());
+    updateArmoryComparison();
+  }
   if (toast) {
     let o = document.createElement("aside");
     o.setAttribute("role","status");
@@ -444,6 +482,50 @@ function contracts() {
   );
 }
 const armorySize=()=>freeMode?rifles.length:repeater;
+// Transient per-weapon, per-category state; never stored in the save.
+const armoryCategory=new Map(),attachmentSelections=new Map(),attachmentScroll=new Map();
+const categories=()=>freeMode?armoryCategories(account(),g):[];
+function activeCategory(){
+  const available=categories(),preferred=armoryCategory.get(g);
+  return available.some(c=>c.id===preferred)?preferred:available[0]?.id;
+}
+const attachmentKey=(weapon,category)=>weapon+":"+category;
+const attachmentSelection=(category)=>attachmentSelections.get(attachmentKey(g,category));
+const opticView=()=>freeMode?scopeWorkspace(account(),g,attachmentSelection("scope")):null;
+const upgradeView=()=>upgradeWorkspace(account(),g,activeCategory(),attachmentSelection(activeCategory()));
+function attachmentMarkup(){
+  const category=activeCategory();
+  return category?renderAttachmentWorkspace(account(),g,category,attachmentSelection(category)):"";
+}
+function bindAttachmentScroll(cards,weapon,category){
+  if(!cards||!category)return;
+  const key=attachmentKey(weapon,category);
+  cards.scrollLeft=attachmentScroll.get(key)??0;
+  cards.addEventListener("scroll",()=>attachmentScroll.set(key,cards.scrollLeft),{passive:true});
+}
+function updateArmoryComparison(){
+  const category=activeCategory(),view=category==="scope"?null:upgradeView();
+  for(const target of main.querySelectorAll("[data-armory-preview]")){
+    const key=target.dataset.armoryPreview;
+    target.textContent=view?.stat===key && view.current[key]!==view.candidate.value?
+      " → "+(key==="silent"?(view.candidate.value?"On":"Off"):view.candidate.value):"";
+  }
+  for(const button of main.querySelectorAll(".armoryCategories button"))
+    button.setAttribute("aria-pressed",String(button.dataset.action==="armoryCategory:"+category));
+}
+function refreshAttachmentPanel(previousCategory=activeCategory()){
+  const panel=main.querySelector(".opticWorkspace");
+  if(!panel)return;
+  const oldCards=panel.querySelector(".opticCards");
+  attachmentScroll.set(attachmentKey(g,previousCategory),oldCards.scrollLeft);
+  const focus=document.activeElement?.dataset?.action;
+  panel.outerHTML=attachmentMarkup();
+  const next=main.querySelector(".opticWorkspace");
+  if(!next)return;
+  bindAttachmentScroll(next.querySelector(".opticCards"),g,activeCategory());
+  updateArmoryComparison();
+  if(focus)Array.from(next.querySelectorAll("button")).find(b=>b.dataset.action===focus)?.focus({preventScroll:true});
+}
 const fieldBalance=()=>series(s,allSpecies).balance;
 function armory() {
   const s=account();
@@ -452,6 +534,7 @@ function armory() {
     own = s.gear[g],
     model = specialists[g],
     price = model?.price??prices[g];
+  const custom=categories(),customizing=custom.length>0;
   const special=g===repeater,collect=special&&!own;
   const action=collect?btn("Unlock · "+repeaterCost+" TC · Have "+fieldBalance(),"redeemLever","gold",fieldBalance()<repeaterCost):
     btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(model?.xp??rifleXP[g])+" XP")+" · "+money(price)+" CR",
@@ -459,22 +542,22 @@ function armory() {
   return `${g!==marsh&&s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous weapon" data-action="prev">‹</button>
   <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3></div>
   <button aria-label="Next weapon" data-action="next">›</button></div>
-  <div id="preview"></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
+  <div class="armoryPreviewBody">${renderArmoryCategories(custom,activeCategory())}<div id="preview"></div></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
   .map((k, i) => {
     if(g===marsh && i===3)return own?shellSelector(s):"<small>Slug · Buckshot included</small>";
     let p = cost(s, g, i),
       delta = a[k] - b[k];
     const limit=[412,99,10,1][i];
-    const upgrading=own && p!==Infinity && delta===0;
-    const target=upgrading ? a[k]+upgradeStep[i] : b[k];
-    return `<div class="line"><div>${["Power", "Accuracy", "Capacity", "Suppressor"][i]} &nbsp; <b>${i === 3 ? (a[k] ? "On" : "Off") : a[k]}</b> ${delta ? "(" + (delta > 0 ? "+" : "") + delta + ")" : own && p !== Infinity ? " → " + (i === 3 ? "On" : a[k] + upgradeStep[i]) : ""}
+    const upgrading=!customizing && own && p!==Infinity && delta===0;
+    const target=customizing?a[k]:upgrading ? a[k]+upgradeStep[i] : b[k];
+    return `<div class="line"><div>${["Power", "Accuracy", "Capacity", "Suppressor"][i]} &nbsp; <b>${i === 3 ? (a[k] ? "On" : "Off") : a[k]}</b> ${customizing?`<span class="armoryProjected" data-armory-preview="${k}"></span>`:delta ? "(" + (delta > 0 ? "+" : "") + delta + ")" : own && p !== Infinity ? " → " + (i === 3 ? "On" : a[k] + upgradeStep[i]) : ""}
       <div class="scale" style="--base:${Math.min(a[k],target)/limit*100}%;--end:${Math.max(a[k],target)/limit*100}%;--change:${target>a[k]&&!upgrading?"#e58869":"#98d3a3"}"></div>
-      </div>${own ? btn(p === Infinity ? "Max" : "+ " + money(p) + " CR", "upgrade" + i, "", s.credits < p) : ""}</div>`;
+      </div>${own&&!customizing ? btn(p === Infinity ? "Max" : "+ " + money(p) + " CR", "upgrade" + i, "", s.credits < p) : ""}</div>`;
   })
   .join("")}
-${action}
-</div></div><p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>
+${freeMode?ammoSelector(s,g,true):""}${action}
+</div></div>${attachmentMarkup()}${customizing?"":`<p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>`}
 ${g===marsh?`<p>Slug concentrates power in one impact. Buckshot divides it across seven contacts. Switch loads in Free Hunt or while paused.</p>
   <p><a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Italian Hunting Shotgun by Icaro Arrigoni · CC BY 4.0</a></p>`:""}
 ${model?.contract?`<p>${btn(trialReport(s,g)?"Replay trial":"Try a loaner","trial"+g)} <b>${model.contract}</b> · ${model.goal} ${btn(own?"Prepare hunt":"Field series",own?"specialist"+g:"page10")}</p>`:""}
@@ -540,9 +623,9 @@ function slider() {
   return `<label>Aim sensitivity <input type="range" min=".3" max="2" step=".05" value="${s.sensitivity}"></label>`;
 }
 function settings() {
-  return `${updatePanel()}${slider()} ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
+  return `${updatePanel()}${slider()} <label>Scope sight picture <select data-sight-style>${sightOptions(s)}</select></label> ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
 <p><a href="src/story/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Canid rig adapted from Animated Wolf Scene by Roo · CC BY 4.0</a></p>
-<h2>Local save</h2>${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
+<h2>Local save</h2><p id="localSaveStatus" role="status">${localSaveStatus()}</p>${btn("Verify save now","verifySave")} ${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
 <h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap 4× for the scope or 8× for binoculars (B). Gold eligibility text marks qualifying targets. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
 <p>Only shoot the named species. A suppressor buys one warning shot. Targets may flee or charge after that. Finish before they escape or reach you.</p>
 <p>Final hit modifies genetic trophy value. Heart 120%, lungs 100%, neck or unhorned head 80%, abdomen 50%, body 35%, horned head 0%. Upgrade accuracy to steady legendary hunts.</p>`;
@@ -596,14 +679,15 @@ async function start(h) {
   if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
   rememberRegion(h.c);
   document.body.className = "playing";
-  main.innerHTML = `<div id="field"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="lessPower" aria-label="Reduce magnification" hidden>−</button>':""}
  ${h.ohio||h.free?'<button id="power" aria-label="Change binocular magnification" hidden></button>':""}
+ <button id="breathHold" hidden aria-pressed="false" aria-label="Hold for in-game stability" title="Hold to steady · H">${icon("breath")}<span id="breathCharge">100%</span></button>
  <div id="scopeZoom" hidden><output id="scopeMin"></output><input id="scopeSlider" type="range" min="0" max="0" step="1" value="0" aria-label="Scope magnification"><output id="scopeMax"></output><output id="scopeValue" aria-hidden="true"></output></div>
  ${h.ohio?`<output id="rangeRead" hidden></output><button id="farmButton" title="Property map" aria-label="Property map">${icon("map")}</button><div id="farmMap" hidden></div>`:""}
  <button hidden id="lure"></button><button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars" aria-pressed="false" title="Binoculars">${icon("optics")}<span id="glassBadge">8×</span></button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free||h.regional?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
  <div id="stick"><i></i></div><button id="scope" aria-label="Scope" aria-pressed="false" title="Scope">${icon("scope")}<span id="scopeBadge">4×</span></button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
- <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
+ <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<label>Scope sight picture <select data-sight-style>${sightOptions(s)}</select></label><button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;
   try {
     document.documentElement
@@ -700,12 +784,32 @@ async function start(h) {
   }
 }
 main.oninput = (e) => {
+  if(protectedSave)return;
   if (e.target.type === "range") {
     s.sensitivity = +e.target.value;
     save();
   }
 };
 main.onchange = async (e) => {
+  if(e.target.type==="file"){
+    if(!e.target.files[0])return;
+    try{
+      const raw=await e.target.files[0].text();restore(raw);
+      if(confirm("Replace local progress with this save?")){
+        const next=installLocalProfile(profileStorage,raw,restore);
+        profile=next;s=next.state;protectedSave=false;saveFailure="";render();
+      }
+    }catch{alert("Save could not be imported or stored. Keep your original backup and try again.");}
+    return;
+  }
+  if(protectedSave)return;
+  if(e.target.matches("[data-sight-style]")){
+    if(setSightStyle(s,e.target.value)){
+      const field=main.querySelector("#field");if(field)field.dataset.sight=sightStyle(s);
+      save();
+    }
+    return;
+  }
   if(e.target.id==="atlasMission"&&tab===12){
     atlasMission=e.target.value;
     atlasGear=undefined;
@@ -722,6 +826,11 @@ main.onchange = async (e) => {
     if(scope)scope.value=selectedScope(s.freeHunt,Number(e.target.value));
     const choice=main.querySelector("#loadChoice");
     if(choice)choice.hidden=Number(e.target.value)!==marsh;
+    const ammoChoice=main.querySelector("#ammoProfileChoice");if(ammoChoice)ammoChoice.innerHTML=ammoSelector(s.freeHunt,Number(e.target.value));
+    return;
+  }
+  if(e.target.matches("[data-ammo-profile]")){
+    if(freeMode&&selectAmmoProfile(s.freeHunt,Number(e.target.dataset.ammoProfile),e.target.value))save();
     return;
   }
   if(e.target.id==="shell" && freeMode && s.freeHunt.gear[marsh] && validShell(e.target.value)){
@@ -741,18 +850,7 @@ main.onchange = async (e) => {
   }
   if (e.target.id==="region") {region=Number(e.target.value); return render(9);}
   if (e.target.id==="category") {category=e.target.value; return render(6);}
-  if (e.target.type !== "file" || !e.target.files[0]) return;
-  try {
-    let next = restore(await e.target.files[0].text());
-    if (confirm("Replace local progress with this save?")) {
-      protectedSave = false;
-      s = next;
-      save();
-      render();
-    }
-  } catch {
-    alert("Invalid save file");
-  }
+
 };
 function playRegionalCase(c){
   if(openingGate(s,c))return openAtlas(c);
@@ -786,9 +884,52 @@ function updateAtlasBrief(focus){
 main.onclick = async (e) => handleAction(e.target.closest("button")?.dataset.action,e);
 async function handleAction(a,e) {
   if (!a) return;
-  if(a==="checkRelease")return checkRelease();
+  if(a==="checkRelease")return checkRelease(prepareRelease);
+  if(a==="export")return downloadProfile();
+  if(protectedSave)return;
+  if(a==="verifySave"){if(prepareRelease())alert("Save validated and verified in this browser.");return;}
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
+  if(a.startsWith("armoryCategory:")||a.startsWith("opticPreview:")||a==="opticCommit"||
+     a.startsWith("upgradePreview:")||a.startsWith("upgradeCommit:")){
+    if(tab!==2||!freeMode)return;
+    const category=activeCategory();
+    if(!category)return;
+    if(a.startsWith("armoryCategory:")){
+      const selected=a.slice("armoryCategory:".length);
+      if(selected!==category&&categories().some(c=>c.id===selected)){
+        armoryCategory.set(g,selected);
+        refreshAttachmentPanel(category);
+      }
+      return;
+    }
+    if(category==="scope"){
+      const view=opticView();
+      if(!view)return;
+      if(a.startsWith("opticPreview:")){
+        const id=a.slice("opticPreview:".length);
+        if(view.cards.some(card=>card.id===id)){
+          attachmentSelections.set(attachmentKey(g,category),id);
+          refreshAttachmentPanel();
+        }
+      }else if(a==="opticCommit"&&commitScopeSelection(account(),g,view.selected)){
+        save();sound("win");toast=view.candidate.name+" · Mounted";
+        return render(2);
+      }
+      return;
+    }
+    const view=upgradeView();
+    if(!view)return;
+    if(a.startsWith("upgradePreview:")&&view.cards.some(card=>card.tier===n&&card.action!=="installed")){
+      attachmentSelections.set(attachmentKey(g,category),n);
+      refreshAttachmentPanel();
+    }else if(a.startsWith("upgradeCommit:")&&n===view.selected&&commitUpgradeSelection(account(),g,category,n)){
+      save();sound("win");toast=view.label+" · Level "+n;
+      return render(2);
+    }
+    return;
+  }
+
   if(a==="atlasContinue" || a==="page12"){
     return lastRegion===atlasRegion&&atlasActivity!==undefined?render(12):openAtlas(lastRegion);
   }
@@ -1021,16 +1162,6 @@ async function handleAction(a,e) {
   if (a === "mute") {
     localStorage.mute = localStorage.mute === "1" ? "0" : "1";
     return render(5);
-  }
-  if (a === "export") {
-    let link = document.createElement("a");
-    link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(s)], { type: "application/json" }),
-    );
-    link.download = "trophy-save.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-    return;
   }
   if (a === "next" || a === "prev") g = (g + (a === "next" ? 1 : armorySize()-1)) % armorySize();
   else if (buy(account(), g, a === "buy" ? undefined : n)) {

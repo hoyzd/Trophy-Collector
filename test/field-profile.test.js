@@ -4,7 +4,7 @@ import {deer} from "../src/reserve.js";
 import {genetics} from "../src/genetics.js";
 import {formation} from "../src/trophy.js";
 import {fieldPhenotype,capturePhenotype} from "../src/v4Phenotype.js";
-import {fieldReadout} from "../src/fieldProfile.js";
+import {fieldReadout,fieldReader} from "../src/fieldProfile.js";
 
 const whitetail=deer[0];
 const grow=(i,life={})=>genetics(whitetail,i.toString(16).padStart(32,"0"),0,false,
@@ -21,7 +21,9 @@ test("measured physical profiles preserve splits, drops and extreme racks withou
     const data=fieldReadout(phenotype,view);
     const rows=Object.fromEntries(data.rows);
     assert.ok(!data.facts.includes("undefined"));
-    for(const [key,n] of Object.entries({Age:g.age,Weight:g.kg/.45359237,Rack:g.score,Spread:g.metrics.spread/2.54,Points:g.metrics.points})){
+    assert.equal(rows.Age,g.age+" yr");
+    assert.equal(Object.fromEntries(fieldReadout(phenotype,{...view,ageMonths:74}).rows).Age,"6 yr 2 mo");
+    for(const [key,n] of Object.entries({Weight:g.kg/.45359237,Rack:g.score,Spread:g.metrics.spread/2.54,Points:g.metrics.points})){
       const [low,high]=rows[key].split("–").map(parseFloat);
       assert.ok(low<high&&low<=n&&high>=n,key+" "+rows[key]+" vs "+n);
     }
@@ -42,4 +44,35 @@ test("limited observation withholds detail and old game scores are not dimension
     if(!p.metrics)assert.equal(fields.Points,undefined);
   }
   assert.equal(fieldPhenotype(whitetail,{seed:"v1"}),null);
+});
+
+test("reader retains a fully identified profile until another identification or clear",()=>{
+  const previous=globalThis.document;
+  globalThis.document={createElement:tag=>({tag,textContent:"",append(){}})};
+  try{
+    const node={children:[],classList:{add(){},remove(){}},setAttribute(){},
+      removeAttribute(){},replaceChildren(...children){this.children=children}};
+    const reader=fieldReader(node,true);
+    const a={spec:whitetail,genes:grow(1245,{months:50})},b={spec:whitetail,genes:grow(20132)};
+    const id=actor=>actor.genes.seed.slice(0,8);
+    const has=s=>node.children.some(n=>n.textContent.includes(s));
+    // Distinct seed prefixes make replacement observable in the readout.
+    a.genes.seed="a"+a.genes.seed.slice(1);b.genes.seed="b"+b.genes.seed.slice(1);
+    for(let i=0;i<=10;i++)reader.read(a,1+i*.2,{...view,ageMonths:50});
+    assert.ok(has("4 yr 2 mo")&&has(id(a)));
+    assert.equal(reader.lost(100),true);
+    assert.ok(has("Last seen")&&has(id(a)));
+    reader.read(b,100.1,{...view,ageMonths:72});
+    assert.ok(has(id(a)));
+    for(let i=1;i<=10;i++)reader.read(b,100.1+i*.2,{...view,ageMonths:72});
+    assert.ok(has(id(b))&&has("6 yr"));
+    node.onclick();
+    for(let i=0;i<=10;i++)reader.read(a,103+i*.2,{...view,ageMonths:50});
+    assert.ok(has("Pinned")&&has(id(b)));
+    node.onclick();
+    assert.ok(has("Last seen"));
+    reader.clear();
+    assert.equal(reader.lost(200),false);
+    assert.equal(node.children.length,0);
+  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
 });

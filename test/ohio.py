@@ -54,6 +54,11 @@ with sync_playwright() as p:
         assert page.get_attribute(".farmActions svg","aria-label")=="ahead"
         shot("wind-map")
     assert save()["wildlife"]["farm"]["plots"][0]["log"]
+    archive=save()["wildlife"]["farm"]["cameraHistory"]
+    assert seed in archive and archive[seed]["visits"][0]["ageMonths"]==72
+    page.locator(".cameraHistory summary").tap()
+    page.select_option("[data-history]",seed)
+    assert "Age 6 yr" in page.inner_text(".cameraHistoryRows")
     if not (os.getenv("TEST_FLIGHT") or os.getenv("TEST_WIND") or os.getenv("TEST_WOUND")):
         tap('[data-watch="'+seed+'"]')
         assert save()["wildlife"]["farm"]["watch"]==seed
