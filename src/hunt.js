@@ -1233,7 +1233,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       : (farm && trail.read(camera,t)) || "Center an animal to inspect";
   }
   function scope() {
-    if (glass || paused || ended || finish || travelling || scopeBlocked(equipped,{reload,cool})) return;
+    if (expansionSurvey || glass || paused || ended || finish || travelling || scopeBlocked(equipped,{reload,cool})) return;
     zoom = !zoom;
     el.classList.toggle("scoped", zoom);
     optics();
@@ -1885,7 +1885,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     renderer.render(scene, camera);
     const target=zoom && !reload ? 1 : 0;
     shoulder=reduced ? target : T.MathUtils.clamp(shoulder+Math.sign(target-shoulder)*dt*5.8*(model?.raise??1),0,1);
-    if (!glass && !h.survey && (mounted ? shoulder<1 : (!zoom || reload))) {
+    if (!glass && !h.survey && !expansionSurvey && (mounted ? shoulder<1 : (!zoom || reload))) {
       eye.aspect = camera.aspect;
       eye.updateProjectionMatrix();
       if(mounted) {
@@ -1909,6 +1909,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   if(h.regional)el.classList.add("regional");
   if(h.survey||expansionSurvey){
     $("fire").hidden=$("reload").hidden=true;
+    if(expansionSurvey)$("scope").hidden=true;
     el.classList.add("surveyRun");
   }
   if(h.trial)notify(h.entry.cue);
