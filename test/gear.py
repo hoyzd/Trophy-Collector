@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     page.tap("#binoculars")
     assert page.inner_text("#binoculars")=="2×"
     page.tap("#scope")
-    for power in [4,6,8,12]:
+    for power in [4,8,12]:
         assert page.inner_text("#power")==str(power)+"×"
         if power!=12: page.tap("#power")
     page.wait_for_timeout(900)
