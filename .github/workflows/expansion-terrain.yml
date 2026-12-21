@@ -25,3 +25,4 @@ jobs:
       - run: node --check src/v4ExpansionController.js
       - run: node --test test/v4-expansion-runtime.test.mjs test/v4-expansion-menu.test.mjs test/v4-expansion-binding.test.mjs test/gear.test.js test/v4-specialized-optics.test.js test/v4-save-continuity.test.js test/free.test.js test/wildlife.test.js test/v4-scouting-loadout.test.js test/v4-equipment-planning.test.js
       - run: node dev/expansion-readiness.mjs
+      - run: node --test test/v4-expansion-animal-intake.test.mjs
