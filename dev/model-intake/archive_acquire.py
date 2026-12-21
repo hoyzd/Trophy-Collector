@@ -19,7 +19,7 @@ paths=jgz("object-paths.json.gz")
 labels=jgz("lvis-annotations.json.gz")
 targets={
  "Ostrich":(["ab949cc33dfc4c06a7b79bbf8709ebe6"],("ostrich",)),
- "Leopard":(["5a36868106f843d4a24d87334f1550fe"],("leopard",)),
+ "Leopard":(["5a36868106f843d4a24d87334f1550fe","5ce7036dacb34b3c813f4e7ff7b46bc0"],("leopard",)),
  "Crocodile":(["0dc0283f0a7047f6b49044cce2fd648b","28905f29a8b44fa8a285eac47dd42932","4a8ff44ab97742049d6e236fa1019247","a1477140d1b94982bf37de25c76b9ede"],("crocodile",)),
  "Buffalo":([],("buffalo","water_buffalo")),
  "Bushpig":([],("wild_boar","boar","pig"))
@@ -35,7 +35,18 @@ def metadata(chunk):
 with cf.ThreadPoolExecutor(max_workers=5) as pool:
     data={}
     for value in pool.map(metadata,sorted(chunks)):data.update(value)
-allowed={"cc-by","cc-by-4.0","cc0","cc0-1.0","https://creativecommons.org/licenses/by/4.0/","https://creativecommons.org/publicdomain/zero/1.0/"}
+# Objaverse 1.0 uses Sketchfab short slugs, including "by" for CC BY.
+# https://objaverse.allenai.org/docs/objaverse-1.0/
+# Preserve exact source license; a candidate still needs original provenance review.
+allowed={"by","cc-by","cc-by-4.0","cc0","cc0-1.0","https://creativecommons.org/licenses/by/4.0/","https://creativecommons.org/publicdomain/zero/1.0/"}
+def allowed_license(value):
+    if isinstance(value,dict):
+        value=value.get("slug") or value.get("url") or ""
+    normalized=str(value).strip().lower().rstrip("/")
+    return normalized in {v.rstrip("/") for v in allowed}
+# Explicitly reject noncommercial, no-derivatives and unknown licenses.
+assert all(allowed_license(x) for x in ("by", "cc0", {"slug":"by"}, "https://creativecommons.org/licenses/by/4.0"))
+assert not any(allowed_license(x) for x in ("by-nc", "by-nd", "by-nc-sa", "by-sa", "", None))
 reject=re.compile(r"cartoon|voxel|minecraft|low.poly|statue|sculpture|toy|logo|skeleton|skull|weapon|mask|stylized|chibi|fortnite|pokemon",re.I)
 name_match={"Ostrich":r"ostrich","Leopard":r"leopard","Crocodile":r"crocodile|crocodylus","Buffalo":r"cape buffalo|african buffalo|syncerus","Bushpig":r"bush.?pig|potamochoerus larvatus"}
 candidates=[]
@@ -45,7 +56,7 @@ for species,ids in groups.items():
         m=data.get(uid,{})
         lic=m.get("license","")
         if isinstance(lic,dict):lic=lic.get("slug","") or lic.get("url","")
-        if str(lic).lower() not in allowed:continue
+        if not allowed_license(lic):continue
         title=m.get("name","")
         if reject.search(title) or not re.search(name_match[species],title,re.I):continue
         faces=int(m.get("faceCount") or 0)
@@ -54,6 +65,7 @@ for species,ids in groups.items():
         explicit=uid in targets[species][0]
         score=(100 if explicit else 0)+(35 if m.get("animationCount",0) else 0)+(15 if re.search("realistic|rigged|animated",title,re.I) else 0)
         matched.append((score,uid,m,lic))
+    print("LICENSED_MATCHES",species,len(matched),flush=True)
     for _,uid,m,lic in sorted(matched,key=lambda x:(-x[0],x[1]))[:6]:
         candidates.append((species,uid,m,lic))
 def fetch(item):
