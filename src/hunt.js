@@ -1,4 +1,4 @@
-import {recordExpansionSighting} from "./v4ExpansionObjectives.js";
+import {recordExpansionSighting,recordExpansionHarvest} from "./v4ExpansionObjectives.js";
 import {regionId} from "./v4RegionSlots.js";
 import {fieldView,visitorExitLimit} from "./v4FieldScale.js";
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
@@ -146,15 +146,22 @@ import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePred
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review, expansionLaunch=null) {
   // Opt-in candidate path. No legacy hunt or UI/save value can enable it.
-  // Only sighting-only surveys are supported; recovery/clues remain locked.
+  // Support sightings and canonically settled harvests only. Other proof
+  // types remain locked until their real field callbacks are integrated.
   const observation=expansionLaunch?.session;
+  const expansionSurvey=!!observation&&expansionLaunch.contract?.survey===true;
+  const expansionRequirements=expansionLaunch?.contract?.objective?.requirements;
+  const expansionTargets=new Set((Array.isArray(expansionRequirements)?expansionRequirements:[])
+    .filter(r=>r.kind==="harvest").map(r=>r.where.species));
   if(expansionLaunch&&(!observation||typeof observation.progress!=="function"||
     typeof observation.finish!=="function"||typeof observation.abandon!=="function"||
     !h.expansionField||h.expansionField.id!==expansionLaunch.field?.id||
     h.expansionField.site!==expansionLaunch.field?.site||
     expansionLaunch.contract?.region!==h.c||expansionLaunch.contract?.site!==h.expansionField.site||
-    expansionLaunch.contract?.survey!==true||!expansionLaunch.contract.objective?.requirements?.length||
-    !expansionLaunch.contract.objective.requirements.every(r=>r.kind==="sighting")||
+    !Array.isArray(expansionRequirements)||!expansionRequirements.length||
+    !expansionRequirements.every(r=>r.kind===(expansionSurvey?"sighting":"harvest"))||
+    (!expansionSurvey&&(!Number.isSafeInteger(expansionLaunch.equipped)||expansionLaunch.equipped!==h.gun||
+      !s.freeHunt?.gear?.[h.gun]))||
     !h.free||h.ohio||h.regional||h.trial||h.ghost||h.hide||h.survey)){
     observation?.abandon?.();
     throw Error("Unsupported expansion field session");
@@ -772,7 +779,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   }
   function fire() {
     if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
-    if(h.survey||observation)return notify("Survey · Use binoculars");
+    if(h.survey||expansionSurvey)return notify("Survey · Use binoculars");
     if(annual&&!mayFire(farm,farm.site))return notify("Wildlife refuge · Observation and recovery only");
     if(channel&&!channel.ashore)return notify("Wait for dry ground");
     if(h.crossing)return notify(h.clearLane?"Hold · Doe crossing":"Hold · Oryx crossing");
@@ -839,7 +846,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     const groups=checked??traceActors(activeActors,pattern);
     if(!groups.size)return notify("Miss");
     for(const a of groups.keys()){
-      if(!a.target)return end(h.ghost?"The doe was protected":"Protected wildlife hit");
+      if(!a.target||(observation&&!expansionTargets.has(a.spec.name)))return end(h.ghost?"The doe was protected":"Protected wildlife hit");
     }
     for(const [a,hits] of groups){
       const contacts=hits.filter(({nearest})=>!nearest.object.userData.part&&!a.hornAt?.(nearest.face))
@@ -919,6 +926,15 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       const report=harvest(account,h,a,distance);
       if(!report)return;
       save(report);
+      if(observation){
+        const ageMonths=a.record&&Number.isSafeInteger(a.record.born)?calendar(wildlife).tick-a.record.born:undefined;
+        if(!recordExpansionHarvest(observation,a,report,{
+          site:h.expansionField.site,region:h.c,speciesId:species.indexOf(a.spec),weapon:equipped,
+          distanceM:distance,ageMonths,weather:visitorSky?.weather,hour:visitorSky?.hour
+        }))return end("Harvest proof unavailable");
+        if(observation.progress()?.failed)return end("Contract requirements not met");
+        if(observation.progress()?.complete)finish=3;
+      }
       sound("win");
       const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
         &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));
@@ -1011,7 +1027,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     }
     if(!glass)return;
     const residentAge=target?.record&&wildlife&&Number.isSafeInteger(target.record.born)?calendar(wildlife).tick-target.record.born:undefined;
-    if(observation&&target&&!finish&&recordExpansionSighting(observation,target,{
+    if(expansionSurvey&&target&&!finish&&recordExpansionSighting(observation,target,{
       site:h.expansionField.site,distanceM:nearest,ageMonths:residentAge,
       weather:visitorSky?.weather,hour:visitorSky?.hour
     })&&observation.progress()?.complete){
@@ -1884,7 +1900,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   }
   if(h.framing)optics();
   if(h.regional)el.classList.add("regional");
-  if(h.survey||observation){
+  if(h.survey||expansionSurvey){
     $("fire").hidden=$("reload").hidden=true;
     el.classList.add("surveyRun");
   }
