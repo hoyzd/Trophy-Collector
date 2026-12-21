@@ -1,3 +1,4 @@
+import {scopePowers} from "./supplies.js";
 import {guides,objective,evidence,finalReport} from "./story.js";
 import {landing,shedSign,reserveEvidence,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
 import {whiteBuck} from "./whiteGhost.js";
@@ -140,8 +141,7 @@ export function play(el, h, s, done, save, review) {
   // Illustrated and single-contact stakeouts always use one slug.
   if(equipped===marsh)h.shell=h.hide?"slug":h.trial?h.entry.shell:account.shell??"slug";
   const scopeKit=equipment("scope");
-  const magnifications=scopeKit ? [...scopeKit.powers] : [4];
-  if(h.shell)magnifications.splice(0,scopeKit?0:1,2);
+  const magnifications=scopePowers(scopeKit,!!h.shell);
   if(scopeKit?.tier>=3)el.classList.add("fineScope");
   const variableGlass=h.free&&!h.ghost&&!h.regional;
   let binocularPower = h.framing?.glass??(farm && account.stock.optics ? 12 : 8);
