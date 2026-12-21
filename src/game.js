@@ -1,3 +1,4 @@
+import {validFinishes} from "./v4ImmersionKit.js";
 import {validLegacy,careerGoals} from "./v4Legacy.js";
 import {catalogue} from "./records.js";
 import {validFieldTags} from "./ohioTags.js";
@@ -240,7 +241,7 @@ const nat = (x) => Number.isSafeInteger(x) && x >= 0;
 
 function validAccount(s,free=false) {
   return !!s && !(
-    !validStock(s.stock) || !validAmmoProfiles(s) || (!free && s.ammoProfiles!==undefined) ||
+    !validStock(s.stock) || !validAmmoProfiles(s) || !validFinishes(s,free) || (!free && s.ammoProfiles!==undefined) ||
     ![s.credits, s.xp, s.gun].every(nat) ||
     !Array.isArray(s.gear) || !validMounts(s) ||
     s.gun >= s.gear.length ||

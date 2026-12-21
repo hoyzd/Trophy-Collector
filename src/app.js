@@ -1,3 +1,4 @@
+import {manufacturer,heritage,finishCatalog,finishEligible,selectFinish,appearance,weaponUse} from "./v4ImmersionKit.js";
 import {lodgeScene} from "./v4LodgeScene.js";
 import {careerGoals,validLegacy,claimLegacy,careerTitles,selectTitle,earnPermit,lodgePrice,expandLodge,lodgeWalls,moveDisplay,toggleHall,selectedHall,relatedTrophies,benchmark,trophyId,individuals} from "./v4Legacy.js";
 import {speciesRecords,regionalRecords,collectionBook,hallOfFame,antlerHistory} from "./v4RecordBooks.js";
@@ -444,7 +445,7 @@ function render(page = 8) {
   }
   if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
   if (tab === 2){
-    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost);
+    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost,appearance(wallet,g));
     bindAttachmentScroll(main.querySelector(".opticCards"),g,activeCategory());
     updateArmoryComparison();
   }
@@ -545,11 +546,12 @@ function armory() {
     price = model?.price??prices[g];
   const custom=categories(),customizing=custom.length>0;
   const special=g===repeater,collect=special&&!own;
+  const maker=manufacturer(g),finishPanel=freeMode&&own&&g!==marsh?`<details class="legacyPanels"><summary>Custom workshop · ${maker?.name??"Sporting equipment"}</summary><p>Cosmetic stock finishes and decorative metalwork earned through actual individual harvests. No gameplay stat bonus.</p><div class="choices">${["original",...Object.keys(finishCatalog)].map(id=>btn((s.finishes?.[g]??"original")===id?"✓ "+(finishCatalog[id]?.label??"Original"):(finishCatalog[id]?.label??"Original")+(id!=="original"&&!finishEligible(s,g,id)?" · "+finishCatalog[id].minimum+" trophies":""),"customFinish:"+id,"",!finishEligible(s,g,id))).join("")}</div></details>`:"";
   const action=collect?btn("Unlock · "+repeaterCost+" TC · Have "+fieldBalance(),"redeemLever","gold",fieldBalance()<repeaterCost):
     btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(model?.xp??rifleXP[g])+" XP")+" · "+money(price)+" CR",
       "buy","gold",!unlocked(s,g)||(!own && price>s.credits)||g===s.gun);
   return `${g!==marsh&&s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous weapon" data-action="prev">‹</button>
-  <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3></div>
+  <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3><small>${maker?.name??""} · ${maker?.identity??""}</small></div>
   <button aria-label="Next weapon" data-action="next">›</button></div>
   <div class="armoryPreviewBody">${renderArmoryCategories(custom,activeCategory())}<div id="preview"></div></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
@@ -566,7 +568,7 @@ ${["power", "accuracy", "mag", "silent"]
   })
   .join("")}
 ${freeMode?ammoSelector(s,g,true):""}${action}
-</div></div>${attachmentMarkup()}${customizing?"":`<p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>`}
+</div></div>${attachmentMarkup()}${finishPanel}${customizing?"":`<p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>`}
 ${g===marsh?`<p>Slug concentrates power in one impact. Buckshot divides it across seven contacts. Switch loads in Free Hunt or while paused.</p>
   <p><a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Italian Hunting Shotgun by Icaro Arrigoni · CC BY 4.0</a></p>`:""}
 ${model?.contract?`<p>${btn(trialReport(s,g)?"Replay trial":"Try a loaner","trial"+g)} <b>${model.contract}</b> · ${model.goal} ${btn(own?"Prepare hunt":"Field series",own?"specialist"+g:"page10")}</p>`:""}
@@ -605,7 +607,7 @@ function legacyCareer(){
  const entries=catalogue(s),goals=legacyGoals(entries),titles=careerTitles(goals);
  return `<div class="legacyPanels"><details open><summary>Lifetime legacy book · ${goals.filter(g=>g.done).length} milestones earned</summary><p>${s.legacy?.title??"Untitled hunter"} · ${individuals(entries).length} individual trophies · ${new Set(individuals(entries).map(e=>e.spec.name)).size} species</p><div class="choices">${titles.map(t=>btn(t,"legacyTitle:"+t,s.legacy?.title===t?"gold":"")).join("")}</div>${goals.filter(g=>g.kind==="Career").map(goalButton).join("")}<p>Prestige certificate · 50 individual trophies. Future special expeditions require their own playable content.</p>${btn(s.legacy?.permit?"Prestige certificate earned":"Earn prestige certificate","legacyPermit","",s.legacy?.permit||!goals.some(g=>g.id==="harvest-50"&&g.done))}</details>
  <details><summary>Regional mastery badges & credit bonuses</summary>${goals.filter(g=>g.kind==="Region").map(g=>goalButton({...g,label:(g.done?"★ ":"")+chapters[Number(g.id.slice(7))]+" · "+g.label})).join("")}</details>
- <details><summary>Equipment mastery</summary>${goals.filter(g=>g.kind==="Weapon").map(goalButton).join("")}</details></div>`;
+ <details><summary>Equipment mastery & heritage collection</summary>${goals.filter(g=>g.kind==="Weapon").map(goalButton).join("")}<h4>Heritage sporting collection</h4>${heritage.map(r=>`<div class="legacyGoal"><b>${r.label}</b><span>${s.freeHunt.gear[r.gun]?"Owned":"Not owned"} · ${weaponUse(s.freeHunt,r.gun)}/${r.target} field trophies</span>${weaponUse(s.freeHunt,r.gun)>=r.target?"★ Heritage distinction":""}</div>`).join("")}<small>Collect and master existing sporting models; additional historic weapon classes are not included yet.</small></details></div>`;
 }
 function trophies(){
   const entries=catalogue(s),stats=records(entries);
@@ -913,6 +915,7 @@ async function handleAction(a,e) {
     else if(a==="legacyPermit"&&tab===4)changed=earnPermit(s,goals);
     if(changed){save();return render(tab);}return;
   }
+  if(a.startsWith("customFinish:")&&tab===2&&freeMode){if(selectFinish(account(),g,a.slice(13))){save();return render(2);}return;}
   if(a.startsWith("armoryCategory:")||a.startsWith("opticPreview:")||a==="opticCommit"||
      a.startsWith("upgradePreview:")||a.startsWith("upgradeCommit:")){
     if(tab!==2||!freeMode)return;

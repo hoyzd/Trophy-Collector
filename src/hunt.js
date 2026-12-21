@@ -1,3 +1,4 @@
+import {appearance,fieldPan} from "./v4ImmersionKit.js";
 import {annualHunt,preflightTags,inspectionTicket} from "./ohioTags.js";
 import {study,stewardship} from "./v4HerdManagement.js";
 import {ammoProfile,ammoStats,ammoProfiles} from "./v4AmmoProfiles.js";
@@ -70,7 +71,7 @@ function setup(el,field=false) {
   resize();
   return { scene, camera, resize };
 }
-export function preview(el, g, q, frost=false) {
+export function preview(el, g, q, frost=false, finish=null) {
   let { scene, camera, resize } = setup(el);
   light(scene);
   const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -80,7 +81,7 @@ export function preview(el, g, q, frost=false) {
     angle = 0,
     tilt=-.14, magnify=false, startX, startY, prev, prevY;
   const active=renderer;
-  firearm(g,q,true,frost).then(({root})=>{
+  firearm(g,q,true,frost,finish).then(({root})=>{
     if(renderer!==active || !el.isConnected)return;
     rimLight(scene);
     scene.remove(model);
@@ -187,7 +188,7 @@ export function play(el, h, s, done, save, review) {
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const model=specialists[equipped];
   const cycleTime=model?.cycle??(equipped===repeater ? .36 : .51);
-  if(farm || equipped===repeater || model) firearm(equipped,gun.silent,false,!h.trial&&account.field?.frost).then(rig=>{
+  if(farm || equipped===repeater || model || appearance(account,equipped)) firearm(equipped,gun.silent,false,!h.trial&&account.field?.frost,h.trial?null:appearance(account,equipped)).then(rig=>{
     if(renderer!==activeRenderer || !el.isConnected)return;
     rimLight(hands);
     hands.remove(weapon);
@@ -1224,7 +1225,7 @@ export function play(el, h, s, done, save, review) {
         a.dir=near.dir;a.mode="walk";
       }
     }
-    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type);
+    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type,fieldPan(p.x,p.z,yaw));
   }
   function move(a, dt) {
     if(channel&&a.target&&!channel.ashore){
