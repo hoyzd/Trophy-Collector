@@ -591,7 +591,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   }
   function removeAnimal(a) {
     racks?.take(a.record);
-    active.delete(a.genes.seed);
+    if(a.record)active.delete(a.record.seed);
     a.dispose?.();
     scene.remove(a.root,a.shadow);
     a.shadow.geometry.dispose();
@@ -655,7 +655,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     }
   }
   function refreshVisitor(a){
-    if(a.expansionTrophy)return;
+    if(a.expansionTrophy||!a.record)return;
     // Preserve the pose, transform and behavioral state through season changes.
     // Injured animals finish their encounter with their original contact mesh.
     if(a.mode==="down"||a.record?.injury||(!farm&&a.impacts.length))return;
