@@ -40,7 +40,7 @@ function resident(w,spec,herd,parents,prep=0,sireInches=0,c){
     a.generatorVersion=wildlifeRevision;
     // Known founders or two recorded parents only. Never synthesize legacy alleles.
     const variation=parents?inheritVariation(seed,mother?.variationDNA,father?.variationDNA):founderVariation(seed);
-    if(variation!==null)a.variationDNA=variation;
+    if(variation!==null){a.variationDNA=variation;a.mutationVersion=1;}
   }
   return a;
 }
@@ -266,6 +266,7 @@ export function validWildlife(w,regions){
           ![a.health,a.nutrition,a.prep].every(fraction)||!Array.isArray(a.parents)||a.parents.length>2||!a.parents.every(hex))return false;
         if((a.generatorVersion!==undefined&&a.generatorVersion!==wildlifeRevision)||
           (a.variationDNA!==undefined&&(a.generatorVersion!==wildlifeRevision||!validVariationDNA(a.variationDNA))))return false;
+        if(a.mutationVersion!==undefined&&(a.mutationVersion!==1||a.generatorVersion!==wildlifeRevision||!validVariationDNA(a.variationDNA)))return false;
         ids.add(a.seed);
       }
     }

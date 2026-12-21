@@ -50,6 +50,7 @@ export function trophyTraits(e){
   if(g.stage==="Velvet")traits.add("Velvet");
   if(g.form==="Cactus")traits.add("Cactus rack");
   if(g.form==="Non-typical")traits.add("Non-typical");
+  if([-1,1].some(side=>(g.metrics?.segments??[]).filter(p=>p[0]===side&&p[1]==="Beam").length>1))traits.add("Double main beam");
   for(const part of g.metrics?.segments??[]){
    if(!Array.isArray(part))continue;
    if(part[1]==="Drop")traits.add("Drop tine");

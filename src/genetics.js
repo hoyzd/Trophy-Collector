@@ -1,6 +1,6 @@
 import {exactAgeLabel} from "./v4FieldHandling.js";
 import {develop} from "./trophy.js";
-import {inheritedAxes,wildlifeRevision} from "./v4WildlifeFoundation.js";
+import {inheritedAxes,wildlifeRevision,validVariationDNA,variationIntent,wildlifeFamily} from "./v4WildlifeFoundation.js";
 import {randomStream,genome,decode,pigment,validDNA} from "./dna.js";
 export {randomStream};
 // Species reference mass (kg), mature age range and trophy length (cm).
@@ -49,11 +49,15 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   const axes=life.generatorVersion===wildlifeRevision?inheritedAxes(dna):null;
   const bodyQuality=axes?.body??quality,crownQuality=axes?.crown??quality;
   const tier=boss?4:Math.min(potential,Math.floor(5*maturity*vigor*condition));
-  const size=(life.size||1)*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
+  const variation=!boss&&axes&&life.mutationVersion===1&&validVariationDNA(life.variationDNA)?life.variationDNA:null;
+  const intents=variation?variationIntent(variation,wildlifeFamily(spec,traits[spec.name],sex)):[];
+  const frameBoost=intents.includes("Exceptional body frame")?1.08:1;
+  const size=(life.size||1)*frameBoost*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
   const g={unit:spec.size*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
     maturity,vigor,health,nutrition,month:life.month??9,year:(life.year??0)-((life.month??9)<3?1:0),
     kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
+  if(variation){g.mutationVersion=1;g.variationDNA=variation;g.frame*=frameBoost===1?1:1.04;}
   g.score=Math.round(85*Math.cbrt(g.kg/mass)**2);
   if(spec.type==="mane"&&!female){
     g.mane=(.7+bodyQuality*.63+.15*r())*maturity;
@@ -114,6 +118,7 @@ export function validGenes(g) {
     ![g.score,g.age,g.kg,g.size,g.shade].every(nonnegative)||g.size<=0||g.size>5||
     (g.mane!==undefined&&!nonnegative(g.mane))||
     (g.length!==undefined&&(!nonnegative(g.length)||!features.includes(g.feature))))return false;
+  if((g.mutationVersion!==undefined||g.variationDNA!==undefined)&&(g.version!==2||g.mutationVersion!==1||!validVariationDNA(g.variationDNA)))return false;
   if(g.version===undefined)return g.stage===undefined&&g.sex===undefined&&g.form===undefined&&g.metrics===undefined;
   if(g.farmRack!==undefined && (![1,2].includes(g.farmRack) || g.rack!==3 ||
     (g.metrics && ![g.inside,g.circumferences].every(nonnegative))))return false;

@@ -6,7 +6,7 @@ import {wildlifeRevision} from "./v4WildlifeFoundation.js";
 // harvest. Reconstruct missing years only if the original generator can be
 // identified by reproducing the recovered phenotype.
 const copy=g=>JSON.parse(JSON.stringify(g));
-const match=(a,b)=>["seed","dna","sex","age","year","month","size","kg","score","maturity","vigor","development","stage","form","rack","farmRack","potential"].every(k=>a[k]===b[k])&&JSON.stringify(a.metrics)===JSON.stringify(b.metrics);
+const match=(a,b)=>["seed","dna","sex","age","year","month","size","kg","score","maturity","vigor","development","stage","form","rack","farmRack","potential","mutationVersion","variationDNA"].every(k=>a[k]===b[k])&&JSON.stringify(a.metrics)===JSON.stringify(b.metrics);
 function preparation(g){
  const d=decode(g.dna),roll=d.potential>.5?2*(1-d.potential)**2:1-2*d.potential**2;
  const b=balance,edges=[0,b.epic,b.epic+b.rare,b.epic+b.rare+b.uncommon];
@@ -17,7 +17,7 @@ function preparation(g){
 function produce(spec,g,prep,version,months,season){
  return genetics(spec,g.seed,prep,false,{dna:g.dna,sex:g.sex,health:g.health,nutrition:g.nutrition,months,
   month:g.month,year:season+(g.month<3?1:0),rack:g.rack===3?3:2,farmRack:g.farmRack,
-  ...(version?{generatorVersion:version}:{})});
+  ...(version?{generatorVersion:version}:{}),...(g.mutationVersion===1?{mutationVersion:1,variationDNA:g.variationDNA}:{})});
 }
 function provenance(spec,g){
  const prep=preparation(g);if(prep===undefined)return null;
