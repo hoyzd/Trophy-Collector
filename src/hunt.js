@@ -1928,6 +1928,12 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   if(h.trial)notify(h.entry.cue);
   else if(h.regional&&!h.free)notify(h.survey?"Identify wildlife · Use binoculars":"Confirm your target with binoculars");
   if(h.survey)say(h.entry.stalk&&!creek?"Watch the deer at the creek instead.":objective(h.entry));
+  if(observation){
+    if(!deploy(account,h))return end("Invalid setup");
+    if(save()!==true)return end("Could not save hunt setup");
+    notify(expansionSurvey?"Survey · Binoculars":"Contract · Identify target");
+    loop(last);return;
+  }
   loop(last);
   if (h.free) {
     if (!deploy(account,h)) return end("Invalid setup");
