@@ -203,7 +203,15 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   let { scene, camera, resize } = setup(el,!!farm),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey,h.expansionField??null),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
-  if(observation)abandonExpansion=()=>observation.abandon();
+  if(observation)abandonExpansion=()=>{loseRecovery();observation.abandon();};
+  function loseRecovery(){
+    let changed=false;
+    for(const actor of recovery?.outstanding()??[]){
+      if(actor.record)changed=retireUnrecovered(wildlife,h.c,actor.spec,actor.record)||changed;
+      recovery.discard(actor);
+    }
+    if(changed)save();
+  }
   if(!farm){camera.far=fieldView.cameraFar;camera.updateProjectionMatrix();}
   const terrainIndex=animate.habitat?visitorObstacleIndex(animate.obstacles):null;
   if(animate.habitat&&expandVisitorCensus(wildlife,h.c,h.species))save();
@@ -766,10 +774,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   function end(reason) {
     if (ended) return;
     ended = true;
-    for(const actor of recovery?.outstanding()??[]){
-      if(actor.record)retireUnrecovered(wildlife,h.c,actor.spec,actor.record);
-      recovery.discard(actor);
-    }
+    loseRecovery();
     if(h.free)save();
     expansionEvidence?.dispose();
     channel?.dispose();
