@@ -136,7 +136,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
-import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern} from "./v4Habitat.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
@@ -228,7 +228,7 @@ export function play(el, h, s, done, save, review) {
     message = 0,
     finish = 0,
     ended = false;
-  let slowFrames=0,limited=false;
+  let slowFrames=0,limited=false,visitorCapacity={ceiling:16,stable:0};
   let joy = [0, 0],
     keys = {},
     drag = null;
@@ -648,7 +648,7 @@ export function play(el, h, s, done, save, review) {
     }
     return true;
   }
-  const rigBudget=()=>animate.habitat?visitorRigBudget(slowFrames,limited):tuning.maxHerd;
+  const rigBudget=()=>animate.habitat?visitorRigBudget(slowFrames,limited,visitorCapacity.ceiling):tuning.maxHerd;
   function clearVisitorEntry(x,z){
     return !animate.water(x,z)&&!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+1.2)&&
       !herd.some(b=>Math.hypot(x-b.root.position.x,z-b.root.position.z)<2);
@@ -1552,6 +1552,7 @@ export function play(el, h, s, done, save, review) {
     }else if(animate.habitat&&!finish){
       slowFrames=visitorFramePressure(slowFrames,dt);
       if(slowFrames>=18)limited=true;
+      visitorCapacity=visitorCapacityStep(visitorCapacity,{dt,count:herd.length,pressure:slowFrames,limited,focused:glass||zoom});
       if(limited){
         const ratio=Math.min(devicePixelRatio,glass||zoom?1:.85);
         if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize()}
