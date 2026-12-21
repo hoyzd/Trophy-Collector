@@ -925,8 +925,9 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       a.expires=t+14;
       const report=harvest(account,h,a,distance);
       if(!report)return;
-      save(report);
+      const saved=save(report);
       if(observation){
+        if(saved!==true)return end("Harvest could not be saved");
         const ageMonths=a.record&&Number.isSafeInteger(a.record.born)?calendar(wildlife).tick-a.record.born:undefined;
         if(!recordExpansionHarvest(observation,a,report,{
           site:h.expansionField.site,region:h.c,speciesId:species.indexOf(a.spec),weapon:equipped,
