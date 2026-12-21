@@ -28,3 +28,5 @@ jobs:
       - run: node --test test/v4-expansion-animal-intake.test.mjs
       - run: node --test test/v4-expansion-permanent-geometry.test.mjs
       - run: node --test test/v4-expansion-mammals.test.mjs
+      - run: node --test test/v4-expansion-mammal-score.test.mjs
+      - run: node dev/expansion-mammal-rarity-survey.mjs 65536 0
