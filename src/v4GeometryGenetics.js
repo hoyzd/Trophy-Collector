@@ -14,7 +14,7 @@ export function physicalQuality(d){
 }
 export function geometryFirstGenes(spec,seed,life={}){
  const refs=traits[spec?.name];
- if(!refs||!validSeed(seed)||!Number.isFinite(spec.size)||spec.size<=0||
+ if((life.permanentMorph!==undefined&&life.permanentMorph!==1)||!refs||!validSeed(seed)||!Number.isFinite(spec.size)||spec.size<=0||
     !["Male","Female"].includes(life.sex??"Male")||
     (life.dna!==undefined&&!validDNA(life.dna)))return null;
  const [mass,years,length]=refs;
@@ -45,6 +45,8 @@ export function geometryFirstGenes(spec,seed,life={}){
  if(spec.name==="Whitetail"&&life.rack!==2)g.rack=3;
  if(life.farmRack&&g.rack===3)g.farmRack=life.farmRack===2?2:1;
  if((spec.type==="hippo"||spec.type==="elephant")&&life.rack!==2)g.dentition=2;
+ // Explicit candidate only; existing generator-v1 residents stay unchanged.
+ if(life.permanentMorph===1&&length&&spec.type!=="deer"&&!(female&&["Impala","Kudu","Waterbuck","Lechwe","Sitatunga"].includes(spec.name)))g.permanentMorph=1;
  develop(spec,g,d,length,quality,condition);
  // Compatibility fields remain in the old 0–4 range, not V4 rarity.
  if(!validGenes(g))return null;
