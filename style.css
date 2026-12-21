@@ -2137,3 +2137,5 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 
 #field #recoverAnimal{position:absolute;left:50%;top:68%;transform:translateX(-50%);height:44px;width:auto;padding:0 16px;border-radius:8px;background:#273f2bd9;color:#f8e7ad;z-index:5;touch-action:manipulation}
 #field #recoverAnimal[hidden],#field:has(#pausePanel:not([hidden])) #recoverAnimal{display:none}
+
+.expansionMenu{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(240px,1fr);gap:14px;padding:12px;align-items:start}.expansionMenu .atlasRegionGrid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}.expansionRegion{min-height:94px;text-align:left}.expansionRegion[aria-current=true]{outline:2px solid var(--gold)}.expansionBrief{padding:16px;background:#1a2923df;border:1px solid #647160;border-radius:8px}.expansionBrief select{display:block;width:100%;margin:8px 0}.expansionBrief .atlasLaunch{width:100%;margin-top:10px}.expansionBrief p{line-height:1.45}@media(max-width:640px){.expansionMenu{grid-template-columns:1fr}}
