@@ -965,7 +965,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
         if(status?.complete)finish=3;
       }
       sound("win");
-      const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
+      const record=!h.ghost && account.harvests.every(r=>r.legend||r.expansionTrophy||r===report||r.id!==report.id||r.genes.score<report.genes.score)
         &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));
       const receipt=$("receipt");
       receipt.innerHTML=`<small>${h.ghost?"★ White Ghost":(record?"★ Personal best · ":"")+trophyRarity({g:a.genes,spec:a.spec,mode:"Free Hunt"})} · ${a.spec.name}</small>
