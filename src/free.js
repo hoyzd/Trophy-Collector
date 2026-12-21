@@ -52,9 +52,25 @@ export function encounter(h,random=Math.random) {
   let roll=random()*weights.reduce((a,b)=>a+b,0);
   return h.species.find((s,i)=>(roll-=weights[i])<0) || h.species[0];
 }
-export function waitTime(h) {
-  const camera=h.kit.find(i=>i.slot==="camera");
-  return tuning.wait+Math.random()*tuning.jitter-(camera?.tier||0)*tuning.cameraSeconds;
+export function visitorWindow(kit){
+  const camera=kit.find(i=>i.slot==="camera"),tier=Math.max(0,Math.min(4,camera?.tier||0));
+  const min=tuning.wait-tier*tuning.cameraSeconds;
+  return {min,max:min+tuning.jitter};
+}
+export function waitTime(h,random=Math.random) {
+  const {min,max}=visitorWindow(h.kit);
+  return min+random()*(max-min);
+}
+// Read-only briefing based on the exact selected in-game inventory.
+export function loadoutBrief(account,c,ids){
+  const species=localSpecies(c),slots=new Set(),items=[];
+  for(const id of ids){
+    const item=fieldSupplies.find(i=>i.id===id);
+    if(!item||!account.stock[item.id]||slots.has(item.slot)||!species.some(sp=>matches(item,c,sp)))continue;
+    slots.add(item.slot);items.push(item);
+  }
+  return {count:items.length,consumables:items.filter(i=>!i.permanent).map(i=>({name:i.name,remaining:account.stock[i.id]-1})),
+    permanent:items.filter(i=>i.permanent).length,visitor:c===ohio?null:visitorWindow(items)};
 }
 export function harvest(account,h,a,distance) {
   if ("next" in account || !h.started || !h.species.includes(a.spec) || a.paid) return;
