@@ -61,9 +61,10 @@ function unlock(message) {
   document.querySelector("main").inert=false;
   show(message);
 }
-export function checkRelease(){
+export function checkRelease(prepare){
   if(!ready()) return check();
   if(applying || !document.getElementById("releaseStatus")) return;
+  if(typeof prepare==="function"&&!prepare()){show("Save could not be verified. Export a backup before applying the update.");return;}
   applying=true;
   document.querySelector("main").inert=true;
   show("Switching builds…");
