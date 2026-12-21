@@ -41,7 +41,7 @@ import {
 import { play, preview, stop } from "./hunt.js";
 import { enable, sound } from "./audio.js";
 import { icon } from "./icons.js";
-import { readLocalProfile, exportLocalProfile, installLocalProfile, saveKey } from "./v4LocalProfile.js";
+import { readLocalProfile, exportLocalProfile, installLocalProfile, persistLocalProfile, prepareProfileRelease, saveKey } from "./v4LocalProfile.js";
 const main = document.querySelector("main"),
   key = saveKey,
   tabs = ["Campaign", "Contracts", "Armory", "Trophies", "Journal"];
@@ -50,19 +50,42 @@ let profile=readLocalProfile(profileStorage,restore,fresh),
   protectedSave=profile.status==="recovery",
   s=profile.state,
   tab=0,current,g,toast="";
-if(profile.status==="ready"&&profile.source!==key){
-  try{profile=installLocalProfile(profileStorage,profile.raw,restore);s=profile.state;}
-  catch{profile={...profile,status:"recovery",state:null};protectedSave=true;s=null;}
-}
-function save() {
-  if(protectedSave)return false;
-  try{
-    profileStorage.setItem(key,JSON.stringify(s));
-    return true;
-  }catch{
-    alert("Storage unavailable. Export a backup in Settings.");
-    return false;
+const saveWarnings={
+  changed:"The stored save changed in another session or was removed. Export your current progress before reopening the game.",
+  invalid:"The current progress could not be validated. Export your save before updating.",
+  quota:"Browser storage is full. Export your save before continuing.",
+  unverified:"The browser did not retain the last save. Export a backup before continuing.",
+  storage:"Browser storage is unavailable. Export a backup before continuing.",
+  recovery:"The original save needs recovery. Export it before continuing."
+};
+let saveFailure="";
+if(!protectedSave&&profile.source!==key){
+  const initial=persistLocalProfile(profileStorage,profile,s,restore);
+  if(initial.ok)profile=initial.profile;
+  else if(profile.raw!==null){
+    profile={...profile,status:"recovery",state:null};protectedSave=true;s=null;
+    saveFailure=initial.reason;
+  }else{
+    // A new game can still export its in-memory state if storage is unavailable.
+    saveFailure=initial.reason;
+    alert(saveWarnings[saveFailure]??saveWarnings.storage);
   }
+}
+function save(verify=false) {
+  if(protectedSave)return false;
+  const result=verify===true?prepareProfileRelease(profileStorage,profile,s,restore):
+    persistLocalProfile(profileStorage,profile,s);
+  const previous=saveFailure;
+  if(result.ok){profile=result.profile;saveFailure="";}
+  else saveFailure=result.reason;
+  const status=document.getElementById("localSaveStatus");
+  if(status)status.textContent=localSaveStatus();
+  if(!result.ok&&previous!==saveFailure)alert(saveWarnings[saveFailure]??saveWarnings.storage);
+  return result.ok;
+}
+function localSaveStatus(){
+  return saveFailure?(saveWarnings[saveFailure]??saveWarnings.storage):
+    profile.source===key?"Progress stored in this browser. Keep using the same browser and game address.":"Save not yet verified.";
 }
 function downloadProfile(){
   const raw=exportLocalProfile(profile,s);
@@ -482,7 +505,7 @@ function slider() {
 function settings() {
   return `${slider()} ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
 <p><a href="src/story/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Canid rig adapted from Animated Wolf Scene by Roo · CC BY 4.0</a></p>
-<h2>Local save</h2>${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
+<h2>Local save</h2><p id="localSaveStatus" role="status">${localSaveStatus()}</p>${btn("Verify save now","verifySave")} ${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
 <h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap 4× for the scope or 8× for binoculars (B). Gold eligibility text marks qualifying targets. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
 <p>Only shoot the named species. A suppressor buys one warning shot. Targets may flee or charge after that. Finish before they escape or reach you.</p>
 <p>Final hit modifies genetic trophy value. Heart 120%, lungs 100%, neck or unhorned head 80%, abdomen 50%, body 35%, horned head 0%. Upgrade accuracy to steady legendary hunts.</p>`;
@@ -631,7 +654,7 @@ main.onchange = async (e) => {
       restore(raw);
       if(confirm("Replace local progress with this save?")){
         const next=installLocalProfile(profileStorage,raw,restore);
-        profile=next;s=next.state;protectedSave=false;
+        profile=next;s=next.state;protectedSave=false;saveFailure="";
         render();
       }
     }catch{alert("Save could not be imported or stored. Keep your original backup and try again.");}
@@ -675,6 +698,7 @@ main.onclick = async (e) => {
   if (!a) return;
   if(a==="export")return downloadProfile();
   if(protectedSave)return;
+  if(a==="verifySave"){if(save(true))alert("Save validated and verified in this browser.");return;}
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
   if(a.startsWith("armoryCategory:")||a.startsWith("opticPreview:")||a==="opticCommit"||
