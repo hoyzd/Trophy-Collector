@@ -336,10 +336,15 @@
       "Plantigrade paws require separate gait review",
       "Review revised body proportions in side and three-quarter views and animated gait"
     ],
-    "torsoLengthExtra": 0.18,
+    "torsoLengthExtra": 0.25,
     "gaitScale": 0.88,
     "runGain": 0.72,
-    "headGain": 0.65
+    "headGain": 0.65,
+    "neckLengthExtra": 0.055,
+    "neckWarpCells": [
+      33,
+      39
+    ]
   },
   "wild-coyote": {
     "height": 0.65,

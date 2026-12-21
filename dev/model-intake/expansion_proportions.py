@@ -21,3 +21,14 @@ def torso_normal(normal, derivative):
     x/=derivative
     length=math.sqrt(x*x+y*y+z*z)
     return (x/length,y/length,z/length) if length else normal
+
+
+def combined_warp(x, minimum, maximum, hip, shoulder, trunk_extra, neck_start=0.75, neck_end=0.9, neck_extra=0.):
+    """Add independent, smooth source-space trunk and neck expansion.
+
+    The skull beyond neck_end and hindquarters behind hip undergo rigid
+    translation. Both expansions preserve original height and width.
+    """
+    body, d_body = torso_warp(x, minimum, maximum, hip, shoulder, trunk_extra)
+    neck, d_neck = torso_warp(x, minimum, maximum, neck_start, neck_end, neck_extra)
+    return body + neck - x, d_body + d_neck - 1.

@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT.parent))
 from skin import pack,smooth
-from expansion_proportions import torso_warp,torso_normal
+from expansion_proportions import combined_warp,torso_normal
 rows=json.loads((ROOT/'expansion-batch-01.json').read_text())
 profiles=json.loads((ROOT/'expansion-rig-landmarks.json').read_text())
 root=Path(sys.argv[1] if len(sys.argv)>1 else 'candidate-output')
@@ -33,11 +33,14 @@ def factory(row,cfg):
         points=[((z-mid)*scale,(y-lo[1])*scale,-(x-lateral)*scale) for x,y,z in verts]
         normals=[(z,y,-x) for x,y,z in normals]
         extra=cfg.get('torsoLengthExtra',0.)
+        neck_extra=cfg.get('neckLengthExtra',0.)
+        neck_start,neck_end=cfg.get('neckWarpCells',[36,43])
         xmin,xmax=(lo[2]-mid)*scale,(hi[2]-mid)*scale
         def warp(x):
-            return torso_warp(x,xmin,xmax,(cfg['hind'][0][0]+.5)/48,(cfg['fore'][0][0]+.5)/48,extra)
+            return combined_warp(x,xmin,xmax,(cfg['hind'][0][0]+.5)/48,(cfg['fore'][0][0]+.5)/48,extra,
+                (neck_start+.5)/48,(neck_end+.5)/48,neck_extra)
         original_x={}
-        if extra:
+        if extra or neck_extra:
             adjusted=[]
             for (x,y,z),normal in zip(points,normals):
                 new_x,derivative=warp(x)
@@ -119,7 +122,7 @@ def factory(row,cfg):
         mat=src['materials'][primitive.get('material',0)]
         mat['pbrMetallicRoughness'].update(metallicFactor=0,roughnessFactor=.86)
         if 'normalTexture' in mat:mat['normalTexture']['scale']=.65
-        src['asset']['extras']={'source':row['source'],'creator':'Mint','license':'CC0-1.0','sourceSha256':row['sha256'],'review':'PROVISIONAL: NOT FOR LIVE GAME','style':cfg['style'],'torsoLengthExtra':extra}
+        src['asset']['extras']={'source':row['source'],'creator':'Mint','license':'CC0-1.0','sourceSha256':row['sha256'],'review':'PROVISIONAL: NOT FOR LIVE GAME','style':cfg['style'],'torsoLengthExtra':extra,'neckLengthExtra':neck_extra}
         return points,normals,uvs,tris,weights,[1024,512,512],mat
     return build
 results=[]

@@ -7,7 +7,7 @@ const config=Object.freeze({
  "Dall sheep":{file:"dall-sheep",torso:[-.10,.56,.35,.21,.14]},
  "Mountain goat":{file:"mountain-goat",torso:[-.08,.61,.39,.23,.18]},
  "Mountain lion":{file:"mountain-lion",torso:[.03,.46,.36,.20,.13]},
- "Black bear":{file:"black-bear",torso:[-.07,.56,.50,.30,.24]},
+ "Black bear":{file:"black-bear",torso:[-.09,.56,.55,.30,.24]},
  "Coyote":{file:"wild-coyote",torso:[.005,.37,.20,.13,.09]},
  "Red fox":{file:"red-fox",torso:[.025,.24,.15,.096,.067]},
  "Wild boar":{file:"wild-boar",torso:[-.08,.48,.41,.25,.20]},
