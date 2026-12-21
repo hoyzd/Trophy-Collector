@@ -1,3 +1,4 @@
+// Historical 18-map target; use v4TwentyRegionAudit.js for the current release.
 // Planning-only audit. Call from a reviewed runtime registry; synthetic fixtures are not release evidence.
 const retained=Object.freeze(["serengeti","rift-valley","okavango","kalahari","west-congo","east-congo","reserve","ohio"]);
 const additions=Object.freeze(["colorado","florida","brazil","canada","texas","alaska","australian-outback","montana","siberia","louisiana"]);

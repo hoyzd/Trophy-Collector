@@ -1,5 +1,7 @@
 # 18-region release scope — owner clarified Dec 21, 2026
 
+> Superseded by the [20-region release scope](TWENTY_REGION_RELEASE_SCOPE.md). Retained as design detail for the first ten additions.
+
 Deliver ten net-new playable maps in addition to the eight currently registered maps. This supersedes the interpretation of NEXT_TEN_REGION_IMPLEMENTATION.md. The 50-region long-term plan is not a claim that 50 maps are implemented. The eight existing maps are retained; upgrading their campaigns does not count as adding maps.
 
 ## Retained runtime slots
