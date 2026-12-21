@@ -1,5 +1,6 @@
 import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
 import { decode, randomStream } from "./dna.js";
+import {recordCameraVisit,validCameraHistory} from "./v4CameraHistory.js";
 export const ohio = 7;
 export const locations = [
   "Crop field",
@@ -578,6 +579,7 @@ export function updateFarm(w, now = w.seconds) {
       }
       p.log.unshift({ seed: a.seed, at: now, sex: a.sex });
       p.log.length = Math.min(9, p.log.length);
+      recordCameraVisit(farm,a,a.trip.site,now,entered,Math.floor((w.bioSeconds??now)/30));
     }
   }
   return sighting;
@@ -587,7 +589,7 @@ export function validFarm(w) {
     group = w.regions[ohio]?.Whitetail;
   if (!group) return f === undefined;
   return (
-    f?.version === 1 && (f.census===undefined || f.census===1 || f.census===2) &&
+    f?.version === 1 && validCameraHistory(f.cameraHistory,w.seconds,Math.floor((w.bioSeconds??w.seconds)/30),locations.length) && (f.census===undefined || f.census===1 || f.census===2) &&
     (f.rackFrom===undefined || Number.isSafeInteger(f.rackFrom)) &&
     (f.legacySeason===undefined || Number.isSafeInteger(f.legacySeason)) &&
     site(f.site) && (f.watch===undefined || hex(f.watch)) &&
