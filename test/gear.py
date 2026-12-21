@@ -26,6 +26,24 @@ with sync_playwright() as pw:
     for category,name in [("scope","Summit variable scope"),("support","Hunting tripod")]:
         page.select_option("#category",category)
         page.get_by_text(name,exact=True).locator("..").locator("button").tap()
+    page.tap("nav [data-action=page2]")
+    page.wait_for_selector(".armoryCategories")
+    page.wait_for_selector("#preview canvas")
+    page.evaluate("window.originalPreview=document.querySelector('#preview canvas')")
+    before=page.evaluate("localStorage.getItem('trophy.v2')")
+    page.tap('[data-action="armoryCategory:power"]')
+    page.tap('[data-action="upgradePreview:3"]')
+    assert page.locator('[data-action="upgradeCommit:3"]').is_disabled()
+    assert page.evaluate("localStorage.getItem('trophy.v2')")==before
+    assert page.evaluate("window.originalPreview===document.querySelector('#preview canvas')")
+    page.tap('[data-action="armoryCategory:scope"]')
+    page.tap('[data-action="opticPreview:"]')
+    assert page.evaluate("localStorage.getItem('trophy.v2')")==before
+    page.tap('[data-action="opticCommit"]')
+    page.tap('[data-action="opticPreview:scope2"]')
+    page.tap('[data-action="opticCommit"]')
+    assert page.evaluate("JSON.parse(localStorage.getItem('trophy.v2')).freeHunt.mounts[0]")=="scope2"
+    assert page.evaluate("JSON.parse(localStorage.getItem('trophy.v2')).freeHunt.credits")==1750
     page.tap("nav [data-action=page9]")
     page.tap("[data-action=farm]")
     page.locator(".habitatPlan summary").tap()
