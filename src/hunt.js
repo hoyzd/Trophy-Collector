@@ -254,7 +254,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     el.dataset.weapon=equipped;
   }).catch(error=>console.warn("Using original field rifle",error));
   if (cover) el.classList.add(cover);
-  camera.position.y = cover==="stand" ? 3.3 : 1.46;
+  camera.position.y = animate.height(0,0)+(cover==="stand"?3.3:cover==="blind"?1.15:1.46);
   camera.rotation.order = "YXZ";
   const ray = new T.Raycaster(),
     zero = new T.Vector2(),
