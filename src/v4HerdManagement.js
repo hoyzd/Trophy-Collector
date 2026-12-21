@@ -30,3 +30,22 @@ export function whitetailManagement(observations){
    return {identity,kind:"management-review",reason:"Repeated low mature rack measurements; optional game management review"};
  return {identity,kind:"observe",reason:"Continue observing or choose an ordinary harvest"};
 }
+
+// Field-only evidence may be an estimated band rather than a certified
+// measurement. A management classification is conservative: the entire
+// age band must be mature and the entire rack band below the game threshold.
+// Never convert an estimate to an invented exact score.
+const band=v=>v&&finite(v.low)&&finite(v.high)&&v.low>=0&&v.high>=v.low;
+export function observedManagement(history,identity,currentSeason){
+ if(!seedId(identity)||!Number.isSafeInteger(currentSeason)||currentSeason<0||!Array.isArray(history))return false;
+ const matching=history.filter(v=>v?.identity===identity);
+ const qualifies=v=>v?.species==="Whitetail"&&v.sex==="Male"&&v.stage==="Hard"&&
+   v.observed===true&&band(v.ageYears)&&v.ageYears.low>=4.5&&
+   band(v.rackInches)&&v.rackInches.high<110;
+ // Exactly one canonical observation per season is expected. Do not let
+ // repeated scans of the same rack substitute for an additional year.
+ const current=matching.filter(v=>v.season===currentSeason);
+ const previous=matching.filter(v=>v.season===currentSeason-1);
+ return current.length===1&&previous.length===1&&qualifies(current[0])&&qualifies(previous[0])&&
+   current[0].ageYears.high>=previous[0].ageYears.low;
+}
