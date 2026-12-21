@@ -1,3 +1,4 @@
+import {confirmAdult} from "./tag-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {missionCapability} from "../dev/v4MissionCapability.js";
@@ -49,7 +50,7 @@ test("every advertised Ohio contract and alternative has a field evidence source
   const shed={genes:actor.genes,season:1,side:1,species:spec.name,site,c:ohio,date:1};
   world.sheds.push(shed);
   field.shed(shed);
-  harvest(account,hunt,{...actor,zones:["Lungs"]},35);
+  harvest(account,hunt,confirmAdult(account,{...actor,zones:["Lungs"]}),35);
   field.recover(account.harvests[0]);
   for(const job of catalog){
     const proof=missionCapability(job,capabilities);

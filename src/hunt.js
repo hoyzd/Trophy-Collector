@@ -1,3 +1,4 @@
+import {annualHunt,preflightTags,inspectionTicket} from "./ohioTags.js";
 import {study,stewardship} from "./v4HerdManagement.js";
 import {ammoProfile,ammoStats,ammoProfiles} from "./v4AmmoProfiles.js";
 import {scopePowers} from "./supplies.js";
@@ -137,6 +138,7 @@ export function play(el, h, s, done, save, review) {
   const wildlife=h.hide??h.ghost??(h.free?habitat(account,h.c,h.species):null);
   let earned=h.free?series(s,species).earned:0;
   const farm=h.ohio?wildlife.farm:null;
+  const annual=annualHunt(h);
   const equipment = slot => h.kit?.find(item=>item.slot===slot);
   const cover = equipment("cover")?.base;
   const equipped = h.free || h.trial ? h.gun : account.gun;
@@ -423,7 +425,7 @@ export function play(el, h, s, done, save, review) {
   function spawn(spec, index, target,record) {
     const job=record && racks?.take(record);
     let genes = job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
-    if(farm && record?.injury?.genes && wildlife.seconds-record.injury.at<recoverySeconds)
+    if(farm && record?.injury?.genes && (record.injury.pendingTag || wildlife.seconds-record.injury.at<recoverySeconds))
       genes=record.injury.genes;
     if (target && index === 0 && h.minimum)
       while (genes.score < h.minimum) genes = genetics(spec);
@@ -485,7 +487,7 @@ export function play(el, h, s, done, save, review) {
     if(record)a.hp*=.62+.38*record.health;
     if(farm && record?.injury){
       const injury=record.injury;
-      if(wildlife.seconds-injury.at<recoverySeconds){
+      if(injury.pendingTag || wildlife.seconds-injury.at<recoverySeconds){
         a.lastDistance=injury.distance;
         a.impacts=injury.impacts.slice();
         a.zones=a.impacts.map(hit=>hit.zone);
@@ -589,6 +591,7 @@ export function play(el, h, s, done, save, review) {
     for(const record of group){
       // A resumed fatal flight can finish on its original plot even if
       // the player re-enters from another camera before recovery.
+      if(!annual && record.injury?.pendingTag)continue;
       if(active.has(record.seed) || (record.trip.fade===undefined &&
           !crossing(record.trip,farm.site,wildlife.seconds+2)))continue;
       racks?.request(record,()=>express(wildlife,h.species[0],record));
@@ -695,6 +698,19 @@ export function play(el, h, s, done, save, review) {
       alertDeer(trip,wildlife.seconds,4);
     else flush(record,wildlife.seconds,(4.7+decode(record.dna).temper)*(1-limp));
   }
+  function traceActors(activeActors,pattern){
+    return groupContacts(pattern,(x,y)=>{
+      if(x||y)ray.ray.direction.set(x,y,-1).transformDirection(camera.matrixWorld);
+      let nearest,actor;
+      for(const a of activeActors){
+        if(!nearSightLine(a))continue;
+        const hit=ray.intersectObject(a.root,true).find(hit=>hit.object.visible&&hit.object.userData.zone);
+        if(hit&&(!nearest||hit.distance<nearest.distance)){nearest=hit;actor=a}
+      }
+      if(!actor||animate.blocked(ray,nearest.distance))return;
+      return {actor,nearest,direction:ray.ray.direction.clone()};
+    });
+  }
   function fire() {
     if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
     if(h.survey)return notify("Survey · Use binoculars");
@@ -707,6 +723,17 @@ export function play(el, h, s, done, save, review) {
     if (!ammo) {
       load();
       return;
+    }
+    const pattern=shells[h.shell??"slug"].pattern;
+    let checked,tickets;
+    if(annual){
+      const actors=herd.filter(a=>a.mode!=="down"&&visible(a));
+      for(const a of actors)a.root.updateMatrixWorld(true);
+      ray.setFromCamera(zero,camera);
+      checked=traceActors(actors,pattern);
+      const result=preflightTags(account,checked.keys());
+      if(result.error)return notify(result.error);
+      tickets=result.tickets;
     }
     ammo--;
     if(farm)disturb(wildlife,model?.pressure[gun.silent]??(gun.silent?12:58));
@@ -745,18 +772,7 @@ export function play(el, h, s, done, save, review) {
       else alarmVisitor(a.record,a.root.position.length(),a.limp);
       activeActors.push(a);
     }
-    const pattern=shells[h.shell??"slug"].pattern;
-    const groups=groupContacts(pattern,(x,y)=>{
-      if(x||y)ray.ray.direction.set(x,y,-1).transformDirection(camera.matrixWorld);
-      let nearest,actor;
-      for(const a of activeActors){
-        if(!nearSightLine(a))continue;
-        const hit=ray.intersectObject(a.root,true).find(hit=>hit.object.visible&&hit.object.userData.zone);
-        if(hit&&(!nearest||hit.distance<nearest.distance)){nearest=hit;actor=a}
-      }
-      if(!actor||animate.blocked(ray,nearest.distance))return;
-      return {actor,nearest,direction:ray.ray.direction.clone()};
-    });
+    const groups=checked??traceActors(activeActors,pattern);
     if(!groups.size)return notify("Miss");
     for(const a of groups.keys()){
       if(!a.target)return end(h.ghost?"The doe was protected":"Protected wildlife hit");
@@ -765,7 +781,9 @@ export function play(el, h, s, done, save, review) {
       const contacts=hits.filter(({nearest})=>!nearest.object.userData.part&&!a.hornAt?.(nearest.face))
         .map(({nearest,direction})=>contact(a,nearest,direction));
       if(!contacts.length){notify("Trophy contact");continue}
+      if(tickets)a.ticket=tickets.get(a);
       applyShot(a,contacts,pattern.length);
+      delete a.ticket;
       if(ended)return;
     }
   }
@@ -814,7 +832,7 @@ export function play(el, h, s, done, save, review) {
     if(a.record){
       a.record.health=Math.max(.22,a.record.health-severity*.29);
       if(a.hp>0){
-        if(farm)recordInjury(a,wildlife.seconds);
+        if(farm)recordInjury(a,wildlife.seconds,account.gun);
         save();
       }
     }
@@ -1100,6 +1118,7 @@ export function play(el, h, s, done, save, review) {
         sky:farm?conditions(wildlife):undefined,distanceM:nearest,rangefinder:!!ranging,
         broadside:Math.abs(dir.z*Math.cos(yaw)+dir.x*Math.sin(yaw)),
         behavior,watched:!!farm?.watch&&farm.watch===target.record?.seed,
+        ticket:annual?()=>inspectionTicket(account,deer):undefined,
         onStudy:deer?estimate=>{if(study(deer,tick,estimate))save()}:undefined,
         status:order?.accepted?"Order +"+order.bonus+" CR":!target.target?"Protected":cameraGoal?Math.min(cameraGoal,proof.cameraCount(target))+" / "+cameraGoal+(cameraGoal===1?" camera":" cameras"):h.survey?"Survey only":h.free?"":target.genes.score<h.minimum?"Below minimum":"Eligible"});
       return;
@@ -1257,7 +1276,7 @@ export function play(el, h, s, done, save, review) {
       if(farm && a.record.injury){
         const injury=a.record.injury;
         Object.assign(a,condition(injury,wildlife.seconds,78));
-        if(a.hp<=0){
+        if(a.hp<=0 || (injury.pendingTag && wildlife.seconds-injury.at>=a.record.trip.fade)){
           // Travel may have completed between the final pose and recovery.
           // Use the original plot's coordinates even after a camera switch.
           if(a.record.trip.fade!==undefined)farmPose(a,wildlife,dt,trail,t,animate.height);
@@ -1667,6 +1686,6 @@ export function play(el, h, s, done, save, review) {
     if (!deploy(account,h)) return end("Invalid setup");
     if(farm&&!h.regional&&!h.ghost)provision(wildlife,h.kit);
     save();
-    notify(h.survey?"Survey · Binoculars":hide?(h.slot===2?"Glass the creek bank":"Call once · Then glass the clearing"):h.ghost?"Scan the white buck · Protect the doe":farm?"Big Buck Farm · Map to change location":h.leads?.length?model.contract+" · "+h.leads[0]:"Watch the tree line");
+    notify(h.survey?"Survey · Binoculars":hide?(h.slot===2?"Glass the creek bank":"Call once · Then glass the clearing"):h.ghost?"Scan the white buck · Protect the doe":annual?"Glass deer first · Map to travel":farm?"Big Buck Farm · Map to change location":h.leads?.length?model.contract+" · "+h.leads[0]:"Watch the tree line");
   }
 }

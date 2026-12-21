@@ -1,3 +1,4 @@
+import {confirmAdult} from "./tag-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {fresh,restore,species,regions,settle,hunts} from "../src/game.js";
@@ -16,7 +17,7 @@ function start(){
   const record=w.regions[7].Whitetail[0], spec=h.species[0];
   record.born=-63;
   const genes=express(w,spec,record);
-  harvest(a,h,{record,spec,genes,zones:["Lungs"]},97);
+  harvest(a,h,confirmAdult(a,{record,spec,genes,zones:["Lungs"]}),97);
   return s;
 }
 

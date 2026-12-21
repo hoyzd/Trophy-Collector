@@ -1,3 +1,4 @@
+import {confirmAdult} from "./tag-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {fresh,restore,regions,species} from "../src/game.js";
@@ -86,7 +87,7 @@ test("adoption uses exact archival evidence once, preserves old trophies, permit
   record.sex="Female";record.born=-50;
   const hunt=plan(state,"ohio",[],0);
   deploy(a,hunt);
-  harvest(a,hunt,{spec,record,genes:express(world,spec,record),zones:["Lungs"]},12);
+  harvest(a,hunt,confirmAdult(a,{spec,record,genes:express(world,spec,record),zones:["Lungs"]}),12);
   const before=JSON.stringify(state),balance=series(state,species).balance;
   assert.deepEqual(openingReceipt(state).contracts,["ohio.margin","ohio.orchard"]);
   assert.equal(JSON.stringify(state),before);

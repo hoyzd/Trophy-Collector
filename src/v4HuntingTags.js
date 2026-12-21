@@ -1,7 +1,6 @@
 import {whitetailManagement,observedManagement} from "./v4HerdManagement.js";
 
-// Candidate fictional Ohio Free Hunt policy. NOT enabled in live play until
-// calendar, pre-shot eligibility, harvest settlement and HUD agree.
+// Fictional Ohio Free Hunt policy. Campaign and permit hunts are separate.
 // A receipt is embedded in the existing harvest report; never maintain an
 // independent mutable counter which could diverge from saved harvests.
 export const TAG_VERSION=1;

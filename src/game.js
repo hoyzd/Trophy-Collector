@@ -1,3 +1,4 @@
+import {validFieldTags} from "./ohioTags.js";
 import {definitions,validOpening} from "./ohioContracts.js";
 import {migrateCampaignSave} from "./v4CampaignSave.js";
 import {validAmmoProfiles} from "./v4AmmoProfiles.js";
@@ -303,6 +304,7 @@ export function restore(raw) {
       (r.c!==7||species[r.id]===deer[0]&&r.genes.version===2&&r.genes.rack===3&&Number.isInteger(r.site)&&Object.hasOwn(locations,r.site)) &&
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] && (!specialists[r.gun] || s.freeHunt.gear[r.gun]) &&
       Array.isArray(r.zones) && r.zones.every(z=>typeof z==="string"&&Object.hasOwn(ratings,z))) ||
+    !validFieldTags(s.freeHunt) ||
     !nat(s.next) || s.next > hunts.length ||
     !validSightStyle(s.sightStyle) ||
     !Number.isFinite(s.sensitivity) ||

@@ -1,3 +1,4 @@
+import {confirmAdult} from "./tag-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {whitetailManagement} from "../src/v4HerdManagement.js";
@@ -57,6 +58,7 @@ test("optional doe survey credit requires accepted matching recovery and pays on
    const h=plan(saved,"ohio",[],0);
    assert.ok(deploy(wallet,h));
    const spec=h.species[0],hit={spec,record,genes:express(world,spec,record),zones:["Lungs"]};
+   confirmAdult(wallet,hit);
    const result=harvest(wallet,h,hit,37);
    assert.ok(!harvest(wallet,h,{...hit,paid:false},37));
    assert.equal(wallet.credits,result.reward);

@@ -60,6 +60,7 @@ with sync_playwright() as p:
     a=account()
     assert a["credits"]==a["harvests"][0]["reward"]
     assert a["harvests"][0]["stewardship"]==120
+    assert a["harvests"][0]["tag"]==dict(version=1,kind="antlerless",identity=seed,year=1)
     assert a["harvests"][0]["genes"]["seed"]==seed
     assert not errors,errors
     print("Camp shortcuts, study, accepted order, reload and matching harvest passed",a["credits"])

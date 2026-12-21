@@ -33,7 +33,7 @@ export function collapseDelay(hp,bleed){
   const d=bleed*bleed-2.4*hp;
   return d<0 || hp<=0 || bleed<=0 ? undefined : 2*hp/(bleed+Math.sqrt(d));
 }
-export function recordInjury(a,now) {
+export function recordInjury(a,now,gun) {
   const r=a.record.trip;
   if(r && r.bolt===now){
     const end=collapseDelay(a.hp,a.bleed);
@@ -41,7 +41,8 @@ export function recordInjury(a,now) {
   }
   a.record.injury={
     at:now, hp:a.hp, bleed:a.bleed, limp:a.limp, distance:a.lastDistance,
-    ...(a.genes?.farmRack ? {genes:a.genes}:{}),
+    ...(a.ticket && r?.fade!==undefined ? {pendingTag:a.ticket,...(gun!==undefined?{gun}:{})}:{}),
+    ...(a.genes?.farmRack || a.ticket && r?.fade!==undefined ? {genes:a.genes}:{}),
     impacts:a.impacts.slice(-4)
   };
 }

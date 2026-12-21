@@ -161,6 +161,9 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
       const deer=spec.type==="deer",limit=populationLimit(c);
       for(let i=group.length-1;i>=0;i--){
         const a=group[i],age=tick-a.born;
+        // A mortally struck resident awaits recovery at its original site.
+        // Off-property time cannot breed, shed, heal or retire that animal.
+        if(a.injury?.pendingTag)continue;
         if(deer && month===(name==="Moose"?0:name==="Elk"?2:1))shed(w,spec,a,tick);
         if(!active.has(a.seed)&&(age>=life || r()<.001+.09*Math.max(0,age/life-.72) || (group.length>=limit&&r()<.012))){
           group.splice(i,1);
@@ -172,7 +175,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
       }
 
       if(group.length<limit && month===(deer?5:3)){
-        const adults=group.filter(a=>tick-a.born>=life*.21 && a.health>.65);
+        const adults=group.filter(a=>!a.injury?.pendingTag && tick-a.born>=life*.21 && a.health>.65);
         const mothers=adults.filter(a=>a.sex==="Female");
         // June racks are still growing. Estimate last October's hard rack
         // at current condition once per selected resident Ohio sire.
@@ -223,10 +226,12 @@ export function validWildlife(w,regions){
         if(a?.injury!==undefined){
           if(+c!==ohio || !validInjury(a.injury,w.seconds))return false;
           const g=a.injury.genes;
-          if(g!==undefined && (!validGenes(g) || !g.farmRack || g.seed!==a.seed || g.dna!==a.dna))return false;
+          if(g!==undefined && (!validGenes(g) || (!g.farmRack && !a.injury.pendingTag) || g.seed!==a.seed || g.dna!==a.dna))return false;
         }
+        // Bound age at the end of the original tag year for held recoveries.
+        const ageTick=a?.injury?.pendingTag ? Math.min(tick,12*a.injury.pendingTag.year+7) : tick;
         if(!a||!validStudies(a,tick)||!validSightings(a)||(a.observed!==undefined&&(!nat(a.observed)||a.observed>tick||a.observed<a.born))||ids.has(a.seed)||!hex(a.seed)||!validDNA(a.dna)||!["Male","Female"].includes(a.sex)||
-          ![0,1].includes(a.herd)||!Number.isSafeInteger(a.born)||a.born>tick||tick-a.born>traits[spec.name][1]*12+12||
+          ![0,1].includes(a.herd)||!Number.isSafeInteger(a.born)||a.born>tick||ageTick-a.born>traits[spec.name][1]*12+12||
           !Number.isInteger(a.seen)||a.seen>tick||!Number.isFinite(a.home)||Math.abs(a.home)>4||
           ![a.health,a.nutrition,a.prep].every(fraction)||!Array.isArray(a.parents)||a.parents.length>2||!a.parents.every(hex))return false;
         ids.add(a.seed);

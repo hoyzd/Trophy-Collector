@@ -1,3 +1,4 @@
+import {availableTags} from "./ohioTags.js";
 import {catalog,bookFinished,openingGate,startOpening,openingReceipt,reconcileOhioTrophies} from "./ohioContracts.js";
 import { scopeWorkspace, commitScopeSelection } from "./v4ArmoryOptics.js";
 import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmoryCategories, renderAttachmentWorkspace } from "./v4ArmoryUpgrades.js";
@@ -225,6 +226,7 @@ function preparation() {
   ${region===ohio?`<div id="farmPlan"></div><div id="farmCalendar" class="choices"></div><details id="herdBook"></details>
   <details id="fieldHelp"><summary>Hunting controls &amp; credits</summary>
   <div class="farmHelp">${[["optics","Glassing","Drag to pan. Hold on a deer, then tap its estimate to pin it. Tap × power to cycle."],
+    ["map","Farm tags","Confirm an adult each season. A management buck needs two consecutive years of mature hard antler estimates below 110 in. Other bucks use a trophy tag."],
     ["scope","Scope","Tap again to lower it. Slide to adjust a mounted scope."],
     ["aim","Fire","Check the foreground. The center mark is your aim point."],
     ["reload","Reload","The two numbers show rounds loaded and capacity."],
@@ -386,10 +388,14 @@ function render(page = 8) {
       bands[age<12?0:age<48?1:age<84?2:3]++;
       return bands;
     },[0,0,0,0]);
+    const {remaining}=availableTags(wallet);
     panel.innerHTML=`<label>Year ${year+1} · ${season}<select id="season" aria-label="Advance to season">
       ${Object.keys(seasonMonths).map(name=>`<option value="${name}" ${name===season?"selected":""}>${name}</option>`).join("")}
       </select></label><button id="advanceSeason" disabled>Advance season</button>
-      <p>${group.length} deer · ${ages[0]} fawns · ${ages[1]} young · ${ages[2]} mature · ${ages[3]} old</p>`;
+      <p>${group.length} deer · ${ages[0]} fawns · ${ages[1]} young · ${ages[2]} mature · ${ages[3]} old</p>
+      <p id="annualTags"><b>Tags left</b> · ${remaining.trophy} trophy · ${remaining.management} management · ${remaining.antlerless} doe<br>
+      Use binoculars first. Tags renew in September. Scouting stays open.
+      ${group.some(a=>a.injury?.pendingTag)?"<br>Recovery pending · Return to Free Hunt at any site.":""}</p>`;
     const book=document.querySelector("#herdBook");
     function notebook(){
       const known=group.filter(a=>a.studies).sort((a,b)=>b.studies.at(-1).tick-a.studies.at(-1).tick);
@@ -626,7 +632,7 @@ function settings() {
   return `${updatePanel()}${slider()} <label>Scope sight picture <select data-sight-style>${sightOptions(s)}</select></label> ${btn("Sound " + (localStorage.mute === "1" ? "off" : "on"), "mute")}
 <p><a href="src/story/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Canid rig adapted from Animated Wolf Scene by Roo · CC BY 4.0</a></p>
 <h2>Local save</h2><p id="localSaveStatus" role="status">${localSaveStatus()}</p>${btn("Verify save now","verifySave")} ${btn("Export save", "export")} <label class="file">Import save<input type="file" accept=".json,application/json"></label>
-<h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap 4× for the scope or 8× for binoculars (B). Gold eligibility text marks qualifying targets. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
+<h2>Controls</h2><p>Rotate to landscape. Use the left stick or drag the scene. Tap the scope to aim or binoculars (B) to study deer. In Ohio Free Hunt, confirm an adult with binoculars before firing. Gold eligibility text marks qualifying targets. The center dot determines impact. On desktop use arrows, Z, Space and R. Escape pauses.</p>
 <p>Only shoot the named species. A suppressor buys one warning shot. Targets may flee or charge after that. Finish before they escape or reach you.</p>
 <p>Final hit modifies genetic trophy value. Heart 120%, lungs 100%, neck or unhorned head 80%, abdomen 50%, body 35%, horned head 0%. Upgrade accuracy to steady legendary hunts.</p>`;
 }

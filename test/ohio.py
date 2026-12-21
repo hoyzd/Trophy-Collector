@@ -16,7 +16,7 @@ with sync_playwright() as p:
     page.goto(os.getenv("GAME_URL","http://127.0.0.1:3000/"))
     page.evaluate("navigator.serviceWorker.ready")
     # Use the approved six-year-old at the start of a broadside stop.
-    seed=page.evaluate("""async ([offset,wind,flight])=>{
+    seed=page.evaluate("""async ([offset,wind,flight,tagged])=>{
       const {fresh,restore,regions}=await import('./src/game.js');
       const {habitat}=await import('./src/population.js');
       const {genome}=await import('./src/dna.js');
@@ -33,12 +33,19 @@ with sync_playwright() as p:
         const {express}=await import('./src/population.js');
         const hit={zone:"Lungs",point:[.1,0,0],contact:[-.3,.7,0],direction:[0,0,1],path:[]};
         flush(buck,w.seconds,3.5);
-        recordInjury({record:buck,genes:express(w,regions[7][0],buck),
+        const actor={record:buck,genes:express(w,regions[7][0],buck),target:true};
+        if(tagged){
+          const {study}=await import('./src/v4HerdManagement.js');
+          const {preflightTags}=await import('./src/ohioTags.js');
+          study(buck,9,{age:[4,8],stage:"Hard",rack:[130,180]});
+          actor.ticket=preflightTags(s.freeHunt,[actor]).tickets.get(actor);
+        }
+        recordInjury({...actor,
           hp:36,bleed:10,limp:.12,impacts:[hit],lastDistance:42},w.seconds);
       }
       localStorage["trophy.v2"]=JSON.stringify(restore(JSON.stringify(s)));
       return buck.seed;
-    }""",[.34 if os.getenv("TEST_WOUND") else 0,bool(os.getenv("TEST_WIND")),bool(os.getenv("TEST_FLIGHT"))])
+    }""",[.34 if os.getenv("TEST_WOUND") else 0,bool(os.getenv("TEST_WIND")),bool(os.getenv("TEST_FLIGHT")),bool(os.getenv("TEST_TAG_FLIGHT"))])
     def tap(q):
         page.tap(q)
     def save():
@@ -96,6 +103,10 @@ with sync_playwright() as p:
         account=save()
         report,=account["harvests"]
         assert report["site"]==0 and report["genes"]["seed"]==seed
+        if os.getenv("TEST_TAG_FLIGHT"):
+            assert report["tag"]==dict(version=1,kind="trophy",year=1,identity=seed)
+        else:
+            assert "tag" not in report
         assert account["credits"]==credits+report["reward"]
         assert all(a["seed"]!=seed for a in account["wildlife"]["regions"]["7"]["Whitetail"])
         assert not errors,errors
@@ -117,11 +128,15 @@ with sync_playwright() as p:
         browser.close()
         raise SystemExit
     if os.getenv("TEST_WOUND"):
+        tap("#binoculars")
+        page.wait_for_selector("#inspection[aria-pressed=false]")
+        tap("#binoculars")
         tap("#fire")
         page.wait_for_function("JSON.parse(localStorage['trophy.v2']).freeHunt.wildlife.regions[7].Whitetail[0].injury",timeout=15000)
         def injured():
             return save()["wildlife"]["regions"]["7"]["Whitetail"][0]["injury"]
         first=injured()
+        assert "pendingTag" not in first
         assert first["genes"]["seed"]==seed and first["genes"]["score"]==172
         assert first["impacts"][0]["zone"] in ["Body","Abdomen"]
         tap("#pause")
@@ -140,9 +155,15 @@ with sync_playwright() as p:
         print("Nonfatal hit and re-entry passed",first["impacts"][0]["zone"])
         browser.close()
         raise SystemExit
+    before=page.text_content("#ammo")
+    tap("#fire")
+    assert "Glass this deer" in page.text_content("#notice")
+    assert before==page.text_content("#ammo") and not save()["harvests"]
     tap("#binoculars")
     page.wait_for_function('document.querySelector("#inspection").textContent.includes("cccccccc")')
     assert "Watched" in page.text_content("#inspection")
+    page.wait_for_selector("#inspection[aria-pressed=false] em")
+    assert "2 left" in page.text_content("#inspection"),page.text_content("#inspection")
     page.wait_for_function('document.querySelector("#inspection.fieldProfile")?.textContent.includes("Rack")')
     profile=page.inner_text("#inspection")
     assert "172 in" not in profile and "220.5 lbs" not in profile
@@ -153,6 +174,10 @@ with sync_playwright() as p:
           const r=e.getBoundingClientRect();
           const zoom=document.querySelector("#power").getBoundingClientRect();
           const less=document.querySelector("#lessPower").getBoundingClientRect();
+          const tag=e.querySelector("em");
+          const label=e.querySelector("small");
+          if(tag && (!label.offsetHeight || tag.offsetWidth<90 || tag.offsetHeight<10 ||
+            [...e.children].some(row=>row.getBoundingClientRect().bottom>r.bottom+1)))return false;
           return zoom.left>innerWidth*.75 && less.top>zoom.bottom && r.right<innerWidth*.4 && r.bottom<=document.querySelector("#stick").getBoundingClientRect().top &&
             r.top>document.querySelector(".hud").getBoundingClientRect().bottom;
         }""")
@@ -161,11 +186,12 @@ with sync_playwright() as p:
     page.wait_for_selector("#inspection[aria-pressed=false]")
     tap("#inspection")
     assert "Pinned" in page.text_content("#inspection")
+    assert "left" not in page.text_content("#inspection")
     tap("#inspection")
     assert page.get_attribute("#inspection","aria-pressed")=="false"
     page.set_viewport_size({"width":568,"height":320})
-    unobstructed()
     shot("compact")
+    unobstructed()
     page.set_viewport_size({"width":844,"height":390})
     tap("#binoculars")
     tap("#scope")
@@ -179,6 +205,7 @@ with sync_playwright() as p:
     assert "watch" not in a["wildlife"]["farm"] and record["cameraSites"]==[0]
     assert a["field"]["survey"]&1
     assert record["genes"]["seed"]==seed and record["c"]==7 and record["site"]==0
+    assert record["tag"]==dict(version=1,kind="trophy",year=1,identity=seed)
     assert record["genes"]["score"]==172 and record["genes"]["metrics"]["spread"]==56.4
     assert record["impacts"][0]["path"] and a["credits"]==record["reward"]>0
     assert all(r["seed"]!=seed for r in a["wildlife"]["regions"]["7"]["Whitetail"])

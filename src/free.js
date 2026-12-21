@@ -1,3 +1,4 @@
+import {annualHunt,settleTag} from "./ohioTags.js";
 import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
 import {marsh} from "./specialists.js";
 import {lastPage,file} from "./story.js";
@@ -59,6 +60,10 @@ export function harvest(account,h,a,distance) {
   if ("next" in account || !h.started || !h.species.includes(a.spec) || a.paid) return;
   if(h.ghost && (!lastPage(account) || !account.field?.white || (surveyMask(account)&10)!==10 || !h.identified ||
     !a.target || a.genes.seed!==ghostSeed || ghostReport(account)))return;
+  const annual=annualHunt(h);
+  if(a.record?.injury?.pendingTag && !annual)return;
+  const tag=annual?settleTag(account,a):null;
+  if(tag===false)return;
   const trail=h.ohio && !h.ghost && a.record?.seed===a.genes.seed
     ? recoveredCameraSites(account.wildlife,a.record.seed,h.c) : [];
   const passive=trail.length&&account.wildlife.farm.watch!==a.record.seed;
@@ -70,8 +75,10 @@ export function harvest(account,h,a,distance) {
   account.credits+=reward;
   const xp=h.ghost?300:tuning.xp+trophyXP(a.genes);
   account.xp+=xp;
+  const gun=tag && a.record.injury?.pendingTag ? a.record.injury.gun??account.gun : account.gun;
   const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
-    ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun:account.gun,date:Date.now(),reward,xp};
+    ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun,date:Date.now(),reward,xp};
+  if(tag)report.tag=tag;
   if(bonus)report.stewardship=bonus;
   if(report.gun===marsh)report.shell=a.impacts?.at(-1)?.shell??h.shell??"slug";
   if(a.bodyVersion)report.bodyVersion=a.bodyVersion;

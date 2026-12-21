@@ -1961,3 +1961,13 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
   .armoryCategories{flex-direction:row;max-width:none;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
   .armoryCategories button{flex:0 0 auto}
 }
+#annualTags {font-size:.94em;line-height:1.3}
+#annualTags b,#inspection.fieldProfile em {color:#f6d291;font-weight:650}
+#inspection.fieldProfile em {font-size:.96em;font-style:normal;display:block}
+#inspection.fieldProfile em::before {content:"";display:inline-block;width:1.15em;height:.68em;margin-right:.38em;background:currentColor;clip-path:polygon(0 0,100% 0,100% 35%,84% 50%,100% 65%,100% 100%,0 100%,0 65%,16% 50%,0 35%)}
+/* The global title ornament uses em too. Keep the tag in the text flow. */
+#inspection.fieldProfile em {width:auto;height:auto;background:none}
+@media (orientation:landscape) and (max-height:360px) {
+  #field #inspection.fieldProfile[role=button] small:first-child {display:block}
+  #field #inspection.fieldProfile {line-height:1.08;width:clamp(153px,30vw,181px)}
+}
