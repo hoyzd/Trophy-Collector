@@ -2,7 +2,7 @@ import {validInjury,recoverySeconds} from "./impact.js";
 import {genome,randomStream,validDNA} from "./dna.js";
 import {genetics,seedId,traits,validGenes,validMetrics} from "./genetics.js";
 import {formation,measure} from "./trophy.js";
-import {locations,ohio,updateFarm,validFarm,bed,watch} from "./farm.js";
+import {locations,ohio,updateFarm,validFarm,bed,watch,morning} from "./farm.js";
 import {reserve} from "./reserve.js";
 
 export const monthSeconds=30, capacity=9;
@@ -51,6 +51,7 @@ export function habitat(account,c,species,key=seedId()){
     }
     if(w.farm?.census!==2){
       // Keep the previous rack through its shed on established properties.
+      const fresh=!w.farm;
       if(w.farm)w.farm.legacySeason=Math.floor((calendar(w).tick-3)/12);
       updateFarm(w);
       while(group.length<herdTarget){
@@ -63,6 +64,7 @@ export function habitat(account,c,species,key=seedId()){
         if(young)a.born-=3+i%5;
         else if(i%6===0)a.born=calendar(w).tick-14-i%9;
         bed(a,w.seconds,true);
+        if(fresh)morning(w,a,i);
         group.push(a);
       }
       w.farm.census=2;

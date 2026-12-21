@@ -142,7 +142,7 @@ export function ohioWorld(scene, w, assets = {}) {
       }
       if(!field){
         for(let n=0;n<9;n++){
-          const x=side*rand(7,16),d=rand(1,19);
+          const x=side*rand(10,half-3),d=rand(1,19);
           if(!creek || d<creekCenter(x)-creekWidth(x)-1.6)tree(x,-d,rand(9,17));
         }
       }
@@ -151,12 +151,17 @@ export function ohioWorld(scene, w, assets = {}) {
       for(let n=0;n<7;n++){
         tree(x+rand(-4,4),-d+rand(-2,2),rand(9,18));
       }
+      // Extend islands across alternating flanks, along the same reserved
+      // strips that the route planner leaves clear of deer.
+      const flank=-Math.sign(x)*half*.64;
+      for(let j=0;j<5;j++)tree(flank+rand(-5,5),-d+rand(-1.7,1.7),rand(8,16));
+      add("log",0x59452f,flank,.32,-d,.42,6,.46,1.52,.08);
       if(assets.shrub)add("shrub",0xdfe7ad,x,.88,-d+2,5,2.1,4,0,d);
     }
-    for(let n=0;n<36;n++)tree(rand(-45,45),-far-rand(6,20),rand(8,18));
+    for(let n=0;n<36;n++)tree(rand(-half-15,half+15),-far-rand(6,20),rand(8,18));
     if(field){
       // Gabled barn, silo and pasture fence across the stubble.
-      const bx=i===4?92:-52,bz=i===4?-248:-89;
+      const bx=i===4?128:-106,bz=i===4?-248:-89;
       const yard=(type,color,x,y,z,...rest)=>add(type,color,bx+x,
         y+ground(bx,bz)-ground(bx+x,bz+z),bz+z,...rest);
       yard("box",0x912f1e,0,3,0,14,6,12);
@@ -190,7 +195,7 @@ export function ohioWorld(scene, w, assets = {}) {
     if(i===5){
       // A pair of willow screens leave a gap over the shallow crossing.
       for(const side of [-1,1])for(let j=0;j<13;j++){
-        const x=side*rand(5,12),z=-rand(4,9);
+        const x=side*rand(7,22),z=-rand(4,9);
         if(assets.shrub)add("shrub",0x95ae68,x,.63,z,2.1,1.6,2.6,0,j);
         if(j%4===0)tree(x,z,rand(11,20));
       }
@@ -365,7 +370,7 @@ export function ohioWorld(scene, w, assets = {}) {
   switchTo(w.farm.site);
   return Object.assign(animate, {
     height: (x,z) => current.ground(x,z),
-    water: (x, z) => isCreek(w.farm.site) && Math.abs(x)<24 && Math.abs(z+creekCenter(x))<creekWidth(x),
+    water: (x, z) => isCreek(w.farm.site) && Math.abs(x)<48 && Math.abs(z+creekCenter(x))<creekWidth(x),
     switchTo,
     blocked({ ray }, distance) {
       const { x, y, z } = ray.direction;

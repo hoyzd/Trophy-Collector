@@ -132,14 +132,15 @@ function feed(w,a,now){
 }
 // Reserve a small number of approaching or visible crossings per site.
 // All other residents have a persistent site and a time to leave cover.
-export const crossings=3;
+const capacity=[11,6,9,7,10,5];
+export const crossings=Math.max(...capacity);
 // Older saves encode flight as speed above 1 m/s. New purposeful travel
 // can exceed that threshold without alarming companions or losing senses.
 export const fleeing=r=>r?.speed>1 && !r.travel;
 export function bed(a,at,initial=false,destination=a.trip?.site??(a.home+4)%locations.length){
   const rng=randomStream(a.seed+"/bed/"+at);
   // Long crossings and escapes cost more rest than a short stroll.
-  const fatigue=fleeing(a.trip) ? 1 : (a.trip?.span??15)/44;
+  const fatigue=fleeing(a.trip) ? 1 : Math.min(1.1,(a.trip?.span??15)/74);
   a.trip={site:destination,until:at+(initial?9+90*rng():32+82*rng()+40*fatigue)};
 }
 export const crossing = (r,site,now) => r.site===site && r.start<=now;
@@ -149,7 +150,7 @@ export function preference(w,a,at,counts) {
   const edge = hour < 9 || hour > 15;
   const {hunger,thirst}=needs(a,at);
   return w.farm.plots.map((plot, i) => {
-    if(counts && counts[i]>=crossings)return 0;
+    if(counts && counts[i]>=capacity[i])return 0;
     const habitat = [
       edge ? 3 : 0.8,
       weather === "Clear" && !edge ? 3 : 1.2,
@@ -207,7 +208,7 @@ function route(w,a,at,first,counts,leader){
   const rng=randomStream(a.seed+"/route/"+at);
   const temper=decode(a.dna).temper;
   const site=leader ? leader.site : first!==undefined ? first%locations.length :
-    counts[a.trip.site]<crossings && rng()>=pressure(w.farm.plots[a.trip.site],at) ? a.trip.site : destination(w,a,at,rng,counts);
+    counts[a.trip.site]<capacity[a.trip.site] && rng()>=pressure(w.farm.plots[a.trip.site],at) ? a.trip.site : destination(w,a,at,rng,counts);
   if(site<0)return;
   if(first===undefined && rng()<pressure(w.farm.plots[site],at)*.88){
     // Bounded retries. A disturbed plot can genuinely remain empty.
@@ -288,6 +289,17 @@ function route(w,a,at,first,counts,leader){
     if(rng()<caution)a.trip.listen={distance:4.8+1.55*rng(),duration:1.8+4*caution+2*rng()};
   }
   if(leader?.listen)a.trip.listen={...leader.listen};
+}
+// A newly populated property is already in motion at dawn. No work on
+// reload, census migration or travel. Start the wider pastures mid-crossing.
+export function morning(w,a,index){
+  const site=index%locations.length;
+  const rng=randomStream(a.seed+"/dawn");
+  if(index>=36 || rng()>(isField(site)?.88:site===2?.7:.35))return;
+  route(w,a,w.seconds,index);
+  const r=a.trip;
+  if(r.until!==undefined)return;
+  r.start=w.seconds-(.19+.74*rng())*r.span/r.speed;
 }
 // Absolute times keep bedding consistent while viewing a different plot.
 // Interrupting a partial kneel starts from its actual degree of flexion.
@@ -518,21 +530,21 @@ export function updateFarm(w, now = w.seconds) {
     for(let i=0;i<counts.length;i++){
       const risk=pressure(farm.plots[i],now);
       // Leave room for a group if another crossing is about to clear.
-      if(counts[i]===crossings-1 && leaving[i]-now<10)counts[i]++;
+      if(counts[i]===capacity[i]-1 && leaving[i]-now<10)counts[i]++;
       counts[i]+=risk>.5?crossings:risk>.2?1:0;
     }
   }
-  if(ready.length && counts.some(n=>n<crossings)){
+  if(ready.length && counts.some((n,i)=>n<capacity[i])){
     // Give a resident already near an opening a head start. A bounded
     // advantage keeps traffic local without letting a busy site starve
     // an older request. Freeze the weights during this dispatch.
-    const headStart=counts.map((n,i)=>n<crossings ? 25*(1-pressure(farm.plots[i],now)) : 0);
+    const headStart=counts.map((n,i)=>n<capacity[i] ? 25*(1-pressure(farm.plots[i],now)) : 0);
     const priority=a=>a.trip.until-headStart[a.trip.site];
     ready.sort((a,b)=>priority(a)-priority(b));
     for(const a of ready){
       if(a.trip.until===undefined)continue;
-      if(counts.every(n=>n>=crossings))break;
-      if(counts[a.trip.site]>=crossings){
+      if(counts.every((n,i)=>n>=capacity[i]))break;
+      if(counts[a.trip.site]>=capacity[a.trip.site]){
         // Keep a short local preference, then let the oldest waiting
         // resident take an alternative opening before newer arrivals.
         const {hunger,thirst}=needs(a,now);
@@ -542,13 +554,14 @@ export function updateFarm(w, now = w.seconds) {
       const r=a.trip;
       if(r.until!==undefined)continue;
       counts[r.site]++;
-      if(counts[r.site]>=crossings || r.water || r.start+1.2>now+9)continue;
+      if(counts[r.site]>=capacity[r.site] || r.water || r.start+1.2>now+9)continue;
       let partner, best=0;
       const season=Math.floor(arrived(r)/30)%12;
       const rut=season>=8 && season<=10;
       const contender=b=>b.sex==="Male" && now/30-b.born>=22 && !b.injury;
-      for(const b of ready){
-        if(b.trip.until===undefined || b.trip.site!==r.site)continue;
+      for(const b of group){
+        if(b===a || b.trip.until>now+8)continue;
+        if(b.trip.until===undefined || (b.trip.site!==r.site && bond(a,b,now)!==3))continue;
         const strength=rut && contender(a) && contender(b) ? 4 : bond(a,b,now);
         if(strength>best){partner=b;best=strength}
       }
@@ -560,6 +573,29 @@ export function updateFarm(w, now = w.seconds) {
         if(partner.trip.until===undefined){
           counts[r.site]++;
           linkPair(a,partner,now,best===4);
+          // Families and summer bachelors file out behind their leaders.
+          // Each follower still needs a safe lane and can refuse a risky plot.
+          if(best===4 || a.injury)continue;
+          const lead=best===3 && a.parents[0]===partner.seed ? partner:a;
+          const rng=randomStream(a.seed+"/band/"+now);
+          const limit=best===1 ? 2+Math.floor(4*rng()) :
+            3+Math.floor((isField(r.site)||r.food?8:3)*rng());
+          let size=2;
+          for(const follower of group){
+            if(follower.trip.until>now+12)continue;
+            if(size>=limit || counts[r.site]>=capacity[r.site])break;
+            if(follower.trip.until===undefined || follower.injury)continue;
+            const kin=bond(lead,follower,now);
+            if(!kin || (kin!==3 && follower.trip.site!==r.site))continue;
+            const delay=.55*(size-1);
+            if(r.start+delay+1.2>now+9)break;
+            route(w,follower,now,undefined,counts,{...r,start:r.start+delay,
+              stop:Math.max(-3,Math.min(3,r.stop+3*rng()-1.5))});
+            if(follower.trip.until===undefined){
+              size++;
+              counts[r.site]++;
+            }
+          }
         }
       }
     }
@@ -571,7 +607,9 @@ export function updateFarm(w, now = w.seconds) {
     if(p.camera && now>=a.trip.start){
       // An alarm changes the route clock, but the crossing is the same.
       const entered=a.trip.entered??a.trip.start;
-      if(p.log.some(v=>v.seed===a.seed && v.at>=entered))continue;
+      // A large herd can outlive all nine entries in a camera's ring.
+      // Remember that exposure on the trip until the resident leaves.
+      if(a.trip.captured===entered || p.log.some(v=>v.seed===a.seed && v.at>=entered))continue;
       if(farm.watch===a.seed){
         const index=farm.trail.findIndex(v=>v.site===a.trip.site);
         const prior=farm.trail[index];
@@ -583,7 +621,12 @@ export function updateFarm(w, now = w.seconds) {
         farm.trail.unshift({site:sighting,at:now,count:(prior?.count??0)+1});
       }
       p.log.unshift({ seed: a.seed, at: now, sex: a.sex });
-      p.log.length = Math.min(9, p.log.length);
+      if(p.log.length>9){
+        const old=p.log.pop();
+        const prior=group.find(b=>b.seed===old.seed)?.trip;
+        if(prior?.site===a.trip.site && (prior.entered??prior.start)<=old.at)
+          prior.captured=prior.entered??prior.start;
+      }
     }
   }
   return sighting;
@@ -651,7 +694,7 @@ export function validFarm(w) {
         time(r.start) &&
         r.start <= w.seconds + 9 &&
         r.start >= w.seconds - 700 &&
-        (r.span === undefined || [14, 15, 16, 17, 31, 47].includes(r.span)) &&
+        (r.span === undefined || r.span===clearing[r.site] || [14, 15, 16, 17, 31, 47].includes(r.span)) &&
         [1, -1].includes(r.dir) &&
         Number.isFinite(r.speed) &&
         r.speed >= 0.1 &&

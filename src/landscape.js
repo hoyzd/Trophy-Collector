@@ -2,16 +2,16 @@
 // The 1,760 × 940 m map uses the same proportions as the illustrated parcel.
 export const parcel = {width:1760, depth:940};
 export const habitats = [
-  {map:[21,39], near:23, far:390, half:34, rise:14, cover:98, bedding:[-88,-227], groves:[]},
-  {map:[77,36], near:23, far:134, half:19, rise:4, cover:26, bedding:[31,-67], groves:[[10,44],[-8,74]]},
-  {map:[21,73], near:23, far:97, half:18, rise:2, cover:22, bedding:[-24,-46], groves:[[-9,51],[10,64]]},
-  {map:[58,84], near:24, far:214, half:20, rise:8, cover:25, bedding:[27,-110], groves:[[-8,39],[8,67],[-10,101],[9,131]]},
-  {map:[47,17], near:24, far:475, half:51, rise:18, cover:119, bedding:[64,-336], groves:[]},
-  {map:[81,61], near:23, far:71, half:17, rise:5, cover:20, bedding:[-18,-39], groves:[[-7,32],[9,47],[-10,59]]},
+  {map:[21,39], near:23, far:390, half:86, rise:14, cover:98, bedding:[-98,-227], groves:[]},
+  {map:[77,36], near:23, far:134, half:40, rise:4, cover:44, bedding:[46,-67], groves:[[10,44],[-8,74]]},
+  {map:[21,73], near:23, far:97, half:38, rise:2, cover:39, bedding:[-45,-46], groves:[[-9,51],[10,64]]},
+  {map:[58,84], near:24, far:214, half:47, rise:8, cover:51, bedding:[51,-110], groves:[[-8,39],[8,67],[-10,101],[9,131]]},
+  {map:[47,17], near:24, far:475, half:109, rise:18, cover:119, bedding:[122,-336], groves:[]},
+  {map:[81,61], near:23, far:71, half:33, rise:5, cover:34, bedding:[-38,-39], groves:[[-7,32],[9,47],[-10,59]]},
 ];
 // Half-width of each clearing. Both the wildlife clock and the rendered
 // hedgerows use this boundary, independent of the current lens or camera.
-export const clearing=[31,16,15,17,47,14];
+export const clearing=[82,36,34,43,105,29];
 export const isCreek=site=>site===1||site===5;
 export const isField=site=>site===0||site===4;
 
@@ -39,5 +39,9 @@ export function elevation(site,x,z) {
   const relief=Math.min(1,edge/(isField(site)?115:58));
   const hills=10+5*Math.sin(.032*x+.016*z)+4*Math.cos(.038*z-.02*x)
     +Math.min(1,edge/240)*(24+17*Math.cos(.014*x+.009*z));
-  return valley+bank+relief*relief*hills;
+  // Broad side slopes leave the established central zero untouched.
+  const flank=Math.min(1,Math.max(0,(Math.abs(x)-12)/(half-12)));
+  const roll=flank*flank*(isField(site)?4.4:1.65)*(.55+.45*Math.sin(.044*d+.025*x))
+    *Math.min(1,Math.max(0,(d-19)/32));
+  return valley+bank+roll+relief*relief*hills;
 }

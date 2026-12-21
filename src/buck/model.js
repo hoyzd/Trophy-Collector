@@ -33,6 +33,12 @@ export async function prepare(high = true) {
     if(spec.name==="Eland")head.position.multiplyScalar(.91);
     scene.add(root);
     root.scale.setScalar(g.unit);
+    if(spec.name==="Whitetail" && g.farmRack && g.age<1){
+      // Relatively large ears and cranium on the already smaller juvenile rig.
+      const youth=1-g.age;
+      head.scale.multiplyScalar(1+.15*youth);
+      for(const ear of ["EarLeft","EarRight"])bone(ear).scale.multiplyScalar(1+.12*youth);
+    }
     const meshes = [];
     root.traverse((o) => {
       if (!o.isSkinnedMesh) return;

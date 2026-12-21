@@ -134,3 +134,22 @@ test("June offspring of a trophy resident use last fall's rack without changing 
   assert.ok(changed>0);
   assert.deepEqual(restore(JSON.stringify(s)),s);
 });
+
+test("Ohio herds use the flanks, log each crossing once and retain their exact trip on reload",async()=>{
+  const {position}=await import("../src/farm.js");
+  const s=fresh(),w=farm(s),group=cohort(w);
+  const plot=w.farm.plots[0];
+  plot.camera=true;
+  let peak=0,wide=0;
+  for(let i=0;i<300;i++){
+    advance(w,1,species);
+    const field=group.filter(a=>crossing(a.trip,0,w.seconds));
+    peak=Math.max(peak,field.length);
+    for(const a of field)wide=Math.max(wide,Math.abs(position(a.trip,w.seconds).x));
+    const log=structuredClone(plot.log);
+    updateFarm(w);
+    assert.deepEqual(plot.log,log);
+  }
+  assert.ok(peak>=6 && wide>=65);
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+});

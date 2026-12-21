@@ -1207,9 +1207,10 @@ export function play(el, h, s, done, save, review) {
         a.elapsed+=dt;
         // Keep the wildlife clock and bleed live. Skip intermediate pose
         // solves only for distant healthy deer outside magnified views.
-        if(!zoom && !glass && !a.record.injury && a.root.visible &&
+        const peripheral=Math.abs(Math.atan2(-p.x,-p.z)-yaw)>camera.fov*camera.aspect*.011;
+        if((peripheral || !zoom && !glass) && !a.record.injury && a.root.visible &&
           a.record.trip.site===farm.site && a.record.trip.until===undefined &&
-          p.z< -65 && a.elapsed<(p.z< -180?.1:.066))return;
+          (peripheral || p.z< -65) && a.elapsed<(peripheral?.14:p.z< -180?.1:.066))return;
         farmPose(a,wildlife,a.elapsed,trail,t,animate.height);
         a.elapsed=0;
         return;

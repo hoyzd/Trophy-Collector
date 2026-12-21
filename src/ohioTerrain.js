@@ -88,10 +88,10 @@ export function terrain(parent,i,assets,tiles) {
 }
 
 export function stream(parent) {
-  const geom=new T.PlaneGeometry(1,1,96,1), pos=geom.attributes.position;
+  const geom=new T.PlaneGeometry(1,1,192,1), pos=geom.attributes.position;
   for(let j=0;j<pos.count;j++){
-    const x=(j%97-48)*.5;
-    pos.setXYZ(j,x,.012,-creekCenter(x)+(j<97?-1:1)*creekWidth(x));
+    const x=(j%193-96)*.5;
+    pos.setXYZ(j,x,.012,-creekCenter(x)+(j<193?-1:1)*creekWidth(x));
   }
   const canvas=document.createElement("canvas");
   canvas.width=512;canvas.height=256;
@@ -104,7 +104,7 @@ export function stream(parent) {
     ctx.fillRect(rand()*512,rand()*256,2+rand()*42,.4+rand()*1.8);
   }
   const map=new T.CanvasTexture(canvas);
-  map.colorSpace=T.SRGBColorSpace; map.wrapS=T.RepeatWrapping; map.repeat.x=5;
+  map.colorSpace=T.SRGBColorSpace; map.wrapS=T.RepeatWrapping; map.repeat.x=10;
   parent.add(new T.Mesh(geom,new T.MeshBasicMaterial({map})));
   return map;
 }
