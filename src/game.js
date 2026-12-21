@@ -1,3 +1,4 @@
+import {readExpansionProgress} from "./v4ExpansionProgression.js";
 import {validFinishes} from "./v4ImmersionKit.js";
 import {validLegacy,careerGoals} from "./v4Legacy.js";
 import {catalogue} from "./records.js";
@@ -290,6 +291,7 @@ export function restore(raw) {
     s.version !== 2 ||
     !validAccount(s) ||
     !validAccount(s.freeHunt,true) ||
+    !readExpansionProgress(s.freeHunt.expansionProgress) ||
     !validTrials(s.freeHunt,species,validReport,ratings) ||
     ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
