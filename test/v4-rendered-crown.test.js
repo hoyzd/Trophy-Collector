@@ -38,3 +38,34 @@ test("worker provenance is bound to exact species, season and transferred sides"
  assert.equal(workerCrownPaths({1:buffer},species,genes),null);
  assert.equal(workerCrownPaths({...s,[-1]:buffer},species,genes),null);
 });
+
+test("replaced meshes or reordered focus markers invalidate crown evidence",()=>{
+ const r=root(1),marker={isPoints:true,geometry:{}};
+ r.children.unshift(marker);
+ assert.equal(stampRenderedCrown(r,species,genes,[path()],{source:"fused-sync"}),true);
+ assert.ok(renderedCrown(r,species,genes));
+ r.children.reverse();
+ assert.equal(renderedCrown(r,species,genes),null);
+ r.children.reverse();
+ assert.ok(renderedCrown(r,species,genes));
+ r.children[1]={isMesh:true,geometry:{}};
+ assert.equal(renderedCrown(r,species,genes),null);
+});
+test("position changes invalidate evidence while index-only LOD changes preserve it",()=>{
+ const r=root(1),position={version:0};
+ r.children[0].geometry={attributes:{position},index:{count:24}};
+ assert.equal(stampRenderedCrown(r,species,genes,[path()],{source:"loft"}),true);
+ r.children[0].geometry={attributes:{position},index:{count:12}};
+ assert.ok(renderedCrown(r,species,genes));
+ position.version++;
+ assert.equal(renderedCrown(r,species,genes),null);
+ assert.equal(stampRenderedCrown(r,species,genes,[path()],{source:"loft"}),true);
+ r.children[0].geometry.attributes.position={version:1};
+ assert.equal(renderedCrown(r,species,genes),null);
+});
+test("failed restamp removes old proof even if original objects remain",()=>{
+ const r=root(1);
+ assert.equal(stampRenderedCrown(r,species,genes,[path()],{source:"loft"}),true);
+ assert.equal(stampRenderedCrown(r,species,genes,[path(),path(-1)],{source:"loft"}),false);
+ assert.equal(renderedCrown(r,species,genes),null);
+});
