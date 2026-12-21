@@ -1,5 +1,13 @@
 # V4 continuation · Ohio Free Hunt
 
+## Ohio herd and movement · production verified
+
+[main d5596e4](https://github.com/hoyzd/Trophy-Collector/actions/runs/50783691588) · development f334295 · build 4.b22c4f30e2da. Verified all 144 published payloads and offline Ohio selection. Full Node runs passed 76 development and 56 production files. In Chromium ohio_map.py the six production candidate transfers took 1.14–1.43 seconds. 844×390 cold SwiftShader sample of 16 frames averaged 3.40 FPS, JS heap sample 35 MB. Hardware FPS and iPhone thermals are unknown. Do not extrapolate this to iPhone.
+
+src/farm.js now keeps young residents near their actual dam at dawn, includes more intermediate distances on new properties and lengthens future bedding, feeding and grazing. Existing trips continue untouched. 64 deterministic fresh properties × 3 sites at dawn produced 118 fawn visits with mothers, no separated fawns in this sample, and mean 2.81 visitors within 130 m by depth compared with 1.83 before. These are simulated visits, not guaranteed visibility. test/herd.test.js covers parentage, saved bouts and alert interruption. src/buck/stride.js compensates the leg solver for pitch. Chromium ohio_pose.py initially caught a 9.1 mm sink. Rerun with corrected solve checks contact separately from suspension, 34 sampled gallop contacts within 0.4 mm on level ground, 7–8 cm peak lift for those animals. All four test rigs settled. No asset additions or destructive migrations.
+
+Next check visible crop and shelter growth in src/ohioWorld.js and ohioTerrain.js against both habitat readiness and sightlines. Monitor frame costs and the independent tag work. Unreleased campaign remains isolated.
+
 ## Production verified · Ohio flight
 
 [main 9bc6d3d](https://github.com/hoyzd/Trophy-Collector/actions/runs/50783160481) from development 0d05f1d and 830197f on top of production b465d0c. Published build 4.25e75ccc8335 matched 144 payloads and loaded the Ohio setup offline. 56 release test files passed. TEST_FLIGHT=1 uses a seeded saved wound and the real simulation, camera transfer, return, settlement and reload. Both trees passed that and normal Chromium touch ohio.py, including shooting, recovery and certificate replay. landscape.py measured unobstructed centerlines of 426 yd at Crop field and 519 yd at High ridge. Fixed delayed collapse on the wrong terrain. Ohio Free Hunt binocular ages are estimates again with eight seconds of last-seen retention unless pinned. The production camera history and other regions retain their age display. Flight duration is optional, original cooldown rules outside active Ohio recovery still apply.
