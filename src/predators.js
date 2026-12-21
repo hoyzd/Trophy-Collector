@@ -13,7 +13,7 @@ export function suitablePrey(cat,b){
     b.spec.size<profile.limit*1.45 && b.genes.unit<=profile.limit);
 }
 const natural=new Set(["walk","watch","graze","rest","drink"]);
-const available=(a,t)=>natural.has(a.mode)&&!a.hurt&&!a.bleed&&
+const available=(a,t)=>natural.has(a.mode)&&!a.departing&&!a.hurt&&!a.bleed&&
   !(a.quietUntil>t)&&a.expires>t+1;
 const distance=(a,b)=>a.root.position.distanceTo(b.root.position);
 // At comparable distances, a resting or feeding animal is a better
@@ -51,7 +51,42 @@ function scatter(animal,cat,t){
   animal.timer=2.6+animal.temper;
   animal.quietUntil=t+10;
 }
-export function stalking(herd,t,obstacles){
+// Alert calls propagate through nearby same-species companions, not the
+// whole map. Delay increases with each link in the warning chain.
+export function herdWarning(herd,source,t,obstacles){
+ const queue=[{actor:source,delay:0}],visited=new Set([source]),result=[];
+ while(queue.length){
+  const {actor,delay}=queue.shift();
+  if(delay>=.84)continue;
+  for(const other of herd){
+   if(visited.has(other)||other.spec!==source.spec||!available(other,t))continue;
+   const gap=distance(actor,other);
+   if(gap>8||!openLane(actor,other,obstacles))continue;
+   visited.add(other);
+   const next=delay+.18+gap*.055;
+   if(next<=1.2){result.push({actor:other,delay:next});queue.push({actor:other,delay:next});}
+  }
+ }
+ return result;
+}
+export function evasionGoal(animal,predator,profile){
+ const p=animal.root.position,q=predator.root.position;
+ let dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);
+ if(d<.01){dx=animal.dir||1;dz=-.25;d=Math.hypot(dx,dz);}
+ const bound=(v,min,max)=>Math.max(min,Math.min(max,v));
+ return {x:bound(p.x+dx/d*12,-profile.half,profile.half),
+  z:bound(p.z+dz/d*12,-profile.far,-10)};
+}
+export function stalking(herd,t,obstacles,habitat){
+ if(habitat)for(const animal of herd){
+  const warning=animal.predatorWarning;
+  if(!warning||warning.at>t)continue;
+  delete animal.predatorWarning;
+  if(available(animal,t)&&herd.includes(warning.predator)&&warning.predator.mode!=="down"&&!warning.predator.hurt&&!warning.predator.bleed){
+   scatter(animal,warning.predator,t);
+   animal.evasion={goal:evasionGoal(animal,warning.predator,habitat),until:t+animal.timer};
+  }
+ }
   for(const cat of herd){
     const profile=profiles[cat.spec.name];
     if(!profile)continue;
@@ -96,7 +131,13 @@ export function stalking(herd,t,obstacles){
     const awareness=(attentive?2.25*Math.max(0,facing):0)+b.temper+(b.mode==="watch"?.95:b.mode==="rest"?-.6:0);
     if(gap>profile.breakAt+awareness)continue;
     scatter(b,cat,t);
-    for(const other of herd){
+    if(habitat){
+      b.evasion={goal:evasionGoal(b,cat,habitat),until:t+b.timer};
+      for(const {actor,delay} of herdWarning(herd,b,t,obstacles)){
+        if(!actor.predatorWarning||actor.predatorWarning.at>t+delay)
+          actor.predatorWarning={predator:cat,at:t+delay};
+      }
+    }else for(const other of herd){
       if(other.spec===b.spec&&other!==b&&available(other,t)&&distance(other,b)<5)
         scatter(other,cat,t);
     }
