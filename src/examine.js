@@ -1,4 +1,5 @@
 import {growthViewer} from "./v4GrowthViewer.js";
+import {animateReward} from "./v4RewardPresentation.js";
 import {xrayViewer} from "./v4XrayViewer.js";
 import {contactReplay} from "./v4ImmersionKit.js";
 import {certification} from "./certification.js";
@@ -49,7 +50,7 @@ export function examine(entry,save,build,summary,entries=[]){
   const place=profile?locations[profile.site]:r.c===7 ? locations[r.site] : chapters[r.c??hunts[r.n]?.c??6];
   const label=r.side?"Shed antler":r.legend?"Permit legend":boss?"Legendary hunt":trophyRarity(entry);
   const badge=profile?profile.weight+" lbs":entry.score+(g?.farmRack&&!r.side?" in":" pts");
-  dialog.className="examine"+(exceptional?" exceptional":"");
+  dialog.className="examine"+(exceptional?" exceptional":"")+(summary?.fresh?" fresh-trophy":"");
   dialog.setAttribute("aria-label","Trophy inspection");
   dialog.innerHTML=`<div class="showcase">
     <div class="seal tier-${Math.max(0,tier)}">${icon("Trophies")}<span>${label}</span><strong>${badge}</strong></div>
@@ -81,8 +82,9 @@ export function examine(entry,save,build,summary,entries=[]){
       if(value==null)continue;
       const amount=document.createElement("span");
       amount.innerHTML=icon(symbol);
-      amount.append("+"+value.toLocaleString("en-US")+" "+unit);
-      earnings.append(amount);
+      const counter=document.createElement("b");counter.textContent="+"+value.toLocaleString("en-US")+" "+unit;
+      amount.append(counter);earnings.append(amount);
+      if(summary?.fresh)animateReward(counter,value,unit);
     }
   }
   function fact(name,value){

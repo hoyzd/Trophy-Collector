@@ -839,6 +839,7 @@ export function play(el, h, s, done, save, review) {
       receipt.innerHTML=`<small>${h.ghost?"★ White Ghost":(record?"★ Personal best · ":"")+trophyRarity({g:a.genes,spec:a.spec,mode:"Free Hunt"})} · ${a.spec.name}</small>
         ${report.stewardship?"Herd +"+report.stewardship+" included · ":""}${a.genes.score}${a.genes.farmRack?" in":" pts"} · +${report.reward} CR · +${report.xp} XP <b>Review ›</b>`;
       receipt.hidden=false;
+      receipt.classList.remove("fresh-receipt");void receipt.offsetWidth;receipt.classList.add("fresh-receipt");
       $("review").hidden=false;
       receipt.onclick=$("review").onclick=()=>{
         const wasPaused=paused;
