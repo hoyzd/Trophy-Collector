@@ -20,7 +20,7 @@ export function expansionMenu(controller,selected,account,rifles,notice=""){
    const owned=(account?.gear??[]).flatMap((g,i)=>g&&typeof rifles[i]==="string"?[i]:[]);
    detail+='<p>Region completed. Explore the reserve freely without changing campaign progress.</p>'+
     '<label>Viewpoint<select id="expansionSite">'+Array.from({length:6},(_,i)=>'<option value="'+i+'">'+escape(expansionSiteForSlot(selected,i)?.name)+'</option>').join("")+'</select></label>'+
-    '<label>Weapon<select id="expansionWeapon">'+owned.map(i=>'<option value="'+i+'" '+(i===account.gun?"selected":"")+\x27>\x27+escape(rifles[i])+'</option>').join("")+'</select></label>'+
+    '<label>Weapon<select id="expansionWeapon">'+owned.map(i=>'<option value="'+i+'" '+(i===account.gun?"selected":"")+'>'+escape(rifles[i])+'</option>').join("")+'</select></label>'+
     (owned.length?'<button data-action="expansionFree" class="atlasLaunch">FREE HUNT</button>':"");
   }
   else if(mission){
