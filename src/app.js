@@ -746,6 +746,10 @@ async function start(h,expansion=null) {
  <div id="stick"><i></i></div><div id="fieldShift" hidden role="group" aria-label="Reposition"><button id="shiftLeft" aria-label="Move left">‹</button><button id="shiftRight" aria-label="Move right">›</button></div><button id="scope" aria-label="Scope" aria-pressed="false" title="Scope">${icon("scope")}<span id="scopeBadge">4×</span></button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
  <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<label>Scope sight picture <select data-sight-style>${sightOptions(s)}</select></label><button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;
+  const loadingHost=document.querySelector("#field");
+  const loadingBack=()=>{if(!loadingHost.isConnected)return;expansion?.abandon();render(expansion?15:8);};
+  loadingHost.querySelector("#quit").onclick=loadingBack;
+  loadingHost.querySelector("#pause").onclick=loadingBack;
   try {
     document.documentElement
       .requestFullscreen?.()
@@ -777,7 +781,10 @@ async function start(h,expansion=null) {
       }
       if(!host.isConnected){expansion?.abandon();return;}
     }
-    play(document.querySelector("#field"), h, s, (error, kills) => {
+    if(!loadingHost.isConnected){expansion?.abandon();return;}
+    loadingHost.querySelector("#pause").onclick=null;
+    loadingHost.querySelector("#quit").onclick=null;
+    play(loadingHost, h, s, (error, kills) => {
       if(expansion?.kind==="free"){expansion.settle();toast=error==="Hunt abandoned"?"Free Hunt ended":error||"Free Hunt ended";return render(15);}
       if(expansion){
         const completed=!error&&expansion.settle();
@@ -866,6 +873,7 @@ async function start(h,expansion=null) {
     }, expansion?.launch??null);
   } catch (err) {
     expansion?.abandon();
+    if(!loadingHost.isConnected)return;
     stop();
     render();
     alert("Could not start WebGL. " + err.message);
