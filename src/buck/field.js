@@ -97,9 +97,11 @@ export function farmPose(a, w, dt, trail, t, height=level) {
   a.facing=T.MathUtils.damp(a.facing??0,facing,4,dt);
   a.root.rotation.y+=a.facing;
   // Align the spine with the slope along the path. The bank itself is flat.
-  const gradient=height(q.x,q.z+.5)-height(q.x,q.z-.5);
-  a.root.rotation.z=-Math.atan(gradient*Math.sin(a.root.rotation.y));
-  a.root.rotation.x=-Math.atan(gradient*Math.cos(a.root.rotation.y));
+  const dx=height(q.x+.5,q.z)-height(q.x-.5,q.z);
+  const dz=height(q.x,q.z+.5)-height(q.x,q.z-.5);
+  const cos=Math.cos(a.root.rotation.y),sin=Math.sin(a.root.rotation.y);
+  a.root.rotation.z=Math.atan(dx*cos-dz*sin);
+  a.root.rotation.x=-Math.atan(dx*sin+dz*cos);
   const meeting=facing && Math.abs(facing-a.facing)<.3;
   articulate(a,dt,trail,t,q,trip,alert,meeting&&trip.spar?"spar":undefined);
   if(meeting){

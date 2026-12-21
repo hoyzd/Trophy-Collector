@@ -545,12 +545,15 @@ export function play(el, h, s, done, save, review) {
         a.root.visible=a.shadow.visible=a.record.trip.site===farm.site;
         continue;
       }
-      if(!group.includes(a.record)||(!crossing(a.record.trip,farm.site,wildlife.seconds)&&!a.bleed))removeAnimal(a);
+      if(!group.includes(a.record)||(!crossing(a.record.trip,farm.site,wildlife.seconds)&&!a.bleed&&a.record.trip.fade===undefined))removeAnimal(a);
     }
     // Rebuild the short list on each sync, including immediately after travel.
     arrivals.length=0;
     for(const record of group){
-      if(active.has(record.seed)||!crossing(record.trip,farm.site,wildlife.seconds+2))continue;
+      // A resumed fatal flight can finish on its original plot even if
+      // the player re-enters from another camera before recovery.
+      if(active.has(record.seed) || (record.trip.fade===undefined &&
+          !crossing(record.trip,farm.site,wildlife.seconds+2)))continue;
       racks?.request(record,()=>express(wildlife,h.species[0],record));
       if(record.trip.start>wildlife.seconds)continue;
       if(h.ghost||h.regional)spawn(h.species[0],0,!h.ghost || record.seed===ghostSeed,record);
@@ -648,7 +651,7 @@ export function play(el, h, s, done, save, review) {
     part.add(mark);
   }
   function alarmVisitor(record,distance,limp){
-    if(gun.silent && distance>=65)return;
+    if(record.trip.fade!==undefined || gun.silent && distance>=65)return;
     const trip=record.trip;
     remember(record,wildlife.seconds);
     if(gun.silent && !fleeing(trip) && !(trip.alertUntil>wildlife.seconds))
@@ -693,7 +696,7 @@ export function play(el, h, s, done, save, review) {
     // Deer waiting for a rig can hear the shot but cannot be hit unseen.
     for(const record of arrivals){
       const q=position(record.trip,wildlife.seconds);
-      if(q.here)alarmVisitor(record,Math.hypot(q.x,q.z),record.injury?condition(record.injury,wildlife.seconds,78).limp:0);
+      if(q.here && record.trip.site===farm.site)alarmVisitor(record,Math.hypot(q.x,q.z),record.injury?condition(record.injury,wildlife.seconds,78).limp:0);
     }
     const activeActors=[];
     for (let a of herd) {
@@ -1208,7 +1211,12 @@ export function play(el, h, s, done, save, review) {
       if(farm && a.record.injury){
         const injury=a.record.injury;
         Object.assign(a,condition(injury,wildlife.seconds,78));
-        if(a.hp<=0)return down(a,a.lastDistance);
+        if(a.hp<=0){
+          // Travel may have completed between the final pose and recovery.
+          // Use the original plot's coordinates even after a camera switch.
+          if(a.record.trip.fade!==undefined)farmPose(a,wildlife,dt,trail,t,animate.height);
+          return down(a,a.lastDistance);
+        }
         if(wildlife.seconds-injury.at>=recoverySeconds){
           delete a.record.injury;
           a.impacts=[];a.zones=[];
