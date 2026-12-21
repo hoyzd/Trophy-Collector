@@ -139,3 +139,7 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Okapi candidate revision
 
 `okapi.glb` adapts [Mint's Okapi](https://mint.gg/free-3d-models/okapi), published CC0 1.0. Source digest `b1aee3ce9cb47106ab1f8a7cbfc9ae05eb637ff00ec9ae1ed3e44f3e65fb458b`. Trophy Collector reorients and centers the mesh, adds a 19-joint rig and weights, compresses embedded textures and adapts its coat material and gait. This source retains the donor's small head structures; dedicated sex/age morphs remain a visual-review item. Build with `python dev/okapi.py dev/model-intake/candidates/okapi.glb`. No third-party runtime requests.
+
+### Elk candidate revision
+
+`elk.glb` adapts [Mint's Cow Elk](https://mint.gg/free-3d-models/cow-elk), CC0 1.0. Source SHA-256 `c1118ab11b28760b64535530ecb11fe06afec94a697cbe1e23fcaf16a0cd25c8`. The antlerless body is reoriented, skinned to 19 joints, texture-packed and fitted with the existing individual seasonal measured crown. `python dev/elk.py dev/model-intake/candidates/elk.glb`. The donor is a cow body; male neck and shoulder development need further dedicated morphology review. No remote runtime dependencies.
