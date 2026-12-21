@@ -32,7 +32,10 @@ for row in rows:
                 bounds.append({'min':a.get('min'),'max':a.get('max')})
         assert 0<triangles<=100000,'Unexpected triangle budget'
         digest=hashlib.sha256(data).hexdigest()
-        assert digest==row['artifact'],'Source content digest mismatch'
+        if row.get('sha256'):
+            assert digest==row['sha256'],'Pinned source content digest mismatch'
+        # The CDN identifier is a lookup ID, not a published checksum.
+        # Record the bytes' digest in quarantine; pin it after review.
         (out/(row['slug']+'.glb')).write_bytes(data)
         result.update(status='downloaded-unreviewed',sha256=digest,triangles=triangles,bytes=len(data),bounds=bounds,skins=len(doc.get('skins',[])),animations=len(doc.get('animations',[])))
     except Exception as e:
