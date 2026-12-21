@@ -257,6 +257,8 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     message = 0,
     finish = 0,
     ended = false;
+  let expansionStatus=observation?.progress();
+  function refreshExpansion(){return expansionStatus=observation?.progress();}
   let slowFrames=0,limited=false,visitorCapacity={ceiling:16,stable:0};
   let joy = [0, 0],
     keys = {},
@@ -934,8 +936,9 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
           site:h.expansionField.site,region:h.c,speciesId:species.indexOf(a.spec),weapon:equipped,
           distanceM:distance,ageMonths,weather:visitorSky?.weather,hour:visitorSky?.hour
         }))return end("Harvest proof unavailable");
-        if(observation.progress()?.failed)return end("Contract requirements not met");
-        if(observation.progress()?.complete)finish=3;
+        const status=refreshExpansion();
+        if(status?.failed)return end("Contract requirements not met");
+        if(status?.complete)finish=3;
       }
       sound("win");
       const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
@@ -1031,14 +1034,14 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     const residentAge=target?.record&&wildlife&&Number.isSafeInteger(target.record.born)?calendar(wildlife).tick-target.record.born:undefined;
     if(expansionSurvey&&!finish&&expansionRequirements.some(r=>r.kind==="track")){
       const mark=trail.readEvidence(camera,t);
-      if(recordExpansionTrack(observation,mark,{site:h.expansionField.site,weather:visitorSky?.weather,hour:visitorSky?.hour})&&observation.progress()?.complete){
+      if(recordExpansionTrack(observation,mark,{site:h.expansionField.site,weather:visitorSky?.weather,hour:visitorSky?.hour})&&refreshExpansion()?.complete){
         finish=1.42;notify("Objective complete");
       }
     }
     if(expansionSurvey&&target&&!finish&&recordExpansionSighting(observation,target,{
       site:h.expansionField.site,distanceM:nearest,ageMonths:residentAge,
       weather:visitorSky?.weather,hour:visitorSky?.hour
-    })&&observation.progress()?.complete){
+    })&&refreshExpansion()?.complete){
       finish=1.42;
       notify("Objective complete");
     }
@@ -1842,6 +1845,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
           : "";
     $("clock").textContent =
       h.ghost ? (h.collected?"★":h.identified?"Confirmed":"Scan buck") : h.free ? account.credits+" CR · M"+(calendar(wildlife).month+1) : kills.length + "/" + h.count + "   •   " + Math.ceil(left) + "s";
+    if(observation&&expansionStatus){
+      const completed=expansionStatus.progress.reduce((n,p)=>n+p.count,0),required=expansionStatus.progress.reduce((n,p)=>n+p.required,0);
+      $("clock").textContent=completed+"/"+required+" · "+Math.max(0,Math.ceil(left))+"s";
+    }
     if(hide){
       ray.setFromCamera(zero,camera);
       const already=h.confirmed;
