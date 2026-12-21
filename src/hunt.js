@@ -1,3 +1,4 @@
+import {lateralLimit,lateralStep} from "./v4FieldReposition.js";
 import {expansionEvidenceField} from "./v4ExpansionEvidenceField.js";
 import {acceptsRegionalShed} from "./v4ExpansionShedLocation.js";
 import {recordExpansionSighting,recordExpansionHarvest,recordExpansionTrack,recordExpansionShed,recordExpansionEvidence} from "./v4ExpansionObjectives.js";
@@ -265,10 +266,20 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   let expansionStatus=observation?.progress();
   function refreshExpansion(){return expansionStatus=observation?.progress();}
   let slowFrames=0,limited=false,visitorCapacity={ceiling:16,stable:0};
+  const shiftLimit=lateralLimit({habitat:animate.habitat,cover,scripted:!!(farm||h.regional||h.trial||h.hide||h.ghost)});
+  let shiftInput=0,shiftPointer=null;
   let joy = [0, 0],
     keys = {},
     drag = null;
   const $ = (id) => el.querySelector("#" + id);
+  if($("fieldShift")&&shiftLimit){
+    $("fieldShift").hidden=false;
+    for(const [id,dir] of [["shiftLeft",-1],["shiftRight",1]]){
+      const b=$(id);
+      b.onpointerdown=e=>{if(paused||ended||finish)return;e.preventDefault();shiftPointer=e.pointerId;shiftInput=dir;b.setPointerCapture(e.pointerId);};
+      b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{if(shiftPointer===e.pointerId){shiftPointer=null;shiftInput=0;}};
+    }
+  }
   const reader=fieldReader($("inspection"),!h.ghost && !h.regional && !h.trial,!!farm && h.free);
   const breath=breathMeter(), breathButton=$("breathHold");
   let breathView="";
@@ -1289,6 +1300,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     $("pausePanel").hidden = !paused;
   }
   function reset() {
+    shiftInput=0;shiftPointer=null;
     joy = [0, 0];
     $("stick").firstElementChild.style.transform = "";
   }
@@ -1857,6 +1869,16 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
           }
         }
       }
+    }
+    if(shiftLimit&&!finish){
+      const input=shiftInput||((keys.KeyD||0)-(keys.KeyA||0));
+      const previous=camera.position.x;
+      if(input&&!zoom&&!glass){
+        camera.position.x=lateralStep(previous,input,dt,{limit:shiftLimit,obstacles:animate.obstacles,water:animate.water});
+        camera.position.y=animate.height(camera.position.x,0)+(cover==="stand"?3.3:1.46);
+        pan+=Math.abs(camera.position.x-previous)*.45;
+      }
+      for(const [id,dir] of [["shiftLeft",-1],["shiftRight",1]])if($(id))$(id).disabled=zoom||glass||camera.position.x*dir>=shiftLimit-.01;
     }
     camera.updateProjectionMatrix();
     breath.step(dt,breathEligible());
