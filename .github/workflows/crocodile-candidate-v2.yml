@@ -39,9 +39,9 @@ jobs:
                   const {GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
                   const model=await new GLTFLoader().loadAsync('/dev/model-intake/candidates/crocodile-archive-rig-v2.glb');
                   const r=model.scene, scene=new T.Scene();
-                  scene.background=new T.Color(0x243630);scene.add(r);
-                  scene.add(new T.HemisphereLight(0xffffff,0x625346,2.3));
-                  const sun=new T.DirectionalLight(0xffffff,2);sun.position.set(3,5,4);scene.add(sun);
+                  scene.background=new T.Color(0x344840);scene.add(r);
+                  scene.add(new T.HemisphereLight(0xffffff,0x8f8376,3.0));
+                  const sun=new T.DirectionalLight(0xffffff,3.2);sun.position.set(3,5,4);scene.add(sun);
                   const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
                   renderer.setSize(580,240);const camera=new T.PerspectiveCamera(35,580/240,.01,100);
                   const skins=[];r.traverse(o=>{if(o.isSkinnedMesh)skins.push(o)});
@@ -49,21 +49,38 @@ jobs:
                   const bone=n=>r.getObjectByName(n);
                   const panel=document.createElement('main');panel.style.cssText='display:grid;grid-template-columns:repeat(2,580px);gap:4px;font:14px sans-serif;color:white';
                   document.body.style.cssText='margin:4px;background:#16211f';document.body.replaceChildren(panel);
+                  scene.updateMatrixWorld(true);for(const mesh of skins)mesh.skeleton.update();
                   const bounds=new T.Box3().setFromObject(r,true),center=bounds.getCenter(new T.Vector3());
+                  const actualCenter=new T.Vector3(0,.18,0);
                   const capture=(name,pos)=>{
-                     r.updateMatrixWorld(true);camera.position.copy(center).add(new T.Vector3(...pos));camera.lookAt(center);renderer.render(scene,camera);
+                     r.updateMatrixWorld(true);camera.position.copy(actualCenter).add(new T.Vector3(...pos));camera.lookAt(actualCenter);renderer.render(scene,camera);
                      const div=document.createElement('div'),img=document.createElement('img'),label=document.createElement('span');
                      img.src=renderer.domElement.toDataURL();label.textContent=name;div.append(img,label);panel.append(div);
                   };
-                  const sample=()=>{const p=new T.Vector3();let min=Infinity,max=-Infinity;for(const mesh of skins){const a=mesh.geometry.attributes.position;for(let i=0;i<a.count;i++){mesh.getVertexPosition(i,p);if(![p.x,p.y,p.z].every(Number.isFinite))throw Error('Nonfinite skinned vertex');min=Math.min(min,p.y);max=Math.max(max,p.y);}}return [min,max];};
+                  const sample=()=>{scene.updateMatrixWorld(true);for(const mesh of skins)mesh.skeleton.update();
+                    const p=new T.Vector3(),base=new T.Vector3();let min=Infinity,max=-Infinity,maxDisplacement=0;
+                    for(const mesh of skins){const a=mesh.geometry.attributes.position;for(let i=0;i<a.count;i++){
+                      mesh.getVertexPosition(i,p);base.fromBufferAttribute(a,i);
+                      maxDisplacement=Math.max(maxDisplacement,p.distanceTo(base));
+                      p.applyMatrix4(mesh.matrixWorld);
+                      if(![p.x,p.y,p.z].every(Number.isFinite))throw Error('Nonfinite skinned vertex');
+                      min=Math.min(min,p.y);max=Math.max(max,p.y);
+                    }}return {min,max,maxDisplacement};};
+                  capture('Neutral side',[0,.32,1.75]);capture('Neutral three-quarter',[1.22,.55,1.75]);
                   const rest=sample();
-                  capture('Neutral side',[0,.65,3.4]);capture('Neutral three-quarter',[2.3,.9,2.9]);
+                  if(rest.maxDisplacement>.001||Math.abs(rest.min)>.002)throw Error('Bind pose mismatch '+JSON.stringify(rest));
                   bone('Jaw').rotation.x=-.18;bone('Tail').rotation.y=.18;bone('TailMid').rotation.y=.24;
                   bone('ForeL').rotation.x=.18;bone('HindR').rotation.x=-.16;
-                  capture('Jaw, tail and limb deformation',[0,.65,3.4]);
-                  capture('Posed three-quarter',[2.3,.9,2.9]);
                   const posed=sample();
-                  return {skins:skins.length,joints:19,rest,posed,status:'deformation-rendered-not-approved'};
+                  if(posed.maxDisplacement<.01||posed.maxDisplacement>1)throw Error('Invalid deformation '+JSON.stringify(posed));
+                  // Ground the entire candidate in the review, as a runtime
+                  // terrain adapter must do, not by altering the bind pose.
+                  r.position.y-=posed.min;
+                  capture('Grounded jaw, tail and limb deformation',[0,.32,1.75]);
+                  capture('Grounded posed three-quarter',[1.22,.55,1.75]);
+                  const grounded=sample();
+                  if(Math.abs(grounded.min)>.002)throw Error('Grounding mismatch '+JSON.stringify(grounded));
+                  return {skins:skins.length,joints:19,rest,posed,grounded,status:'deformation-rendered-not-approved'};
               }""")
               assert not errors,errors
               dest=Path("dev/model-intake/reviews/crocodile-archive-rig-v2.jpg")
