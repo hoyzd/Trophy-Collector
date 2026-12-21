@@ -1,0 +1,82 @@
+[
+  {
+    "species": "Giraffe",
+    "source": "https://mint.gg/free-3d-models/giraffe",
+    "download": "https://cdn.mint.gg/owned-artifacts/5b74117a7bb6c9a3125bd50ec1d29c8d5b08a5a7b34558272b0fef277a009ec6",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Static candidate; neck and leg rig required; replace fixed ossicones if needed."
+  },
+  {
+    "species": "Buffalo",
+    "source": "https://mint.gg/free-3d-models/cape-buffalo",
+    "download": "https://cdn.mint.gg/owned-artifacts/a48acf2dcfe9f7080b038249f718a64068fe01c9bd657538e8910fe0f2f1bcb3",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Static candidate; separate fixed horns for measured trophy genetics."
+  },
+  {
+    "species": "Leopard",
+    "source": "https://mint.gg/free-3d-models/leopard",
+    "download": "https://cdn.mint.gg/owned-artifacts/1a9bdbee970aaec1624fb4a74e8cbe11e63e206059b4a92171aea8a7f9e44785",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Static candidate; feline rig and individual coat treatment."
+  },
+  {
+    "species": "Crocodile",
+    "source": "https://mint.gg/free-3d-models/crocodile",
+    "download": "https://cdn.mint.gg/owned-artifacts/09ec3547e0b7238b99c9486689551d9f2c659ce1a61560dee8b9777161824635",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Static candidate; inspect species, jaw, tail and sprawling limbs."
+  },
+  {
+    "species": "Ostrich",
+    "source": "https://mint.gg/free-3d-models/ostrich",
+    "download": "https://cdn.mint.gg/owned-artifacts/b184bfd73f36ee943d664f99c600e8047b28966c3a06c68ad5e7ca0480783781",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Static candidate; two-legged rig, neck and wing articulation."
+  },
+  {
+    "species": "Okapi",
+    "source": "https://mint.gg/free-3d-models/okapi",
+    "download": "https://cdn.mint.gg/owned-artifacts/1e78054838a0b5d7eba2d2c19ea2481eae9a0b6e01987fdd624d7d96ca473bf3",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Static candidate; separate male ossicones and preserve sexual dimorphism."
+  },
+  {
+    "species": "Elk",
+    "source": "https://mint.gg/free-3d-models/cow-elk",
+    "download": "https://cdn.mint.gg/owned-artifacts/66611e9511793c475a0c7fdaf5ca1092f4fd3c01b2d1e6c1564de17748caec6a",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Antlerless female source; assess adult male neck/shoulder morphology and attach procedural crown."
+  },
+  {
+    "species": "Elk-bull",
+    "source": "https://mint.gg/free-3d-models/elk-bull",
+    "download": "https://cdn.mint.gg/owned-artifacts/e4065f12b3aefeaa157cf5fce22babd0a4e9c0dfb3ad741dd8204372a55801ce",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Male body reference; fixed antlers must not become the trophy."
+  },
+  {
+    "species": "Moose",
+    "source": "https://tevy.dev/models/moose",
+    "download": "https://tevy.dev/models/moose/v1/lod1.glb",
+    "license": "CC0-1.0",
+    "creator": "tevy",
+    "notes": "Animated 7k-triangle candidate; compressed buffers/textures require offline conversion. Inspect and remove fixed palmate antlers."
+  },
+  {
+    "species": "Moose-static",
+    "source": "https://mint.gg/free-3d-models/moose",
+    "download": "https://cdn.mint.gg/owned-artifacts/1e79d22a749c01b08e952f4b939f5e01050580de588db671d4f0e9e01c460ceb",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Alternate static adult bull for comparison; fixed antlers must be removed."
+  }
+]
