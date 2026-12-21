@@ -16,6 +16,13 @@ const natural=new Set(["walk","watch","graze","rest","drink"]);
 const available=(a,t)=>natural.has(a.mode)&&!a.hurt&&!a.bleed&&
   !(a.quietUntil>t)&&a.expires>t+1;
 const distance=(a,b)=>a.root.position.distanceTo(b.root.position);
+// At comparable distances, a resting or feeding animal is a better
+// opportunity than an attentive one. Distance and actual terrain still gate
+// approaches; the score never creates an animal or guarantees a pursuit.
+export function preyOpportunity(prey,gap){
+  const posture=prey.mode==="rest"?.68:prey.mode==="graze"||prey.mode==="drink"?.82:prey.mode==="watch"?1.35:1;
+  return gap*posture*(.9+.2*Math.max(0,Math.min(1,prey.temper??.5)));
+}
 
 // Use the same rock and trunk footprints as local steering. Avoid triangle
 // raycasts and don't let a cat pick up a trail through a tree.
@@ -50,13 +57,14 @@ export function stalking(herd,t,obstacles){
     if(!profile)continue;
     if(!cat.stalk){
       if(!available(cat,t)||cat.genes.maturity<.53)continue;
-      let nearest=profile.reach,prey;
+      let best=Infinity,prey;
       for(const b of herd){
         if(b===cat||!suitablePrey(cat,b)||!available(b,t))continue;
         const gap=distance(cat,b);
-        if(gap>=nearest||herd.some(other=>other.stalk?.prey===b)||!openLane(cat,b,obstacles))continue;
-        nearest=gap;
-        prey=b;
+        if(gap>=profile.reach||herd.some(other=>other.stalk?.prey===b)||!openLane(cat,b,obstacles))continue;
+        const opportunity=preyOpportunity(b,gap);
+        if(opportunity>=best)continue;
+        best=opportunity;prey=b;
       }
       if(!prey)continue;
       cat.stalk={prey,until:t+6+3*cat.temper,pace:profile.pace};
@@ -64,7 +72,7 @@ export function stalking(herd,t,obstacles){
       cat.mode="walk";
     }
     const state=cat.stalk,b=state.prey;
-    if(t>=state.until||!herd.includes(b)||!suitablePrey(cat,b)||cat.hurt||cat.bleed||
+    if(t>=state.until||!herd.includes(b)||!suitablePrey(cat,b)||cat.hurt||cat.bleed||b.hurt||b.bleed||b.expires<=t||
        cat.mode!==(state.rush?"trot":"walk")||
        (state.rush?b.mode!=="trot":!available(b,t))||
        !openLane(cat,b,obstacles)){

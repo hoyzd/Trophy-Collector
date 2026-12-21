@@ -1,6 +1,6 @@
 import {baseSites,ownedSites,validPropertyExtension,refugePreference} from "./v4PropertyManagement.js";
 import {validFieldNames} from "./v4ImmersionKit.js";
-import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
+import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth,parcel} from "./landscape.js";
 import {recoverySeconds} from "./impact.js";
 import { decode, randomStream } from "./dna.js";
 import {personality,wildlifeRevision,weatherHabitat} from "./v4WildlifeFoundation.js";
@@ -127,9 +127,35 @@ export function needs(a,at){
   };
 }
 export const pressure=(plot,at)=>unit(((plot.quietAt??at)-at)/90);
+// Game-only spatial disturbance. Strong disturbances spill into nearby
+// parcels with distance falloff; routine small disturbances stay local.
+// Store existing quietAt timestamps, so old saves need no migration.
 export function disturb(w,seconds){
-  const plot=w.farm.plots[w.farm.site];
-  plot.quietAt=w.seconds+Math.min(120,90*pressure(plot,w.seconds)+seconds);
+  if(!Number.isFinite(seconds)||seconds<=0)return;
+  const at=w.seconds,site=w.farm.site,plots=w.farm.plots;
+  const origin=habitats[site]?.map;
+  if(!origin||!plots[site])return;
+  const add=(plot,amount)=>{
+    if(amount<=0)return;
+    const remaining=Math.max(0,(plot.quietAt??at)-at);
+    plot.quietAt=at+Math.min(120,remaining+amount);
+  };
+  add(plots[site],seconds);
+  if(seconds<35)return;
+  for(let i=0;i<Math.min(ownedSites(w.farm),plots.length);i++){
+    if(i===site)continue;
+    const point=habitats[i].map;
+    const distance=Math.hypot((point[0]-origin[0])*parcel.width/100,(point[1]-origin[1])*parcel.depth/100);
+    const spread=seconds*.7*Math.max(0,1-distance/720);
+    add(plots[i],spread);
+  }
+}
+// Read only; pressure reports use the same simulation clock and data as AI.
+export function pressureReport(w,at=w.seconds){
+  return w.farm.plots.slice(0,ownedSites(w.farm)).map((plot,site)=>{
+    const risk=pressure(plot,at),remaining=Math.max(0,Math.ceil((plot.quietAt??at)-at));
+    return {site,risk,remaining,label:risk>.5?"High pressure":risk>0?"Settling":"Quiet"};
+  });
 }
 export function remember(a,now){
   a.memory={site:a.trip.site,at:now};
