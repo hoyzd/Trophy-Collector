@@ -403,7 +403,7 @@ export function ohioWorld(scene, w, assets = {}) {
     current.grow();
     lastSky=-1;
   }
-  const daylight=new T.Color(0xd1e0e8), warm=new T.Color(0xffce95);
+  const daylight=new T.Color(0xd1e0e8), warm=new T.Color(0xffce95),darkSky=new T.Color(0x142238),twilight=new T.Color(0x95716f);
   let lastSky=-1;
   function animate(t=0,herd,magnifying=false) {
     breeze.value=t*1.75;
@@ -417,20 +417,22 @@ export function ohioWorld(scene, w, assets = {}) {
         w.farm.plots[w.farm.site],tag==="corn"?"corn":"feeder",w.seconds);
     }
     lastSky=tick;
-    const {hour,weather,season,precipitation}=conditions(w);
-    const noon=Math.sin((hour-6)*Math.PI/12);
+    const {hour,weather,season,precipitation,solar,phase,night}=conditions(w);
+    const noon=solar;
     const mist=weather==="Mist", clear=weather==="Clear";
     scene.fog.density=((mist ? .0036 : .00195)+(1-noon)*.00045)*(w.farm.site===4?.69:w.farm.site===5?2.15:1);
     if(precipitation)scene.fog.density*=precipitation==="Snow"?1.24:1.36;
     if(magnifying && isField(w.farm.site))scene.fog.density*=.72;
     scene.fog.color.copy(warm).lerp(daylight,clear?noon:.72);
+    if(night)scene.fog.color.copy(darkSky);
+    else if(phase==="Dawn"||phase==="Dusk")scene.fog.color.lerp(twilight,.55);
     if(dome){
-      dome.material.color.copy(scene.fog.color).multiplyScalar(clear?1.32:1.08);
+      dome.material.color.copy(scene.fog.color).multiplyScalar(night?.75:clear?1.32:1.08);
       dome.rotation.y=2.68-w.farm.site*.64+(hour-12)*.08;
     }
-    sun.intensity=(clear?2.45:1.55)*(.8+.24*noon);
+    sun.intensity=(clear?2.45:1.55)*(night?.07:.38+.66*noon);
     sun.position.set(12-hour,2+noon*6,4);
-    sky.intensity=[1.28,1.5,1.7,1.55][season];
+    sky.intensity=[1.28,1.5,1.7,1.55][season]*(night?.28:.62+.38*noon);
   }
   switchTo(w.farm.site);
   return Object.assign(animate, {

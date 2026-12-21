@@ -32,7 +32,17 @@ export function farmPersonality(a){
  personalCache.set(a,{seed:a.seed,dna:a.dna,value});return value;
 }
 const cautionOf=a=>farmPersonality(a)?.caution??decode(a.dna).temper;
-const daylightHour=at=>6+((at+90)%180)/15;
+// Extend the simulation clock through midnight without resetting routes,
+// biological age or player saves. At zero the existing noon start is kept.
+const daylightHour=at=>((at+180)%360+360)%360/15;
+export function ohioDaylight(hour,month){
+ const duration=12+3*Math.sin((month-2)*Math.PI/6);
+ const sunrise=12-duration/2,sunset=12+duration/2;
+ const solar=hour>=sunrise&&hour<=sunset?Math.max(0,Math.sin((hour-sunrise)/duration*Math.PI)):0;
+ const distance=Math.min(Math.abs(hour-sunrise),Math.abs(hour-sunset));
+ const phase=distance<1?(hour<12?"Dawn":"Dusk"):hour>=sunrise&&hour<=sunset?"Day":"Night";
+ return {sunrise,sunset,solar,phase,night:phase==="Night"};
+}
 export function farmTime(at){
   const minutes=Math.floor(daylightHour(at)*60);
   return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
@@ -40,7 +50,9 @@ export function farmTime(at){
 const lifeAt=(w,at)=>w.bioSeconds??at;
 export function conditions(w, at = w.seconds) {
   const hour=daylightHour(at);
-  const season=Math.floor(((Math.floor(lifeAt(w,at)/30)+1)%12)/3);
+  const month=Math.floor(lifeAt(w,at)/30)%12;
+  const season=Math.floor(((month+1)%12)/3);
+  const daylight=ohioDaylight(hour,month);
   const weather = [["Cloudy","Mist","Cloudy"],["Clear","Mist","Cloudy"],
     ["Clear","Mist","Clear"],["Clear","Mist","Cloudy"]][season][
     Math.floor(randomStream(w.key + "/sky/" + Math.floor(at / 60))() * 3)
@@ -50,7 +62,7 @@ export function conditions(w, at = w.seconds) {
   const precipitation=weather!=="Clear"&&wet<.46?(season===0?"Snow":"Rain"):null;
   return {
     wind,season,life:lifeAt(w,at),
-    hour,
+    hour,...daylight,
     weather,precipitation,
     label:farmTime(at)+" · "+(precipitation??weather),
   };
@@ -64,7 +76,7 @@ export function perception(a,plot,sky,x,z,at,seen){
   const angle=sky.wind*Math.PI/4;
   const along=x*Math.sin(angle)-z*Math.cos(angle);
   const scent=along>0 && along>distance*.9 && distance<42*caution;
-  const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1)*(sky.precipitation? .84:1);
+  const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1)*(sky.precipitation? .84:1)*(sky.night?.55:1);
   return {
     spotted:seen && !plot.blind && distance<sight,
     scent:scent ? caution*(plot.blind ? .26:plot.stand ? .46:1)*(1.4-distance/60) : 0
@@ -204,7 +216,7 @@ export const crossing = (r,site,now) => r.site===site && r.start<=now;
 export function preference(w,a,at,counts) {
   const sky=conditions(w,at),{hour,weather,season}=sky;
   const personality=farmPersonality(a),temper=cautionOf(a);
-  const edge = hour < 9 || hour > 15;
+  const edge = sky.phase==="Dawn"||sky.phase==="Dusk"||(!sky.night&&(hour<9||hour>15));
   const {hunger,thirst}=needs(a,at);
   return w.farm.plots.map((plot, i) => {
     if(counts && counts[i]>=capacity[i])return 0;
@@ -225,7 +237,8 @@ export function preference(w,a,at,counts) {
     const wary = a.memory?.site===i ? unit(1-(at-a.memory.at)/240) : 0;
     const caution = .68+.12*temper+(lifeAt(w,at)/30-a.born>=48 ? .13:0);
     const improved=habitatAttraction(plot,habitatTick(w,at),hunger,temper,!edge);
-    return (habitat+forage*(season===0?1.55:1)+water*(season===2?1.6:1)+improved)*affinity*familiar*
+    const nightPreference=sky.night?(isField(i)?1.35:1.08):1;
+    return (habitat+forage*(season===0?1.55:1)+water*(season===2?1.6:1)+improved)*affinity*familiar*nightPreference*
       (1-caution*pressure(plot,at))*(1-.9*wary)*refugePreference(plot,temper,edge)*weatherHabitat(sky,{wooded:[1,3,5,6].includes(i),field:isField(i),temper});
   });
 }
