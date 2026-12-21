@@ -10,9 +10,9 @@ export function tracks(scene,terrain){
   batch.count=0;
   batch.frustumCulled=false;
   scene.add(batch);
-  function add(t,x,z,yaw,r,w,color,duration,ripple=false){
+  function add(t,x,z,yaw,r,w,color,duration,ripple=false,identity=null){
     const i=cursor++%limit;
-    slots[i]={x,z,yaw,r,w,t,duration,ripple,color};
+    slots[i]={x,z,yaw,r,w,t,duration,ripple,color,identity};
     batch.setColorAt(i,new T.Color(color));
     batch.instanceColor.needsUpdate=true;
     batch.count=slots.length;
@@ -26,11 +26,12 @@ export function tracks(scene,terrain){
         nextSound=t+.16;
       }
       const r=Math.min(.15,a.root.scale.x*.066);
+      const identity=a.record?.seed&&a.spec?.name?{animalId:a.record.seed,species:a.spec.name}:null;
       if(wet || a.velocity>2)effects.puff(p,t,wet?"water":"dust");
       if(wet)add(t,x,z,yaw,r,r,0xbcd9bf,.46,true);
       else if(a.spec.horn||a.spec.type==="pig"){
-        for(const side of [-1,1])add(t,x+side*r*.38*Math.sin(yaw),z+side*r*.38*Math.cos(yaw),yaw,r,r*.31,0x554332,29);
-      }else add(t,x,z,yaw,r*1.1,r*.85,0x504335,21);
+        for(const side of [-1,1])add(t,x+side*r*.38*Math.sin(yaw),z+side*r*.38*Math.cos(yaw),yaw,r,r*.31,0x554332,29,false,identity);
+      }else add(t,x,z,yaw,r*1.1,r*.85,0x504335,21,false,identity);
       if(a.bleed>0)add(t,x+.12*Math.sin(t*52),z+.06*Math.cos(t*61),yaw,.02+.002*a.bleed,.025,0x611e18,38);
     },
     read(camera,t){
@@ -48,6 +49,23 @@ export function tracks(scene,terrain){
       if(!found)return "";
       const kind=found.color===0x611e18?"Blood sign":"Hoofprints";
       return kind+" · "+(t-found.t<10?"Fresh":"Fading")+" · "+(Math.cos(found.yaw)>0?"Right →":"← Left");
+    },
+    readEvidence(camera,t){
+      let best=.28,found;
+      const v=new T.Vector3(),direction=new T.Vector3(),ray=new T.Raycaster();
+      const origin=camera.getWorldPosition(new T.Vector3());
+      for(const s of slots){
+        if(!s.identity||s.ripple||s.color===0x611e18||t<s.t||t-s.t>=Math.min(10,s.duration))continue;
+        v.set(s.x,terrain.height(s.x,s.z)+.035,s.z);
+        direction.copy(v).sub(origin);const distance=direction.length();
+        if(distance<=0)continue;
+        ray.set(origin,direction.normalize());
+        if(terrain.blocked(ray,Math.max(0,distance-.04)))continue;
+        v.project(camera);const d=Math.hypot(v.x,v.y);
+        if(v.z< -1||v.z>=1||d>=best)continue;
+        best=d;found=s;
+      }
+      return found?{...found.identity,ageSeconds:t-found.t}:null;
     },
     update(t,dt,herd){
       effects.update(t,dt,herd);
