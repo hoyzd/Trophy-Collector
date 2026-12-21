@@ -16,6 +16,8 @@ on:
       - 'dev/model-intake/render_expansion_pose_review.py'
       - 'dev/model-intake/audit_trophy_reconstruction.py'
       - 'src/v4ExpansionCandidateRig.js'
+      - 'src/v4ExpansionCandidateCoat.js'
+      - 'dev/model-intake/package_expansion_mammals.py'
       - 'test/expansion_candidate_runtime.py'
       - '.github/workflows/expansion-animal-intake.yml'
   workflow_dispatch:
@@ -42,6 +44,7 @@ jobs:
       - run: |
           python3 -m http.server 3092 > /tmp/expansion-review-server.log 2>&1 &
           python3 test/expansion_candidate_runtime.py
+      - run: python3 dev/model-intake/package_expansion_mammals.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
