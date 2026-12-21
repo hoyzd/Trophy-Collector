@@ -1,0 +1,29 @@
+import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
+import {validObjective} from "./v4ExpansionObjectives.js";
+import {fieldSupplies,matches} from "./supplies.js";
+import {marsh} from "./specialists.js";
+import {supported} from "./wildlife.js";
+import {regions} from "./game.js";
+// A reviewed launch also requires real registered wildlife and owned gear.
+export function prepareExpansionHunt(state,launch,ids=[]){
+ const job=launch?.contract,field=launch?.field,account=state?.freeHunt;
+ if(!job||job.readiness!=="reviewed"||!account||!Array.isArray(ids)||
+ !Array.isArray(launch.roster)||!launch.roster.length||typeof launch.session?.completedResult!=="function"||
+ !Number.isSafeInteger(launch.equipped)||!account.gear?.[launch.equipped]||
+ !validObjective(job.objective))return null;
+ const site=expansionSiteForSlot(job.region,job.site);
+ if(job.region<8||!site||field?.site!==job.site||field.id!==site.id)return null;
+ const roster=regions[job.region];
+ if(!Array.isArray(roster)||!roster.length||roster.some(spec=>!supported(spec))||
+ new Set(launch.roster).size!==launch.roster.length||roster.length!==launch.roster.length||
+ !roster.every(spec=>launch.roster.includes(spec.name)))return null;
+ if(job.objective.requirements.some(r=>!roster.some(spec=>spec.name===r.where.species)))return null;
+ if(job.objective.requirements.some(r=>r.where.site!==job.site||
+ !(job.survey?["sighting","track"].includes(r.kind):r.kind==="harvest")))return null;
+ const kit=ids.map(id=>fieldSupplies.find(item=>item.id===id));
+ if(kit.some(item=>!item||!account.stock?.[item.id]||!roster.some(spec=>matches(item,job.region,spec)))||
+ new Set(kit.map(item=>item.slot)).size!==kit.length)return null;
+ return {free:true,c:job.region,expansionField:{...field},i:job.site,ohio:false,kit,species:roster.slice(),gun:launch.equipped,
+ ...(launch.equipped===marsh?{shell:account.shell??"slug"}:{}),minimum:0,time:300,title:job.title,
+ expansionLeads:[...new Set(job.objective.requirements.map(r=>r.where.species))]};
+}
