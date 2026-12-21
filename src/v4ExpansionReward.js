@@ -14,9 +14,10 @@ export function commitExpansionReward(account,next,expected,reward,xp,persist,re
  }else if(report)return false;
  const credits=account.credits+reward,totalXp=account.xp+xp;
  if(!nat(credits)||!nat(totalXp))return false;
+ let savedReport=null;
+ try{if(report)savedReport=JSON.parse(JSON.stringify(report));}catch{return false;}
  const had=Object.hasOwn(account,"expansionProgress"),old=account.expansionProgress,oldCredits=account.credits,oldXp=account.xp;
  account.expansionProgress=after;account.credits=credits;account.xp=totalXp;
- const savedReport=report?JSON.parse(JSON.stringify(report)):null;
  if(savedReport)account.harvests.push(savedReport);
  let ok=false;try{ok=persist()===true;}catch{}
  if(ok)return true;
