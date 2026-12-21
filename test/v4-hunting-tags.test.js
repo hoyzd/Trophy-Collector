@@ -67,3 +67,13 @@ test("recovery guards reject live, paid, protected, mismatched and story targets
   assert.equal(taggedOhioRecovery({...h,...patch},actor,r,a,[],[],8),null);
  assert.equal(taggedOhioRecovery(h,actor,r,animal(2),[],[],8),null);
 });
+
+test("exact management evidence must end in the current hunting year",()=>{
+ const a=animal(1),hist=[0,1].map(season=>({identity:a.identity,species:"Whitetail",sex:"Male",season,ageYears:5+season,stage:"Hard",measured:true,grossInches:90}));
+ assert.equal(tagPreview(a,hist,[],8).kind,"management");
+ assert.equal(tagPreview(a,hist,[],20).kind,"trophy");
+ assert.equal(tagPreview(a,hist,[],7).kind,"trophy");
+ const fresh=hist.map(v=>({...v,season:v.season+1}));
+ assert.equal(tagPreview(a,fresh,[],20).kind,"management");
+ assert.equal(tagPreview(a,fresh,[],8).kind,"trophy");
+});

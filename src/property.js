@@ -1,4 +1,6 @@
 import {expansion,ownedSites,ownedAcres,buyAnnex,toggleRefuge,isRefuge,seasonalSurface,activityMap,habitatSnapshot,captureHabitat,recoveryCases} from "./v4PropertyManagement.js";
+import {validCameraPhoto} from "./v4CameraHistory.js";
+import {nameAnimal} from "./v4ImmersionKit.js";
 import {familyOf,cameraActivity,farmCensus,farmReportView} from "./v4FarmEvidence.js";
 import {habitats,parcel} from "./landscape.js";
 import {cameraHistoryEntries,cameraAge} from "./v4CameraHistory.js";
@@ -47,7 +49,7 @@ export function property(host, w, save, travel, account) {
     const history=travel?"":`<details class="cameraHistory" ${historyOpen?"open":""}><summary>Trail camera history · ${archive.length} recorded deer</summary>
       <p>Recorded visits only. Earlier sightings are not recreated. Each deer keeps its first and most recent camera records.</p>
       ${current?`<label>Individual deer <select data-history>${archive.map(a=>`<option value="${a.seed}" ${a.seed===historySeed?"selected":""}>${a.sex} · ${a.seed.slice(0,8)}${w.regions[ohio].Whitetail.some(v=>v.seed===a.seed)?"":" · Archived"}</option>`).join("")}</select></label>
-      <div class="cameraHistoryRows">${current.visits.map(v=>`<div><b>Year ${Math.floor(v.tick/12)+1} · Month ${v.tick%12+1} · ${farmTime(v.at)}</b><span>${locations[v.site]} · Age ${cameraAge(v.ageMonths)}</span></div>`).join("")}</div>`:"<p>Place a trail camera and allow wildlife to pass it to begin recording.</p>"}</details>`;
+      <div class="cameraHistoryRows">${current.visits.map(v=>`<div><b>Year ${Math.floor(v.tick/12)+1} · Month ${v.tick%12+1} · ${farmTime(v.at)}</b><span>${locations[v.site]} · Age ${cameraAge(v.ageMonths)}</span>${validCameraPhoto(v.photo)?`<img class="trailPhoto" src="${v.photo}" alt="Simulated trail camera photograph" loading="lazy"><small>Live scene frame · ${farmTime(v.photoAt)} · subject may be obscured</small>`:"<small>No rendered photo available for this exposure.</small>"}</div>`).join("")}</div>`:"<p>Place a trail camera and allow wildlife to pass it to begin recording.</p>"}</details>`;
     const plot = w.farm.plots[selected];
     const priorHabitat=host.querySelector(".habitatPlan");
     if(priorHabitat)habitatOpen=priorHabitat.open;
@@ -72,14 +74,15 @@ export function property(host, w, save, travel, account) {
     const sites=ownedSites(w.farm), surface=seasonalSurface(tick), hotspots=activityMap(w.farm.cameraHistory,coordinates.slice(0,sites),tick), recovery=recoveryCases(w);
     const management=travel?"":`<details class="propertyManagement"><summary>Land & refuge management</summary><p>${w.farm.annex?"Northwoods annex owned · 2 additional viewpoints":`Northwoods annex · +${expansion.acres} acres · ${expansion.price.toLocaleString()} CR · 2 new viewpoints`}</p>${!w.farm.annex&&account?`<button data-annex ${account.credits<expansion.price?"disabled":""}>Purchase annex</button>`:""}<p>${w.farm.plots.filter(p=>p.refuge).length} refuge plots · ${Math.floor(sites/2)} maximum. Refuges attract cautious deer; observe and recover here, but no firing.</p><button data-refuge ${!isRefuge(w.farm,selected)&&w.farm.plots.filter(p=>p.refuge).length>=Math.floor(sites/2)?"disabled":""}>${isRefuge(w.farm,selected)?"Remove refuge":"Designate refuge"} · ${locations[selected]}</button></details>`;
     const recoveryPanel=`<details class="recoveryCases" ${recovery.length?"open":""}><summary>Recovery log · ${recovery.length}</summary>${recovery.map(r=>`<div class="recoveryRow"><span>${r.seed.slice(0,8)} · ${r.pending?"Tag reserved / recovery pending":"Last recorded contact"} · ${farmTime(r.at)} · ${locations[r.site]}</span><button data-route="${r.site}">Select site</button></div>`).join("")||"<p>No current recorded wounds.</p>"}<small>Nonfatal contact is last known evidence, not a live animal locator. Visit the plot to resume the existing recovery simulation.</small></details>`;
-    const describe=a=>a.seed.slice(0,8)+" · "+(a.sex??"Unresolved")+" · "+a.status;
+    const escape=v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+    const describe=a=>(w.farm.names?.[a.seed]?escape(w.farm.names[a.seed])+" · ":"")+a.seed.slice(0,8)+" · "+(a.sex??"Unresolved")+" · "+a.status;
     const relation=(name,rows)=>`<div><b>${name}</b><span>${rows.map(a=>describe(a)+(a.sharedParents?" · "+(a.sharedParents===2?"Full sibling":"Half sibling"):"")).join("<br>")||"No recorded relationship"}</span></div>`;
     const evidence=travel||!census?"":`<details class="farmEvidence" ${evidenceOpen?"open":""}><summary>Property records · ${census.total} deer</summary>
       <div class="farmEvidenceGrid"><section><h4>Herd census</h4><p>${census.male} male · ${census.female} female · ${census.pending} pending recovery</p>
       <p>${census.young} under 1 yr · ${census.developing} developing · ${census.mature} mature (4.5+ yr)</p><small>Simulated population census, not a field sighting.</small></section>
-      <section><h4>Family records</h4><label>Individual <select data-family>${relatives.map(a=>`<option value="${a.seed}" ${a.seed===familySeed?"selected":""}>${a.seed.slice(0,8)} · ${a.sex}${a.status?" · "+a.status:""}</option>`).join("")}</select></label>
+      <section><h4>Family records</h4><label>Individual <select data-family>${relatives.map(a=>`<option value="${a.seed}" ${a.seed===familySeed?"selected":""}>${w.farm.names?.[a.seed]?escape(w.farm.names[a.seed])+" · ":""}${a.seed.slice(0,8)} · ${a.sex}${a.status?" · "+a.status:""}</option>`).join("")}</select></label>
       ${tree?`<div class="farmRelations">${relation("Parents",tree.parents)}${relation("Siblings",tree.siblings)}${relation("Offspring",tree.offspring)}</div>`:"<p>No resident records yet.</p>"}
-      <small>Known parent IDs only. Older and evicted records may be unavailable.</small></section>
+      ${tree?`<label>Individual nickname <input data-animal-name maxlength="40" value="${escape(w.farm.names?.[familySeed]??"")}" placeholder="Name this animal"></label><button data-save-animal-name>Save nickname</button>`:""}<small>Known parent IDs only. Older and evicted records may be unavailable.</small></section>
       <section><h4>Camera activity · last 12 months</h4>${activity.map(a=>`<div class="activityRow"><span>${locations[a.site]}</span><meter min="0" max="${peak}" value="${a.visits}">${a.visits}</meter><small>${a.visits} visits · ${a.individuals} deer</small></div>`).join("")}<small>Retained camera evidence only; zero does not mean no wildlife.</small></section>
       <section><h4>Annual population reports</h4>${reports.map(r=>`<div class="farmAnnual"><b>Year ${r.year+1}${r.current?" · Current":""}${r.partial?" · Partial":""}</b><span>${r.opening.total} → ${r.closing.total} deer · ${r.births} births · ${r.arrivals} arrivals · ${r.departures} departures · ${r.harvests} harvests</span>${r.quality?.count?`<span>Recovered buck scores · ${r.quality.count} measured game scores · avg ${(r.quality.total/r.quality.count).toFixed(1)} in · best ${r.quality.best} in</span>`:"<small>No new scored buck data recorded.</small>"}${r.habitat?`<span>Last habitat sample · Month ${r.habitat.tick%12+1} · ${r.habitat.established}/${r.habitat.planted} food plots established · ${r.habitat.cover} restored cover · ${r.habitat.refuges} refuges · ${r.habitat.sites} sites</span>`:""}${r.balanced?"":"<small>Counts or year boundary incomplete; closing census may be later than year end.</small>"}</div>`).join("")||"<p>Recording begins with the next managed outing.</p>"}<small>Departures include natural loss or dispersal; earlier totals are not reconstructed.</small></section></div></details>`;
     const risk=pressure(plot,w.seconds);
@@ -126,6 +129,8 @@ export function property(host, w, save, travel, account) {
     for(const b of host.querySelectorAll("[data-habitat]"))b.onclick=()=>{
       if(!travel&&improveHabitat(w,selected,b.dataset.habitat)){captureHabitat(w,tick);save();show();}
     };
+    const nameButton=host.querySelector("[data-save-animal-name]");
+    if(nameButton)nameButton.onclick=()=>{if(!travel&&nameAnimal(w,familySeed,host.querySelector("[data-animal-name]").value)){save();show();}};
     const familyPicker=host.querySelector("[data-family]");
     if(familyPicker)familyPicker.onchange=()=>{familySeed=familyPicker.value;show();};
     const historyPicker=host.querySelector("[data-history]");
