@@ -1,3 +1,4 @@
+import {validSightStyle} from "./v4SightStyle.js";
 import {validMounts} from "./supplies.js";
 import {locations} from "./farm.js";
 import {validTrials} from "./trials.js";
@@ -292,6 +293,7 @@ export function restore(raw) {
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] && (!specialists[r.gun] || s.freeHunt.gear[r.gun]) &&
       Array.isArray(r.zones) && r.zones.every(z=>typeof z==="string"&&Object.hasOwn(ratings,z))) ||
     !nat(s.next) || s.next > hunts.length ||
+    !validSightStyle(s.sightStyle) ||
     !Number.isFinite(s.sensitivity) ||
     s.sensitivity < 0.3 ||
     s.sensitivity > 2 ||
