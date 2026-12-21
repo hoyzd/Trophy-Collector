@@ -26,3 +26,8 @@ test("weapon mappings do not silently substitute unavailable weapon classes",()=
  assert.ok(Object.values(models).flat().every(i=>rifles[i]));
  assert.ok(expansionDependencies(8,{weaponClasses:Object.keys(models)}).missingWeaponClasses.includes("bow"));
 });
+
+import {fieldBuilder} from "../src/wildlife.js";
+test("strict expansion renderer refuses unreviewed models without falling back",async()=>{
+ await assert.rejects(fieldBuilder([{name:"Unregistered"}],{strict:true}),/Unreviewed wildlife/);
+});
