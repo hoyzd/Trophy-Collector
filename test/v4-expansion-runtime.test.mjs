@@ -60,3 +60,11 @@ test("unregistered expansion rosters cannot launch from a draft or fabricated eq
  assert.equal(prepareExpansionHunt(s,{...launch,equipped:999}),null);
  assert.equal(prepareExpansionHunt(s,{...launch,contract:{...job,readiness:"draft"}}),null);
 });
+
+import {createExpansionController} from "../src/v4ExpansionController.js";
+test("campaign controller cannot open or award anything from an unverified registry",()=>{
+ const s=fresh();let writes=0;
+ const c=createExpansionController({state:s,registry:new Map(),legacyComplete:()=>true,persist:()=>{writes++;return true;}});
+ assert.deepEqual(c.readySlots(),[]);assert.equal(c.openContract(8,"not-reviewed",0),null);
+ assert.equal(writes,0);assert.equal(s.freeHunt.expansionProgress,undefined);
+});
