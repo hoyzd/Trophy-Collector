@@ -76,3 +76,21 @@ export function prepareTagReceipt(observation,history,harvests,tick){
  if(p.status!=="eligible")return null;
  return {version:TAG_VERSION,year:p.year,kind:p.kind,identity:p.identity};
 }
+
+// Integration boundary for a proposed recovery report BEFORE any credit,
+// XP, retirement or report insertion. Returns a new report or null; callers
+// must persist the tagged report and the existing harvest transaction together.
+export function taggedOhioRecovery(hunt,actor,report,observation,history,harvests,tick){
+ if(hunt?.free!==true||hunt.ohio!==true||hunt.c!==OHIO_TAG_REGION||
+    hunt.ghost||hunt.regional||hunt.trial||hunt.survey||hunt.started!==true||
+    actor?.mode!=="down"||actor.paid||actor.spec?.name!=="Whitetail"||
+    actor.record?.seed!==actor.genes?.seed||!seedId(actor.genes?.seed)||
+    report?.c!==OHIO_TAG_REGION||report.legend||Object.hasOwn(report,"tag")||
+    report.genes?.seed!==actor.genes.seed||report.genes.sex!==actor.genes.sex||
+    observation?.identity!==actor.genes.seed||observation.sex!==actor.genes.sex||
+    !Number.isFinite(actor.genes.age)||actor.genes.age<1)return null;
+ const tag=prepareTagReceipt(observation,history,harvests,tick);
+ if(!tag)return null;
+ const candidate={...report,tag};
+ return validTagReceipt(candidate)?candidate:null;
+}
