@@ -136,7 +136,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
-import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart} from "./v4Habitat.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
@@ -166,6 +166,7 @@ export function play(el, h, s, done, save, review) {
   let { scene, camera, resize } = setup(el,!!farm),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
+  const terrainIndex=animate.habitat?visitorObstacleIndex(animate.obstacles):null;
   if(animate.habitat&&expandVisitorCensus(wildlife,h.c,h.species))save();
   let visitorSky=animate.habitat?visitorWeather(h.c,wildlife.key,wildlife.seconds):null,nextVisitorSky=0;
   if(visitorSky)animate.setWeather(visitorSky);
@@ -1421,7 +1422,8 @@ export function play(el, h, s, done, save, review) {
           if(dx<-.24||dx>r+1.5||Math.abs(dz)>r+.58)return;
           lateral+=(dz>=0?1:-1)*(r+1-Math.abs(dz))*1.3;
         };
-        for(const o of animate.obstacles)steer(o.x,o.z,o.r);
+        const localObstacles=terrainIndex?terrainIndex.near(p.x,p.z,Math.max(4,speed*dt+1)):animate.obstacles;
+        for(const o of localObstacles)steer(o.x,o.z,o.r);
         for(const b of herd)if(a!==b)steer(b.root.position.x,b.root.position.z,b.root.scale.x*.56);
         if(pursuit){
           const goal=pursuit.prey.root.position;
@@ -1435,14 +1437,14 @@ export function play(el, h, s, done, save, review) {
         const pad=Math.min(.7,.22*a.root.scale.x);
         if(animate.habitat){
           const goal=pursuit?pursuit.prey.root.position:route?routeGoal:{x:p.x+Math.cos(heading)*3,z:p.z-Math.sin(heading)*3};
-          const clearHeading=visitorHeading(p,goal,animate.obstacles,pad);
+          const clearHeading=visitorHeading(p,goal,localObstacles,pad);
           if(clearHeading===null){speed=0;if(!fast&&!pursuit)a.timer=0;}
           else heading=clearHeading;
         }
         if(a.departing&&a.exitGoal&&Math.abs(a.exitGoal.x)>=84&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<.85)speed=0;
         speed*=turn(a.root,heading,dt);
         const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
-        if(!animate.habitat||visitorPathClear(p,next,animate.obstacles,pad)){p.x=next.x;p.z=next.z;}
+        if(!animate.habitat||visitorPathClear(p,next,localObstacles,pad)){p.x=next.x;p.z=next.z;}
         else speed=0;
         // Unlock only once the protected animal has physically left the sightline.
         if(h.crossing&&!a.target&&p.x>2.65){
@@ -1547,8 +1549,15 @@ export function play(el, h, s, done, save, review) {
         const ratio=Math.min(devicePixelRatio,glass||zoom?1:.76);
         if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize()}
       }
+    }else if(animate.habitat&&!finish){
+      slowFrames=visitorFramePressure(slowFrames,dt);
+      if(slowFrames>=18)limited=true;
+      if(limited){
+        const ratio=Math.min(devicePixelRatio,glass||zoom?1:.85);
+        if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize()}
+      }
     }else if(renderer.getPixelRatio()>1 && !finish){
-      slowFrames=Math.max(0,slowFrames+(dt>.042?1:-1));
+      slowFrames=visitorFramePressure(slowFrames,dt);
       if(slowFrames>=18){limited=true;renderer.setPixelRatio(1);resize()}
     }
     t += dt;
