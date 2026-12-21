@@ -79,7 +79,7 @@ export function rollRig(a,dt,height){
   const drift=Math.min(1.5,a.velocity||0)*dt*(1-r);
   p.x+=Math.cos(root.rotation.y)*drift;
   p.z-=Math.sin(root.rotation.y)*drift;
-  root.rotation.x=(a.impacts.at(-1).direction[2]>0?1:-1)*r*1.49;
+  root.rotation.x=((a.impacts.at(-1)?.direction?.[2]??(a.dir>0?1:-1))>0?1:-1)*r*1.49;
   p.y=0;
   root.updateMatrixWorld(true);
   let base=Infinity;
