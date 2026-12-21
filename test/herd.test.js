@@ -153,3 +153,53 @@ test("Ohio herds use the flanks, log each crossing once and retain their exact t
   assert.ok(peak>=6 && wide>=65);
   assert.deepEqual(restore(JSON.stringify(s)),s);
 });
+
+test("farm opening mixes age and sex across plots and keeps young near their dam",async()=>{
+  const {position}=await import("../src/farm.js");
+  let families=0,mixed=0,distant=0,near=0;
+  for(let i=0;i<16;i++){
+    const s=fresh(),w=habitat(s.freeHunt,7,regions[7],i.toString(16).padStart(32,"0"));
+    const g=cohort(w);
+    for(const site of [0,2,4]){
+      const visitors=g.filter(a=>crossing(a.trip,site,w.seconds));
+      if(new Set(visitors.map(a=>a.sex)).size>1)mixed++;
+      for(const a of visitors){
+        const q=position(a.trip,w.seconds);
+        if(-q.z>275)distant++;
+        if(-q.z<100)near++;
+        if(!a.parents.length)continue;
+        const dam=visitors.find(b=>b.seed===a.parents[0]);
+        assert.ok(dam);
+        assert.equal(a.trip.dir,dam.trip.dir);
+        assert.equal(a.trip.speed,dam.trip.speed);
+        assert.ok(Math.abs(q.x-position(dam.trip,w.seconds).x)<1.5);
+        families++;
+      }
+    }
+    assert.deepEqual(restore(JSON.stringify(s)),s);
+  }
+  assert.ok(families>10 && mixed>32 && distant>10 && near>40);
+});
+
+test("undisturbed rest and grazing persist across reload, alarms still wake deer",async()=>{
+  const {arrived,position,alertDeer}=await import("../src/farm.js");
+  const s=fresh(),w=farm(s);
+  let rested=false,grazed=false;
+  for(let i=0;i<480&&!(rested&&grazed);i++){
+    advance(w,1,species,new Set(),undefined,1/30);
+    for(const a of cohort(w)){
+      const r=a.trip;
+      if(!r.rest && r.decision!=="graze" || r.wait<32 || !position(r,w.seconds).resting)continue;
+      const stored=restore(JSON.stringify(s)).freeHunt.wildlife.regions[7].Whitetail.find(b=>b.seed===a.seed).trip;
+      const mid=arrived(r)+18;
+      assert.ok(position(stored,mid).resting);
+      if(r.rest){
+        assert.equal(position(stored,mid).fold,1);
+        alertDeer(stored,mid,2);
+        assert.equal(position(stored,mid+1).fold,0);
+        rested=true;
+      }else grazed=true;
+    }
+  }
+  assert.ok(rested&&grazed);
+});

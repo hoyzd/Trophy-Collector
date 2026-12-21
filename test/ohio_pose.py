@@ -17,7 +17,7 @@ with sync_playwright() as p:
       const scene=new T.Scene(),seed='ccccccccccccccccccccccccccccccaf';
       const w={seconds:12,farm:{site:0,plots:[{corn:true}]}};
       const actors=[{months:72},{months:36,sex:'Female'},{months:4},{months:72,form:'Non-typical'}].map((life,i)=>{
-        const genes=genetics(deer[0],seed,0,false,life);
+        const genes=genetics(deer[0],seed,0,false,{...life,farmRack:2});
         return {...create(scene,deer[0],false,genes),genes,phase:i,hurt:0,
           shadow:new T.Group(),record:{trip:{site:0,start:0,speed:1,dir:1,stop:0,lane:.3,wait:10}},
           impacts:[{zone:i%2?'Abdomen':'Body',direction:[0,0,i%2?1:-1]}]};
@@ -25,7 +25,7 @@ with sync_playwright() as p:
       if(new Set(actors.map(a=>a.head)).size!==actors.length)throw Error('shared rig');
       const stats=[];
       for(const a of actors){
-        let min=1,max=-1;
+        let min=1,max=-1,air=0,landings=0;
         for(let k=0;k<22;k++){
           w.seconds=9+k*.32;
           farmPose(a,w,.08,{step(){}},k*.39);
@@ -67,19 +67,29 @@ with sync_playwright() as p:
           if(a.fold!==0)throw Error('rise');
         }
         if(a.phase%2){
-          Object.assign(a.record.trip,{start:w.seconds,speed:3.2,wait:0});
+          Object.assign(a.record.trip,{start:w.seconds,speed:5.1,wait:0,bolt:w.seconds});
           a.limp=.3;
-          for(let k=0;k<25;k++){
+          for(let k=0;k<48;k++){
             w.seconds+=.045;
             farmPose(a,w,.045,{step(){}},20+k*.045);
             const floor=new T.Box3().setFromObject(a.root,true).min.y;
-            min=Math.min(min,floor);max=Math.max(max,floor);
+            // Walk and bed remain grounded. At full gallop test each
+            // staggered touchdown and require a real suspension interval.
+            min=Math.min(min,floor);
+            if(a.running>.99){
+              const contact=[0,.09,.46,.55].some(offset=>(a.stride*.92+offset)%1<.19);
+              if(contact){
+                max=Math.max(max,floor);
+                landings++;
+              }else air=Math.max(air,floor);
+            }
           }
+          if(landings<4 || air<.02 || air>.13)throw Error('gallop '+[landings,air]);
           if(a.running<.99||a.bone('Tail').rotation.z>.3)throw Error('failed gait transition');
         }
         for(let k=0;k<17;k++)fall(a,.08);
         const down=new T.Box3().setFromObject(a.root,true).min.y;
-        stats.push({min,max,down,settled:a.settled});
+        stats.push({min,max,air,landings,down,settled:a.settled});
         a.dispose();
       }
       return stats;
