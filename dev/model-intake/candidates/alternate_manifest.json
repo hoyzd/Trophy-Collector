@@ -1,0 +1,52 @@
+[
+  {
+    "species": "Leopard-standing",
+    "source": "https://mint.gg/free-3d-models/amur-leopard",
+    "download": "https://cdn.mint.gg/owned-artifacts/4885115cb64efe05de892225c0430511566718ac008df7217b11d76dcdc1d7d8",
+    "license": "CC0-1.0",
+    "creator": "Mint",
+    "notes": "Standing Amur leopard donor; assess anatomy and adapt coat to African leopard, not a direct regional substitute.",
+    "file": "leopard-standing.glb",
+    "sha256": "799e2e18ba1accaa8e9eb8533509b5c7521f9644fc4e6aec9cc20101eb509028",
+    "bytes": 3090728,
+    "triangles": 19428,
+    "meshes": 1,
+    "skins": 0,
+    "joints": 0,
+    "animations": [],
+    "extensions": [],
+    "nodeNames": [
+      "Mesh"
+    ],
+    "status": "downloaded-not-approved"
+  },
+  {
+    "species": "Buffalo-standing",
+    "source": "https://3dassets.dev/assets/savanna-wildlife-cape-buffalo-b920bae8",
+    "download": "https://cdn.3dassets.dev/assets/6539/v1/model.glb",
+    "license": "CC0-1.0",
+    "creator": "3D Assets",
+    "notes": "Standing cape buffalo alternative, 5580 triangles, quantized, untextured material regions. Inspect horn mesh separability and compare body quality.",
+    "file": "buffalo-standing.glb",
+    "sha256": "4ed62f316390f38a9ce6cbf80fce0cd2f974790a74b3c99fe3a2ec1335679f33",
+    "bytes": 272500,
+    "triangles": 5580,
+    "meshes": 6,
+    "skins": 0,
+    "joints": 0,
+    "animations": [],
+    "extensions": [
+      "KHR_mesh_quantization"
+    ],
+    "nodeNames": [
+      "cape-buffalo",
+      "cape-buffalo_0",
+      "cape-buffalo_1",
+      "cape-buffalo_2",
+      "cape-buffalo_3",
+      "cape-buffalo_4",
+      "cape-buffalo_5"
+    ],
+    "status": "downloaded-not-approved"
+  }
+]
