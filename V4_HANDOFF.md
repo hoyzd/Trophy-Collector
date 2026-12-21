@@ -1,5 +1,13 @@
 # V4 continuation · Ohio Free Hunt
 
+## Ohio Free Hunt annual tags · development tested
+
+Development d3362c3 with c530630. Selective adaptation of foundation 55a7c07 and the draft #6 bridge (43462fb), including negative birth months for adult founders. Production a4b75de remains the last verified release. Candidate build 4.ccf899b1adb7, pending final candidate browser checks and Pages.
+
+Ordinary Ohio Free Hunt only. September renewal (2 trophy, 4 management, 5 doe). src/ohioTags.js uses the existing seasonal studies and ledger. A second consecutive hunting year of mature hard-rack estimates entirely below 110 in qualifies for a management tag. The camp count includes pending terminal wounds. Only confirmed adult shots can proceed, with whole-volley checks before ammo or pressure. Pinned estimates omit the live count. No changes to permits or old harvests. Optional injury.pendingTag and report.tag fields on v2 saves. Resolve a pending flight in ordinary Free Hunt at any location, including after advancing the calendar. No unverified awards in the pilot or special hunts. No new assets.
+
+81 Node test files passed on development and 61 on the isolated production candidate. Chromium touch on dev passed ohio.py (blocked first shot, pin, live tag, shot, harvest, certificate and offline), TEST_WOUND (no reservation), TEST_FLIGHT with TEST_TAG_FLIGHT (seeded saved terminal injury, travel, one receipt and reload) and ohio_orders.py (one doe tag, accepted bonus). Visually checked 568×320 after fixing the tag overflow. No physical iPhone test. Next verify candidate smoke, gear and legacy recovery, publish and verify payloads, then measure grazing-rack clearance costs. Keep the chapter pilot isolated.
+
 ## Ohio habitat and archive · production verified
 
 [main a4b75de](https://github.com/hoyzd/Trophy-Collector/actions/runs/50784394597) · development 148ef47 and a7455b7 · build 4.56566f1d3887. 144 live payloads verified and offline Ohio route passed. src/ohioWorld.js and ohioTerrain.js reflect existing clover, brassica and cover plans in actual vegetation and sightlines. Growth follows biological months, using existing credited grass and shrub assets, a separate placement stream and at most two additional instanced batches per improved site. No player schema, cost or license change. PR #5 c3ca3c4 integrated selectively in v4PhenotypeArchive.js. Mismatched identities, years or stages keep the recorded metrics but cannot highlight the wrong model.
