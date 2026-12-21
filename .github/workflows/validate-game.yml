@@ -33,3 +33,4 @@ jobs:
           python test/gear.py
           python test/ohio.py
           python test/regional_herds.py
+          python dev/model-intake/ostrich_review.py

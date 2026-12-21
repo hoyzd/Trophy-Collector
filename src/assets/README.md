@@ -147,3 +147,7 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Giraffe candidate revision
 
 `giraffe.glb` adapts [Mint's Giraffe](https://mint.gg/free-3d-models/giraffe), CC0 1.0. Source SHA-256 `36e1d03c693e325ea005ef7dec989a66cb6a3be6ac3860ae5abb25ef052765ab`. Reoriented, rigged with 20 joints including two neck segments, compressed textures, flattened donor ossicones and attached individually generated measured ossicones. `python dev/giraffe.py dev/model-intake/candidates/giraffe.glb`. Drinking posture and ossicone seating must pass visual review; no external runtime assets.
+
+### Ostrich
+
+`ostrich.glb` adapts [Mint Ostrich](https://mint.gg/free-3d-models/ostrich) (CC0 1.0), source SHA-256 `35717a309cf7cb9ae4daf352e7a3c1ab4c76335511c19c27f95faf8ed8f25aec`. Adaptation: independent 13-joint biped skeleton, reorientation, embedded texture compression and individual coat variations. The reproducible generator is `python dev/model-intake/batch_rig.py ostrich` when the pinned source is placed at dev/model-intake/candidates/ostrich.glb. Raw source not included in production.
