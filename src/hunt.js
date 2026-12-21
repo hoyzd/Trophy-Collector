@@ -481,7 +481,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   function spawn(spec, index, target,record,entry,trophyActor=false) {
     if(observation)target=expansionTrophy?trophyActor:!expansionSurvey&&expansionTargets.has(spec.name);
     const job=record && racks?.take(record);
-    let genes = trophyActor?JSON.parse(JSON.stringify(expansionTrophy.genes)):job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
+    let genes = trophyActor?JSON.parse(JSON.stringify(expansionTrophy.genes)):job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record,h.c):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
     if(farm && record?.injury?.genes && (record.injury.pendingTag || wildlife.seconds-record.injury.at<recoverySeconds))
       genes=record.injury.genes;
     if (target && index === 0 && h.minimum)
@@ -687,7 +687,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     if(a.mode==="down"||a.record?.injury||(!farm&&a.impacts.length))return;
     if(farm && a.impacts.length){a.impacts=[];a.zones=[];a.limp=0;a.hp=78;}
     const job=racks?.take(a.record);
-    const genes=job?.genes??express(wildlife,a.spec,a.record);
+    const genes=job?.genes??express(wildlife,a.spec,a.record,h.c);
     const model=(h.build??animal)(scene,a.spec,false,genes,job?.surfaces);
     // A newly built rig must pose before the distance throttle can skip it.
     model.root.position.copy(a.root.position);
@@ -1768,7 +1768,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
           if(!farm)refreshVisitor(a);
           else if(a.mode!=="down"){
             a.needsRig=true;
-            racks?.request(a.record,()=>express(wildlife,a.spec,a.record));
+            racks?.request(a.record,()=>express(wildlife,a.spec,a.record,h.c));
           }
         }
         sheds?.sync();
