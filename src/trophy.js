@@ -26,6 +26,21 @@ const styles={
   Oryx:[.44,.045,0,0,.026],Springbok:[.49,.34,.4,0,.057],
   Duiker:[.5,.08,0,0,.102],Giraffe:[.08,.13,0,0,.165],
 };
+// Opt-in revision for permanent structures only. Preserve legacy geometry
+// for every saved animal without the explicit revision marker. Keep sockets
+// fixed and vary curvature independently of final length.
+function permanentVariation(path,spec,g,d,side){
+ const r=randomStream(g.seed+"/permanent-morph/1/"+side);
+ const medial=spec.name==="Rhino",tusk=g.feature==="Tusk";
+ const sweep=.84+.32*d.fork, rise=.9+.2*d.height;
+ const width=.88+.24*d.width, hook=(d.curl-.5)*(tusk?.20:.13);
+ const skew=(r()-.5)*.08, arch=(d.balance-.5)*.12;
+ return path.map(([x,y,z],i)=>{
+  const t=i/(path.length-1),bend=Math.sin(Math.PI*t);
+  return [x*sweep+hook*t*t+skew*bend,y*rise+arch*bend,
+   medial?0:z*width+side*(d.fork-.5)*.12*bend];
+ });
+}
 function permanent(spec,g,d,side){
   const name=spec.name, s=side, horn=g.feature==="Horn";
   const L=g.development*(s===1?g.symmetry:1),w=.75+.5*d.width;
@@ -70,9 +85,22 @@ function permanent(spec,g,d,side){
   if(name==="Hippo"&&g.dentition===2)base[2]=s*.083*(.5+.5*g.chest)*unit;
   if(name==="Elephant"&&g.dentition===2)base[2]=s*.136*(.5+.5*g.chest)*unit;
   const length=L*(name==="Rhino"&&s<0?.44:1);
+  if(g.permanentMorph===1)path=permanentVariation(path,spec,g,d,s);
   const scale=length/arc(path);
+  let broken=false;
+  // Permanent wear is identity/age based, not rerolled each calendar year.
+  // Cut an existing tip after scaling, never renormalize a damaged length.
+  if(g.permanentMorph===1 && g.feature!=="Ossicone"){
+    const wear=randomStream(g.seed+"/permanent-wear/1/"+s);
+    const threshold=.02+.13*d.abnormal;
+    if(wear()<threshold && g.age>=4+10*wear()){
+      const retain=.62+.27*wear();
+      path=path.slice(0,Math.max(2,Math.ceil(path.length*retain)));
+      broken=true;tip=.55;
+    }
+  }
   return {side:s,kind:horn?"Horn":g.feature,radius:length*ratio*g.girth,tip,
-    path:path.map(p=>p.map((v,i)=>base[i]+v*scale))};
+    ...(broken?{broken:true}:{}),path:path.map(p=>p.map((v,i)=>base[i]+v*scale))};
 }
 // Revision 3 uses a low, wrapping beam with a forward, inward hook.
 // cm in skull space. Keep the revision on the phenotype, including sheds.
