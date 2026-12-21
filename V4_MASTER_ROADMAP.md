@@ -1,6 +1,6 @@
 # Trophy Collector V4 · Foundation and identity
 
-Ohio Free Hunt takes precedence over further regional expansion. Tested on development at 92481c3, b37ffef and 2656a58 for movement, wider habitats, social traffic and forward season selection. Continue with optics, retained observations, optional management, navigation and archive-backed certification. See V4_HANDOFF.md for release isolation and testing.
+Ohio Free Hunt takes precedence over further regional expansion. Tested on development at 92481c3, b37ffef and 2656a58 for movement, wider habitats, social traffic and forward season selection. a7079dc specialized optics and retained observations released together with those changes in main aa40fc9, 129 live payloads verified. Continue with optional management, navigation and archive-backed certification. See V4_HANDOFF.md for release isolation and testing.
 
 Read [V4_HANDOFF.md](V4_HANDOFF.md) first. V4 supersedes the V3 sequence and region counts. Keep the existing browser game, art licenses, two wallets, inventory, reports, permits, regional cases, wildlife DNA and body versions. Protect the original Ohio format of selectable viewpoints. No energy timers, paid services, real-money systems or forced resets. All new save fields require additive versioning, idempotent migrations and tests with real old shapes.
 

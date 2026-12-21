@@ -1,6 +1,10 @@
-# V4 continuation · December 20, 2026
+# V4 continuation · Ohio Free Hunt
 
 ## Active priority · Ohio Free Hunt immersion
+
+**Production verified** [aa40fc9](https://github.com/hoyzd/Trophy-Collector/actions/runs/50710681992), build 4.6dcad7d1b37d. Published only the Ohio work through development a7079dc, leaving the unfinished chapter conversion off main. Local release worktree ../scratch/v4-release passed 40 Node files plus Chromium ohio.py and farm_calendar.py. Live verify_release.py checked 129 cached payloads by digest, then selected Ohio offline. The runner warned about deprecated Node 20 actions. Production main is no longer dc3ccb7.
+
+* a7079dc · Integrated checkpoint 61 controls and scope bands, v4ObservationMemory with explicit live, pinned and last-seen states. Fixed loss of identification on unpin in browser. 60 Node files passed on development. Chromium gear.py, ridge.py and ohio.py passed on development, including 36× at 295.1 yd, touch pin/unpin, 568×320 panel clearance and offline harvest inspection. No physical iPhone. Independent f00faf6 only added future annual tag and armory design notes, no code to import. Keep the active job focused on immersion and voluntary management.
 
 Owner paused the wider V4 conversion. Development on expansion-v2 starting at 2d4d31a. Before changes I checked origin/v4-foundation beca201 (handoff 61), draft PR #4 90c372b and main dc3ccb7. Do not ship the development campaign pilot. Keep the unfinished bow work isolated on local checkpoint/bow-practice-2d4d31a at b533ddc. Investigate negative first-frame dt before resuming it.
 
