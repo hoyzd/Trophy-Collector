@@ -32,11 +32,13 @@ export function conditions(w, at = w.seconds) {
     Math.floor(randomStream(w.key + "/sky/" + Math.floor(at / 60))() * 3)
   ];
   const wind=Math.floor(randomStream(w.key+"/wind/"+Math.floor(at/60))()*8);
+  const wet=randomStream(w.key+"/precipitation/"+Math.floor(at/60))();
+  const precipitation=weather!=="Clear"&&wet<.46?(season===0?"Snow":"Rain"):null;
   return {
     wind,season,life:lifeAt(w,at),
     hour,
-    weather,
-    label:farmTime(at)+" · "+weather,
+    weather,precipitation,
+    label:farmTime(at)+" · "+(precipitation??weather),
   };
 }
 // The wind arrow points downwind relative to the observation point.
@@ -48,7 +50,7 @@ export function perception(a,plot,sky,x,z,at,seen){
   const angle=sky.wind*Math.PI/4;
   const along=x*Math.sin(angle)-z*Math.cos(angle);
   const scent=along>0 && along>distance*.9 && distance<42*caution;
-  const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1);
+  const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1)*(sky.precipitation? .84:1);
   return {
     spotted:seen && !plot.blind && distance<sight,
     scent:scent ? caution*(plot.blind ? .26:plot.stand ? .46:1)*(1.4-distance/60) : 0

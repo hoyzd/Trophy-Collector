@@ -412,10 +412,11 @@ export function ohioWorld(scene, w, assets = {}) {
         w.farm.plots[w.farm.site],tag==="corn"?"corn":"feeder",w.seconds);
     }
     lastSky=tick;
-    const {hour,weather,season}=conditions(w);
+    const {hour,weather,season,precipitation}=conditions(w);
     const noon=Math.sin((hour-6)*Math.PI/12);
     const mist=weather==="Mist", clear=weather==="Clear";
     scene.fog.density=((mist ? .0036 : .00195)+(1-noon)*.00045)*(w.farm.site===4?.69:w.farm.site===5?2.15:1);
+    if(precipitation)scene.fog.density*=precipitation==="Snow"?1.24:1.36;
     if(magnifying && isField(w.farm.site))scene.fog.density*=.72;
     scene.fog.color.copy(warm).lerp(daylight,clear?noon:.72);
     if(dome){

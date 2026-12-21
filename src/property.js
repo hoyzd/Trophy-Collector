@@ -1,3 +1,4 @@
+import {validCameraPhoto} from "./v4CameraHistory.js";
 import {nameAnimal} from "./v4ImmersionKit.js";
 import {familyOf,cameraActivity,farmCensus,farmReportView} from "./v4FarmEvidence.js";
 import {habitats,parcel} from "./landscape.js";
@@ -45,7 +46,7 @@ export function property(host, w, save, travel) {
     const history=travel?"":`<details class="cameraHistory" ${historyOpen?"open":""}><summary>Trail camera history · ${archive.length} recorded deer</summary>
       <p>Recorded visits only. Earlier sightings are not recreated. Each deer keeps its first and most recent camera records.</p>
       ${current?`<label>Individual deer <select data-history>${archive.map(a=>`<option value="${a.seed}" ${a.seed===historySeed?"selected":""}>${a.sex} · ${a.seed.slice(0,8)}${w.regions[ohio].Whitetail.some(v=>v.seed===a.seed)?"":" · Archived"}</option>`).join("")}</select></label>
-      <div class="cameraHistoryRows">${current.visits.map(v=>`<div><b>Year ${Math.floor(v.tick/12)+1} · Month ${v.tick%12+1} · ${farmTime(v.at)}</b><span>${locations[v.site]} · Age ${cameraAge(v.ageMonths)}</span></div>`).join("")}</div>`:"<p>Place a trail camera and allow wildlife to pass it to begin recording.</p>"}</details>`;
+      <div class="cameraHistoryRows">${current.visits.map(v=>`<div><b>Year ${Math.floor(v.tick/12)+1} · Month ${v.tick%12+1} · ${farmTime(v.at)}</b><span>${locations[v.site]} · Age ${cameraAge(v.ageMonths)}</span>${validCameraPhoto(v.photo)?`<img class="trailPhoto" src="${v.photo}" alt="Simulated trail camera photograph" loading="lazy"><small>Live scene frame · ${farmTime(v.photoAt)} · subject may be obscured</small>`:"<small>No rendered photo available for this exposure.</small>"}</div>`).join("")}</div>`:"<p>Place a trail camera and allow wildlife to pass it to begin recording.</p>"}</details>`;
     const plot = w.farm.plots[selected];
     const priorHabitat=host.querySelector(".habitatPlan");
     if(priorHabitat)habitatOpen=priorHabitat.open;
