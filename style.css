@@ -1620,3 +1620,9 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 #field #breathHold[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 #field #breathHold:disabled{opacity:.6}
 #field #breathHold[hidden],#field.glassing #breathHold,#field:has(#pausePanel:not([hidden])) #breathHold,#field:has(#farmMap:not([hidden])) #breathHold{display:none}
+
+/* User-selected scope artwork; center remains the original game aim point. */
+#field.scoped[data-sight="fine"] #reticle {background:radial-gradient(#e84426 1px,transparent 1.6px),linear-gradient(#151515,#151515) center/1px 100% no-repeat,linear-gradient(#151515,#151515) center/100% 1px no-repeat}
+#field.scoped[data-sight="dot"] #reticle {background:radial-gradient(#e84426 2px,transparent 3px)}
+#field.scoped[data-sight="ring"] #reticle {background:radial-gradient(circle, #e84426 1.5px,transparent 2.5px 13px,#171d18 13px 15px,transparent 16px)}
+#field #pausePanel select{width:100%;min-height:40px;font-size:14px}
