@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fresh,restore,regions,species,rifles,hunts} from "../src/game.js";
+import {habitat} from "../src/population.js";
+import {catalogue} from "../src/records.js";
+import {careerGoals,expandLodge,lodgeWalls,validLegacy} from "../src/v4Legacy.js";
+import {nameAnimal,selectFinish} from "../src/v4ImmersionKit.js";
+test("optional legacy profile, cosmetic selection and wildlife identity names round-trip without migration",()=>{
+ const s=fresh();assert.deepEqual(restore(JSON.stringify(s)),s);
+ s.freeHunt.credits=6000;
+ assert.equal(expandLodge(s),true);
+ assert.equal(s.freeHunt.credits,0);assert.equal(lodgeWalls(s).length,16);
+ assert.equal(selectFinish(s.freeHunt,0,"walnut"),true);
+ const w=habitat(s.freeHunt,7,regions[7],"c".repeat(32));
+ const deer=w.regions[7].Whitetail[0];
+ assert.equal(nameAnimal(w,deer.seed,"Old Oak"),true);
+ const e=catalogue(s),g=careerGoals(e,species,regions,rifles,x=>x.r.c??hunts[x.r.n]?.c);
+ assert.equal(validLegacy(s,e,g),true);
+ assert.deepEqual(restore(JSON.stringify(s)),s);
+ const bad=JSON.parse(JSON.stringify(s));bad.legacy.claims=["harvest-100"];
+ assert.throws(()=>restore(JSON.stringify(bad)));
+});
