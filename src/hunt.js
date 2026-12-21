@@ -4,7 +4,7 @@ import {appearance,fieldPan} from "./v4ImmersionKit.js";
 import {annualHunt,preflightTags,inspectionTicket} from "./ohioTags.js";
 import {study,stewardship} from "./v4HerdManagement.js";
 import {ammoProfile,ammoStats,ammoProfiles} from "./v4AmmoProfiles.js";
-import {scopePowers} from "./supplies.js";
+import {scopePowers,matches} from "./supplies.js";
 import {breathMeter} from "./v4BreathMeter.js";
 import {guides,objective,evidence,finalReport} from "./story.js";
 import {landing,shedSign,reserveEvidence,strapSign,bellSign,collarSign,feedingSign,channelWatch,ridgeFilm,creekWatch,stakeout,crossingFilm} from "./episodes.js";
@@ -136,7 +136,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
-import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure} from "./v4Habitat.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
@@ -1708,6 +1708,39 @@ export function play(el, h, s, done, save, review) {
             disturb(wildlife,12);
             remember(a.record,now);
             notify(cue.spotted?"Movement spotted":"Deer spooked");
+          }
+        }
+      }
+    }
+    if(animate.habitat&&visitorSky){
+      pan=Math.max(0,pan-dt*.68)+Math.hypot(yaw-lastYaw,pitch-lastPitch);
+      lastYaw=yaw;lastPitch=pitch;
+      const sweep=pan>.58;
+      if(t>=nextSense){
+        nextSense=t+.5;
+        if(sweep)pan=0;
+        for(const a of herd){
+          if(a.departing||a.stalk||a.hurt||a.bleed||!["walk","watch","graze","drink","rest","alert"].includes(a.mode))continue;
+          const p=a.root.position,x=p.x-camera.position.x,z=p.z-camera.position.z;
+          if(Math.hypot(x,z)>48){a.concern=0;continue;}
+          let seen=false;
+          if(sweep&&Math.hypot(x,z)<34){
+            const delta=p.clone().sub(camera.position);delta.y+=a.root.scale.x*.8;
+            const distance=delta.length();
+            ray.set(camera.position,delta.normalize());
+            seen=!animate.blocked(ray,distance);
+          }
+          const tier=slot=>{const item=equipment(slot);return item&&matches(item,h.c,a.spec)?item.tier:0;};
+          const cue=visitorPerception({x,z,sky:visitorSky,type:a.spec.type,temper:a.temper,cover,camo:tier("camo"),control:tier("control"),moving:sweep,lineOfSight:seen});
+          const neighbor=herd.some(b=>b!==a&&b.spec===a.spec&&b.mode==="flee"&&p.distanceToSquared(b.root.position)<64);
+          const state=visitorConcern(a.concern,cue,neighbor);
+          a.concern=state.value;
+          if(state.flee){
+            a.mode="flee";delete a.stalk;delete a.roamGoal;
+            notify("Wildlife spooked");
+          }else if(state.alert){
+            if(a.mode!=="alert")notify(cue.scent>0?"Downwind · alert":"Movement · alert");
+            a.mode="alert";a.timer=1.6;delete a.roamGoal;
           }
         }
       }
