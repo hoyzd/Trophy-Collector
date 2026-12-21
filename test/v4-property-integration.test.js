@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fresh,restore,regions,species} from "../src/game.js";
+import {habitat,advance,calendar} from "../src/population.js";
+import {locations,validFarm,preference} from "../src/farm.js";
+import {habitats,rangeAt} from "../src/landscape.js";
+import {buyAnnex,ownedSites,toggleRefuge,mayFire} from "../src/v4PropertyManagement.js";
+test("annex purchase preserves existing routes and saves, adds distinct usable habitat, and holds on reload",()=>{
+ const s=fresh(),a=s.freeHunt,w=habitat(a,7,regions[7],"d".repeat(32));
+ const group=w.regions[7].Whitetail,before=JSON.stringify(group),oldPlots=JSON.stringify(w.farm.plots);
+ assert.equal(w.farm.plots.length,6);assert.equal(buyAnnex(a,w),false);
+ a.credits=7500;assert.equal(buyAnnex(a,w),true);assert.equal(a.credits,0);
+ assert.equal(JSON.stringify(group),before);assert.equal(JSON.stringify(w.farm.plots.slice(0,6)),oldPlots);
+ assert.equal(ownedSites(w.farm),8);assert.equal(locations.length,8);
+ assert.ok(habitats[6].groves.length>0);assert.ok(rangeAt(7,.9)>rangeAt(6,.9));
+ assert.equal(toggleRefuge(w.farm,6),true);assert.equal(mayFire(w.farm,6),false);
+ assert.ok(preference(w,group[0],w.seconds).slice(6).every(x=>x>0));
+ w.farm.site=7;
+ assert.equal(validFarm(w),true);assert.deepEqual(restore(JSON.stringify(s)),s);
+ for(let i=0;i<12;i++)advance(w,30,species);
+ assert.equal(validFarm(w),true);
+ assert.ok(w.farmReports.at(-1).habitat.sites===8);
+ assert.deepEqual(restore(JSON.stringify(s)),s);
+});
