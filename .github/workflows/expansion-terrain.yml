@@ -15,3 +15,5 @@ jobs:
       - run: node --test test/v4-expansion-terrain.test.mjs test/v4-field-scale.test.mjs test/v4-visitor-habitats.test.js test/v4-visitor-concealment.test.js test/v4-visitor-navigation.test.js test/v4-visitor-routines.test.js test/v4-region-slots.test.mjs
 
       - run: node --test test/v4-expansion-campaign.test.mjs
+
+      - run: node --test test/v4-expansion-objectives.test.mjs
