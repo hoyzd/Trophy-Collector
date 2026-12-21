@@ -1046,12 +1046,29 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       sound("reload");
     }
   }
+  function recoveryTarget(){
+    if(!recovery||!glass||paused||ended||finish)return null;
+    ray.setFromCamera(zero,camera);
+    let nearest=Infinity,target=null;
+    for(const a of herd){
+      if(!visible(a))continue;
+      a.root.updateMatrixWorld(true);
+      const hit=ray.intersectObject(a.root,true).find(hit=>hit.object.visible&&hit.object.userData.zone);
+      if(hit&&hit.distance<nearest){nearest=hit.distance;target=a;}
+    }
+    return target&&recovery.ready(target)&&!animate.blocked(ray,nearest)?target:null;
+  }
+  const recoverButton=$("recoverAnimal");
+  if(recoverButton)recoverButton.onpointerdown=e=>{
+    e.preventDefault();const target=recoveryTarget(),facts=target&&recovery.claim(target,true);
+    if(!facts)return;recoverButton.hidden=true;settleDown(target,facts.distance,facts);
+  };
   function binoculars() {
     if (paused || finish) return;
     glass = !glass;
     channel?.identify(null);
     if(farm)message=0;
-    if(!glass)$("collect").hidden=true;
+    if(!glass){$("collect").hidden=true;if(recoverButton)recoverButton.hidden=true;}
     nextScan = 0;
     el.classList.toggle("glassing",glass);
     el.classList.toggle("scoped",!glass && zoom);
@@ -1076,6 +1093,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   function scan() {
     if(hide||h.found)return;
     if(glass)sheds?.scan(camera,glass);
+    if(recovery&&recoverButton){
+      const body=recoveryTarget();recoverButton.hidden=!body;
+      if(body)recoverButton.textContent="Recover · "+body.spec.name;
+    }
     const {target,nearest}=inSight();
     if(ranging){
       const pro=ranging.tier===2;
