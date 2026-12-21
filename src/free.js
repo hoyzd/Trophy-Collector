@@ -1,3 +1,4 @@
+import {recordQuality} from "./v4PropertyManagement.js";
 import {annualHunt,settleTag} from "./ohioTags.js";
 import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
 import {marsh} from "./specialists.js";
@@ -91,5 +92,6 @@ export function harvest(account,h,a,distance) {
   // families on their established path until their renderers are verified.
   const saved=h.ohio && !h.ghost ? archiveRecoveredCrown(report,a,account.harvests):report;
   account.harvests.push(saved);
+  if(annual)recordQuality(account.wildlife,saved,calendar(account.wildlife).tick);
   return saved;
 }

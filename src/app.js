@@ -370,7 +370,7 @@ function render(page = 8) {
   if(tab===9&&region===ohio){
     const w=habitat(wallet,ohio,localSpecies(ohio));
     const map=document.querySelector("#farmPlan");
-    property(map,w,save);
+    property(map,w,save,undefined,wallet);
     map.onclick=e=>{
       const jump=e.target.closest("[data-jump]");
       if(!jump)return;

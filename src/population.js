@@ -1,3 +1,4 @@
+import {captureHabitat} from "./v4PropertyManagement.js";
 import {archiveRelative,validFarmPedigree,beginFarmYear,recordFarmEvent,validFarmReports} from "./v4FarmEvidence.js";
 import {validStudies} from "./v4HerdManagement.js";
 import {validInjury,recoverySeconds} from "./impact.js";
@@ -77,6 +78,7 @@ export function habitat(account,c,species,key=seedId()){
       w.farm.rackFrom=Math.floor((calendar(w).tick-3)/12);
     }else updateFarm(w);
     beginFarmYear(w,calendar(w).tick,group);
+    captureHabitat(w,calendar(w).tick);
   }
   return w;
 }
@@ -167,7 +169,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
       const r=randomStream(w.key+"/"+c+"/"+name+"/"+tick);
       const deer=spec.type==="deer",limit=populationLimit(c);
       const ohioHerd=+c===ohio&&name==="Whitetail";
-      if(ohioHerd)beginFarmYear(w,tick,group);
+      if(ohioHerd){beginFarmYear(w,tick,group);captureHabitat(w,tick);}
       for(let i=group.length-1;i>=0;i--){
         const a=group[i],age=tick-a.born;
         // A mortally struck resident awaits recovery at its original site.

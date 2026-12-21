@@ -55,10 +55,11 @@ export function farmCensus(herd,tick){
  return r;
 }
 const events=["births","arrivals","departures","harvests"];
+const optionalDetails=(r,tick)=>(r.quality===undefined||r.quality&&nat(r.quality.count)&&r.quality.count<=r.harvests&&Number.isFinite(r.quality.total)&&r.quality.total>=0&&Number.isFinite(r.quality.best)&&r.quality.best>=0&&r.quality.best<=r.quality.total)&&(r.habitat===undefined||r.habitat&&nat(r.habitat.tick)&&r.habitat.tick<=tick&&Math.floor(r.habitat.tick/12)===r.year&&[4,6,8].includes(r.habitat.sites)&&["planted","established","cover","refuges"].every(k=>nat(r.habitat[k])&&r.habitat[k]<=r.habitat.sites)&&r.habitat.established<=r.habitat.planted&&nat(r.habitat.forage)&&r.habitat.forage<=100*r.habitat.sites);
 const censusOK=c=>c&&["total","male","female","young","developing","mature","pending"].every(k=>nat(c[k])&&c[k]<=88)&&c.male+c.female===c.total&&c.young+c.developing+c.mature===c.total&&c.pending<=c.total;
 export function validFarmReports(rows,tick){
  if(rows===undefined)return true;
- return Array.isArray(rows)&&rows.length>0&&rows.length<=reportLimit&&nat(tick)&&rows.every((r,i)=>r&&nat(r.year)&&nat(r.startTick)&&Math.floor(r.startTick/12)===r.year&&r.startTick<=tick&&censusOK(r.opening)&&events.every(k=>nat(r[k])&&r[k]<=1000000)&&(!i||r.year>rows[i-1].year&&(rows[i-1].coverageGap===true||r.year===rows[i-1].year+1&&r.startTick===r.year*12&&r.opening.total===rows[i-1].closing?.total))&&(i===rows.length-1?r.closing===undefined&&r.coverageGap===undefined&&r.year===Math.floor(tick/12):censusOK(r.closing)&&(r.coverageGap===undefined||r.coverageGap===true)));
+ return Array.isArray(rows)&&rows.length>0&&rows.length<=reportLimit&&nat(tick)&&rows.every((r,i)=>r&&nat(r.year)&&nat(r.startTick)&&Math.floor(r.startTick/12)===r.year&&r.startTick<=tick&&censusOK(r.opening)&&optionalDetails(r,tick)&&events.every(k=>nat(r[k])&&r[k]<=1000000)&&(!i||r.year>rows[i-1].year&&(rows[i-1].coverageGap===true||r.year===rows[i-1].year+1&&r.startTick===r.year*12&&r.opening.total===rows[i-1].closing?.total))&&(i===rows.length-1?r.closing===undefined&&r.coverageGap===undefined&&r.year===Math.floor(tick/12):censusOK(r.closing)&&(r.coverageGap===undefined||r.coverageGap===true)));
 }
 export function beginFarmYear(w,tick,herd){
  const year=Math.floor(tick/12),last=w.farmReports?.at(-1);
