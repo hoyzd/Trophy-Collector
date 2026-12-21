@@ -136,7 +136,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
-import {visitorEntry,visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval} from "./v4Habitat.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
@@ -631,6 +631,22 @@ export function play(el, h, s, done, save, review) {
     Object.assign(a,model,{genes});
   }
   const companionQueue=[];
+  const visibilityRay=new T.Raycaster(),visibilityPoint=new T.Vector3();
+  function visitorHidden(x,z,radius=1.7){
+    const view={x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,fov:camera.fov,aspect:camera.aspect};
+    if(visitorOutsideView({x,z},view,radius))return true;
+    // Require multiple sampled body points to be concealed by real geometry.
+    // Fog alone never licenses a pop-in or a disappearance.
+    for(const [offset,height] of [[0,.55],[-radius*.65,1.35],[radius*.65,2.2]]){
+      const px=x+offset;
+      visibilityPoint.set(px,animate.height(px,z)+height*Math.max(1,radius/1.7),z).sub(camera.position);
+      const distance=visibilityPoint.length();
+      if(distance<1)return false;
+      visibilityRay.set(camera.position,visibilityPoint.normalize());
+      if(!animate.blocked(visibilityRay,distance))return false;
+    }
+    return true;
+  }
   const rigBudget=()=>animate.habitat?visitorRigBudget(slowFrames,limited):tuning.maxHerd;
   function clearVisitorEntry(x,z){
     return !animate.water(x,z)&&!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+1.2)&&
@@ -640,7 +656,7 @@ export function play(el, h, s, done, save, review) {
     if(companionQueue.length){
       const job=companionQueue.shift(),leader=job.leader;
       if(herd.length<rigBudget()&&herd.filter(b=>b.spec===leader.spec&&b.mode!=="down").length<herdGoal(leader.spec)&&herd.includes(leader)&&!["down","flee","charge"].includes(leader.mode)){
-        const entry=companionEntry(animate.habitat,leader.root.position,clearVisitorEntry,leader.root.scale.x);
+        const entry=companionEntry(animate.habitat,leader.root.position,(x,z)=>clearVisitorEntry(x,z)&&visitorHidden(x,z),leader.root.scale.x);
         if(entry&&claimCompanion(wildlife,h.c,leader.spec,job.record,active)){
           const follower=spawn(leader.spec,0,true,job.record,entry);
           follower.dir=leader.dir;follower.root.rotation.y=leader.root.rotation.y;
@@ -651,7 +667,7 @@ export function play(el, h, s, done, save, review) {
     }
     if (t < nextVisit || herd.length >= rigBudget()) return;
     // Resolve physical availability before marking a resident seen.
-    const entry=animate.habitat?visitorEntry(animate.habitat,Math.random,clearVisitorEntry):null;
+    const entry=animate.habitat?concealedVisitorEntry(animate.habitat,Math.random,clearVisitorEntry,visitorHidden):null;
     if(animate.habitat&&!entry){nextVisit=t+2;return;}
     // One lead per outstanding species, still subject to visitor availability.
     const lead=h.leads?.shift();
@@ -1364,8 +1380,13 @@ export function play(el, h, s, done, save, review) {
         delete a.boltAt;
       }
       if(a.boundAt!==undefined&&t-a.boundAt>.24)a.mode="flee";
+      if(animate.habitat&&(a.departing||a.mode==="flee")&&a.mode!=="charge"){
+        a.departing=true;
+        if(!a.exitGoal)a.exitGoal=visitorExit(animate.habitat,p,visitorHidden);
+        if(a.mode!=="flee")a.mode="walk";
+      }
       const fast=["charge","flee"].includes(a.mode);
-      if((a.timer-=dt)<0&&!fast){
+      if((a.timer-=dt)<0&&!fast&&!a.departing){
         if(a.routine){
           if(a.mode==="graze")a.routine.lastMeal=t;
           if(a.mode==="drink"&&animate.water(p.x,p.z))a.routine.lastDrink=t;
@@ -1373,7 +1394,7 @@ export function play(el, h, s, done, save, review) {
         }
         chooseActivity(a);
       }
-      if(!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&Math.hypot(p.x-a.roamGoal.x,p.z-a.roamGoal.z)<.75){
+      if(!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&Math.hypot(p.x-a.roamGoal.x,p.z-a.roamGoal.z)<.75){
         a.timer=0;delete a.roamGoal;a.mode="watch";
       }
       const walking=fast||a.mode==="walk"||a.mode==="trot";
@@ -1390,7 +1411,8 @@ export function play(el, h, s, done, save, review) {
       }else if(walking){
         const pursuit=!fast&&a.stalk;
         if(pursuit)speed=pursuit.pace;
-        const route=!fast&&!pursuit&&a.mode==="walk"?visitorVector(p,a.roamGoal):null;
+        const routeGoal=a.departing?a.exitGoal:a.roamGoal;
+        const route=!pursuit&&(a.departing||!fast&&a.mode==="walk")?visitorVector(p,routeGoal):null;
         if(route)a.dir=route.x>=0?1:-1;
         let lateral=route?.z??(a.mode==="flee"?-.37:0);
         const steer=(x,z,r)=>{
@@ -1411,11 +1433,12 @@ export function play(el, h, s, done, save, review) {
         let heading=Math.atan2(-lateral,route?.x??a.dir);
         const pad=Math.min(.7,.22*a.root.scale.x);
         if(animate.habitat){
-          const goal=pursuit?pursuit.prey.root.position:route?a.roamGoal:{x:p.x+Math.cos(heading)*3,z:p.z-Math.sin(heading)*3};
+          const goal=pursuit?pursuit.prey.root.position:route?routeGoal:{x:p.x+Math.cos(heading)*3,z:p.z-Math.sin(heading)*3};
           const clearHeading=visitorHeading(p,goal,animate.obstacles,pad);
           if(clearHeading===null){speed=0;if(!fast&&!pursuit)a.timer=0;}
           else heading=clearHeading;
         }
+        if(a.departing&&a.exitGoal&&Math.abs(a.exitGoal.x)>=84&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<.85)speed=0;
         speed*=turn(a.root,heading,dt);
         const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
         if(!animate.habitat||visitorPathClear(p,next,animate.obstacles,pad)){p.x=next.x;p.z=next.z;}
@@ -1427,7 +1450,14 @@ export function play(el, h, s, done, save, review) {
           a.mode="graze";
           say(h.clearLane?"She’s clear. You’ve got the buck.":h.entry.clear);
         }
-        if(Math.abs(p.x)>(animate.habitat?animate.habitat.half+6:22)&&a.target)return "Target escaped";
+        if(animate.habitat&&a.departing&&t>=(a.nextExitCheck??0)){
+          a.nextExitCheck=t+.3;
+          if(visitorCanDepart(animate.habitat,p,(x,z)=>visitorHidden(x,z,Math.max(1.7,a.root.scale.x))))return "Target escaped";
+          // If the player follows a departing animal, keep it physically
+          // present and walking outward instead of deleting it in view.
+          if(a.exitGoal&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<1.4&&Math.abs(a.exitGoal.x)<84)
+            a.exitGoal={x:Math.sign(a.exitGoal.x)*Math.min(85,Math.abs(a.exitGoal.x)+12),z:a.exitGoal.z};
+        }else if(!animate.habitat&&Math.abs(p.x)>22&&a.target)return "Target escaped";
       }else if(a.mode==="spar"||a.mode==="rub"){
         const rival=a.mode==="spar"?a.partner:null;
         if(rival&&rival.mode!=="spar"){
@@ -1588,7 +1618,10 @@ export function play(el, h, s, done, save, review) {
       const a=herd[i];
       if (h.free && t>a.expires) {
         if (a.mode==="down") { removeAnimal(a); continue; }
-        a.mode="flee";
+        if(animate.habitat&&!a.bleed&&!a.hurt&&a.mode!=="charge"){
+          a.departing=true;
+          if(a.mode!=="flee")a.mode="walk";
+        }else a.mode="flee";
       }
       let reason = move(a, dt);
       if(ended)return;

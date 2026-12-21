@@ -184,3 +184,36 @@ export function visitorPoseInterval({distance,scale=1,focused=false,urgent=false
  if(distance<28)return slow?.12:.065;
  return slow?.24:.125;
 }
+
+// Conservative horizontal frustum, including the animal's angular width.
+// The camera may pan or zoom, so this is evaluated on actual field state.
+export function visitorOutsideView(point,view,radius=1.7){
+ const dx=point.x-view.x,dz=point.z-view.z,distance=Math.hypot(dx,dz);
+ if(distance<radius)return false;
+ const delta=Math.atan2(-dx,-dz)-view.yaw;
+ const angle=Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)));
+ const half=Math.atan(Math.tan(view.fov*Math.PI/360)*view.aspect);
+ return angle>half+Math.asin(Math.min(1,radius/distance))+.05;
+}
+// Prefer a normal encounter location when hidden; otherwise try covered
+// boundary approaches. No fallback to a visibly occupied lane.
+export function concealedVisitorEntry(profile,random,clear,hidden){
+ const allowed=(x,z)=>clear(x,z)&&hidden(x,z);
+ const entry=visitorEntry(profile,random,allowed);
+ if(entry)return entry;
+ for(const d of [profile.near+2,profile.far*.55,profile.far-2])
+  for(const side of [-1,1]){
+   const x=side*(profile.half-1),z=-d;
+   if(allowed(x,z))return {x,z};
+  }
+ return null;
+}
+export function visitorExit(profile,position,hidden=()=>false){
+ const z=clamp(position.z,-profile.far-3,-10),edge=profile.half+7;
+ const choices=[{x:-edge,z},{x:edge,z},{x:-edge,z:-profile.far-3},{x:edge,z:-profile.far-3}];
+ const score=p=>Math.hypot(p.x-position.x,p.z-position.z)+(hidden(p.x,p.z)?0:12);
+ return choices.sort((a,b)=>score(a)-score(b))[0];
+}
+export function visitorCanDepart(profile,position,hidden){
+ return Math.abs(position.x)>=profile.half+4&&hidden(position.x,position.z);
+}
