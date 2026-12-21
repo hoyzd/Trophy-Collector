@@ -1,3 +1,4 @@
+import {bindEvidenceArtifact} from "./v4ExpansionEvidenceData.js";
 // Integration candidate: translate a reviewed draft into canonical runtime
 // contract data. No synthetic evidence, no save writes, no publishing.
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
@@ -20,7 +21,7 @@ export function bindReviewedContract(job, runtime, engine) {
   if(startingSite===null)return null;
   const protect=(job.objective.protect??[]).map(species);
   if(protect.some(s=>s===null))return null;
-  const requirements=[];
+  const requirements=[],artifacts=[];
   for(const r of job.objective.requirements){
     if(!runtime.proofs.includes(r.kind))return null;
     const where={...r.where};
@@ -36,7 +37,11 @@ export function bindReviewedContract(job, runtime, engine) {
       where.sites=where.sites.map(site);
       if(where.sites.some(s=>s===null))return null;
     }
-    if(r.kind==="evidence"&&(!text(where.evidenceId)||!runtime.evidenceIds?.includes(where.evidenceId)))return null;
+    if(r.kind==="evidence"){
+      if(!text(where.evidenceId)||!runtime.evidenceIds?.includes(where.evidenceId)||job.dependencies?.includes("scripted-interruption"))return null;
+      const artifact=bindEvidenceArtifact(runtime.evidenceArtifacts?.[where.evidenceId],where,runtime.region);
+      if(!artifact)return null;artifacts.push(artifact);
+    }
     requirements.push({...r,where});
   }
   // Alias collisions must not make a legal harvest count as a protected one.
@@ -67,5 +72,5 @@ export function bindReviewedContract(job, runtime, engine) {
     return {...result,failed:result.failed||wrongClass||forbidden,
       complete:result.complete&&!wrongClass&&!forbidden,wrongClass,forbidden};
   }
-  return {contract:{...job,region:runtime.region,site:startingSite,objective,readiness:"reviewed"},loadoutAllowed,assess};
+  return {contract:{...job,region:runtime.region,site:startingSite,objective,artifacts,readiness:"reviewed"},loadoutAllowed,assess};
 }
