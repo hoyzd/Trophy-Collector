@@ -5,6 +5,7 @@ placement, deformation, silhouette or live-game anatomy.
 """
 import json,math,struct,sys
 from pathlib import Path
+from expansion_gait import leg_cycle
 root=Path(sys.argv[1] if len(sys.argv)>1 else 'candidate-output')/'rigged-candidates'
 profiles=json.loads((Path(__file__).parent/'expansion-rig-landmarks.json').read_text())
 out=root.parent/'animated-candidates'
@@ -67,10 +68,25 @@ def bake(file,cfg):
         for i,limb in enumerate(['HindL','HindR','ForeL','ForeR']):
             if not moving:continue
             wave=[x+phases[i]*2*math.pi for x in t]
-            track(limb,[speed*math.sin(x) for x in wave])
             direction=-1 if limb.startswith('Hind') else 1
-            track(limb+'Knee',[direction*bend*(1 if name=='Walk' else 1.35)*max(0,math.cos(x)) for x in wave])
-            track(limb+'Foot',[-direction*bend*.35*max(0,math.cos(x)) for x in wave])
+            if cfg['style']=='hare':
+                track(limb,[speed*math.sin(x) for x in wave])
+                track(limb+'Knee',[direction*bend*1.35*max(0,math.cos(x)) for x in wave])
+                track(limb+'Foot',[-direction*bend*.35*max(0,math.cos(x)) for x in wave])
+                continue
+            upper=doc['nodes'][nodes[limb+'Knee']]['translation'][:2]
+            lower=doc['nodes'][nodes[limb+'Foot']]['translation'][:2]
+            leg_length=math.hypot(*upper)+math.hypot(*lower)
+            # Shorter plantigrade and suine strides avoid exaggerated high stepping.
+            stride=leg_length*({'bear':.28,'suine':.30}.get(cfg['style'],.38) if name=='Walk' else {'bear':.46,'suine':.48}.get(cfg['style'],.60))
+            lift=leg_length*(.09 if name=='Walk' else .19)
+            duty=.70 if cfg['style']=='bear' and name=='Walk' else .64 if name=='Walk' else .45
+            poses=[leg_cycle(upper,lower,j/24+phases[i],stride,lift,duty,direction) for j in range(25)]
+            # Ensure exactly identical loop endpoints, even with fractional phases.
+            poses[-1]=poses[0]
+            track(limb,[p[0] for p in poses])
+            track(limb+'Knee',[p[1] for p in poses])
+            track(limb+'Foot',[p[2] for p in poses])
         for i,bone in enumerate(['Tail','TailMid','Brush']):
             track(bone,[(.13 if moving else .06)*math.sin(x-i*.7) for x in t],1)
         clips.append({'name':name,'samplers':samplers,'channels':channels})
