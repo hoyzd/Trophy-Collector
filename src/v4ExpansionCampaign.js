@@ -1,0 +1,56 @@
+import {expansionCatalog,expansionChapterCards} from "./v4ExpansionCampaignData.js";
+import {compileDraft} from "./v4ExpansionDraftCompiler.js";
+import {bindReviewedContract} from "./v4ExpansionContractBinding.js";
+import {reviewRegionDraft} from "./v4ExpansionRegionReview.js";
+import {regionSlot,regionId} from "./v4RegionSlots.js";
+import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
+
+const all=expansionCatalog.map(r=>compileDraft(r,expansionChapterCards[r.id],regionSlot(r.id)));
+const byRegion=new Map(all.map(d=>[d.definition.id,d]));
+const copy=x=>JSON.parse(JSON.stringify(x));
+export function expansionDrafts(){return copy(all);}
+export function expansionDraft(slot){const d=byRegion.get(regionId(slot));return d?copy(d):null;}
+// Read-only work inventory using actual runtime species and proof capabilities.
+// Candidate aliases are not implied by names; callers must explicitly review them.
+export function expansionDependencies(slot,{species=[],proofs=[],weaponClasses=[]}={}){
+ const d=expansionDraft(slot);if(!d)return null;
+ const roster=expansionCatalog.find(r=>r.id===d.definition.id).species;
+ const known=new Set(species.map(s=>typeof s==="string"?s:s?.name));
+ const requiredProofs=new Set(d.jobs.flatMap(j=>j.objective.requirements.map(q=>q.kind)));
+ const requiredClasses=new Set(d.jobs.map(j=>j.requiredClass).filter(Boolean));
+ return {slot,missingSpecies:roster.filter(s=>!known.has(s)),
+  missingProofs:[...requiredProofs].filter(k=>!proofs.includes(k)),
+  missingWeaponClasses:[...requiredClasses].filter(k=>!weaponClasses.includes(k)),
+  sites:Array.from({length:6},(_,i)=>!!expansionSiteForSlot(slot,i)),
+  contracts:d.jobs.length,trophies:d.definition.gates.length};
+}
+// Integrator supplies a verified build registry, not save data or a client
+// request. This bridge binds only whole regions proven by the canonical
+// engine, then checks progression at the moment of launching. It does not
+// manufacture receipts, unlocks, a model roster, or synthetic field events.
+export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
+ const ready=new Map();
+ if(typeof canLaunch==="function"&&engine&&registry instanceof Map){
+  for(const draft of all){
+   const slot=regionSlot(draft.definition.id),runtime=registry.get(slot);
+   if(!runtime||runtime.region!==slot||runtime.regionId!==draft.definition.id)continue;
+   // Map every draft site to a distinct, real expansion field.
+   const physical=Array.from({length:6},(_,i)=>runtime.sites?.[i]);
+   if(new Set(physical).size!==6||physical.some(i=>!expansionSiteForSlot(slot,i)))continue;
+   const review=reviewRegionDraft(draft,runtime,engine,bindReviewedContract);
+   if(review.ready)ready.set(slot,{draft,runtime});
+  }
+ }
+ return Object.freeze({
+  readySlots:()=>[...ready.keys()],
+  contract(slot,id,equipped,owned){
+   const entry=ready.get(slot);if(!entry||canLaunch(slot,"contract",id)!==true)return null;
+   const job=entry.draft.jobs.find(j=>j.id===id);if(!job)return null;
+   const bound=bindReviewedContract(job,entry.runtime,engine);
+   if(!bound||!bound.loadoutAllowed(equipped,owned))return null;
+   const site=expansionSiteForSlot(slot,bound.contract.site);
+   if(!site)return null;
+   return {contract:bound.contract,field:{id:site.id,site:site.site},assess:bound.assess};
+  }
+ });
+}
