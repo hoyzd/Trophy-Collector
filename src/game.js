@@ -1,3 +1,5 @@
+import {validLegacy,careerGoals} from "./v4Legacy.js";
+import {catalogue} from "./records.js";
 import {validFieldTags} from "./ohioTags.js";
 import {validAmmoProfiles} from "./v4AmmoProfiles.js";
 import {validSightStyle} from "./v4SightStyle.js";
@@ -317,6 +319,7 @@ export function restore(raw) {
     Object.values(s.freeHunt.story??{}).some(f=>!f.trophies.every(validReport))
   )
     throw Error("Invalid save");
+  if(s.legacy!==undefined){const entries=catalogue(s),goals=careerGoals(entries,species,regions,rifles,e=>e.r.c??hunts[e.r.n]?.c);if(!validLegacy(s,entries,goals))throw Error("Invalid legacy data");}
   return s;
 }
 export function sway(t, boss, accuracy) {
