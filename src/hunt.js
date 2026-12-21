@@ -16,7 +16,7 @@ import {tracks} from "./tracks.js";
 import {stalking,openLane,pursuitRole} from "./predators.js";
 import {pose,turn,collapse} from "./motion.js";
 import {decode} from "./dna.js";
-import {habitat,visitor,advance,calendar,observe,express,monthSeconds} from "./population.js";
+import {habitat,visitor,advance,calendar,observe,express,monthSeconds,biology,ohioRate} from "./population.js";
 import {shedField} from "./sheds.js";
 import {species} from "./game.js";
 import { tuning, encounter, effectiveness, deploy, fieldValue, harvest, waitTime } from "./free.js";
@@ -1358,8 +1358,10 @@ export function play(el, h, s, done, save, review) {
     if (Math.floor(t / 5) !== Math.floor((t - dt) / 5)) sound("bird");
     if(hide)wildlife.seconds+=dt;
     else if (h.free) {
-      if(!h.ghost && wildlife.seconds%monthSeconds+dt>=monthSeconds){
-        advance(wildlife,dt,species,active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0);
+      const rate=farm && !h.ghost ? ohioRate:1;
+      const nextBio=biology(wildlife)+dt*rate;
+      if(!h.ghost && nextBio>=(calendar(wildlife).tick+1)*monthSeconds){
+        advance(wildlife,dt,species,active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0,rate);
         nextFarm=0;
         racks?.clear();
         for(const a of herd){
@@ -1371,7 +1373,10 @@ export function play(el, h, s, done, save, review) {
         }
         sheds?.sync();
         save();
-      }else wildlife.seconds+=dt;
+      }else{
+        if(!h.ghost && (rate!==1 || wildlife.bioSeconds!==undefined))wildlife.bioSeconds=nextBio;
+        wildlife.seconds+=dt;
+      }
       if(farm){
         syncFarm();
         buildFarmVisitor();

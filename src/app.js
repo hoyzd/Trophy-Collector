@@ -13,7 +13,8 @@ import {repeater,repeaterCost,redeemRepeater,remainingTargets,series,ghostReport
 import {ready,pursuit} from "./whiteGhost.js";
 import {ohio,locations} from "./farm.js";
 import {property} from "./property.js";
-import {habitat} from "./population.js";
+import {planSeason,seasonMonths} from "./v4SeasonPlan.js";
+import {habitat,advance,biology,validWildlife} from "./population.js";
 import {calendar,seasonName} from "./population.js";
 import {catalogue,records} from "./records.js";
 import {examine} from "./examine.js";
@@ -178,7 +179,7 @@ function preparation() {
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,a.gun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
-  ${region===ohio?`<div id="farmPlan"></div>
+  ${region===ohio?`<div id="farmPlan"></div><div id="farmCalendar" class="choices"></div>
   <details><summary>Hunting guide &amp; credits</summary><p>Pick a location and toggle the included farm equipment. A blind conceals fast movement. A stand raises your view. Corn runs out after three visits. Feeders spread more grain automatically. Packed corn refills and boosts your starting site. Scent attracts deer there too. Choose a scope for each weapon. Tap the power to cycle up or − to zoom out. Survey binoculars reach 12× here. The wind arrow points where your scent travels from the stand. Close deer downwind will look up before fleeing. Shots raise hunting pressure. Move to a quiet location while the herd settles. Trail cameras log visits while you hunt elsewhere. Tap Watch to pin one deer. Each camera keeps its last sighting time and recorded visit count while pinned. Tap a sighting to select that location. Switch with Map or M. Scan winter sheds at 8×.</p>
   <p>Adapted from <a style="color:var(--gold)" href="src/buck/CREDITS.md" target="_blank" rel="noopener">Little Buck 2.0 by TheCaitasaurus · CC BY 4.0</a></p></details>`:
     `<p>${species.map(i=>i.name).join(" · ")}</p>`}
@@ -190,7 +191,7 @@ function preparation() {
   ${species.some(s=>s.name==="Rhino")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Rhinoceros by LasquetiSpice · adapted under CC BY 4.0</a></p>':""}
   ${species.some(s=>s.name==="Elephant")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Elephant by onderonvermez · adapted under CC BY 4.0</a></p>':""}
   ${species.some(s=>s.name==="Lion"||s.name==="Zebra")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Lion by daniel.jibi, Lioness by Bromzii and wildlife by hendrikReyneke · CC BY 4.0 adaptations</a></p>':""}
-  <p>In binoculars, tap the magnification button to widen your view.${species.some(s=>s.type==="cat"||s.type==="mane")?" Watch for a hunting cat and its quarry to earn 2 TC in Both sides.":""} Residents age one month per 30 seconds in the field. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
+  <p>In binoculars, tap the magnification button to widen your view.${species.some(s=>s.type==="cat"||s.type==="mane")?" Watch for a hunting cat and its quarry to earn 2 TC in Both sides.":""} Ohio advances one month per 15 minutes. Other Free Hunt regions advance the shared calendar one month every 30 seconds. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
   <h2>Harvests · ${a.harvests.length}</h2><div class="grid">${a.harvests.slice(-30).reverse().map(r=>
     `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
 }
@@ -316,6 +317,36 @@ function render(page = 8) {
     const w=habitat(wallet,ohio,localSpecies(ohio));
     const map=document.querySelector("#farmPlan");
     property(map,w,save);
+    const panel=document.querySelector("#farmCalendar");
+    const group=w.regions[ohio].Whitetail;
+    const {tick,month,year}=calendar(w);
+    const season=seasonName(month).replace("Autumn","Fall");
+    const ages=group.reduce((bands,a)=>{
+      const age=tick-a.born;
+      bands[age<12?0:age<48?1:age<84?2:3]++;
+      return bands;
+    },[0,0,0,0]);
+    panel.innerHTML=`<label>Year ${year+1} · ${season}<select id="season" aria-label="Advance to season">
+      ${Object.keys(seasonMonths).map(name=>`<option value="${name}" ${name===season?"selected":""}>${name}</option>`).join("")}
+      </select></label><button id="advanceSeason" disabled>Advance season</button>
+      <p>${group.length} deer · ${ages[0]} fawns · ${ages[1]} young · ${ages[2]} mature · ${ages[3]} old</p>`;
+    const select=panel.querySelector("select"),go=panel.querySelector("button");
+    select.onchange=()=>{
+      const {months}=planSeason(biology(w),select.value);
+      go.disabled=!months;
+      go.textContent=months?"Advance "+months+" months":"Advance season";
+    };
+    go.onclick=()=>{
+      const plan=planSeason(biology(w),select.value);
+      if(!plan?.months || protectedSave || !confirm("Advance to "+plan.target+" (+ "+plan.months+" months)? All Free Hunt populations will age. Deer may breed or die, wounds may heal and sheds may expire."))return;
+      const next=structuredClone(w);
+      advance(next,plan.seconds,allSpecies);
+      if(!validWildlife(next,regions)||calendar(next).tick!==plan.toTick)
+        return alert("Unable to advance. Your wildlife is unchanged.");
+      wallet.wildlife=next;
+      toast=plan.target+" · Year "+(calendar(next).year+1);
+      render(9);
+    };
     map.scrollIntoView({block:"center"});
     save();
   }

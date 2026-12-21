@@ -39,6 +39,8 @@ export function ohioWorld(scene, w, assets = {}) {
       creek = isCreek(i),
       trail = i === 3;
     const {cover,far,half,bedding,groves}=habitats[i];
+    const {season}=conditions(w);
+    const leaves=new T.Color([0xaba49c,0xb8ef88,0x87d67c,0xffffff][season]);
     const ground=(x,z)=>elevation(i,x,z);
     const rand = (min, max) => min + rng() * (max - min);
     const pick = (arr) => arr[Math.floor(rng() * arr.length)];
@@ -54,7 +56,9 @@ export function ohioWorld(scene, w, assets = {}) {
       obj.rotation.set(0, ry, rz);
       obj.scale.set(sx, sy, sz);
       obj.updateMatrix();
-      batches.get(key).list.push([obj.matrix, new T.Color(color)]);
+      const tint=new T.Color(color);
+      if(["grass","leaf","tree","shrub"].includes(type))tint.multiply(leaves);
+      batches.get(key).list.push([obj.matrix,tint]);
     }
     const box = (c, ...v) => add("box", c, ...v);
     const tree = (x, z, h) => {
@@ -330,7 +334,7 @@ export function ohioWorld(scene, w, assets = {}) {
       parent.add(batch);
     }
     scene.add(parent);
-    return { parent, blocks, water, ground };
+    return { parent, blocks, water, ground,season };
   }
   let current;
   function switchTo(i) {
@@ -353,7 +357,7 @@ export function ohioWorld(scene, w, assets = {}) {
         w.farm.plots[w.farm.site],tag==="corn"?"corn":"feeder",w.seconds);
     }
     lastSky=tick;
-    const {hour,weather}=conditions(w);
+    const {hour,weather,season}=conditions(w);
     const noon=Math.sin((hour-6)*Math.PI/12);
     const mist=weather==="Mist", clear=weather==="Clear";
     scene.fog.density=((mist ? .0036 : .00195)+(1-noon)*.00045)*(w.farm.site===4?.69:w.farm.site===5?2.15:1);
@@ -365,7 +369,7 @@ export function ohioWorld(scene, w, assets = {}) {
     }
     sun.intensity=(clear?2.45:1.55)*(.8+.24*noon);
     sun.position.set(12-hour,2+noon*6,4);
-    sky.intensity=1.55;
+    sky.intensity=[1.28,1.5,1.7,1.55][season];
   }
   switchTo(w.farm.site);
   return Object.assign(animate, {

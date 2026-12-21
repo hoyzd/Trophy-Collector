@@ -19,14 +19,17 @@ export function farmTime(at){
   const minutes=Math.floor(daylightHour(at)*60);
   return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
 }
+const lifeAt=(w,at)=>w.bioSeconds??at;
 export function conditions(w, at = w.seconds) {
   const hour=daylightHour(at);
-  const weather = ["Clear", "Mist", "Cloudy"][
+  const season=Math.floor(((Math.floor(lifeAt(w,at)/30)+1)%12)/3);
+  const weather = [["Cloudy","Mist","Cloudy"],["Clear","Mist","Cloudy"],
+    ["Clear","Mist","Clear"],["Clear","Mist","Cloudy"]][season][
     Math.floor(randomStream(w.key + "/sky/" + Math.floor(at / 60))() * 3)
   ];
   const wind=Math.floor(randomStream(w.key+"/wind/"+Math.floor(at/60))()*8);
   return {
-    wind,
+    wind,season,life:lifeAt(w,at),
     hour,
     weather,
     label:farmTime(at)+" · "+weather,
@@ -37,7 +40,7 @@ export function conditions(w, at = w.seconds) {
 export function perception(a,plot,sky,x,z,at,seen){
   const distance=Math.hypot(x,z);
   const learned=a.memory?.site===a.trip.site && at-a.memory.at<240;
-  const caution=.8+.28*decode(a.dna).temper+(at/30-a.born>=48 ? .12:0)+(learned ? .12:0);
+  const caution=.8+.28*decode(a.dna).temper+((sky.life??at)/30-a.born>=48 ? .12:0)+(learned ? .12:0);
   const angle=sky.wind*Math.PI/4;
   const along=x*Math.sin(angle)-z*Math.cos(angle);
   const scent=along>0 && along>distance*.9 && distance<42*caution;
@@ -145,7 +148,7 @@ export function bed(a,at,initial=false,destination=a.trip?.site??(a.home+4)%loca
 }
 export const crossing = (r,site,now) => r.site===site && r.start<=now;
 export function preference(w,a,at,counts) {
-  const { hour, weather } = conditions(w, at);
+  const { hour, weather,season } = conditions(w, at);
   const temper = decode(a.dna).temper;
   const edge = hour < 9 || hour > 15;
   const {hunger,thirst}=needs(a,at);
@@ -164,8 +167,8 @@ export function preference(w,a,at,counts) {
     const water = isCreek(i) ? thirst*thirst*5 : 0;
     const familiar = a.trip?.site === i ? .34 : 1;
     const wary = a.memory?.site===i ? unit(1-(at-a.memory.at)/240) : 0;
-    const caution = .68+.12*temper+(at/30-a.born>=48 ? .13:0);
-    return (habitat+forage+water)*affinity*familiar*
+    const caution = .68+.12*temper+(lifeAt(w,at)/30-a.born>=48 ? .13:0);
+    return (habitat+forage*(season===0?1.55:1)+water*(season===2?1.6:1))*affinity*familiar*
       (1-caution*pressure(plot,at))*(1-.9*wary);
   });
 }
@@ -173,12 +176,12 @@ function destination(w,a,at,rng,counts) {
   const weights=preference(w,a,at,counts);
   for(const b of w.regions[ohio].Whitetail){
     const site=b.trip?.site;
-    if(weights[site] && b.trip.start!==undefined && !fleeing(b.trip))weights[site]*=1+.36*bond(a,b,at);
+    if(weights[site] && b.trip.start!==undefined && !fleeing(b.trip))weights[site]*=1+.36*bond(a,b,lifeAt(w,at));
   }
   let draw = rng() * weights.reduce((x, y) => x + y);
   const site=weights.findIndex(v=>(draw-=v)<0);
   const mother=w.regions[ohio].Whitetail.find(b=>b.seed===a.parents[0]);
-  if(mother?.trip && weights[mother.trip.site]>0 && at/30-a.born<8 && rng()<.8)
+  if(mother?.trip && weights[mother.trip.site]>0 && lifeAt(w,at)/30-a.born<8 && rng()<.8)
     return mother.trip.site;
   return site;
 }
@@ -284,7 +287,7 @@ function route(w,a,at,first,counts,leader){
   // Younger animals are more likely to walk straight in. A wary buck
   // checks the clearing before leaving cover, especially after a disturbance.
   if(first===undefined && !water && !leader && !a.injury){
-    const experience=a.sex==="Male" && at/30-a.born>=48?.23:0;
+    const experience=a.sex==="Male" && lifeAt(w,at)/30-a.born>=48?.23:0;
     const caution=.1+.39*temper+experience+.42*pressure(plot,at);
     if(rng()<caution)a.trip.listen={distance:4.8+1.55*rng(),duration:1.8+4*caution+2*rng()};
   }
@@ -330,7 +333,7 @@ function decide(w,a,now){
   const r=a.trip;
   if(r.decision || fleeing(r) || !r.span || now<arrived(r)+.3 || now>=departure(r)-1.6)return;
   const rng=randomStream(a.seed+"/clearing/"+r.start);
-  const cautious=decode(a.dna).temper*.68+(now/30-a.born>=48?.25:0);
+  const cautious=decode(a.dna).temper*.68+(lifeAt(w,now)/30-a.born>=48?.25:0);
   const risk=pressure(w.farm.plots[r.site],now);
   const alarm=r.alertUntil>now || risk>.45;
   const forage=!alarm && !r.rest && !r.water && !r.food &&
@@ -556,13 +559,13 @@ export function updateFarm(w, now = w.seconds) {
       counts[r.site]++;
       if(counts[r.site]>=capacity[r.site] || r.water || r.start+1.2>now+9)continue;
       let partner, best=0;
-      const season=Math.floor(arrived(r)/30)%12;
+      const season=Math.floor(lifeAt(w,arrived(r))/30)%12;
       const rut=season>=8 && season<=10;
-      const contender=b=>b.sex==="Male" && now/30-b.born>=22 && !b.injury;
+      const contender=b=>b.sex==="Male" && lifeAt(w,now)/30-b.born>=22 && !b.injury;
       for(const b of group){
         if(b===a || b.trip.until>now+8)continue;
-        if(b.trip.until===undefined || (b.trip.site!==r.site && bond(a,b,now)!==3))continue;
-        const strength=rut && contender(a) && contender(b) ? 4 : bond(a,b,now);
+        if(b.trip.until===undefined || (b.trip.site!==r.site && bond(a,b,lifeAt(w,now))!==3))continue;
+        const strength=rut && contender(a) && contender(b) ? 4 : bond(a,b,lifeAt(w,now));
         if(strength>best){partner=b;best=strength}
       }
       if(partner && randomStream(a.seed+"/pair/"+now)()<[0,.55,.72,1,.67][best]){
@@ -585,7 +588,7 @@ export function updateFarm(w, now = w.seconds) {
             if(follower.trip.until>now+12)continue;
             if(size>=limit || counts[r.site]>=capacity[r.site])break;
             if(follower.trip.until===undefined || follower.injury)continue;
-            const kin=bond(lead,follower,now);
+            const kin=bond(lead,follower,lifeAt(w,now));
             if(!kin || (kin!==3 && follower.trip.site!==r.site))continue;
             const delay=.55*(size-1);
             if(r.start+delay+1.2>now+9)break;
