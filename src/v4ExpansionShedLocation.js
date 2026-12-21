@@ -10,10 +10,10 @@ export function expansionShedLocation(region,resident,season,side){
  if(!field)return null;
  const x0=(rng()-.5)*Math.min(field.half,20),z0=-9-rng()*12;
  for(let n=0;n<8;n++){
-  const x=x0+side*(1+n*1.1),z=z0-n*.8;
-  if(!expansionWater(field,x,z))return {c:region,site,x,z};
+  const x=x0+side*(1+n*1.1),z=z0+n*1.8;
+  if(z<=-5&&!expansionWater(field,x,z))return {c:region,site,x,z};
  }
- return null;
+ return {c:region,site,x:x0+side,z:-8};
 }
 export function acceptsRegionalShed(item,region,site){
  return !!item&&item.c===region&&item.site===site&&region>=8&&!!expansionSiteForSlot(region,site);
