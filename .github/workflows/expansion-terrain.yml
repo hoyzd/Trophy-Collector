@@ -11,4 +11,5 @@ jobs:
         with:
           node-version: '22'
       - run: node --check src/world.js
-      - run: node --test test/v4-expansion-terrain.test.mjs
+      - run: node --check src/hunt.js
+      - run: node --test test/v4-expansion-terrain.test.mjs test/v4-field-scale.test.mjs test/v4-visitor-habitats.test.js test/v4-visitor-concealment.test.js test/v4-visitor-navigation.test.js test/v4-visitor-routines.test.js

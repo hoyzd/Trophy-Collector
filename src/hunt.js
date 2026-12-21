@@ -1,3 +1,4 @@
+import {fieldView,visitorExitLimit} from "./v4FieldScale.js";
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
 import {attachCameraPhoto} from "./v4CameraHistory.js";
 import {appearance,fieldPan} from "./v4ImmersionKit.js";
@@ -166,6 +167,7 @@ export function play(el, h, s, done, save, review) {
   let { scene, camera, resize } = setup(el,!!farm),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
+  if(!farm){camera.far=fieldView.cameraFar;camera.updateProjectionMatrix();}
   const terrainIndex=animate.habitat?visitorObstacleIndex(animate.obstacles):null;
   if(animate.habitat&&expandVisitorCensus(wildlife,h.c,h.species))save();
   let visitorSky=animate.habitat?visitorWeather(h.c,wildlife.key,wildlife.seconds,calendar(wildlife).month):null,nextVisitorSky=0;
@@ -1449,7 +1451,7 @@ export function play(el, h, s, done, save, review) {
           if(clearHeading===null){speed=0;if(!fast&&!pursuit)a.timer=0;}
           else heading=clearHeading;
         }
-        if(a.departing&&a.exitGoal&&Math.abs(a.exitGoal.x)>=84&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<.85)speed=0;
+        if(animate.habitat&&a.departing&&a.exitGoal&&Math.abs(a.exitGoal.x)>=visitorExitLimit(animate.habitat)-1&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<.85)speed=0;
         speed*=turn(a.root,heading,dt);
         const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
         if(!animate.habitat||visitorPathClear(p,next,localObstacles,pad)){p.x=next.x;p.z=next.z;}
@@ -1466,8 +1468,8 @@ export function play(el, h, s, done, save, review) {
           if(visitorCanDepart(animate.habitat,p,(x,z)=>visitorHidden(x,z,Math.max(1.7,a.root.scale.x))))return "Target escaped";
           // If the player follows a departing animal, keep it physically
           // present and walking outward instead of deleting it in view.
-          if(a.exitGoal&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<1.4&&Math.abs(a.exitGoal.x)<84)
-            a.exitGoal={x:Math.sign(a.exitGoal.x)*Math.min(85,Math.abs(a.exitGoal.x)+12),z:a.exitGoal.z};
+          if(a.exitGoal&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<1.4&&Math.abs(a.exitGoal.x)<visitorExitLimit(animate.habitat)-1)
+            a.exitGoal={x:Math.sign(a.exitGoal.x)*Math.min(visitorExitLimit(animate.habitat),Math.abs(a.exitGoal.x)+12),z:a.exitGoal.z};
         }else if(!animate.habitat&&Math.abs(p.x)>22&&a.target)return "Target escaped";
       }else if(a.mode==="spar"||a.mode==="rub"){
         const rival=a.mode==="spar"?a.partner:null;

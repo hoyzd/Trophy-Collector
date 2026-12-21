@@ -1,4 +1,5 @@
 import {randomStream} from "./dna.js";
+import {legacyView} from "./v4FieldScale.js";
 // Optional plot improvements; all bonuses are bounded game ecology values.
 // Time uses the biological month, never the device clock.
 export const crops=Object.freeze({
@@ -77,7 +78,8 @@ export function visitorHabitat(region){
  const p=visitorRegions[region];
  if(!p)return null;
  const [name,half,far,relief,fog,groves]=p;
- return {name,half,near:12,far,relief,fog,groves:groves.map(([x,depth,r])=>({x,z:-depth,r}))};
+ const view=legacyView(region);
+ return {name,...view,near:12,relief,groves:groves.map(([x,depth,r])=>({x,z:-depth,r}))};
 }
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 export function visitorTerrain(profile,region,x,z){
@@ -100,10 +102,11 @@ export function visitorEntry(profile,random=Math.random,clear=()=>true){
  // Retain near opportunities, while allowing actual distant individuals.
  // Never substitute a decorative distant silhouette for a real resident.
  const roll=random(),band=roll<.42?0:roll<.78?1:2;
- const ranges=[[profile.near,Math.min(25,profile.far)],[Math.min(25,profile.far),Math.min(39,profile.far)],[Math.min(39,profile.far),profile.far]];
+ const middle=Math.min(profile.far,Math.max(39,profile.far*.42));
+ const ranges=[[profile.near,Math.min(25,profile.far)],[Math.min(25,profile.far),middle],[middle,profile.far]];
  const [near,far]=ranges[band];
  for(let i=0;i<12;i++){
-  const d=near+(far-near)*random(),x=(random()<.5?-1:1)*Math.min(profile.half-2,6+d*.26+random()*4);
+  const d=near+(far-near)*random(),x=(random()<.5?-1:1)*Math.min(profile.half-2,6+d*.34+random()*4);
   if(clear(x,-d))return {x,z:-d};
  }
  for(const x of [-8,8,-4,4,0])if(clear(x,-profile.near))return {x,z:-profile.near};

@@ -8,7 +8,7 @@ test("12 regions, 72 distinct field identities, bounded deterministic terrain",(
  for(const id of expansionRegionIds)for(let i=0;i<6;i++){
   const p=expansionSite(id,i);keys.add(p.key);
   assert.deepEqual(p,expansionSite(id,i));
-  assert.ok(p.far<=88&&p.far>p.near&&p.half<=58);
+  assert.ok(p.far<=475&&p.far>=75&&p.half<=145);
   assert.equal(expansionHeight(p,0,0),0);
   const heights=[];
   for(let x=-p.half;x<=p.half;x+=4)for(let z=-p.far;z<=0;z+=4){

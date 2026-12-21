@@ -2,6 +2,7 @@ import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
 import {visitorHabitat,visitorTerrain,visitorCover} from "./v4Habitat.js";
 import {expansionSite,expansionHeight,expansionWater} from "./v4ExpansionTerrain.js";
+import {fieldView,legacyView,fieldCoordinate} from "./v4FieldScale.js";
 
 export function light(scene) {
   scene.add(new T.HemisphereLight(0xfff5df, 0xb59886, 1.65));
@@ -13,6 +14,8 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   const extra=field===null?null:expansionSite(field.id,field.site);
   if(field!==null&&!extra)throw Error("Unknown expansion field");
   const habitat=extra??(expanded?visitorHabitat(c):null);
+  const view=extra??legacyView(c);
+  if(!view)throw Error("No field view for region "+c);
   light(scene);
   let forest = extra ? extra.treeCount>=75 : c > 3,
     wet = extra ? !!extra.water : c === 2 || forest,
@@ -24,16 +27,16 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     scene.children[1].position.set(7, 4, 2);
     scene.children[0].color.set(0xd2d3f2);
   }
-  scene.fog = new T.FogExp2(sky, habitat?.fog??(forest ? 0.029 : 0.017));
+  scene.fog = new T.FogExp2(sky, view.fog);
   scene.background = new T.Color(sky);
   const rand = habitat ? randomStream("regional-habitat/"+(extra?.key??c)) : Math.random;
-  let dome = new T.SphereGeometry(145, 32, 28),
+  let dome = new T.SphereGeometry(fieldView.skyRadius, 32, 28),
     colors = [];
   for (let i = 0; i < dome.attributes.position.count; i++) {
     new T.Color(sky)
       .lerp(
         new T.Color(dusk ? 0x514466 : extra?.horizon??(forest ? 0x528582 : 0x5091be)),
-        Math.min(1, Math.max(0, dome.attributes.position.getY(i) / 69)),
+        Math.min(1, Math.max(0, dome.attributes.position.getY(i) / (fieldView.skyRadius*.48))),
       )
       .toArray(colors, i * 3);
   }
@@ -43,6 +46,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       dome,
       new T.MeshBasicMaterial({
         side: T.BackSide,
+        depthWrite: false,
         vertexColors: true,
         fog: false,
       }),
@@ -67,18 +71,23 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   }
   let map = new T.CanvasTexture(canvas);
   map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.repeat.set(25, 25);
+  map.repeat.set(fieldView.groundHalf*2/8, fieldView.groundHalf*2/8);
   map.anisotropy = 4;
   const height=(x,z)=>extra?expansionHeight(extra,x,z):habitat?visitorTerrain(habitat,c,x,z):c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
   const obstacles=[];
   let ground = new T.Mesh(
-    new T.PlaneGeometry(200, 200,habitat||c===6?160:1,habitat||c===6?160:1),
+    new T.PlaneGeometry(240,240,habitat||c===6?240:1,habitat||c===6?240:1),
     new T.MeshStandardMaterial({ map }),
   );
-  if(habitat||c===6){
-    const pos=ground.geometry.attributes.position;
-    for(let i=0;i<pos.count;i++)pos.setZ(i,height(pos.getX(i),-pos.getY(i)));
+  {
+    const pos=ground.geometry.attributes.position,uv=ground.geometry.attributes.uv;
+    for(let i=0;i<pos.count;i++){
+      const x=fieldCoordinate(pos.getX(i)),y=fieldCoordinate(pos.getY(i));
+      pos.setXYZ(i,x,y,height(x,-y));
+      uv.setXY(i,(x+fieldView.groundHalf)/(2*fieldView.groundHalf),(y+fieldView.groundHalf)/(2*fieldView.groundHalf));
+    }
     ground.geometry.computeVertexNormals();
+    ground.geometry.computeBoundingSphere();
   }
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
@@ -118,19 +127,24 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     return mesh;
   }
   batch(new T.IcosahedronGeometry(1, 1), 66, () => [
-    (rand() - 0.5) * 175,
+    (rand() - 0.5) * Math.max(175,view.half*3.8),
     -2,
-    -54 - rand() * 25,
+    -Math.max(80,view.far+25) - rand() * Math.min(70,view.far*.35),
     12 + rand() * 22,
     4 + rand() * (extra?Math.max(4,extra.relief*1.5):c === 1 ? 26 : 10),
     12,
     extra?.rock??0x746856,
   ]);
-  let trees = Array.from({ length: extra?.treeCount??(forest ? 155 : 38) }, (_, i) => [
-    (rand() - 0.5) * 99,
-    2 + rand() * (forest ? 11 : 5),
-    -29 - rand() * 31,
-  ]);
+  let trees = Array.from({ length: extra?.treeCount??(forest ? 155 : 38) }, (_, i) => {
+    const nearby=!habitat&&i<(forest?55:15);
+    return [(rand()-.5)*(nearby?99:view.half*2.5),2+rand()*(forest?11:5),nearby?-29-rand()*31:-29-rand()*Math.max(31,view.far-29)];
+  });
+  // Far clumps give entering animals actual occluding trunks without a
+  // solid wall across the central vista. Keep instance counts bounded.
+  if(habitat)for(const side of [-1,1])for(const depth of [.42,.72,.94]){
+    const cx=side*view.half*.89,cz=-view.far*depth;
+    for(let i=0;i<4;i++)trees.push([cx+(rand()-.5)*8,5+rand()*4,cz+(rand()-.5)*8]);
+  }
   if(habitat&&!extra)for(const t of visitorCover(habitat))trees.push([t.x,t.h,t.z]);
   if(!extra)trees.push([-10, 5, -15], [13, 6, -17]);
   else for(let i=trees.length-1;i>=0;i--)if(expansionWater(extra,trees[i][0],trees[i][2]))trees.splice(i,1);
@@ -172,8 +186,8 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     shade.material.opacity = 0.19;
   }
   let tufts = Array.from({ length: 2900 }, () => [
-    (rand() - 0.5) * (habitat?habitat.half*2+12:57),
-    rand() * -(habitat?habitat.far+8:37),
+    (rand() - 0.5) * (habitat?(rand()<.62?57:habitat.half*2+12):57),
+    rand() * -(habitat?(rand()<.62?37:habitat.far+8):37),
     0.08 + rand() * 0.32,
   ]);
   const grass=batch(new T.ConeGeometry(1, 1, 3), tufts.length * 4, (i) => {
@@ -192,9 +206,9 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     ];
   });
   const rocks=batch(new T.IcosahedronGeometry(1), 150, () => {const rock=[
-    (rand() - 0.5) * 52,
+    (rand() - 0.5) * (habitat&&rand()>.6?view.half*2:52),
     0,
-    -18 - rand() * 18,
+    -18 - rand() * (habitat&&rand()>.6?Math.max(18,view.far-18):18),
     0.9,
     rand() * 0.78,
     0.76,
@@ -264,7 +278,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   const blades=grass.instanceMatrix,rest=blades.array.slice();
   const bins=new Map();
   for(let i=0;i<tufts.length;i++){
-    const [x,z]=tufts[i],key=Math.floor(x)*100+Math.floor(z);
+    const [x,z]=tufts[i],key=Math.floor(x)+","+Math.floor(z);
     if(!bins.has(key))bins.set(key,[]);
     bins.get(key).push(i);
   }
@@ -299,7 +313,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       for(const a of herd){
         const {x,z}=a.root.position;
         for(let u=Math.floor(x)-1;u<=Math.floor(x)+1;u++)for(let v=Math.floor(z)-1;v<=Math.floor(z)+1;v++){
-          for(const index of bins.get(u*100+v)||[]){
+          for(const index of bins.get(u+","+v)||[]){
             const [bx,bz]=tufts[index],d=Math.hypot(bx-x,bz-z);
             if(d>.9)continue;
             for(let k=0;k<4;k++){

@@ -1,3 +1,4 @@
+import {expansionView} from "./v4FieldScale.js";
 // Expansion field terrain, separate from legacy numeric indices and save state.
 // This module does not register or unlock maps. Distances are local game metres.
 const data=[
@@ -831,7 +832,7 @@ export function expansionSite(id,site){
  for(const c of key)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
  const phase=seed/4294967296*Math.PI*2;
  return {id,site,key,name,shape,ground,sky,horizon,foliage,grass,rock,phase,
-  half,near:12,far:Math.min(88,far*rangeFactor),relief:relief*reliefFactor,fog,
+  ...expansionView(id,shape,rangeFactor,treeFactor),near:12,relief:relief*reliefFactor,
   treeCount:Math.round(72*treeDensity*treeFactor),water:water?{x:0,z:-25,rx:shape==="wetland"?20:12,rz:7}:null,groves:[]};
 }
 export function expansionWater(p,x,z){
