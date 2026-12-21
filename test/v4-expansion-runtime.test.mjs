@@ -68,3 +68,18 @@ test("campaign controller cannot open or award anything from an unverified regis
  assert.deepEqual(c.readySlots(),[]);assert.equal(c.openContract(8,"not-reviewed",0),null);
  assert.equal(writes,0);assert.equal(s.freeHunt.expansionProgress,undefined);
 });
+
+import {expansionRegionRosters} from "../src/v4ExpansionRoster.js";
+import {validHarvestRegion,expansionHarvestSite} from "../src/v4ExpansionHarvestRegion.js";
+import {regions} from "../src/game.js";
+test("expansion slots are stable but incomplete rosters are never registered",()=>{
+ assert.equal(regions.length,20);assert.equal(regions[8].length,0);
+ const roster=expansionRegionRosters([{name:"Elk"},{name:"Mule"}],{Elk:[],Mule:[]});
+ assert.deepEqual(roster[8],[]);
+ const fake=[...regions];fake[8]=[species.find(s=>s.name==="Mule")];
+ const id=species.indexOf(fake[8][0]);
+ assert.equal(validHarvestRegion({c:8,site:0,id},fake,species),true);
+ assert.equal(validHarvestRegion({c:8,site:6,id},fake,species),false);
+ assert.equal(validHarvestRegion({c:9,site:0,id},fake,species),false);
+ assert.deepEqual(expansionHarvestSite({c:8,expansionField:{id:"colorado",site:2}}),{site:2});
+});
