@@ -1,0 +1,106 @@
+import {decode,validDNA,randomStream} from "./dna.js";
+// Candidate version: do not assign to live residents until renderer, save,
+// population, rarity and device gates pass. Old DNA and phenotype versions stay frozen.
+export const wildlifeRevision=2;
+const id=s=>typeof s==="string"&&/^[a-f0-9]{32}$/.test(s);
+const nat=n=>Number.isSafeInteger(n)&&n>=0;
+const frac=n=>Number.isFinite(n)&&n>=0&&n<=1;
+const copy=v=>JSON.parse(JSON.stringify(v));
+export function inheritedAxes(dna){
+ if(!validDNA(dna))return null;
+ const d=decode(dna);
+ const body=.06+.20*(.48*d.frame+.52*d.chest)+.74*d.build**5;
+ const crown=.06+.20*(.34*d.beam+.33*d.mass+.33*d.width)+.74*d.potential**5;
+ return {body,crown};
+}
+// Classification is a capability contract, not proof of a visible model.
+// Female-specific exclusions mirror the existing game development rule.
+export function wildlifeFamily(spec,reference,sex="Male"){
+ if(!spec?.name||!["Male","Female"].includes(sex)||!Array.isArray(reference))return null;
+ if(!Number.isFinite(reference[0])||reference[0]<=0)return null;
+ const female=sex==="Female",bare=female&&(spec.type==="deer"||["Impala","Kudu","Waterbuck","Lechwe","Sitatunga"].includes(spec.name));
+ const structure=bare||!reference[2]?null:spec.type==="deer"?"Antler":["elephant","pig","hippo"].includes(spec.type)?"Tusk":spec.type==="tall"?"Ossicone":"Horn";
+ return {species:spec.name,structure,body:true,coat:true,mane:spec.type==="mane"&&!female,
+  growth:structure==="Antler"?"annual":structure?"permanent":null};
+}
+// Four supplemental diploid loci, independent from the existing 92-char DNA.
+// Preserve missing legacy alleles as unknown; a founder draw must be explicit.
+const loci=["doubleBeam","facePatch","largeFrame","hornShape"];
+export const validVariationDNA=s=>typeof s==="string"&&/^[a-f0-9]{16}$/.test(s);
+const byte=r=>Math.floor(r()*256).toString(16).padStart(2,"0");
+// Actual allele extraction: each parent contributes exactly one allele except
+// bounded de novo mutation. Separate from the legacy paternal-score model.
+export function inheritVariation(seed,mother,father){
+ if(!id(seed)||!validVariationDNA(mother)||!validVariationDNA(father))return null;
+ const r=randomStream(seed+"/variation-v2");
+ return loci.map((_,i)=>[mother,father].map(p=>{if(r()<.005)return byte(r);const start=i*4+(r()<.5?0:2);return p.slice(start,start+2)}).join("")).join("");
+}
+export function founderVariation(seed){
+ if(!id(seed))return null;
+ const r=randomStream(seed+"/variation-founder-v2");
+ return Array.from({length:8},()=>byte(r)).join("");
+}
+// Provisional candidate frequencies assume unrelated uniform founders;
+// actual inherited population rates must be calibrated before rollout.
+export function variationIntent(dna,family){
+ if(!validVariationDNA(dna)||!family?.species)return [];
+ const active=(i,threshold)=>Math.max(parseInt(dna.slice(i*4,i*4+2),16),parseInt(dna.slice(i*4+2,i*4+4),16))<threshold;
+ const rows=[];
+ if(family.structure==="Antler"&&active(0,9))rows.push("Double main beam");
+ if(family.coat&&active(1,13))rows.push("Unusual facial marking");
+ if(family.body&&active(2,10))rows.push("Exceptional body frame");
+ if(["Horn","Tusk","Ossicone"].includes(family.structure)&&active(3,12))rows.push("Unusual permanent structure");
+ return rows;
+}
+// Candidate intent cannot be awarded as a physical trait. Only a renderer-
+// confirmed same-identity mark or two distinct main-beam paths can prove it.
+export function confirmedVariations(intent,identity,rendered){
+ if(!Array.isArray(intent)||!id(identity)||rendered?.identity!==identity)return [];
+ const marks=new Set(Array.isArray(rendered.confirmedMarks)?rendered.confirmedMarks:[]);
+ const parts=Array.isArray(rendered.parts)?rendered.parts:[];
+ const beams=side=>parts.filter(p=>p?.kind==="Beam"&&p.side===side&&Array.isArray(p.path)&&p.path.length>=2&&p.path.every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)));
+ const double=[-1,1].some(side=>{const unique=new Set(beams(side).map(p=>JSON.stringify(p.path)));return unique.size>=2});
+ return intent.filter((v,i)=>intent.indexOf(v)===i&&(v==="Double main beam"?double:marks.has(v)));
+}
+// Inherited temperament and deterministic individual variation. No hidden
+// scouting cues, AI changes or traits assigned afresh on each encounter.
+export function personality(seed,dna){
+ if(!id(seed)||!validDNA(dna))return null;
+ const d=decode(dna),r=randomStream(seed+"/personality-v2");
+ const caution=.7*d.temper+.3*r(),curiosity=.65*(1-d.temper)+.35*r();
+ return {caution,curiosity,sociability:.2+.6*r(),persistence:.25+.5*r()};
+}
+// A complete genetic relationship needs actual saved parent IDs and DNA.
+// No inference about missing parents or score-based genetic worth.
+export function bloodlineEvidence(child,mother,father){
+ if(!id(child?.seed)||!Array.isArray(child.parents)||child.parents.length!==2||!id(mother?.seed)||!id(father?.seed)||
+  mother.seed!==child.parents[0]||father.seed!==child.parents[1]||mother.seed===father.seed||[mother.seed,father.seed].includes(child.seed)||
+  mother.sex!=="Female"||father.sex!=="Male"||mother.species!==child.species||father.species!==child.species||
+  !Number.isSafeInteger(child.born)||!Number.isSafeInteger(mother.born)||!Number.isSafeInteger(father.born)||
+  mother.born>=child.born||father.born>=child.born)return null;
+ const offspring=inheritedAxes(child.dna),dam=inheritedAxes(mother.dna),sire=inheritedAxes(father.dna);
+ return offspring&&dam&&sire?{identity:child.seed,parents:[mother.seed,father.seed],offspring,dam,sire}:null;
+}
+// Snapshot contract for the future 3D age arrows. Actual archived frames only;
+// reconstructed frames need separate explicit generator provenance later.
+const partOK=p=>p&&[-1,1].includes(p.side)&&typeof p.kind==="string"&&Number.isFinite(p.radius)&&p.radius>0&&
+ Array.isArray(p.path)&&p.path.length>=2&&p.path.length<=512&&p.path.every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite));
+function frameOK(f,identity,age){
+ return f&&f.identity===identity&&nat(f.ageMonths)&&f.ageMonths<=age&&Number.isSafeInteger(f.season)&&
+ typeof f.bodyVersion==="string"&&f.bodyVersion.length>0&&Array.isArray(f.parts)&&f.parts.length<=100&&f.parts.every(partOK);
+}
+export function growthFrames(recovered,history=[]){
+ if(!id(recovered?.identity)||!nat(recovered?.ageMonths)||!frameOK(recovered,recovered.identity,recovered.ageMonths)||!Array.isArray(history))return [];
+ const frames=new Map();
+ for(const f of history){
+  if(!frameOK(f,recovered.identity,recovered.ageMonths)||f.ageMonths>=recovered.ageMonths||f.season>=recovered.season||f.source!=="captured")continue;
+  if(!frames.has(f.season))frames.set(f.season,copy(f));
+ }
+ const prior=[...frames.values()].sort((a,b)=>a.ageMonths-b.ageMonths||a.season-b.season).slice(-20);
+ return [...prior,{...copy(recovered),source:"recovered"}];
+}
+export function stepGrowth(frames,index,direction){
+ if(!Array.isArray(frames)||!frames.length||!nat(index)||index>=frames.length||![-1,1].includes(direction))return null;
+ const next=Math.max(0,Math.min(frames.length-1,index+direction));
+ return {index:next,frame:copy(frames[next]),canBack:next>0,canForward:next<frames.length-1};
+}
