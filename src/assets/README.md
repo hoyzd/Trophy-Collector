@@ -135,3 +135,15 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Wildebeest
 
 [wildebeest.glb](wildebeest.glb) adapts [Wildebeest by hendrikReyneke](https://sketchfab.com/3d-models/wildebeest-f01175538f7b4ffe8e2648d772e94c5c), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-107/f01175538f7b4ffe8e2648d772e94c5c.glb). Listing and embedded credit checked. Trophy Collector normalized the head and limb pose, smoothed the shoulder, replaced fixed horns with individually measured ones, compressed maps, weighted 19 bones and animated the animal. Rebuild with ImageMagick and `python -B dev/wildebeest.py original.glb`. Digest pinned. No endorsement implied.
+
+### Okapi candidate revision
+
+`okapi.glb` adapts [Mint's Okapi](https://mint.gg/free-3d-models/okapi), published CC0 1.0. Source digest `b1aee3ce9cb47106ab1f8a7cbfc9ae05eb637ff00ec9ae1ed3e44f3e65fb458b`. Trophy Collector reorients and centers the mesh, adds a 19-joint rig and weights, compresses embedded textures and adapts its coat material and gait. This source retains the donor's small head structures; dedicated sex/age morphs remain a visual-review item. Build with `python dev/okapi.py dev/model-intake/candidates/okapi.glb`. No third-party runtime requests.
+
+### Elk candidate revision
+
+`elk.glb` adapts [Mint's Cow Elk](https://mint.gg/free-3d-models/cow-elk), CC0 1.0. Source SHA-256 `c1118ab11b28760b64535530ecb11fe06afec94a697cbe1e23fcaf16a0cd25c8`. The antlerless body is reoriented, skinned to 19 joints, texture-packed and fitted with the existing individual seasonal measured crown. `python dev/elk.py dev/model-intake/candidates/elk.glb`. The donor is a cow body; male neck and shoulder development need further dedicated morphology review. No remote runtime dependencies.
+
+### Giraffe candidate revision
+
+`giraffe.glb` adapts [Mint's Giraffe](https://mint.gg/free-3d-models/giraffe), CC0 1.0. Source SHA-256 `36e1d03c693e325ea005ef7dec989a66cb6a3be6ac3860ae5abb25ef052765ab`. Reoriented, rigged with 20 joints including two neck segments, compressed textures, flattened donor ossicones and attached individually generated measured ossicones. `python dev/giraffe.py dev/model-intake/candidates/giraffe.glb`. Drinking posture and ossicone seating must pass visual review; no external runtime assets.
