@@ -1,3 +1,4 @@
+import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
 import {marsh} from "./specialists.js";
 import {lastPage,file} from "./story.js";
 import {ghostSeed,ghostReport,surveyMask} from "./series.js";
@@ -79,6 +80,9 @@ export function harvest(account,h,a,distance) {
     account.field.frost=true;
     file(account,ohio).stage=0;
   }
-  account.harvests.push(report);
-  return report;
+  // No model regeneration on settlement. Keep older reports and non-Ohio
+  // families on their established path until their renderers are verified.
+  const saved=h.ohio && !h.ghost ? archiveRecoveredCrown(report,a,account.harvests):report;
+  account.harvests.push(saved);
+  return saved;
 }
