@@ -1,0 +1,3 @@
+# Reward presentation, first release candidate
+Actual saved rewards drive the counter animations. Rank calculation stays identical to the existing wallet rank; presentation does not award XP or credits. Fresh receipt presentation is session-local and once per report; Lodge inspections do not trigger it. Campaign, trial, and regional case awards use actual saved wallet changes. Regional case celebrations mark the earned plaque and completed region. Dismissible rank or trophy screens, receipt entrance and equipment upgrade pulses respect reduced motion. No new save fields.
+Next: stronger cinematic trophy-board reveals, separate region completion when the White Ghost is collected, detailed rare trophy effects and lodge lighting. Browser validation pending.

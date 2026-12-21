@@ -2096,3 +2096,25 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
  .harvest-layout .harvest-footer .earnings{justify-content:flex-start}
  .harvest-layout.certifying[open]{grid-template-columns:1fr;grid-template-rows:minmax(0,43%) minmax(0,1fr) auto;grid-template-areas:"stage" "notes" "footer"}
 }
+
+/* Reward feedback is transient and never changes the settled account. */
+.reward-celebration{border:0;margin:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:radial-gradient(ellipse at 50% 40%,#3a4c35,#0c1511 65%);color:#f6e4b7;padding:0;text-align:center}
+.reward-celebration::backdrop{background:#07100e}
+.reward-ceremony{height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:12px;overflow:auto}
+.reward-ceremony small{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#d6c89a}
+.reward-emblem{font-size:clamp(32px,12vh,90px);line-height:1;color:#f5d483;text-shadow:0 0 28px #e4c56f}
+.reward-ceremony h2{font:clamp(24px,7vh,48px) Barlow;margin:0;text-transform:uppercase;letter-spacing:.08em}
+.reward-ceremony strong{font:clamp(22px,9vh,60px) Barlow;color:#fff4d1}
+.reward-ceremony p{margin:0;color:#d7e2cf}
+.reward-ceremony button{margin-top:8px;min-height:44px;min-width:140px}
+@media(prefers-reduced-motion:no-preference){
+ .reward-emblem{animation:reward-medal .65s cubic-bezier(.2,.8,.2,1) both}
+ .reward-ceremony strong{animation:reward-medal .45s .18s both}
+ .fresh-trophy .seal{animation:reward-seal .7s ease-out}
+ .fresh-plaque .medal{animation:reward-medal .8s both}
+ .fresh-receipt{animation:reward-receipt .45s ease-out}
+ .fresh-upgrade{animation:reward-seal .8s ease-out}
+ @keyframes reward-medal{from{opacity:.25;transform:scale(.68)}to{opacity:1;transform:scale(1)}}
+ @keyframes reward-seal{0%{box-shadow:inset 0 0 0 #f9d48b00}35%{box-shadow:inset 0 0 26px #f9d48b77}100%{box-shadow:inset 0 0 0 #f9d48b00}}
+ @keyframes reward-receipt{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
+}

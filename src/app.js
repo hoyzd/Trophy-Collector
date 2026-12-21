@@ -30,6 +30,7 @@ import {habitat,advance,biology,validWildlife} from "./population.js";
 import {calendar,seasonName} from "./population.js";
 import {catalogue,records} from "./records.js";
 import {examine} from "./examine.js";
+import {rankAt,rankAdvance,oncePerReceipt,celebrate,revealPlaque,flashUpgrade} from "./v4RewardPresentation.js";
 import {trophyRarities,trophyTier,trophyRarity} from "./genetics.js";
 import { plan, localSpecies } from "./free.js";
 import { fieldSupplies, matches, selectedScope } from "./supplies.js";
@@ -358,7 +359,7 @@ function render(page = 8) {
     return;
   }
   current = hunts[Math.min(s.next, 65)];
-  let rank = Math.floor(Math.sqrt(wallet.xp / 125)) + 1;
+  let rank = rankAt(wallet.xp);
   const navigation = freeMode
     ? [[9, "Hunt", "aim"], [2, "Armory"], [6, "Gear", "shop"], [3, "Lodge", "Trophies"]]
     : tabs.map((title, i) => [i, title]);
@@ -668,11 +669,15 @@ function settings() {
 <p>Only shoot the named species. A suppressor buys one warning shot. Targets may flee or charge after that. Finish before they escape or reach you.</p>
 <p>Final hit modifies genetic trophy value. Heart 120%, lungs 100%, neck or unhorned head 80%, abdomen 50%, body 35%, horned head 0%. Upgrade accuracy to steady legendary hunts.</p>`;
 }
+const freshReceipt=oncePerReceipt();
+const savedCelebrations=new WeakMap();
 function openTrophy(entry,saveName,build,summary) {
   try {
     const wildlife=s.freeHunt.wildlife;
     const lineage=wildlife&&entry.g?.seed?lineageView(wildlife,entry.spec?.name,entry.g.seed,calendar(wildlife).tick):null;
-    return examine({...entry,lineage},saveName,build || undefined,summary,catalogue(s));
+    const view=examine({...entry,lineage},saveName,build || undefined,summary,catalogue(s));
+    if(summary?.fresh&&summary.rank)celebrate(summary.rank);
+    return view;
   } catch (error) {
     document.querySelector(".examine")?.remove();
     console.warn(error);
@@ -683,8 +688,10 @@ function openTrophy(entry,saveName,build,summary) {
 function finishTrial(h,error,hit){
   const a=s.freeHunt,e=h.entry;
   if(error==="Hunt abandoned")return render(10);
+  const before=a.xp;
   const report=!error&&awardTrial(a,h,hit,allSpecies);
-  if(report){save();sound("win")}
+  const saved=report&&save();
+  if(report)sound("win");
   document.body.className="result";
   main.innerHTML=`<article class="summary"><small>Jonas Ndele · ${e.title}</small>
     <h2>${error||(report?"Field trial complete":"Practice complete")}</h2>
@@ -695,7 +702,7 @@ function finishTrial(h,error,hit){
     ${btn("Field series","page10",error?"":"gold")}</article>`;
   if(report){
     const entry=catalogue(s).find(t=>t.r===report);
-    openTrophy(entry,save,report.bodyVersion?h.build:null,{total:e.reward,xp:e.xp});
+    openTrophy(entry,save,report.bodyVersion?h.build:null,{total:e.reward,xp:e.xp,fresh:!!saved,rank:saved?rankAdvance(before,a.xp):null});
   }
 }
 
@@ -748,9 +755,11 @@ async function start(h) {
           if(investigate(s.freeHunt,h.c))save();
           return render(11);
         }
+        const before=s.freeHunt.xp;
         const won=!error&&collectCase(s.freeHunt,h,kills[0]);
+        const saved=won&&save();
         if(won){
-          save();sound("win");toast="Trophy secured · +1 TC";
+          sound("win");toast="Trophy secured · +1 TC";
         }else if(error && error!=="Hunt abandoned"){
           render(11);
           const note=document.createElement("p");
@@ -761,7 +770,13 @@ async function start(h) {
           note.prepend(error+" — ");
           return;
         }
-        return render(11);
+        render(11);
+        if(saved){
+          revealPlaque(main,h.slot);
+          const complete=progress(s.freeHunt,h.c).complete;
+          celebrate(rankAdvance(before,s.freeHunt.xp),{title:complete?"Region complete":"Trophy secured",name:cases(h.c)[h.slot].name,subtitle:complete?"All five regional trophies collected":"+"+won.reward+" CR · +"+won.xp+" XP · +1 TC"});
+        }
+        return;
       }
       if(h.ghost){
         if(h.fromBoard){
@@ -777,10 +792,10 @@ async function start(h) {
       let earned = badges(s).filter((a) => a[1]).length;
       const previous=records(catalogue(s)).best.get("Best score")?.value??0;
       const beforeXP=s.xp;
-      let result = !error && settle(s, h, kills);
+      let result = !error && settle(s, h, kills),saved=false;
       if (result) {
         for(const r of result.reports) r.gun=s.gun;
-        save();
+        saved=save();
         sound("win");
       }
       document.body.className = "result";
@@ -792,9 +807,18 @@ async function start(h) {
       if(result){
         const best=result.reports.reduce((a,b)=>a.genes.score>=b.genes.score?a:b);
         const entry=catalogue(s).find(e=>e.r===best);
-        openTrophy(entry,save,best.bodyVersion?h.build:null,{xp:result.xp,total:result.credits,count:result.reports.length,record:best.genes.score>previous});
+        openTrophy(entry,save,best.bodyVersion?h.build:null,{xp:result.xp,total:result.credits,count:result.reports.length,record:best.genes.score>previous,fresh:saved,rank:saved?rankAdvance(beforeXP,s.xp):null});
       }
-    }, save, (r,record)=>openTrophy({r,g:r.genes,spec:allSpecies[r.id],mode:"Free Hunt",score:r.genes.score},save,h.build,{record}));
+    }, report=>{
+      const ok=save(report);
+      if(ok&&report&&s.freeHunt.harvests.includes(report)&&!savedCelebrations.has(report)){
+        savedCelebrations.set(report,rankAdvance(s.freeHunt.xp-report.xp,s.freeHunt.xp));
+      }
+      return ok;
+    }, (r,record)=>{
+      const fresh=savedCelebrations.has(r)&&freshReceipt(r);
+      return openTrophy({r,g:r.genes,spec:allSpecies[r.id],mode:"Free Hunt",score:r.genes.score},save,h.build,{record,fresh,rank:fresh?savedCelebrations.get(r):null});
+    });
   } catch (err) {
     stop();
     render();
@@ -942,8 +966,8 @@ async function handleAction(a,e) {
           refreshAttachmentPanel();
         }
       }else if(a==="opticCommit"&&commitScopeSelection(account(),g,view.selected)){
-        save();sound("win");toast=view.candidate.name+" · Mounted";
-        return render(2);
+        const saved=save();sound("win");toast=view.candidate.name+" · Mounted";
+        render(2);if(saved)flashUpgrade(main);return;
       }
       return;
     }
@@ -953,8 +977,8 @@ async function handleAction(a,e) {
       attachmentSelections.set(attachmentKey(g,category),n);
       refreshAttachmentPanel();
     }else if(a.startsWith("upgradeCommit:")&&n===view.selected&&commitUpgradeSelection(account(),g,category,n)){
-      save();sound("win");toast=view.label+" · Level "+n;
-      return render(2);
+      const saved=save();sound("win");toast=view.label+" · Level "+n;
+      render(2);if(saved)flashUpgrade(main);return;
     }
     return;
   }
