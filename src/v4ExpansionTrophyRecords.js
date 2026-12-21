@@ -1,7 +1,7 @@
+import {canonicalExpansionSpecies} from "./v4ExpansionRoster.js";
 import {expansionCatalog} from "./v4ExpansionCampaignData.js";
 import {regionId} from "./v4RegionSlots.js";
 import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
-const aliases={"Mule deer":"Mule"};
 export function validExpansionTrophyRecords(account,species){
  const rows=account.harvests.filter(r=>r.expansionTrophy!==undefined),ids=new Set(),seeds=new Set();
  for(const r of rows){
@@ -11,7 +11,7 @@ export function validExpansionTrophyRecords(account,species){
    !expansionSiteForSlot(r.c,r.site)||!r.bodyVersion||!r.impacts?.length||r.legend!==undefined||
    (account.expansionProgress?.completed?.[r.c]??0)<(index+1)*9)return false;
   const label=region.chapters[index].trophy.species;
-  if(species[r.id]?.name!==(Object.hasOwn(aliases,label)?aliases[label]:label))return false;
+  if(species[r.id]?.name!==canonicalExpansionSpecies(label))return false;
   ids.add(r.expansionTrophy);seeds.add(r.genes.seed);
  }
  return true;
