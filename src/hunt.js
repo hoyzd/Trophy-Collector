@@ -36,7 +36,7 @@ import {decode} from "./dna.js";
 import {habitat,visitor,advance,calendar,observe,express,monthSeconds,biology,ohioRate} from "./population.js";
 import {shedField} from "./sheds.js";
 import {species} from "./game.js";
-import { tuning, encounter, effectiveness, deploy, fieldValue, harvest, waitTime } from "./free.js";
+import { tuning, encounter, effectiveness, deploy, deployVerified, fieldValue, harvest, waitTime } from "./free.js";
 import { genetics, inspect, trophyRarity } from "./genetics.js";
 import { reloadTime } from "./inventory.js";
 import * as T from "../vendor/three.module.min.js";
@@ -2038,10 +2038,9 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   if(h.trial)notify(h.entry.cue);
   else if(h.regional&&!h.free)notify(h.survey?"Identify wildlife · Use binoculars":"Confirm your target with binoculars");
   if(h.survey)say(h.entry.stalk&&!creek?"Watch the deer at the creek instead.":objective(h.entry));
-  if(observation){
-    if(!deploy(account,h))return end("Invalid setup");
-    if(save()!==true)return end("Could not save hunt setup");
-    notify(expansionSurvey?"Survey · Binoculars":"Contract · Identify target");
+  if(observation||h.expansionFree){
+    if(!deployVerified(account,h,save))return end("Could not save hunt setup");
+    notify(h.expansionFree?"Watch the tree line":expansionSurvey?"Survey · Binoculars":"Contract · Identify target");
     loop(last);return;
   }
   loop(last);
