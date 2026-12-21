@@ -14,6 +14,7 @@ on:
       - 'dev/model-intake/test_expansion_gait.py'
       - 'dev/model-intake/validate_expansion_candidates.py'
       - 'dev/model-intake/render_expansion_pose_review.py'
+      - 'dev/model-intake/audit_trophy_reconstruction.py'
       - '.github/workflows/expansion-animal-intake.yml'
   workflow_dispatch:
 permissions:
@@ -34,6 +35,7 @@ jobs:
       - run: python3 dev/model-intake/test_expansion_proportions.py
       - run: python3 -m pip install numpy pillow
       - run: python3 dev/model-intake/render_expansion_pose_review.py candidate-output
+      - run: python3 dev/model-intake/audit_trophy_reconstruction.py candidate-output
       - uses: actions/upload-artifact@v4
         if: always()
         with:
