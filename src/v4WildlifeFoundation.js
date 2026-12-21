@@ -104,3 +104,20 @@ export function stepGrowth(frames,index,direction){
  const next=Math.max(0,Math.min(frames.length-1,index+direction));
  return {index:next,frame:copy(frames[next]),canBack:next>0,canForward:next<frames.length-1};
 }
+
+// Pigment changes are part of the skull's existing vertex colors, never a
+// floating mesh or extra collision surface. The inherited locus determines
+// eligibility; the individual seed selects the contrast and asymmetry.
+export function facialMark(g){
+ if(g?.mutationVersion!==1||!id(g.seed)||!variationIntent(g.variationDNA,{species:"Animal",coat:true}).includes("Unusual facial marking"))return null;
+ const light=["Melanistic","Natural"].includes(g.coat);
+ return {light,side:parseInt(g.seed.slice(-2),16)%2?1:-1};
+}
+export function facialPigment(mark,t,angle){
+ if(!mark||!Number.isFinite(t)||!Number.isFinite(angle))return [1,1,1];
+ const wrap=Math.atan2(Math.sin(angle-Math.PI-mark.side*.28),Math.cos(angle-Math.PI-mark.side*.28));
+ const width=.32+.32*Math.sin(Math.PI*Math.max(0,Math.min(1,t)));
+ const weight=Math.max(0,1-Math.abs(wrap)/width)*Math.max(0,1-Math.abs(t-.53)/.38);
+ const rgb=mark.light?[2.4,2.15,1.75]:[.23,.16,.13];
+ return rgb.map(v=>1+(v-1)*weight);
+}

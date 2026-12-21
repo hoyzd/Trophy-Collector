@@ -1,3 +1,4 @@
+import {trophyTier} from "./genetics.js";
 // Read-only player record books. No fabricated world scores or rewards.
 const number=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0;
 const id=v=>typeof v==="string"&&/^[a-f0-9]{32}$/.test(v);
@@ -38,7 +39,7 @@ export function collectionBook(entries,roster){
   const g=e.g;row.harvests++;
   if(typeof g.coat==="string")row.coats.add(g.coat);
   if(g.feature==="Antler"&&typeof g.form==="string")row.forms.add(g.form);
-  if(Number.isSafeInteger(g.tier)&&g.tier>=0&&g.tier<5)row.tiers.add(g.tier);
+  const tier=trophyTier(e);if(tier>=0)row.tiers.add(tier);
   for(const trait of trophyTraits(e))row.traits.add(trait);
  }
  return [...groups.values()].map(r=>({...r,coats:[...r.coats].sort(),forms:[...r.forms].sort(),tiers:[...r.tiers].sort((a,b)=>a-b),traits:[...r.traits].sort()}));
@@ -50,6 +51,7 @@ export function trophyTraits(e){
   if(g.stage==="Velvet")traits.add("Velvet");
   if(g.form==="Cactus")traits.add("Cactus rack");
   if(g.form==="Non-typical")traits.add("Non-typical");
+  if([-1,1].some(side=>(g.metrics?.segments??[]).filter(p=>p[0]===side&&p[1]==="Beam").length>1))traits.add("Double main beam");
   for(const part of g.metrics?.segments??[]){
    if(!Array.isArray(part))continue;
    if(part[1]==="Drop")traits.add("Drop tine");
@@ -62,7 +64,7 @@ export function trophyTraits(e){
 // One individual per slot. Compare rarity tiers, not incompatible score units.
 // Automatically ranked provisional gallery; player-selected pins can follow later.
 export function hallOfFame(entries){
- return eligible(entries).slice().sort((a,b)=>(b.g.tier??-1)-(a.g.tier??-1)||trophyTraits(b).length-trophyTraits(a).length||
+ return eligible(entries).slice().sort((a,b)=>trophyTier(b)-trophyTier(a)||trophyTraits(b).length-trophyTraits(a).length||
   (a.r.date??Number.MAX_SAFE_INTEGER)-(b.r.date??Number.MAX_SAFE_INTEGER)||cmp(a,b)).slice(0,10);
 }
 // Historical shed evidence and the recovered crown remain distinct. Never

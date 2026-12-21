@@ -28,7 +28,7 @@ import {habitat,visitor,advance,calendar,observe,express,monthSeconds,biology,oh
 import {shedField} from "./sheds.js";
 import {species} from "./game.js";
 import { tuning, encounter, effectiveness, deploy, fieldValue, harvest, waitTime } from "./free.js";
-import { genetics, inspect, rarities } from "./genetics.js";
+import { genetics, inspect, trophyRarity } from "./genetics.js";
 import { reloadTime } from "./inventory.js";
 import * as T from "../vendor/three.module.min.js";
 import { animal, rifle } from "./models.js";
@@ -137,7 +137,7 @@ export function classify(hit, s) {
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
-  const wildlife=h.hide??h.ghost??(h.free?habitat(account,h.c,h.species,undefined,true):null);
+  const wildlife=h.hide??h.ghost??(h.free?habitat(account,h.c,h.species,undefined,true,true):null);
   let earned=h.free?series(s,species).earned:0;
   const farm=h.ohio?wildlife.farm:null;
   const annual=annualHunt(h);
@@ -827,8 +827,8 @@ export function play(el, h, s, done, save, review) {
       const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
         &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));
       const receipt=$("receipt");
-      receipt.innerHTML=`<small>${h.ghost?"★ White Ghost":record?"★ Personal best":rarities[a.genes.tier]} · ${a.spec.name}</small>
-        ${report.stewardship?"Herd +"+report.stewardship+" included · ":""}${a.genes.score} pts · +${report.reward} CR · +${report.xp} XP <b>Review ›</b>`;
+      receipt.innerHTML=`<small>${h.ghost?"★ White Ghost":(record?"★ Personal best · ":"")+trophyRarity({g:a.genes,spec:a.spec,mode:"Free Hunt"})} · ${a.spec.name}</small>
+        ${report.stewardship?"Herd +"+report.stewardship+" included · ":""}${a.genes.score}${a.genes.farmRack?" in":" pts"} · +${report.reward} CR · +${report.xp} XP <b>Review ›</b>`;
       receipt.hidden=false;
       $("review").hidden=false;
       receipt.onclick=$("review").onclick=()=>{
@@ -1088,7 +1088,7 @@ export function play(el, h, s, done, save, review) {
       const tick=deer && calendar(wildlife).tick;
       const order=deer && stewardship(deer,tick);
       const dir=ray.ray.direction,yaw=target.root.rotation.y;
-      reader.read(target,t,{power:binocularPower,advanced:!!account.stock.optics,ageMonths:residentAge,
+      reader.read(target,t,{special:!!(h.boss||h.ghost||h.trial||h.regional),power:binocularPower,advanced:!!account.stock.optics,ageMonths:residentAge,
         sky:farm?conditions(wildlife):undefined,distanceM:nearest,rangefinder:!!ranging,
         broadside:Math.abs(dir.z*Math.cos(yaw)+dir.x*Math.sin(yaw)),
         behavior,watched:!!farm?.watch&&farm.watch===target.record?.seed,

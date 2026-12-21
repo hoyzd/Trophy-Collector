@@ -1,3 +1,4 @@
+import {growthViewer} from "./v4GrowthViewer.js";
 import {contactReplay} from "./v4ImmersionKit.js";
 import {certification} from "./certification.js";
 import {renderedCrown} from "./v4RenderedCrown.js";
@@ -6,7 +7,7 @@ import {contactPoint,isFox} from "./canid.js";
 import * as T from "../vendor/three.module.min.js";
 import {volumes} from "./impact.js";
 import {studio} from "./studio.js";
-import {rarities,displayMeasure} from "./genetics.js";
+import {rarities,displayMeasure,trophyTier,trophyRarity} from "./genetics.js";
 import {locations} from "./farm.js";
 import {icon} from "./icons.js";
 import {shells} from "./shells.js";
@@ -39,17 +40,18 @@ function analysis(view,hits){
   group.visible=false;
   return group;
 }
-export function examine(entry,save,build,summary){
+export function examine(entry,save,build,summary,entries=[]){
   const {r,g,spec,boss,profile}=entry;
   const dialog=document.createElement("dialog");
-  const exceptional=boss||g.tier>=3;
+  const tier=boss||r.legend?4:trophyTier(entry);
+  const exceptional=tier>=3;
   const place=profile?locations[profile.site]:r.c===7 ? locations[r.site] : chapters[r.c??hunts[r.n]?.c??6];
-  const label=r.side?"Shed antler":r.legend?"Permit legend":boss?"Legendary hunt":rarities[g.tier];
-  const badge=profile?profile.weight+" lbs":entry.score+" pts";
+  const label=r.side?"Shed antler":r.legend?"Permit legend":boss?"Legendary hunt":trophyRarity(entry);
+  const badge=profile?profile.weight+" lbs":entry.score+(g?.farmRack&&!r.side?" in":" pts");
   dialog.className="examine"+(exceptional?" exceptional":"");
   dialog.setAttribute("aria-label","Trophy inspection");
   dialog.innerHTML=`<div class="showcase">
-    <div class="seal">${icon("Trophies")}<span>${label}</span><strong>${badge}</strong></div>
+    <div class="seal tier-${Math.max(0,tier)}">${icon("Trophies")}<span>${label}</span><strong>${badge}</strong></div>
     <div class="stage"></div>
     <div class="origin"><small>${place}</small><span>Drag to rotate · Pinch to zoom</span></div>
     </div><div class="notes">
@@ -103,7 +105,7 @@ export function examine(entry,save,build,summary){
     fact("Shot",Math.round(r.distance/.9144)+" yd · "+zoneSummary);
   }else{
     fact("Age / weight",g.age+" yr · "+displayMeasure(g.kg," kg"));
-    fact("Rarity",rarities[g.tier]);
+    fact("Rarity",trophyRarity(entry));
     if(g.length)fact(g.feature,displayMeasure(g.length," cm"));
     if(g.metrics&&g.feature==="Antler")fact("Spread",displayMeasure(g.metrics.spread," cm")+" · "+g.metrics.points+" points");
     if(g.farmRack && g.metrics && !r.side){
@@ -131,7 +133,7 @@ export function examine(entry,save,build,summary){
   const metric=r.side?r.metrics:g.metrics;
   function showFacts(){
     details.textContent=profile?profile.detail:g.version===2?
-      "ID "+g.seed.slice(0,8)+" · "+Math.round(g.maturity*100)+"% mature · "+rarities[g.potential]+" potential":
+      "ID "+g.seed.slice(0,8)+" · "+Math.round(g.maturity*100)+"% mature · "+trophyRarity({g:{tier:g.potential}})+" potential":
       "Legacy report · original saved traits";
   }
   function measure(){
@@ -222,6 +224,16 @@ export function examine(entry,save,build,summary){
   $(r.side?"[data-cmd=measure]":"[data-cmd=fit]").setAttribute("aria-pressed","true");
   if(r.side)measure();
   if(!profile && !r.side && r.phenotype)certification(dialog,view,r,spec);
+  if(!profile&&entry.lineage&&!r.side){
+    const panel=document.createElement("details"),heading=document.createElement("summary");
+    heading.textContent="Known bloodline";panel.append(heading);
+    const tree=entry.lineage;
+    for(const [title,rows] of [["Parents",tree.parents],["Grandparents",tree.grandparents],["Offspring ("+tree.offspringCount+")",tree.offspring]]){
+      const line=document.createElement("p");line.textContent=title+": "+(rows.map(a=>a.seed.slice(0,8)+" · "+a.status).join("; ")||"Not recorded");panel.append(line);
+    }
+    $(".notes").append(panel);
+  }
+  if(!profile)growthViewer(dialog,view,entry,entries);
   dialog.onclose=()=>{
     overlay?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
     view.dispose();dialog.remove();
