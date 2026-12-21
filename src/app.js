@@ -778,8 +778,8 @@ async function start(h,expansion=null) {
       if(expansion){
         const completed=!error&&expansion.settle();
         if(!completed)expansion.abandon();
-        toast=completed?"Contract complete":error||"Contract progress could not be saved";
-        return render(8);
+        toast=completed?"Campaign objective complete":error||"Contract progress could not be saved";
+        return render(15);
       }
       if(h.trial)return finishTrial(h,error,kills[0]);
       if(h.regional){
@@ -975,6 +975,14 @@ async function handleAction(a,e) {
   if(a==="verifySave"){if(prepareRelease())alert("Save validated and verified in this browser.");return;}
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
+  if(tab===15&&a.startsWith("expansionRegion")&&n>=8&&n<20){expansionSelection=n;return render(15);}
+  if(tab===15&&a==="expansionLaunch"){
+    const c=campaignExpansion(),mission=c?.status(expansionSelection)?.mission,gun=Number(main.querySelector("#expansionWeapon")?.value);
+    if(!mission||!Number.isSafeInteger(gun))return;
+    const handle=mission.kind==="trophy"?c.openTrophy(expansionSelection,mission.id,gun):c.openContract(expansionSelection,mission.id,gun);
+    if(!handle)return;
+    freeMode=true;return start(handle.hunt,handle);
+  }
   if(a.startsWith("legacy")&&(tab===3||tab===4)){
     const entries=catalogue(s),goals=legacyGoals(entries);let changed=false;
     if(a==="legacyWalk"&&tab===3){try{return lodgeScene(s,entries,entry=>handleAction("inspect"+entry.key,{target:main.querySelector("button")}))}catch(error){console.warn(error);alert("3D lodge unavailable on this device. Your display assignments are saved.");return;}}
