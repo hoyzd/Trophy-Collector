@@ -60,3 +60,51 @@ export function habitatRest(plot,tick,base){
 export function habitatNutrition(plot,tick){
   return .018*habitatEffect(plot,tick).forage;
 }
+
+// Non-Ohio free-hunt habitats use the same real coordinates for visitors,
+// terrain, rendering, and obstruction. Campaign scenes remain unchanged.
+const visitorRegions=[
+ ["Open savanna",28,63,1.1,.011,[[ -19,36,6],[18,48,5]]],
+ ["Rocky valley",27,54,2.4,.014,[[-13,32,7],[19,43,6]]],
+ ["Floodplain",24,47,.45,.017,[[-15,35,5],[17,37,5]]],
+ ["Dry scrub",29,64,1.3,.010,[[-21,39,4],[16,50,4]]],
+ ["Forest edge",22,42,.8,.025,[[-7,22,5],[12,30,6],[-17,37,6]]],
+ ["Forest interior",19,37,1.0,.027,[[-6,19,5],[9,25,5],[-13,32,6]]],
+ ["Woodland reserve",26,57,1.7,.014,[[-15,28,7],[14,44,7]]]
+];
+export function visitorHabitat(region){
+ const p=visitorRegions[region];
+ if(!p)return null;
+ const [name,half,far,relief,fog,groves]=p;
+ return {name,half,near:12,far,relief,fog,groves:groves.map(([x,depth,r])=>({x,z:-depth,r}))};
+}
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+export function visitorTerrain(profile,region,x,z){
+ if(!profile)return 0;
+ const wet=region===2||region>3,depth=-z;
+ const pool=(x/(wet?24:10))**2+((depth-(wet?24:26))/7)**2;
+ // Blend to the actual flat pool and preserve the observer's ground.
+ const bank=clamp((pool-1)/.65,0,1),distance=clamp((depth-8)/16,0,1);
+ return bank*distance*profile.relief*(.5+.27*Math.sin(x*.11+depth*.09)+.23*Math.cos(depth*.15-x*.06));
+}
+export function visitorCover(profile){
+ if(!profile)return [];
+ return profile.groves.flatMap(({x,z,r},i)=>Array.from({length:5},(_,j)=>{
+  const angle=(j/5+i*.19)*Math.PI*2,rad=r*(j===0?0:.72);
+  return {x:x+Math.cos(angle)*rad,z:z+Math.sin(angle)*rad,h:5+((i*3+j*2)%7)};
+ }));
+}
+export function visitorEntry(profile,random=Math.random,clear=()=>true){
+ if(!profile)return null;
+ // Retain near opportunities, while allowing actual distant individuals.
+ // Never substitute a decorative distant silhouette for a real resident.
+ const roll=random(),band=roll<.42?0:roll<.78?1:2;
+ const ranges=[[profile.near,Math.min(25,profile.far)],[Math.min(25,profile.far),Math.min(39,profile.far)],[Math.min(39,profile.far),profile.far]];
+ const [near,far]=ranges[band];
+ for(let i=0;i<12;i++){
+  const d=near+(far-near)*random(),x=(random()<.5?-1:1)*Math.min(profile.half-2,6+d*.26+random()*4);
+  if(clear(x,-d))return {x,z:-d};
+ }
+ for(const x of [-8,8,-4,4,0])if(clear(x,-profile.near))return {x,z:-profile.near};
+ return null;
+}

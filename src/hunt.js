@@ -136,6 +136,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
+import {visitorEntry} from "./v4Habitat.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
@@ -162,7 +163,7 @@ export function play(el, h, s, done, save, review) {
   let nextStalk=0;
   let nextVisit = h.leads?.length ? 2 : h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el,!!farm),
-    animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery),
+    animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
   const selectedAmmo=h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey&&equipped!==marsh?ammoProfile(account,equipped):"standard";
   if(selectedAmmo!=="standard"){
@@ -422,6 +423,10 @@ export function play(el, h, s, done, save, review) {
       0,
       h.free ? -12-Math.random()*8 : -(target ? 12 + h.i * 0.49 + index * 1.3 : 18 + index),
     );
+    if(animate.habitat){
+      const entry=visitorEntry(animate.habitat,Math.random,(x,z)=>!animate.water(x,z)&&!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+1.2)&&!herd.some(b=>Math.hypot(x-b.root.position.x,z-b.root.position.z)<2));
+      if(entry){x=entry.x;a.root.position.set(x,animate.height(x,entry.z),entry.z);}
+    }
     if(target&&h.framing){
       const factor=h.framing.distance/-a.root.position.z;
       a.root.position.x*=factor;
@@ -1247,7 +1252,7 @@ export function play(el, h, s, done, save, review) {
       const state=a.routine??={step:0,lastMeal:t-24,lastDrink:t-19,lastRest:t-30};
       const friend=parent?.root.position??(near&&record&&near.record?.herd===record.herd?near.root.position:null);
       const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
-        lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend});
+        lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat});
       a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;
       if(choice.mode==="walk"&&choice.goal)a.dir=choice.goal.x>=p.x?1:-1;
     }else delete a.roamGoal;
@@ -1376,7 +1381,7 @@ export function play(el, h, s, done, save, review) {
           a.mode="graze";
           say(h.clearLane?"She’s clear. You’ve got the buck.":h.entry.clear);
         }
-        if(Math.abs(p.x)>22&&a.target)return "Target escaped";
+        if(Math.abs(p.x)>(animate.habitat?animate.habitat.half+6:22)&&a.target)return "Target escaped";
       }else if(a.mode==="spar"||a.mode==="rub"){
         const rival=a.mode==="spar"?a.partner:null;
         if(rival&&rival.mode!=="spar"){
@@ -1659,7 +1664,7 @@ export function play(el, h, s, done, save, review) {
         Math.round(focus.root.position.distanceTo(camera.position)*(equipment("range")?.tier===2?10:1))/
         (equipment("range")?.tier===2?10:1)+" m";
       let v = focus.root.position.clone();
-      v.y = (farm?focus.root.position.y:0)+focus.root.scale.x * 0.88;
+      v.y = (farm||animate.habitat?focus.root.position.y:0)+focus.root.scale.x * 0.88;
       v.project(camera);
       $("bearing").textContent =
         Math.abs(v.x) > 0.94 || v.z > 1
