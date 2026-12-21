@@ -8,7 +8,10 @@ export function lateralLimit({habitat,cover,scripted=false}={}){
 export function lateralStep(current,input,dt,{limit,obstacles=[],water=()=>false,z=0}={}){
  if(![current,input,dt,limit,z].every(Number.isFinite)||dt<=0||limit<=0)return current;
  const next=Math.max(-limit,Math.min(limit,current+Math.max(-1,Math.min(1,input))*Math.min(.1,dt)*2.4));
- if(water(next,z)||obstacles.some(o=>Math.hypot(next-o.x,z-o.z)<o.r+.45))return current;
+ if(water(next,z)||obstacles.some(o=>{
+  const before=Math.hypot(current-o.x,z-o.z),after=Math.hypot(next-o.x,z-o.z);
+  return after<o.r+.45&&after<=before;
+ }))return current;
  return next;
 }
 
