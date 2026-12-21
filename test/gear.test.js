@@ -67,7 +67,7 @@ test("Ohio scope tiers persist without affecting older account wealth or loadout
   assert.equal(wallet.credits,a.credits);
   assert.equal(wallet.stock.scope2,1);
   const scopes=fieldSupplies.filter(i=>i.slot==="scope");
-  assert.deepEqual(scopes.map(i=>[i.powers[0],i.powers.at(-1)]),[[3,9],[4,12],[4,16],[6,24],[8,32]]);
+  assert.deepEqual(scopes.map(i=>[i.powers[0],i.powers.at(-1)]),[[3,9],[4,12],[12,16],[18,24],[28,36]]);
   for(const i of scopes){
     if(i.tier!==2)assert.ok(purchase(wallet,i));
     assert.ok(!purchase(wallet,i));

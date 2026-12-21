@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     enter()
     page.tap("article [data-action=page6]")
     page.select_option("#category","scope")
-    page.get_by_text("Horizon 8–32×",exact=True).locator("..").locator("button").tap()
+    page.get_by_text("Horizon 28–36×",exact=True).locator("..").locator("button").tap()
     page.tap("nav [data-action=page9]")
     page.tap("[data-action=farm]")
     scope='.kit[aria-label=scope]'
@@ -46,17 +46,17 @@ with sync_playwright() as pw:
     page.wait_for_function(r"/\d+\.\d yd/.test(document.querySelector('#rangeRead').textContent)")
     print("Ridge",page.inner_text("#rangeRead"))
     page.tap("#scope")
-    for power in [8,12,16,20,24,28,32]:
-        if power!=8:page.tap("#power")
-        assert page.inner_text("#power")==str(power)+"×"
+    for i,power in enumerate([28,32,36]):
+        page.locator("#scopeSlider").fill(str(i))
+        assert page.inner_text("#scopeValue")==str(power)+"×"
     page.wait_for_timeout(900)
     if os.getenv("GEAR_SHOT"):page.screenshot(path=os.getenv("GEAR_SHOT"))
-    page.tap("#lessPower")
-    assert page.inner_text("#power")=="28×"
+    page.locator("#scopeSlider").fill("0")
+    assert page.inner_text("#scopeValue")=="28×"
     page.tap("#scope")
     assert not page.is_visible("#lessPower")
     state=page.evaluate("JSON.parse(localStorage['trophy.v2']).freeHunt")
     assert state["stock"]["scope5"]==1 and state["credits"]==1200
     assert state["mounts"]["0"]=="scope5" and not errors,errors
-    print("Shop, mounted optics, reload, 32× zoom and reverse tap passed")
+    print("Shop, mounted optics, reload, 36× zoom and reverse slider passed")
     browser.close()

@@ -27,19 +27,24 @@ export const fieldSupplies = [
 // Append to keep existing catalogue indices and stock identifiers intact.
 fieldSupplies.push(
   {id:"scope1",base:"scope",slot:"scope",name:"Ridge variable scope",price:600,xp:250,
-    tier:1,powers:[3,4,6,9],detail:"Ohio · 3–9× · wide view and field reach",permanent:true,freeOnly:true},
+    tier:1,powers:[3,6,9],detail:"Ohio · 3× / 6× / 9× · close and field range",permanent:true,freeOnly:true},
   {id:"scope2",base:"scope",slot:"scope",name:"Summit variable scope",price:2800,xp:1000,
-    tier:2,powers:[4,6,8,12],detail:"Ohio · 4× / 6× / 8× / 12× with fine aim control",permanent:true,freeOnly:true},
+    tier:2,powers:[4,8,12],detail:"Ohio · 4× / 8× / 12× · medium range",permanent:true,freeOnly:true},
   {id:"tripod1",base:"tripod",slot:"support",name:"Hunting tripod",price:1450,xp:500,
     tier:1,detail:"Ohio · 65% less aim drift while scoped",permanent:true,freeOnly:true}
 );
 for(const [tier,name,price,xp,powers] of [
-  [3,"Ridgeline 4–16×",4400,1600,[4,6,8,12,16]],
-  [4,"Overlook 6–24×",7200,2400,[6,8,12,16,20,24]],
-  [5,"Horizon 8–32×",10800,3400,[8,12,16,20,24,28,32]]
+  [3,"Ridgeline 12–16×",4400,1600,[12,14,16]],
+  [4,"Overlook 18–24×",7200,2400,[18,21,24]],
+  [5,"Horizon 28–36×",10800,3400,[28,32,36]]
 ]){
   fieldSupplies.push({id:"scope"+tier,base:"scope",slot:"scope",permanent:true,freeOnly:true,
-    tier,name,price,xp,powers,detail:"Ohio · fine reticle · "+powers.join("× / ")+"×"});
+    tier,name,price,xp,powers,detail:"Ohio · long-range fine reticle · "+powers.join("× / ")+"×"});
+}
+// A mounted scope always uses its own optical range. A shotgun without
+// a scope uses its existing 2× default; it cannot unlock 2× on a long-range scope.
+export function scopePowers(scopeKit,shotgun=false){
+  return scopeKit ? [...scopeKit.powers] : [shotgun?2:4];
 }
 export function selectedScope(account,gun){
   return account.mounts?.[gun] ?? fieldSupplies.filter(i=>i.slot==="scope" && account.stock[i.id]).at(-1)?.id ?? "";

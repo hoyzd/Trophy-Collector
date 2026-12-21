@@ -39,6 +39,8 @@ export function ohioWorld(scene, w, assets = {}) {
       creek = isCreek(i),
       trail = i === 3;
     const {cover,far,half,bedding,groves}=habitats[i];
+    const {season}=conditions(w);
+    const leaves=new T.Color([0xaba49c,0xb8ef88,0x87d67c,0xffffff][season]);
     const ground=(x,z)=>elevation(i,x,z);
     const rand = (min, max) => min + rng() * (max - min);
     const pick = (arr) => arr[Math.floor(rng() * arr.length)];
@@ -54,7 +56,9 @@ export function ohioWorld(scene, w, assets = {}) {
       obj.rotation.set(0, ry, rz);
       obj.scale.set(sx, sy, sz);
       obj.updateMatrix();
-      batches.get(key).list.push([obj.matrix, new T.Color(color)]);
+      const tint=new T.Color(color);
+      if(["grass","leaf","tree","shrub"].includes(type))tint.multiply(leaves);
+      batches.get(key).list.push([obj.matrix,tint]);
     }
     const box = (c, ...v) => add("box", c, ...v);
     const tree = (x, z, h) => {
@@ -142,7 +146,7 @@ export function ohioWorld(scene, w, assets = {}) {
       }
       if(!field){
         for(let n=0;n<9;n++){
-          const x=side*rand(7,16),d=rand(1,19);
+          const x=side*rand(10,half-3),d=rand(1,19);
           if(!creek || d<creekCenter(x)-creekWidth(x)-1.6)tree(x,-d,rand(9,17));
         }
       }
@@ -151,12 +155,17 @@ export function ohioWorld(scene, w, assets = {}) {
       for(let n=0;n<7;n++){
         tree(x+rand(-4,4),-d+rand(-2,2),rand(9,18));
       }
+      // Extend islands across alternating flanks, along the same reserved
+      // strips that the route planner leaves clear of deer.
+      const flank=-Math.sign(x)*half*.64;
+      for(let j=0;j<5;j++)tree(flank+rand(-5,5),-d+rand(-1.7,1.7),rand(8,16));
+      add("log",0x59452f,flank,.32,-d,.42,6,.46,1.52,.08);
       if(assets.shrub)add("shrub",0xdfe7ad,x,.88,-d+2,5,2.1,4,0,d);
     }
-    for(let n=0;n<36;n++)tree(rand(-45,45),-far-rand(6,20),rand(8,18));
+    for(let n=0;n<36;n++)tree(rand(-half-15,half+15),-far-rand(6,20),rand(8,18));
     if(field){
       // Gabled barn, silo and pasture fence across the stubble.
-      const bx=i===4?92:-52,bz=i===4?-248:-89;
+      const bx=i===4?128:-106,bz=i===4?-248:-89;
       const yard=(type,color,x,y,z,...rest)=>add(type,color,bx+x,
         y+ground(bx,bz)-ground(bx+x,bz+z),bz+z,...rest);
       yard("box",0x912f1e,0,3,0,14,6,12);
@@ -190,7 +199,7 @@ export function ohioWorld(scene, w, assets = {}) {
     if(i===5){
       // A pair of willow screens leave a gap over the shallow crossing.
       for(const side of [-1,1])for(let j=0;j<13;j++){
-        const x=side*rand(5,12),z=-rand(4,9);
+        const x=side*rand(7,22),z=-rand(4,9);
         if(assets.shrub)add("shrub",0x95ae68,x,.63,z,2.1,1.6,2.6,0,j);
         if(j%4===0)tree(x,z,rand(11,20));
       }
@@ -325,7 +334,7 @@ export function ohioWorld(scene, w, assets = {}) {
       parent.add(batch);
     }
     scene.add(parent);
-    return { parent, blocks, water, ground };
+    return { parent, blocks, water, ground,season };
   }
   let current;
   function switchTo(i) {
@@ -348,7 +357,7 @@ export function ohioWorld(scene, w, assets = {}) {
         w.farm.plots[w.farm.site],tag==="corn"?"corn":"feeder",w.seconds);
     }
     lastSky=tick;
-    const {hour,weather}=conditions(w);
+    const {hour,weather,season}=conditions(w);
     const noon=Math.sin((hour-6)*Math.PI/12);
     const mist=weather==="Mist", clear=weather==="Clear";
     scene.fog.density=((mist ? .0036 : .00195)+(1-noon)*.00045)*(w.farm.site===4?.69:w.farm.site===5?2.15:1);
@@ -360,12 +369,12 @@ export function ohioWorld(scene, w, assets = {}) {
     }
     sun.intensity=(clear?2.45:1.55)*(.8+.24*noon);
     sun.position.set(12-hour,2+noon*6,4);
-    sky.intensity=1.55;
+    sky.intensity=[1.28,1.5,1.7,1.55][season];
   }
   switchTo(w.farm.site);
   return Object.assign(animate, {
     height: (x,z) => current.ground(x,z),
-    water: (x, z) => isCreek(w.farm.site) && Math.abs(x)<24 && Math.abs(z+creekCenter(x))<creekWidth(x),
+    water: (x, z) => isCreek(w.farm.site) && Math.abs(x)<48 && Math.abs(z+creekCenter(x))<creekWidth(x),
     switchTo,
     blocked({ ray }, distance) {
       const { x, y, z } = ray.direction;

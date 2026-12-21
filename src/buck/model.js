@@ -33,6 +33,12 @@ export async function prepare(high = true) {
     if(spec.name==="Eland")head.position.multiplyScalar(.91);
     scene.add(root);
     root.scale.setScalar(g.unit);
+    if(spec.name==="Whitetail" && g.farmRack && g.age<1){
+      // Relatively large ears and cranium on the already smaller juvenile rig.
+      const youth=1-g.age;
+      head.scale.multiplyScalar(1+.15*youth);
+      for(const ear of ["EarLeft","EarRight"])bone(ear).scale.multiplyScalar(1+.12*youth);
+    }
     const meshes = [];
     root.traverse((o) => {
       if (!o.isSkinnedMesh) return;
@@ -208,8 +214,8 @@ export async function prepare(high = true) {
       scale: new T.Vector3(0.5 * g.frame, 0.238 * g.chest * (1+(shape?.[0]??0)), 0.187 * g.chest * (1+(shape?.[1]??0))),
     };
     const place = strideRig(bone);
-    function pose(t, walk = 0, run = 0, limp = 0) {
-      place(t, walk, run, limp);
+    function pose(t, walk = 0, run = 0, limp = 0, gait) {
+      place(t, walk, run, limp, gait);
       if(spec.name==="Duiker"){
         neck.rotation.z-=.46-.15*run;
         head.rotation.z+=.25;

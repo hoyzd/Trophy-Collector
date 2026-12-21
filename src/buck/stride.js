@@ -20,11 +20,18 @@ function legChain(bone, front, right) {
   const rest = offset.clone().add(lower.position).add(foot.position);
   const phase = (front ? 0 : 0.26) + (right ? 0.5 : 0);
   const neutral = (right ? 1 : -1) * (front ? 0.071 : -0.083);
-  return function plant(cycle,walk,drop,run,limp) {
+  return function plant(cycle,walk,drop,run,limp,gait) {
     // Shorter stance and staggered pairs at a bound, preserving the
     // direction of the planted foot through the gait transition.
-    const stance=.62-.28*run, stride=.49+.45*run;
-    const u=(cycle+phase+run*((front?0:.19)-(right ? .33 : 0)))%1;
+    const stance=gait?.stance ?? .62-.28*run;
+    const stride=gait?.stride ?? .49+.45*run;
+    // Diagonal pairs at a trot, then adjacent fore and hind pairs with
+    // suspension between push-off and the next landing.
+    const diagonal=front?phase:(right?1:.5);
+    const paired=(front?0:.46)+(right?.09:0);
+    const stepPhase=gait ? MathUtils.lerp(MathUtils.lerp(phase,diagonal,gait.trot),paired,run)
+                      : phase+run*((front?0:.19)-(right?.33:0));
+    const u=(cycle+stepPhase)%1;
     const swing = Math.max(0, (u - stance) / (1 - stance));
     // Constant rearward speed during stance. Ease forward in swing,
     // matching the planted velocity at both ends of the return arc.
@@ -85,13 +92,16 @@ export function strideRig(bone) {
     head = bone("Skull"),
     tail = bone("Tail");
   const ears = [bone("EarLeft"), bone("EarRight")];
-  return function pose(time, walk=0, run=0, limp=0) {
+  return function pose(time, walk=0, run=0, limp=0, gait) {
     const cycle = time * 0.92;
     const wave = tau * cycle;
     const drop=.003+walk*(.025+.006*Math.cos(2*wave)
       +run*.022*(1+Math.sin(wave))+limp*.024*(1+Math.cos(wave)));
-    spine.position.y = atRest - drop;
-    for (const plant of legs) plant(cycle,walk,drop,run,limp);
+    const bound=gait ? run*walk : 0;
+    const suspension=bound*.09*Math.max(0,Math.sin(wave-1.3))**2;
+    spine.position.y = atRest - drop + suspension;
+    if(gait)spine.rotation.z=bound*.075*Math.sin(wave)+gait.pitch;
+    for (const plant of legs) plant(cycle,walk,drop,run,limp,gait);
     neck.rotation.y = (0.14 - 0.112 * walk) * Math.sin(time * 1.8);
     neck.rotation.z =
       -0.065 +
@@ -105,12 +115,18 @@ export function strideRig(bone) {
     tail.rotation.y =
       0.12 * Math.sin(time * 2) +
       0.28 * Math.max(0, Math.sin(time * 3.7)) ** 11;
+    if(gait){
+      neck.rotation.z+=bound*.12*Math.sin(wave-.4)+.15*gait.alert;
+      head.rotation.z-=bound*.1*Math.sin(wave-.7);
+      tail.rotation.z-=gait.alert*.55;
+    }
     ears.forEach((ear, i) => {
       ear.rotation.x = (i ? -1 : 1) * (-0.24 + 0.07 * Math.sin(2.1 * time + i));
       ear.rotation.y =
         (i ? -1 : 1) *
         0.59 *
         Math.max(0, Math.sin(2.56 * time + i * 3.1)) ** 14;
+      if(gait)ear.rotation.y+=(i?1:-1)*gait.alert*(.42+.15*Math.sin(time*5+i*2));
     });
   };
 }

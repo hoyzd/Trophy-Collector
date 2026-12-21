@@ -141,7 +141,9 @@ test("quiet woodland beds survive reload and a frightened deer rises before flig
   assert.ok(rising.fold>0&&rising.fold<1 && !rising.speed);
   assert.ok(Math.abs(before.x-rising.x)<.001);
   assert.deepEqual(restore(JSON.stringify(s)),s);
-  assert.equal(position(buck.trip,w.seconds+1).speed,3);
+  const lifting=position(buck.trip,w.seconds+1).speed;
+  assert.ok(lifting>0 && lifting<3);
+  assert.equal(position(buck.trip,w.seconds+1.45).speed,3);
   buck.trip.rise.from=2;
   assert.throws(()=>restore(JSON.stringify(s)));
 });
@@ -161,7 +163,8 @@ test("a wary deer checks cover before approaching grain and can abandon the visi
   disturb(w,75);
   updateFarm(w);
   const exit=position(a.trip,now);
-  assert.ok(exit.speed>2 && position(a.trip,now+.1).x<exit.x);
+  assert.equal(exit.speed,0);
+  assert.ok(position(a.trip,now+.6).speed>2 && position(a.trip,now+.1).x<exit.x);
   assert.ok(Math.hypot(p.x-exit.x,p.z-exit.z)<1e-6);
   assert.equal(w.farm.plots[2].servings,portions);
   assert.equal(a.memory.site,2);

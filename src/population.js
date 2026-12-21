@@ -2,7 +2,7 @@ import {validInjury,recoverySeconds} from "./impact.js";
 import {genome,randomStream,validDNA} from "./dna.js";
 import {genetics,seedId,traits,validGenes,validMetrics} from "./genetics.js";
 import {formation,measure} from "./trophy.js";
-import {locations,ohio,updateFarm,validFarm,bed,watch} from "./farm.js";
+import {locations,ohio,updateFarm,validFarm,bed,watch,morning} from "./farm.js";
 import {reserve} from "./reserve.js";
 
 export const monthSeconds=30, capacity=9;
@@ -13,8 +13,12 @@ const pick=(a,r)=>a[Math.floor(r()*a.length)];
 const hex=s=>typeof s==="string" && /^[a-f0-9]{32}$/.test(s);
 const fraction=n=>Number.isFinite(n)&&n>=0&&n<=1;
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
+// The biological calendar used to follow encounter time exactly. Legacy
+// saves retain their current month until their first slow-clock outing.
+export const biology=w=>w.bioSeconds??w.seconds;
+export const ohioRate=1/30;
 export function calendar(w){
-  const tick=Math.floor(w.seconds/monthSeconds);
+  const tick=Math.floor(biology(w)/monthSeconds);
   return {tick,year:Math.floor(tick/12),month:tick%12};
 }
 // Deterministic immigrant and offspring identities use a monotonic serial,
@@ -51,6 +55,7 @@ export function habitat(account,c,species,key=seedId()){
     }
     if(w.farm?.census!==2){
       // Keep the previous rack through its shed on established properties.
+      const fresh=!w.farm;
       if(w.farm)w.farm.legacySeason=Math.floor((calendar(w).tick-3)/12);
       updateFarm(w);
       while(group.length<herdTarget){
@@ -63,6 +68,7 @@ export function habitat(account,c,species,key=seedId()){
         if(young)a.born-=3+i%5;
         else if(i%6===0)a.born=calendar(w).tick-14-i%9;
         bed(a,w.seconds,true);
+        if(fresh)morning(w,a,i);
         group.push(a);
       }
       w.farm.census=2;
@@ -139,11 +145,13 @@ export function collect(w,item,date=Date.now()){
 }
 // Advance all discovered regions only at month boundaries. Active visitors
 // finish their current encounter before mortality and migration can remove them.
-export function advance(w,seconds,species,active=new Set(),effort=()=>0){
-  const end=w.seconds+seconds;
+export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
+  const start=w.seconds,end=start+seconds,from=biology(w),until=from+seconds*rate;
+  const tracked=rate!==1 || w.bioSeconds!==undefined;
   let tick=calendar(w).tick;
-  while((tick+1)*monthSeconds<=end){
+  while((tick+1)*monthSeconds<=until){
     tick++;
+    const at=Math.min(end,start+(tick*monthSeconds-from)/rate);
     const month=tick%12;
     w.ground=w.ground.filter(item=>tick-item.tick<5);
     for(const [c,region] of Object.entries(w.regions))for(const [name,group] of Object.entries(region)){
@@ -157,7 +165,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0){
           group.splice(i,1);
           continue;
         }
-        if(a.injury && !active.has(a.seed) && tick*monthSeconds-a.injury.at>=recoverySeconds)delete a.injury;
+        if(a.injury && !active.has(a.seed) && at-a.injury.at>=recoverySeconds)delete a.injury;
         a.health=Math.min(1,a.health+.14);
         a.nutrition=.78+.16*r()+.06*Math.sin((month-2)*Math.PI/6);
       }
@@ -175,7 +183,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0){
           if(father){
             father.sex="Male";
             if(+c===ohio && name==="Whitetail" && father.trip && !racks.has(father)){
-              const fall=express({...w,seconds:(tick-8)*monthSeconds},spec,father);
+              const fall=express({...w,bioSeconds:(tick-8)*monthSeconds},spec,father);
               racks.set(father,fall.farmRack && fall.development ? fall.score : 0);
             }
             const calf=resident(w,spec,mother.herd,[mother,father],0,racks.get(father));
@@ -190,15 +198,18 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0){
         group.push(resident(w,spec,r()<.5?0:1,null,effort(+c,spec)));
     }
     w.ground=w.ground.slice(-32);
-    w.seconds=tick*monthSeconds;
+    w.seconds=at;
+    if(tracked)w.bioSeconds=tick*monthSeconds;
     updateFarm(w);
   }
   w.seconds=end;
+  if(tracked)w.bioSeconds=until;
   updateFarm(w);
   return tick;
 }
 export function validWildlife(w,regions){
   if(!w||w.version!==1||!hex(w.key)||!nat(w.serial)||!Number.isFinite(w.seconds)||w.seconds<0||w.seconds>1e10||
+    (w.bioSeconds!==undefined && (!Number.isFinite(w.bioSeconds)||w.bioSeconds<0||w.bioSeconds>w.seconds+1e-6))||
     !w.regions||typeof w.regions!=="object"||!Array.isArray(w.ground)||w.ground.length>32||!Array.isArray(w.sheds))return false;
   if(!validFarm(w))return false;
   const ids=new Set(),tick=calendar(w).tick;
