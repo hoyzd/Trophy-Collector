@@ -1,3 +1,4 @@
+import {crownBreakdown} from "./v4CrownMeasure.js";
 import {renderedCrown} from "./v4RenderedCrown.js";
 import {capturePhenotype} from "./v4Phenotype.js";
 import {captureBodyDimensions} from "./v4TrophyMeasurement.js";
@@ -83,4 +84,17 @@ export function archiveRecoveredCrown(report,actor,priorReports=[]){
   if(used>archiveBudget)return report;
  }
  return packed;
+}
+
+// Lodge reads never derive an archived measurement from today's generator.
+// Focus markers are usable only when the displayed crown matches every saved path.
+export function archivedCrownInspection(report,spec,root,genes){
+ if(!Object.hasOwn(report??{},"phenotype"))
+  return {source:"legacy",metrics:report?.genes?.metrics??null,breakdown:null,focus:true};
+ const restored=restoreArchivedPhenotype(report,spec);
+ if(!restored)return {source:"unavailable",metrics:null,breakdown:null,focus:false};
+ const p=restored.phenotype,proof=renderedCrown(root,spec,genes);
+ const current=proof&&capturePhenotype(spec,genes,{bodyVersion:p.bodyVersion,parts:proof.parts});
+ return {source:"captured",metrics:JSON.parse(JSON.stringify(p.metrics)),
+  breakdown:crownBreakdown(p.parts),focus:!!current&&same(current.parts,p.parts)};
 }
