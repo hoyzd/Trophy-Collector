@@ -228,7 +228,7 @@ function route(w,a,at,first,counts,leader){
     a.trip.until=at+8+12*rng();
     return;
   }
-  const wait = site === 3 ? 6 : 12 + rng() * 12;
+  const wait = site === 3 ? 6 : 14 + rng() * 14;
   const dir = leader?.dir ?? (rng() < 0.5 ? 1 : -1);
   const span=clearing[site];
   const plot = w.farm.plots[site];
@@ -237,7 +237,7 @@ function route(w,a,at,first,counts,leader){
       ? rng()
       : first < locations.length
         ? site===4 ? .49+.33*rng() : .12 + .21 * rng()
-        : 0.65 + 0.27 * rng();
+        : .29 + .68 * rng();
   const occupied = w.regions[ohio].Whitetail.filter(
     (b) => b !== a && b.trip?.site === site && b.trip.until===undefined,
   );
@@ -289,7 +289,7 @@ function route(w,a,at,first,counts,leader){
     dir,
     speed,
     lane,
-    wait:rest ? 20+9*rng() : food ? 16+11*rng() : wait,
+    wait:rest ? 34+20*rng() : food ? 22+13*rng() : wait,
     ...(food?{food}:water?{water}:{}),
     stop,
     span,
@@ -306,6 +306,30 @@ function route(w,a,at,first,counts,leader){
 // A newly populated property is already in motion at dawn. No work on
 // reload, census migration or travel. Start the wider pastures mid-crossing.
 export function morning(w,a,index){
+  // Keep young residents with their actual dam on the first visit.
+  // In cover they leave on her clock. In view they use a separate strip.
+  if(a.parents.length){
+    const group=w.regions[ohio].Whitetail;
+    const dam=group.find(b=>b.seed===a.parents[0])?.trip;
+    if(!dam)return;
+    if(dam.until!==undefined){
+      a.trip={site:dam.site,until:dam.until+1.2};
+      return;
+    }
+    if(dam.water || group.filter(b=>b.trip.site===dam.site && b.trip.start!==undefined).length>=capacity[dam.site])return;
+    const cover=a.trip;
+    route(w,a,w.seconds,locations.length+dam.site,null,dam);
+    const r=a.trip;
+    if(r===cover)return;
+    // Don't use an opening far across the pasture just because it is empty.
+    if(Math.abs(rangeAt(dam.site,dam.lane)-rangeAt(r.site,r.lane))>9){
+      a.trip=cover;
+      return;
+    }
+    r.wait=dam.wait;
+    if(dam.rest)r.rest=true;
+    return;
+  }
   // Resident sex alternates. Rotate cohorts so fields and creek banks
   // each receive mixed groups instead of inheriting the parcel parity.
   const site=(index+Math.floor(index/locations.length))%locations.length;
@@ -354,7 +378,7 @@ function decide(w,a,now){
     rng()<needs(a,now).hunger*habitatGrazing(w.farm.plots[r.site],habitatTick(w,now),isField(r.site)?1:.55);
   r.decision=alarm?"cover":forage?"graze":"explore";
   if(r.rest || r.water || r.peer)return;
-  if(forage)r.wait=Math.min(26,r.wait+4+6*rng());
+  if(forage)r.wait=Math.min(42,r.wait+8+9*rng());
   if(alarm)r.wait=now-arrived(r)+1.5;
   if(r.entry!==undefined && rng()<.14+.24*cautious+.45*risk)r.turn=true;
   if(!r.turn && r.exit!==undefined){
@@ -732,7 +756,7 @@ export function validFarm(w) {
         r.speed <= 6 &&
         Number.isFinite(r.wait) &&
         r.wait >= 0 &&
-        r.wait < 30 &&
+        r.wait < 55 &&
         Number.isFinite(r.lane) &&
         r.lane >= 0 &&
         r.lane <= 1 &&

@@ -20,7 +20,7 @@ function legChain(bone, front, right) {
   const rest = offset.clone().add(lower.position).add(foot.position);
   const phase = (front ? 0 : 0.26) + (right ? 0.5 : 0);
   const neutral = (right ? 1 : -1) * (front ? 0.071 : -0.083);
-  return function plant(cycle,walk,drop,run,limp,gait) {
+  return function plant(cycle,walk,drop,run,limp,gait,pitch) {
     // Shorter stance and staggered pairs at a bound, preserving the
     // direction of the planted foot through the gait transition.
     const stance=gait?.stance ?? .62-.28*run;
@@ -38,12 +38,20 @@ function legChain(bone, front, right) {
     const dx = stride * (stance / 2 - u + MathUtils.smoothstep(swing, 0, 1));
     const reach = MathUtils.lerp(neutral, dx, walk);
     const lift = walk * Math.sin(Math.PI * swing) ** 2;
-    const goalX = rest.x + reach;
-    const goalY =
+    let goalX = rest.x + reach;
+    let goalY =
       rest.y +
       drop +
       (front ? 0.001 : -0.0015) +
       ((front ? .085 : .077)+run*.055+(front&&right?limp*.09:0))*lift;
+    // The upper joints are children of the pitching spine. Transform
+    // the desired contact back to spine space before solving either leg.
+    if(pitch){
+      const c=Math.cos(pitch),s=Math.sin(pitch);
+      const x=goalX+upper.position.x,y=goalY+upper.position.y;
+      goalX=x*c+y*s-upper.position.x;
+      goalY=y*c-x*s-upper.position.y;
+    }
     // Keep the carpus nearly straight under load. Fold the elbow to
     // meet the requested reach before solving the distal two links.
     let total = reach * 0.96 + 0.24 * lift;
@@ -78,7 +86,7 @@ function legChain(bone, front, right) {
     upper.rotation.z = total;
     hinge.rotation.z = middle - total;
     lower.rotation.z = distal - middle;
-    foot.rotation.z = -distal - 0.42 * lift;
+    foot.rotation.z = -distal - pitch - 0.42 * lift;
   };
 }
 
@@ -98,10 +106,13 @@ export function strideRig(bone) {
     const drop=.003+walk*(.025+.006*Math.cos(2*wave)
       +run*.022*(1+Math.sin(wave))+limp*.024*(1+Math.cos(wave)));
     const bound=gait ? run*walk : 0;
-    const suspension=bound*.09*Math.max(0,Math.sin(wave-1.3))**2;
+    // Lift the body only during the unsupported part of a bound,
+    // between forefoot push-off and the first hindfoot landing.
+    const flight=MathUtils.clamp((cycle%1-.20)/.25,0,1);
+    const suspension=bound*.056*Math.sin(Math.PI*flight)**2;
     spine.position.y = atRest - drop + suspension;
     if(gait)spine.rotation.z=bound*.075*Math.sin(wave)+gait.pitch;
-    for (const plant of legs) plant(cycle,walk,drop,run,limp,gait);
+    for (const plant of legs) plant(cycle,walk,drop,run,limp,gait,gait?spine.rotation.z:0);
     neck.rotation.y = (0.14 - 0.112 * walk) * Math.sin(time * 1.8);
     neck.rotation.z =
       -0.065 +
