@@ -23,6 +23,7 @@ import {planSeason,seasonMonths} from "./v4SeasonPlan.js";
 import {habitat,advance,biology,validWildlife} from "./population.js";
 import {calendar,seasonName} from "./population.js";
 import {catalogue,records} from "./records.js";
+import {speciesRecords,regionalRecords,collectionBook,hallOfFame,antlerHistory} from "./v4RecordBooks.js";
 import {examine} from "./examine.js";
 import {rarities} from "./genetics.js";
 import { plan, localSpecies } from "./free.js";
@@ -578,6 +579,18 @@ let limit=24;
 function inspectButton(r,key){
   return r.genes?btn(r.nickname?escapeText(r.nickname):"Inspect 3D","inspect"+key):"";
 }
+function trophyRecordPanels(entries){
+ const bySpecies=speciesRecords(entries),byRegion=regionalRecords(entries,e=>e.r.c??hunts[e.r.n]?.c);
+ const book=collectionBook(entries,allSpecies),hall=hallOfFame(entries);
+ const row=({label,value,unit,entry})=>btn(label+" · "+(unit==="cm"||unit==="kg"?displayMeasure(value," "+unit):value+(unit?" "+unit:"")),"inspect"+entry.key);
+ const block=(name,rows)=>`<details class="recordGroup"><summary>${escapeText(name)}</summary><div class="grid">${[...rows.values()].map(row).join("")}</div></details>`;
+ const histories=entries.filter(e=>e.g?.feature==="Antler"&&!e.r.side).map(e=>({e,rows:antlerHistory(e,entries)})).filter(x=>x.rows.length>1);
+ return `<div class="recordBooks"><details><summary>Species record book · ${bySpecies.size} species</summary><p>Personal verified harvests; separate typical and non-typical scores and units.</p>${[...bySpecies].map(([name,rows])=>block(name,rows)).join("")||"<p>No eligible trophies yet.</p>"}</details>
+ <details><summary>Regional record book · ${byRegion.size} categories</summary><p>Your recorded regional bests, not invented world records.</p>${[...byRegion].map(([key,rows])=>{const [region,name]=key.split("/");return block((chapters[Number(region)]??"Region "+region)+" · "+name,rows)}).join("")||"<p>No eligible regional trophies yet.</p>"}</details>
+ <details><summary>Species collection book · ${book.filter(r=>r.harvests).length}/${book.length}</summary><div class="grid">${book.map(r=>`<div class="card"><h3>${escapeText(r.species)}</h3><p>${r.harvests} individual trophies</p><small>${[...r.coats,...r.forms,...r.traits,...r.tiers.map(i=>rarities[i])].filter((v,i,a)=>a.indexOf(v)===i).map(escapeText).join(" · ")||"Not collected"}</small></div>`).join("")}</div><small>Collection tracking only; no rewards are issued yet.</small></details>
+ <details><summary>Hall of Fame · ${hall.length}/10</summary><p>Automatically selected by recorded rarity and distinctive traits, not cross-species score.</p><div class="grid">${hall.map((e,i)=>btn((i+1)+". "+e.spec.name+" · "+rarities[e.g.tier],"inspect"+e.key)).join("")||"No eligible trophies yet."}</div></details>
+ <details><summary>Antler history · ${histories.length} linked trophies</summary><p>Only actual same-animal collected sheds and harvest records. Missing seasons are not reconstructed.</p>${histories.map(({e,rows})=>`<details class="recordGroup"><summary>${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</summary>${rows.map(r=>`<div class="historyRow"><b>${r.year===null?"Unknown year":"Year "+(r.year+1)} · Age ${r.age}</b><span>${r.source}</span><div>${r.sides?r.sides.map(s=>btn((s.side<0?"Left":"Right")+" · "+s.score+" pts","inspect"+s.key)).join(""):btn(r.score+" "+r.unit,"inspect"+r.key)}</div></div>`).join("")}</details>`).join("")||"<p>Collect and recover the same deer in different seasons to build a history.</p>"}</details></div>`;
+}
 function trophies(){
   const entries=catalogue(s),stats=records(entries);
   const choices={
@@ -597,6 +610,7 @@ function trophies(){
   <details><summary>Personal bests & lifetime totals</summary>
   <p>${[...stats.counts].map(([k,v])=>k+" "+v).join(" · ")}</p><div class="grid">
   ${[...stats.best].map(([k,{value,unit,entry}])=>btn(k+" · "+(unit===null?entry.g.coat+" "+rarities[entry.g.tier]:displayMeasure(value,unit)),"inspect"+entry.key)).join("")}</div></details>
+  ${trophyRecordPanels(entries)}
   <details><summary>Campaign legends</summary><div class="grid">${legends.map((l,i)=>
     `<div class="card">${icon("Trophies")}<h3>${s.next<i*11+10?"?":l}</h3>${s.next>i*11+10?"Collected":chapters[i]}</div>`).join("")}</div></details>
   <div class="choices">${controls}</div><h2>Collection · ${shown.length}</h2><div class="grid">

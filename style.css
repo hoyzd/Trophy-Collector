@@ -1971,3 +1971,5 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
   #field #inspection.fieldProfile[role=button] small:first-child {display:block}
   #field #inspection.fieldProfile {line-height:1.08;width:clamp(153px,30vw,181px)}
 }
+
+.recordBooks{display:grid;gap:.4rem;margin:.5rem 0}.recordBooks>details,.recordGroup{border:1px solid #82735a66;padding:.45rem;border-radius:.35rem}.recordBooks summary{cursor:pointer;font-weight:bold}.recordGroup{margin:.35rem 0}.historyRow{display:grid;gap:.2rem;padding:.35rem;border-bottom:1px solid #82735a44}.historyRow span{font-size:.85em}.recordBooks .card small{overflow-wrap:anywhere}
