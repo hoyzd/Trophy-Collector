@@ -138,3 +138,23 @@ export function recordExpansionSighting(session,actor,{site,distanceM,ageMonths,
  if(Number.isFinite(hour)&&hour>=0&&hour<24)e.hour=hour;
  return session.record(e);
 }
+
+// Called only after the canonical harvest path has retired the resident,
+// marked it paid and returned its actual saved trophy record.
+export function recordExpansionHarvest(session,actor,report,{site,region,speciesId,weapon,distanceM,ageMonths,weather,hour}={}){
+ if(!session||typeof session.record!=="function"||!actor||actor.mode!=="down"||
+    actor.paid!==true||!text(actor.record?.seed)||!text(actor.spec?.name)||
+    !report||report.genes?.seed!==actor.genes?.seed||report.c!==region||
+    !natural(speciesId)||report.id!==speciesId||!natural(weapon)||report.gun!==weapon||
+    !natural(site)||!Number.isFinite(distanceM)||distanceM<0||
+    report.distance!==Math.round(distanceM)||!Array.isArray(report.impacts)||
+    !report.impacts.length||!Array.isArray(report.zones)||
+    report.zones.length!==report.impacts.length)return false;
+ const e={kind:"harvest",animalId:actor.record.seed,species:actor.spec.name,
+   site,weapon,distanceM,hits:report.impacts.length,recovered:true};
+ if(text(actor.record.sex))e.sex=actor.record.sex;
+ if(Number.isFinite(ageMonths)&&ageMonths>=0)e.age=ageMonths/12;
+ if(text(weather))e.weather=weather;
+ if(Number.isFinite(hour)&&hour>=0&&hour<24)e.hour=hour;
+ return session.record(e);
+}
