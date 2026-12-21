@@ -1,3 +1,4 @@
+import {selectOutstandingRule,qualifiesResident,entryRangeAllowed} from "./v4ExpansionEncounters.js";
 import {lateralLimit,lateralStep,farmShiftLimit} from "./v4FieldReposition.js";
 import {expansionEvidenceField} from "./v4ExpansionEvidenceField.js";
 import {acceptsRegionalShed} from "./v4ExpansionShedLocation.js";
@@ -194,6 +195,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
   const cats=h.free&&!farm&&h.species.some(s=>s.type==="cat"||s.type==="mane");
   let nextStalk=0;
+  let objectiveAttempt=0;
   let nextVisit = h.leads?.length||h.expansionLeads?.length ? 2 : h.free ? waitTime(h) : Infinity;
   if(h.expansionField&&(farm||regionId(h.c)!==h.expansionField.id))throw Error("Expansion field region mismatch");
   let { scene, camera, resize } = setup(el,!!farm),
@@ -726,7 +728,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     }
     if (t < nextVisit || herd.length >= rigBudget()) return;
     // Resolve physical availability before marking a resident seen.
-    const entry=animate.habitat?concealedVisitorEntry(animate.habitat,Math.random,clearVisitorEntry,visitorHidden):null;
+    const rule=observation&&!expansionTrophy&&objectiveAttempt%3!==2?selectOutstandingRule(expansionRequirements,expansionStatus,objectiveAttempt):null;
+    const suitable=(x,z)=>clearVisitorEntry(x,z)&&(!rule||entryRangeAllowed(x,z,camera.position,rule.where));
+    let entry=animate.habitat?concealedVisitorEntry(animate.habitat,Math.random,suitable,visitorHidden):null;
+    if(!entry&&rule&&animate.habitat)entry=concealedVisitorEntry(animate.habitat,Math.random,clearVisitorEntry,visitorHidden);
     if(animate.habitat&&!entry){nextVisit=t+2;return;}
     if(expansionTrophy&&!trophyEntered){
       const spec=h.species.find(s=>s.name===expansionTrophy.species);
@@ -736,11 +741,13 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       trophyEntered=true;nextVisit=t+waitTime(h);return;
     }
     // One lead per outstanding species, still subject to visitor availability.
-    const lead=h.expansionLeads?.shift()??h.leads?.shift();
+    objectiveAttempt++;
+    const lead=rule?.where.species??h.expansionLeads?.shift()??h.leads?.shift();
     const first=(lead && h.species.find(spec=>spec.name===lead)) || encounter(h);
     for(const spec of new Set([first,...h.species])){
       if(animate.habitat&&herd.filter(b=>b.spec===spec&&b.mode!=="down").length>=herdGoal(spec))continue;
-      const record=visitor(wildlife,h.c,spec,effectiveness(h.kit,h.c,spec),active);
+      const record=visitor(wildlife,h.c,spec,effectiveness(h.kit,h.c,spec),active,Math.random,
+        (a,tick)=>!rule||spec.name!==rule.where.species||qualifiesResident(a,tick,rule.where));
       if(record){
         const leader=spawn(spec,0,true,record,entry);
         if(animate.habitat&&!lead)for(const companion of visitorCompanions(wildlife,h.c,spec,record,active,Math.min(rigBudget()-herd.length,herdGoal(spec)-herd.filter(b=>b.spec===spec&&b.mode!=="down").length)))
