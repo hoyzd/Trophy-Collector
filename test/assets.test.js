@@ -19,7 +19,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     else if(file==="zebra.glb")assert.ok(bytes.length<990000,"on-demand zebra budget");
     else if(file==="hippo.glb")assert.ok(bytes.length<2900000,"on-demand regional budget");
     else if(file==="rhino.glb")assert.ok(bytes.length<2000000,"on-demand rhino budget");
-    else if(["buffalo.glb","leopard.glb","crocodile.glb","ostrich.glb"].includes(file))assert.ok(bytes.length<1500000,"draft candidate budget");
+    else if(["buffalo.glb","leopard.glb","crocodile.glb","ostrich.glb","moose.glb","bushpig.glb"].includes(file))assert.ok(bytes.length<1500000,"draft candidate budget");
     else if(file==="giraffe.glb")assert.ok(bytes.length<1350000,"on-demand giraffe budget");
     else if(file==="elk.glb")assert.ok(bytes.length<1200000,"on-demand elk budget");
     else if(file==="okapi.glb")assert.ok(bytes.length<1050000,"on-demand okapi budget");
@@ -68,11 +68,11 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
       assert.ok(doc.nodes.some(n=>n.name==="ForeLFoot"));
       continue;
     }
-    if(["buffalo.glb","leopard.glb","crocodile.glb","ostrich.glb"].includes(file)){
+    if(["buffalo.glb","leopard.glb","crocodile.glb","ostrich.glb","moose.glb","bushpig.glb"].includes(file)){
       assert.equal(doc.asset.extras.license,"CC0-1.0");
       assert.ok(manifest.includes(doc.asset.extras.source));
-      assert.equal(triangles,{"buffalo.glb":19348,"leopard.glb":19556,"crocodile.glb":19434,"ostrich.glb":18960}[file]);
-      assert.equal(doc.skins[0].joints.length,{"buffalo.glb":19,"leopard.glb":19,"crocodile.glb":19,"ostrich.glb":13}[file]);
+      assert.equal(triangles,{"buffalo.glb":19348,"leopard.glb":19556,"crocodile.glb":19434,"ostrich.glb":18960,"moose.glb":18896,"bushpig.glb":19102}[file]);
+      assert.equal(doc.skins[0].joints.length,{"buffalo.glb":19,"leopard.glb":19,"crocodile.glb":19,"ostrich.glb":13,"moose.glb":19,"bushpig.glb":19}[file]);
       assert.equal(doc.images.length,3);
       const a=doc.accessors[doc.meshes[0].primitives[0].attributes.WEIGHTS_0],bv=doc.bufferViews[a.bufferView];
       const start=28+bytes.readUInt32LE(12)+(bv.byteOffset??0)+(a.byteOffset??0);

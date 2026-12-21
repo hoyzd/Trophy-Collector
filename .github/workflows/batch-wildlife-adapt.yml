@@ -1,7 +1,7 @@
 name: Adapt and test four wildlife candidate rigs
 on:
   push:
-    branches: ["v4/wildlife-art-intake-064b79c"]
+    branches: ["retired-batch-intake"]
     paths: ["dev/model-intake/batch_rig.py", ".github/workflows/batch-wildlife-adapt.yml"]
 permissions:
   contents: write

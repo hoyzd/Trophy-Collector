@@ -151,3 +151,7 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Draft four-species candidate rigs
 
 `buffalo.glb`: [Mint Cape Buffalo](https://mint.gg/free-3d-models/cape-buffalo), CC0. `leopard.glb`: [Mint Leopard](https://mint.gg/free-3d-models/leopard), CC0. `crocodile.glb`: [Mint Crocodile](https://mint.gg/free-3d-models/crocodile), CC0. `ostrich.glb`: [Mint Ostrich](https://mint.gg/free-3d-models/ostrich), CC0. Pinned source digests and measured rest landmarks are in dev/model-intake/batch_rig.py. New weights, compressed materials and species-specific animation paths. Buffalo donor horn suppression, leopard neutral stance, crocodile jaw/tail and ostrich biped stride all require visual inspection before release.
+
+### Moose and bushpig draft revisions
+
+`moose.glb` adapts [Mint Cow Moose](https://mint.gg/free-3d-models/cow-moose), CC0 1.0, antlerless donor with the existing measured antlers. `bushpig.glb` is a draft **species morph** of [Mint Wild Boar](https://mint.gg/free-3d-models/wild-boar), CC0 1.0, with reshaped proportions, rust/brown bristled coat, new 19-joint skin, and generated tusks. It is not a verified species-specific mesh and must pass a visual assessment before release. See dev/moose.py and dev/model-intake/batch_rig.py for pinned digests and reproduction.

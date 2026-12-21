@@ -11,7 +11,8 @@ SOURCES={
  'buffalo':('b25b83b3aba12b10c5c26a86e4a28ae1241b1dedcfd83864997ec9b6a52a9d33','cape-buffalo',1.35,.8407277464866638,.25),
  'leopard':('24230994a10763f5208ee21440c05bb06e25696fed031bb9c8b7c6f0d15e8bf5','leopard',.99,.629218578338623,0),
  'crocodile':('afc3a4479606ea308f99cb89a6f6fcabc4f35e97de5145abe55a953c38dfc5dc','crocodile',.62,.3070228397846222,0),
- 'ostrich':('35717a309cf7cb9ae4daf352e7a3c1ab4c76335511c19c27f95faf8ed8f25aec','ostrich',1.22,.9461694955825806,0)
+ 'ostrich':('35717a309cf7cb9ae4daf352e7a3c1ab4c76335511c19c27f95faf8ed8f25aec','ostrich',1.22,.9461694955825806,0),
+ 'bushpig':('7b0a5b2a02b54ff356dad8936289fb12259dd20697e3e1ba8626032f0f5b40a1','wild-boar',1.55,.6446959972381592,.15)
 }
 
 def factory(name):
@@ -26,6 +27,14 @@ def factory(name):
                 factor=smooth(abs(z),.25,.36)*smooth(y,1.16,1.30)
                 z*=1-.66*factor
                 y-=max(0,y-1.27)*factor*.88
+            if name=='bushpig':
+                # Adapt the CC0 boar donor, not a verified bushpig source.
+                y+=.10*smooth(y,.04,.48)
+                z*=1-.13*smooth(y,.30,.85)
+                x-=.065*smooth(x,.54,1.05)
+                if x>.72 and y<.83:
+                    z*=.76
+                    y-=max(0,y-.65)*smooth(abs(z),.13,.19)*.55
             if name=='leopard':
                 # Neutralize the offset left/right stance without moving coat UVs.
                 z-=.13*(1-smooth(y,.50,.82))
@@ -45,6 +54,16 @@ def factory(name):
                     p='Spine'
                     for (x,y),suffix in zip(chain,['','Knee','Foot']):
                         key=label+side+suffix;bone(key,(x,y,s*.16),p);p=key
+        elif name=='bushpig':
+            bone('Spine',(0,.92,0),None)
+            bone('Neck',(.48,.92,0));bone('Head',(.70,.90,0),'Neck')
+            bone('Tail',(-.55,.89,0));bone('Brush',(-.70,.66,0),'Tail')
+            for side,s in [('L',1),('R',-1)]:
+                bone('Ear'+side,(.56,1.11,s*.16),'Head')
+                for label,chain in [('Fore',[(.35,.60),(.34,.29),(.39,.055)]),('Hind',[(-.41,.65),(-.45,.31),(-.39,.055)])]:
+                    p='Spine'
+                    for (x,y),suffix in zip(chain,['','Knee','Foot']):
+                        key=label+side+suffix;bone(key,(x,y,s*.14),p);p=key
         elif name=='leopard':
             bone('Spine',(0,.85,.10),None)
             bone('Neck',(.36,.85,.12));bone('Head',(.69,.77,.14),'Neck')
@@ -109,7 +128,7 @@ def factory(name):
                     blend('Head',smooth(x,.52,.71))
                     blend('Jaw',(1-smooth(y,.30,.37))*smooth(x,.57,.70))
             else:
-                h=.69 if name=='leopard' else .74
+                h=.60 if name=='bushpig' else .69 if name=='leopard' else .74
                 if x<(-.57 if name=='leopard' else -.55) and y>h:
                     blend('Tail',1-smooth(x,-.75,-.55))
                     blend('Brush',1-smooth(x,-.89,-.72))
@@ -118,6 +137,10 @@ def factory(name):
                     blend(leg,1-smooth(y,h-.19,h))
                     blend(leg+'Knee',1-smooth(y,.25,.43))
                     blend(leg+'Foot',1-smooth(y,.055,.15))
+                elif name=='bushpig' and x>.38:
+                    blend('Neck',smooth(x,.38,.60))
+                    blend('Head',smooth(x,.56,.78))
+                    blend('Ear'+side,smooth(abs(z),.105,.20)*smooth(y,1.10,1.30))
                 elif x>(.34 if name=='leopard' else .52):
                     blend('Neck',smooth(x,.34,.68) if name=='leopard' else smooth(x,.52,.75))
                     blend('Head',smooth(x,.55,.72) if name=='leopard' else smooth(x,.72,.91))
@@ -133,4 +156,5 @@ def factory(name):
 if __name__=='__main__':
     for name in sys.argv[1:] or SOURCES:
         digest,slug,unit,_,_=SOURCES[name]
-        pack('dev/model-intake/candidates/'+name+'.glb',digest,unit,name.title(),'src/assets/'+name+'.glb',factory(name))
+        source='boar-donor' if name=='bushpig' else name
+        pack('dev/model-intake/candidates/'+source+'.glb',digest,unit,name.title(),'src/assets/'+name+'.glb',factory(name))

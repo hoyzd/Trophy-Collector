@@ -9,10 +9,11 @@ const profiles={
  Buffalo:{center:[0,.68,0],scale:[.51,.31,.27],stride:.66,head:[.68,.79,0]},
  Leopard:{center:[0,.82,.10],scale:[.49,.26,.24],stride:.85},
  Crocodile:{center:[0,.58,0],scale:[.75,.30,.42],stride:.38},
- Ostrich:{center:[0,.82,0],scale:[.49,.28,.30],stride:.87}
+ Ostrich:{center:[0,.82,0],scale:[.49,.28,.30],stride:.87},
+ Bushpig:{center:[0,.57,0],scale:[.46,.26,.17],stride:.58,head:[.48,.48,0]}
 };
 export function batchAnimal(asset,scene,spec,boss,g){
- const name=spec.name,cfg=profiles[name],bird=name==="Ostrich",croc=name==="Crocodile",cat=name==="Leopard",buff=name==="Buffalo";
+ const name=spec.name,cfg=profiles[name],bird=name==="Ostrich",croc=name==="Crocodile",cat=name==="Leopard",buff=name==="Buffalo",pig=name==="Bushpig";
  const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(...cfg.center),croc?3.2:2.1),scene);
  const length=.53+.47*g.frame,width=.45+.55*g.chest;
  body.scale.set(length,1,width);root.scale.setScalar(g.unit);root.add(body);scene.add(root);
@@ -27,10 +28,17 @@ export function batchAnimal(asset,scene,spec,boss,g){
  material.onBeforeCompile=shader=>{
    shader.uniforms.variant={value:new T.Vector2(variant,randomStream(g.seed+"/new-coat")()*6)};
    shader.uniforms.femaleBird={value:bird&&g.sex==="Female"?1:0};
+   shader.uniforms.bushpig={value:pig?1:0};
    shader.vertexShader="varying vec3 rest;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nrest=position;");
-   shader.fragmentShader="varying vec3 rest;uniform vec2 variant;uniform float femaleBird;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+   shader.fragmentShader="varying vec3 rest;uniform vec2 variant;uniform float femaleBird;uniform float bushpig;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
     #include <map_fragment>
     float hair=smoothstep(.07,.18,rest.y);
+    if(bushpig>0.){
+      float bristle=.5+.5*sin(rest.x*130.+sin(rest.y*80.)+rest.z*94.);
+      float mask=smoothstep(.40,.52,rest.x)*smoothstep(.42,.68,rest.y);
+      float light=dot(diffuseColor.rgb,vec3(.32,.48,.20));
+      diffuseColor.rgb=mix(vec3(.31,.16,.085)*(.65+light*1.25),vec3(.40,.30,.22)*(.65+light*1.2),mask)*(.83+.27*bristle);
+    }
     if(femaleBird>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.235,.19)+diffuseColor.rgb*.42,smoothstep(.5,.68,rest.y)*(1.-smoothstep(1.02,1.23,rest.y)));
     if(variant.x==1.)diffuseColor.rgb+=.08*hair;
     if(variant.x==2.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.73,.67,.58),.62*hair);
@@ -40,7 +48,7 @@ export function batchAnimal(asset,scene,spec,boss,g){
    `);
  };
  let crownRoot;
- if(buff){
+ if(buff||pig){
    root.updateMatrixWorld(true);crownRoot=crown(head,spec,g,boss);
    crownRoot.matrix.copy(head.matrixWorld.clone().invert().multiply(root.matrixWorld).multiply(new T.Matrix4().compose(new T.Vector3(cfg.head[0]*length,cfg.head[1],0),new T.Quaternion(),new T.Vector3().setScalar(.01/g.unit))));
    crownRoot.matrixAutoUpdate=false;
@@ -74,7 +82,7 @@ export function batchAnimal(asset,scene,spec,boss,g){
      }else leg.solve(step,motion,dip,stride,stance,bird?.18+.13*run:.08+.07*run);
      if(Math.floor(phase-delay)!==Math.floor(previous-delay))trail.step(a,leg.foot.getWorldPosition(point),t);
    }
-   neck.rotation.z=.025*Math.sin(clock*1.8)-(bird?.75:croc?.04:cat?.64:.83)*feeding-.12*bedding+.07*alert;
+   neck.rotation.z=.025*Math.sin(clock*1.8)-(bird?.75:croc?.04:cat?.64:pig?.58:.83)*feeding-.12*bedding+.07*alert;
    head.rotation.z=.21*feeding+.025*Math.cos(clock*2.1);
    head.rotation.y=.19*Math.sin(clock*.8)*(1-motion)*(1-feeding);
    if(mid){mid.rotation.z=-.75*feeding+.08*Math.sin(clock*1.3);head.rotation.z=-.23*feeding;}
