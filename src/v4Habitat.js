@@ -167,9 +167,20 @@ export function visitorHeading(from,goal,obstacles=[],padding=.35){
 
 export function companionEntry(profile,position,clear,scale=1){
  if(!profile||!position)return null;
- for(const r of [2.6,4,5.5])for(const angle of [0,Math.PI,Math.PI/2,-Math.PI/2,.8,-.8,2.4,-2.4]){
+ for(const r of [2.6,4,5.5,7.5,10,13])for(const angle of [0,Math.PI,Math.PI/2,-Math.PI/2,.8,-.8,2.4,-2.4]){
   const x=position.x+Math.cos(angle)*r*Math.max(.8,scale),z=position.z+Math.sin(angle)*r*Math.max(.8,scale);
   if(Math.abs(x)<=profile.half&&z<=-10&&z>=-profile.far&&clear(x,z))return {x,z};
  }
  return null;
+}
+
+// The first rollout stages live rig counts below the ecological maxima.
+// Slow devices stop admitting new visitors rather than deleting live ones.
+export function visitorRigBudget(slowFrames=0,limited=false){
+ return limited?8:slowFrames>=10?10:16;
+}
+export function visitorPoseInterval({distance,scale=1,focused=false,urgent=false,slow=false}){
+ if(focused||urgent||distance<14*Math.max(.7,scale))return 0;
+ if(distance<28)return slow?.12:.065;
+ return slow?.24:.125;
 }

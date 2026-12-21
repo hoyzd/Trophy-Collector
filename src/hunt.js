@@ -136,8 +136,8 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
-import {visitorEntry,visitorWeather,visitorPathClear,visitorHeading,companionEntry} from "./v4Habitat.js";
-import {visitorCompanions,claimCompanion} from "./population.js";
+import {visitorEntry,visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval} from "./v4Habitat.js";
+import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
@@ -166,6 +166,7 @@ export function play(el, h, s, done, save, review) {
   let { scene, camera, resize } = setup(el,!!farm),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
+  if(animate.habitat&&expandVisitorCensus(wildlife,h.c,h.species))save();
   let visitorSky=animate.habitat?visitorWeather(h.c,wildlife.key,wildlife.seconds):null,nextVisitorSky=0;
   if(visitorSky)animate.setWeather(visitorSky);
   const selectedAmmo=h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey&&equipped!==marsh?ammoProfile(account,equipped):"standard";
@@ -630,6 +631,7 @@ export function play(el, h, s, done, save, review) {
     Object.assign(a,model,{genes});
   }
   const companionQueue=[];
+  const rigBudget=()=>animate.habitat?visitorRigBudget(slowFrames,limited):tuning.maxHerd;
   function clearVisitorEntry(x,z){
     return !animate.water(x,z)&&!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+1.2)&&
       !herd.some(b=>Math.hypot(x-b.root.position.x,z-b.root.position.z)<2);
@@ -637,7 +639,7 @@ export function play(el, h, s, done, save, review) {
   function visit() {
     if(companionQueue.length){
       const job=companionQueue.shift(),leader=job.leader;
-      if(herd.length<tuning.maxHerd&&herd.includes(leader)&&!["down","flee","charge"].includes(leader.mode)){
+      if(herd.length<rigBudget()&&herd.filter(b=>b.spec===leader.spec&&b.mode!=="down").length<herdGoal(leader.spec)&&herd.includes(leader)&&!["down","flee","charge"].includes(leader.mode)){
         const entry=companionEntry(animate.habitat,leader.root.position,clearVisitorEntry,leader.root.scale.x);
         if(entry&&claimCompanion(wildlife,h.c,leader.spec,job.record,active)){
           const follower=spawn(leader.spec,0,true,job.record,entry);
@@ -647,7 +649,7 @@ export function play(el, h, s, done, save, review) {
       }
       return;
     }
-    if (t < nextVisit || herd.length >= tuning.maxHerd) return;
+    if (t < nextVisit || herd.length >= rigBudget()) return;
     // Resolve physical availability before marking a resident seen.
     const entry=animate.habitat?visitorEntry(animate.habitat,Math.random,clearVisitorEntry):null;
     if(animate.habitat&&!entry){nextVisit=t+2;return;}
@@ -655,10 +657,11 @@ export function play(el, h, s, done, save, review) {
     const lead=h.leads?.shift();
     const first=(lead && h.species.find(spec=>spec.name===lead)) || encounter(h);
     for(const spec of new Set([first,...h.species])){
+      if(animate.habitat&&herd.filter(b=>b.spec===spec&&b.mode!=="down").length>=herdGoal(spec))continue;
       const record=visitor(wildlife,h.c,spec,effectiveness(h.kit,h.c,spec),active);
       if(record){
         const leader=spawn(spec,0,true,record,entry);
-        if(animate.habitat&&!lead)for(const companion of visitorCompanions(wildlife,h.c,spec,record,active,tuning.maxHerd-herd.length))
+        if(animate.habitat&&!lead)for(const companion of visitorCompanions(wildlife,h.c,spec,record,active,Math.min(rigBudget()-herd.length,herdGoal(spec)-herd.filter(b=>b.spec===spec&&b.mode!=="down").length)))
           companionQueue.push({leader,record:companion});
         save();break;
       }
@@ -1447,10 +1450,13 @@ export function play(el, h, s, done, save, review) {
       a.velocity=speed;
       a.limp=Math.max(0,a.limp-dt*.018);
       if(!a.bone)p.y=animate.height(p.x,p.z);
-      const close=glass||zoom||dist<13*a.root.scale.x;
-      a.detailLevel?.(close);
+      const focusAngle=Math.abs(Math.atan2(-p.x,-p.z)-yaw);
+      const focused=(glass||zoom)&&focusAngle<.20;
+      const urgent=a.hurt>0||a.bleed>0||a.mode==="charge"||a.mode==="flee";
+      const interval=animate.habitat?visitorPoseInterval({distance:dist,scale:a.root.scale.x,focused,urgent,slow:slowFrames>=10}):(glass||zoom||dist<13*a.root.scale.x?0:.06);
+      a.detailLevel?.(interval===0);
       a.elapsed+=dt;
-      if(close||a.elapsed>.06){
+      if(a.elapsed>=interval){
         if(a.fieldPose)a.fieldPose(a,a.elapsed,trail,t,animate.height);
         else if(a.bone)reservePose(a,a.elapsed,trail,t,animate.height);
         else pose(a,a.elapsed,speed,animate.height,point=>trail.step(a,point,t));
@@ -1512,7 +1518,7 @@ export function play(el, h, s, done, save, review) {
       }
     }else if(renderer.getPixelRatio()>1 && !finish){
       slowFrames=Math.max(0,slowFrames+(dt>.042?1:-1));
-      if(slowFrames>=18){renderer.setPixelRatio(1);resize()}
+      if(slowFrames>=18){limited=true;renderer.setPixelRatio(1);resize()}
     }
     t += dt;
     if(radio&&t>until)radio.hidden=true;
