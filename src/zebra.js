@@ -63,7 +63,7 @@ function bristles(material,g,boss){
   };
 }
 export function hoofed(asset,scene,spec,boss,g){
-  const hog=spec.name==="Warthog",bull=spec.name==="Wildebeest";
+  const hog=spec.name==="Warthog",bull=spec.name==="Wildebeest",okapi=spec.name==="Okapi";
   const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,.65,0),1.65),scene);
   const length=.52+.48*g.frame,width=.44+.56*g.chest;
   body.scale.set(length,1,width);
@@ -88,6 +88,24 @@ export function hoofed(asset,scene,spec,boss,g){
         `);
       };
     }
+  }else if(okapi){
+    const mat=mesh.material;
+    const variant=["Natural","Pale","Leucistic","Albino","Melanistic","Piebald"].indexOf(g.coat);
+    const seed=randomStream(g.seed+"/okapi")()*6;
+    mat.color.setScalar(.92+.09*g.shade);
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.variation={value:new T.Vector2(variant,seed)};
+      shader.vertexShader="varying vec3 rest;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nrest=position;");
+      shader.fragmentShader="varying vec3 rest; uniform vec2 variation;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+        #include <map_fragment>
+        float hair=smoothstep(.06,.13,rest.y);
+        if(variation.x==1.)diffuseColor.rgb+=.09*hair;
+        if(variation.x==2.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.67,.60),.68*hair);
+        if(variation.x==3.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.83,.76,.69),.88*hair);
+        if(variation.x==4.)diffuseColor.rgb*=.22;
+        if(variation.x==5.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.69,.62),hair*smoothstep(.49,.6,sin(rest.x*10.+variation.y+sin(rest.y*13.))+.53*cos(rest.z*16.)));
+      `);
+    };
   }else (hog?bristles:stripes)(mesh.material,g,boss);
   const spine=joint("Spine"),head=joint("Head"),neck=joint("Neck");
   const tail=joint("Tail"),brush=joint("Brush"),ears=[joint("EarL"),joint("EarR")];
@@ -104,17 +122,17 @@ export function hoofed(asset,scene,spec,boss,g){
     crownRoot.matrix.premultiply(head.matrixWorld.clone().invert());
     crownRoot.matrixAutoUpdate=false;
   }
-  const torso=hog?{position:new T.Vector3(-.008*length,.65,0),scale:new T.Vector3(.48*length,.256,.228*width)}:{position:new T.Vector3(.027*length,.735,0),scale:new T.Vector3(.49*length,.242,.22*width)};
+  const torso=okapi?{position:new T.Vector3(-.01*length,.85,0),scale:new T.Vector3(.42*length,.27,.21*width)}:hog?{position:new T.Vector3(-.008*length,.65,0),scale:new T.Vector3(.48*length,.256,.228*width)}:{position:new T.Vector3(.027*length,.735,0),scale:new T.Vector3(.49*length,.242,.22*width)};
   function skinZone(part,p){
     if(part===head||ears.includes(part))return "Head";
     if(part===neck)return "Neck";
-    return p.y>.47&&p.x>-.45*length&&p.x<.49*length?"Torso":"Body";
+    return p.y>(okapi?.58:.47)&&p.x>-.45*length&&p.x<.49*length?"Torso":"Body";
   }
   const rest=spine.position.y,point=new T.Vector3();
   let cycle=0,motion=0,feeding=0,alert=0;
   function fieldPose(a,dt,trail,t,height){
     const speed=a.velocity/g.unit,run=smoothstep(speed,.89,2.3);
-    const stride=hog?.64+.45*run:bull?.71+.53*run:.76+.55*run,stance=.62-.22*run;
+    const stride=okapi?.65+.48*run:hog?.64+.45*run:bull?.71+.53*run:.76+.55*run,stance=.62-.22*run;
     motion=damp(motion,speed>0?1:0,10,dt);
     feeding=damp(feeding,a.mode==="graze"||a.mode==="drink"?1:0,4,dt);
     alert=damp(alert,a.mode==="alert"||a.mode==="flee"?1:0,6,dt);
@@ -137,13 +155,13 @@ export function hoofed(asset,scene,spec,boss,g){
       head.rotation.y+=.37*shake;
       head.rotation.x=.22*shake;
     }else if(bull)head.rotation.x=0;
-    tail.rotation.z=bull?.16*Math.sin(clock*3)-.54*run:hog?.15*Math.sin(5*clock)-2.24*run-.15*alert:.43+.18*Math.sin(clock*2.7)-.41*motion;
+    tail.rotation.z=okapi?.12*Math.sin(clock*3)-.20*run:bull?.16*Math.sin(clock*3)-.54*run:hog?.15*Math.sin(5*clock)-2.24*run-.15*alert:.43+.18*Math.sin(clock*2.7)-.41*motion;
     tail.rotation.x=.25*Math.sin(clock*3.6);
     brush.rotation.x=.34*Math.sin(clock*3.6-1.1);
     for(const [i,ear] of ears.entries())ear.rotation.y=(i?1:-1)*(.37*Math.max(0,Math.sin(2.8*clock+i))**10+.22*alert+.76*attention);
     groundRig(a,height);
   }
-  tail.rotation.z=hog||bull?0:.49;
+  tail.rotation.z=hog||bull||okapi?0:.49;
   root.updateMatrixWorld(true);
   return {root,head,neck,crownRoot,meshes,torso,fieldPose,skinZone,collapse:rollRig,dispose(){
     for(const o of crownRoot?.children??[])o.geometry.dispose();

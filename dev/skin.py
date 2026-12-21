@@ -68,9 +68,9 @@ def pack(source, digest, unit, name, path, build, atlas=None):
         raw=atlas([view(im['bufferView']) for im in src['images']])
         images.append(dict(bufferView=store(raw),mimeType='image/jpeg'))
     for im,width in zip(src['images'],widths):
-        raw=subprocess.check_output(['convert','png:-','-resize',str(width),'-sampling-factor','4:4:4','-quality','90','jpeg:-'],input=view(im['bufferView']))
+        raw=subprocess.check_output(['convert','-','-resize',str(width),'-sampling-factor','4:4:4','-quality','90','jpeg:-'],input=view(im['bufferView']))
         images.append(dict(bufferView=store(raw),mimeType='image/jpeg'))
-    src['asset']['extras']['changes']='Trophy Collector: normalized axes and size, rigged and weighted, simplified UVs and indices, compressed maps and adjusted material'
+    src['asset'].setdefault('extras',{})['changes']='Trophy Collector: normalized axes and size, rigged and weighted, simplified UVs and indices, compressed maps and adjusted material'
     binary.extend(bytes(-len(binary)%4))
     doc=dict(asset=src['asset'],scene=0,scenes=[dict(nodes=[0,len(joints)])],nodes=nodes,skins=[skin_data],meshes=[mesh],
              images=images,textures=[dict(source=i) for i in range(len(images))],materials=[mat],
