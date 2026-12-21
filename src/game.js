@@ -1,3 +1,4 @@
+import {expansionRegionRosters} from "./v4ExpansionRoster.js";
 import {validExpansionTrophyRecords} from "./v4ExpansionTrophyRecords.js";
 import {readExpansionProgress} from "./v4ExpansionProgression.js";
 import {validFinishes} from "./v4ImmersionKit.js";
@@ -15,7 +16,7 @@ import {validSeries,repeater} from "./series.js";
 import {validContact} from "./impact.js";
 import {deer} from "./reserve.js";
 import {validWildlife} from "./population.js";
-import { value, validGenes } from "./genetics.js";
+import { value, validGenes, traits } from "./genetics.js";
 import { emptyStock, validStock } from "./inventory.js";
 import { canPlay } from "./progression.js";
 // Height scale, coat, silhouette, speed and temperament
@@ -116,6 +117,8 @@ export const hunts = [
   }),
 );
 export const regions=chapters.map((_,c)=>c===7?[deer[0]]:c===6?deer:[...new Set(hunts.filter(h=>h.c===c).map(h=>h.animal))]);
+const addedRosters=expansionRegionRosters(species,traits);
+for(let c=8;c<20;c++)regions[c]=addedRosters[c]??[];
 // Preview the actual supporting cast so a mission never downloads an
 // entire reserve's collection of rigs. Free Hunt can encounter any resident.
 export function bystanders(h){
