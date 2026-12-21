@@ -14,7 +14,7 @@ jobs:
       - run: node --check src/hunt.js
       - run: node --test test/v4-expansion-terrain.test.mjs test/v4-field-scale.test.mjs test/v4-visitor-habitats.test.js test/v4-visitor-concealment.test.js test/v4-visitor-navigation.test.js test/v4-visitor-routines.test.js test/v4-region-slots.test.mjs
 
-      - run: node --test test/v4-expansion-campaign.test.mjs test/v4-field-reposition.test.mjs
+      - run: node --test test/v4-expansion-campaign.test.mjs test/v4-field-reposition.test.mjs test/v4-regional-calendar.test.mjs test/v4-season-plan.test.js
 
       - run: node --test test/v4-expansion-objectives.test.mjs test/v4-expansion-sheds.test.mjs test/v4-expansion-evidence.test.mjs test/v4-expansion-trophy.test.mjs test/v4-field-recovery.test.mjs test/v4-expansion-encounters.test.mjs test/population.test.js
       - run: node --check src/app.js
