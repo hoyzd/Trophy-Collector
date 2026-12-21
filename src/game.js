@@ -1,3 +1,5 @@
+import {validAmmoProfiles} from "./v4AmmoProfiles.js";
+import {validSightStyle} from "./v4SightStyle.js";
 import {validMounts} from "./supplies.js";
 import {locations} from "./farm.js";
 import {validTrials} from "./trials.js";
@@ -235,7 +237,7 @@ const nat = (x) => Number.isSafeInteger(x) && x >= 0;
 
 function validAccount(s,free=false) {
   return !!s && !(
-    !validStock(s.stock) ||
+    !validStock(s.stock) || !validAmmoProfiles(s) || (!free && s.ammoProfiles!==undefined) ||
     ![s.credits, s.xp, s.gun].every(nat) ||
     !Array.isArray(s.gear) || !validMounts(s) ||
     s.gun >= s.gear.length ||
@@ -292,6 +294,7 @@ export function restore(raw) {
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] && (!specialists[r.gun] || s.freeHunt.gear[r.gun]) &&
       Array.isArray(r.zones) && r.zones.every(z=>typeof z==="string"&&Object.hasOwn(ratings,z))) ||
     !nat(s.next) || s.next > hunts.length ||
+    !validSightStyle(s.sightStyle) ||
     !Number.isFinite(s.sensitivity) ||
     s.sensitivity < 0.3 ||
     s.sensitivity > 2 ||

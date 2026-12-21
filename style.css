@@ -1879,3 +1879,36 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
   .scorePaper .register {max-height:clamp(56px,calc(100dvh - 274px),108px)}
   .scorePaper .register div {padding:2px 0}
 }
+
+/* Camp-only trail camera history, separate from the in-hunt map. */
+.cameraHistory{margin:10px 0;padding:12px;background:#182420;border:1px solid var(--line);border-radius:8px;min-width:0}
+.cameraHistory summary{cursor:pointer;color:var(--gold);font-weight:bold;min-height:36px;line-height:36px}
+.cameraHistory p{font-size:12px;color:#c2cebc;margin:6px 0 10px}
+.cameraHistory label{display:block;font-size:12px;color:#d4dabe}
+.cameraHistory select{width:100%;margin:4px 0 8px}
+.cameraHistoryRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px}
+.cameraHistoryRows>div{display:flex;flex-direction:column;gap:3px;padding:8px;background:#0f1c17;border-radius:4px;color:#d4dabe;font-size:12px}
+.cameraHistoryRows b{color:#f4efdd;font-variant-numeric:tabular-nums}
+
+/* Camp habitat planner, compact and independent of the hunting HUD. */
+.habitatPlan{margin:10px 0;padding:12px;background:#182420;border:1px solid var(--line);border-radius:8px;min-width:0}
+.habitatPlan summary{cursor:pointer;color:var(--gold);font-weight:bold;min-height:36px;line-height:1.4;padding:8px 0}
+.habitatPlan p{font-size:12px;color:#c2cebc;margin:6px 0 10px}
+.habitatControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.habitatControls>div{display:flex;flex-direction:column;gap:6px;padding:8px;background:#0f1c17;border-radius:6px;color:#d4dabe;font-size:12px;min-width:0}
+.habitatControls>div>div{display:flex;gap:6px;flex-wrap:wrap}
+.habitatControls button{min-height:40px;padding:6px 10px;white-space:normal;font-size:12px}
+.habitatControls button:disabled{opacity:.6}
+
+/* Scoped arcade stamina indicator; no additional menu. */
+#field #breathHold{left:50%;bottom:calc(max(4%,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%);width:84px;height:44px;border-radius:8px;display:flex;gap:5px;align-items:center;justify-content:center;font-size:12px;background:linear-gradient(90deg,#576b3e80 var(--breath-charge,100%),#18221de8 var(--breath-charge,100%));color:#eee8d0;z-index:3;touch-action:none}
+#field #breathHold svg{width:22px;height:22px}
+#field #breathHold[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#field #breathHold:disabled{opacity:.6}
+#field #breathHold[hidden],#field.glassing #breathHold,#field:has(#pausePanel:not([hidden])) #breathHold,#field:has(#farmMap:not([hidden])) #breathHold{display:none}
+
+/* User-selected scope artwork; center remains the original game aim point. */
+#field.scoped[data-sight="fine"] #reticle {background:radial-gradient(#e84426 1px,transparent 1.6px),linear-gradient(#151515,#151515) center/1px 100% no-repeat,linear-gradient(#151515,#151515) center/100% 1px no-repeat}
+#field.scoped[data-sight="dot"] #reticle {background:radial-gradient(#e84426 2px,transparent 3px)}
+#field.scoped[data-sight="ring"] #reticle {background:radial-gradient(circle, #e84426 1.5px,transparent 2.5px 13px,#171d18 13px 15px,transparent 16px)}
+#field #pausePanel select{width:100%;min-height:40px;font-size:14px}
