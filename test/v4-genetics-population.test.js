@@ -48,3 +48,38 @@ test("opt-in breeding persists real parent allele provenance, legacy alleles rem
  }
  assert.equal(validWildlife(w,regions),true);
 });
+
+test("disabling the trial cannot reroll a living revision-2 resident",()=>{
+ const s=fresh(),w=habitat(s.freeHunt,6,regions[6],key);
+ w.geneticsRevision=wildlifeRevision;w.regions[6].Whitetail=[];
+ advance(w,30,species);
+ const a=w.regions[6].Whitetail[0],before=structuredClone(a),g=express(w,spec,a);
+ assert.equal(a.generatorVersion,wildlifeRevision);
+ delete w.geneticsRevision;
+ assert.deepEqual(express(w,spec,a),g);
+ const restored=restore(JSON.stringify(s)).freeHunt.wildlife;
+ assert.deepEqual(restored.regions[6].Whitetail[0],before);
+ assert.deepEqual(express(restored,spec,restored.regions[6].Whitetail[0]),g);
+ assert.equal(validWildlife(restored,regions),true);
+});
+test("multi-year genetics simulation remains deterministic across save reloads",()=>{
+ const s=fresh(),w=habitat(s.freeHunt,6,regions[6],key);
+ w.geneticsRevision=wildlifeRevision;
+ habitat(s.freeHunt,0,regions[0],key);
+ let checkpoint=restore(JSON.stringify(s));
+ for(let year=0;year<4;year++){
+  for(let month=0;month<12;month++){
+   advance(w,30,species);
+   advance(checkpoint.freeHunt.wildlife,30,species);
+  }
+  const r=checkpoint.freeHunt.wildlife;
+  assert.equal(validWildlife(w,regions),true);
+  assert.equal(validWildlife(r,regions),true);
+  assert.deepEqual(r.regions,w.regions);
+  for(const a of w.regions[6].Whitetail){
+   const other=r.regions[6].Whitetail.find(x=>x.seed===a.seed);
+   assert.deepEqual(express(r,spec,other),express(w,spec,a));
+  }
+  checkpoint=restore(JSON.stringify(checkpoint));
+ }
+});
