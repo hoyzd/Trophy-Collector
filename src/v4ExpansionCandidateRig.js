@@ -1,3 +1,4 @@
+import {candidateCoatShader} from "./v4ExpansionCandidateCoat.js";
 import * as T from "../vendor/three.module.min.js";
 import {rigInstance,releaseSkin,groundRig,rollRig} from "./rig.js";
 // Development-only adapter for actual imported and skinned GLBs.
@@ -31,8 +32,10 @@ export function expansionCandidateModel(asset,scene,name,genes={}){
  const chest=Number.isFinite(genes.chest)?T.MathUtils.clamp(.44+.56*genes.chest,.65,1.4):1;
  body.scale.set(frame,1,chest);root.scale.setScalar(unit);
  mesh.castShadow=true;mesh.receiveShadow=true;
- // Use neutral natural coat for review; uncommon coat genetics require
- // explicit painted masks and a separate review rather than tinting eyes.
+ // Real inherited coat variants share the source texture. Require separate
+ // visual approval of the palette before permitting rare live phenotypes.
+ mesh.geometry.computeBoundingBox();
+ candidateCoatShader(mesh.material,genes,mesh.geometry.boundingBox.max.y);
  const [x,y,rx,ry,rz]=c.torso;
  const torso={position:new T.Vector3(x*frame,y,0),scale:new T.Vector3(rx*frame,ry,rz*chest)};
  const mixer=new T.AnimationMixer(body),actions=new Map(asset.animations.map(clip=>[clip.name,mixer.clipAction(clip)]));
