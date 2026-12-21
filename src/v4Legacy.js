@@ -1,3 +1,4 @@
+import {trophyTier,trophyRarities} from "./genetics.js";
 // Optional progression owned by the profile, derived from actual saved records.
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const seed=s=>typeof s==="string"&&/^[a-f0-9]{32}$/.test(s);
@@ -12,6 +13,9 @@ export function careerGoals(entries,roster,regions,rifles,regionOf){
  const list=individuals(entries),goals=[];
  const add=(id,label,count,target,reward,kind="Career")=>goals.push({id,label,count:Math.min(count,target),target,reward,kind,done:count>=target});
  for(const [target,reward] of [[10,500],[50,2000],[100,5000]])add("harvest-"+target,target+" individual trophies",list.length,target,reward);
+ const collected=new Set(list.map(trophyTier).filter(t=>t>=0));
+ add("rarity-spectrum","Full Spectrum · Collect every rarity",collected.size,trophyRarities.length,10000);
+ add("first-unicorn","First Unicorn",Number(collected.has(7)),1,5000);
  add("rare-coats","Collect 3 unusual coat types",new Set(list.filter(e=>!["Natural","Pale"].includes(e.g.coat)).map(e=>e.g.coat)).size,3,1500);
  add("species-10","Collect 10 species",new Set(list.map(e=>e.spec.name)).size,10,1500);
  add("species-all","Complete the current species roster",new Set(list.map(e=>e.spec.name)).size,new Set(roster.map(s=>s.name)).size,6000);

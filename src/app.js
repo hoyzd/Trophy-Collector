@@ -30,7 +30,7 @@ import {habitat,advance,biology,validWildlife} from "./population.js";
 import {calendar,seasonName} from "./population.js";
 import {catalogue,records} from "./records.js";
 import {examine} from "./examine.js";
-import {rarities} from "./genetics.js";
+import {trophyRarities,trophyTier,trophyRarity} from "./genetics.js";
 import { plan, localSpecies } from "./free.js";
 import { fieldSupplies, matches, selectedScope } from "./supplies.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
@@ -248,7 +248,7 @@ function preparation() {
   ${species.some(s=>s.name==="Lion"||s.name==="Zebra")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Lion by daniel.jibi, Lioness by Bromzii and wildlife by hendrikReyneke · CC BY 4.0 adaptations</a></p>':""}
   <p>In binoculars, tap the magnification button to widen your view.${species.some(s=>s.type==="cat"||s.type==="mane")?" Watch for a hunting cat and its quarry to earn 2 TC in Both sides.":""} Ohio advances one month per 15 minutes. Other Free Hunt regions advance the shared calendar one month every 30 seconds. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
   <h2>Harvests · ${a.harvests.length}</h2><div class="grid">${a.harvests.slice(-30).reverse().map(r=>
-    `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes)}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
+    `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes,{g:r.genes,spec:allSpecies[r.id],r,mode:"Free Hunt"})}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
 }
 const regionPreference="trophy.lastRegion";
 let atlasRegion=hunts[Math.min(s?.next??0,hunts.length-1)].c;
@@ -577,7 +577,7 @@ ${special?`<p>Earn Trophy Credits in the Field series. Unlock once for every Fre
 }
 function report(r,key) {
   let h = hunts[r.n];
-  return `<div class="card"><small>${chapters[h.c]} · ${pad(h.n + 1)}</small><h3>${h.title} · +${r.reward} CR</h3>${r.genes ? describe(r.genes)+" · "+r.distance+" m<br>" : ""}${r.zones.map((z) => (z === "Horns" ? "Horned head" : z) + " " + ratings[z] + "%").join(" → ")}${inspectButton(r,key)}</div>`;
+  return `<div class="card"><small>${chapters[h.c]} · ${pad(h.n + 1)}</small><h3>${h.title} · +${r.reward} CR</h3>${r.genes ? describe(r.genes,{g:r.genes,spec:h.animal,r,boss:h.boss,mode:"Campaign"})+" · "+r.distance+" m<br>" : ""}${r.zones.map((z) => (z === "Horns" ? "Horned head" : z) + " " + ratings[z] + "%").join(" → ")}${inspectButton(r,key)}</div>`;
 }
 const filters={species:"",coat:"",tier:"",form:"",mode:"",order:"Recent"};
 const escapeText=v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
@@ -599,7 +599,7 @@ function legacyLodge(entries){
  const histories=list.filter(e=>e.g.feature==="Antler").map(e=>({e,rows:antlerHistory(e,entries)})).filter(x=>x.rows.length>1);
  return `<div class="legacyPanels"><details><summary>Display gallery · ${lodgeWalls(s).filter(Boolean).length}/${lodgeWalls(s).length}</summary><p>Assign or move real trophy records between display positions. Inspect opens the existing 3D trophy viewer. Enter the room to walk around your assigned displays.</p>${btn("Enter 3D lodge","legacyWalk","gold")}${btn(s.legacy?.extension?"Extension owned":"Expand gallery · "+lodgePrice+" CR","legacyExpand","",s.legacy?.extension||s.freeHunt.credits<lodgePrice)}<div class="legacyWall">${lodgeWalls(s).map((id,i)=>{const e=by.get(id);return `<div class="card"><small>Display ${i+1}</small>${e?plaque(e)+inspectButton(e.r,e.key):"<b>Empty display</b>"}<select data-display-slot="${i}" aria-label="Display ${i+1}"><option value="">Empty</option>${list.map(e=>`<option value="${trophyId(e)}" ${trophyId(e)===id?"selected":""}>${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</option>`).join("")}</select></div>`}).join("")}</div></details>
  <details><summary>Species and regional record books</summary>${[...species].map(([name,rows])=>group(name,rows)).join("")||"<p>No eligible trophies.</p>"}${[...regional].map(([key,rows])=>{const [r,n]=key.split("/");return group((chapters[Number(r)]??r)+" · "+n,rows)}).join("")}<h4>Simulated world reference targets</h4><p>Fictional weight benchmarks, not live records or official scores.</p><div class="grid">${allSpecies.map(spec=>{const b=benchmark(spec,traits[spec.name]),v=species.get(spec.name)?.get("Weight")?.value;if(!b)return "";return `<div class="card"><b>${spec.name}</b><small>Regional ${displayMeasure(b.regionalKg," kg")} · World ${displayMeasure(b.worldKg," kg")}</small><span>${v===undefined?"No personal weight":displayMeasure(v," kg")+(v>=b.worldKg?" · World target met":v>=b.regionalKg?" · Regional target met":"")}</span></div>`}).join("")}</div></details>
- <details><summary>Species collections · ${book.filter(r=>r.harvests).length}/${book.length}</summary><div class="grid">${book.map(r=>`<div class="card"><h4>${r.species}</h4><p>${r.harvests} individuals · ${[...new Set([...r.coats,...r.forms,...r.traits,...r.tiers.map(i=>rarities[i])])].join(" · ")||"Not collected"}</p>${goals.filter(g=>g.id==="collection-"+r.species||g.id==="coats-"+r.species).map(goalButton).join("")}</div>`).join("")}</div></details>
+ <details><summary>Species collections · ${book.filter(r=>r.harvests).length}/${book.length}</summary><div class="grid">${book.map(r=>`<div class="card"><h4>${r.species}</h4><p>${r.harvests} individuals · ${[...new Set([...r.coats,...r.forms,...r.traits,...r.tiers.map(i=>trophyRarities[i])])].join(" · ")||"Not collected"}</p>${goals.filter(g=>g.id==="collection-"+r.species||g.id==="coats-"+r.species).map(goalButton).join("")}</div>`).join("")}</div></details>
  <details><summary>Hall of Fame · ${hall.length}/10</summary><p>${s.legacy?.pins===undefined?"Automatic selection until you choose your own.":"Your selected individuals."}</p><div class="grid">${hall.map(e=>`<div class="card">${plaque(e)}${inspectButton(e.r,e.key)}</div>`).join("")}</div><label>Choose a trophy <select data-hall-choice><option value="">Select trophy</option>${list.map(e=>`<option value="${trophyId(e)}">${pins.includes(trophyId(e))?"★ ":""}${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</option>`).join("")}</select></label>${btn("Pin / unpin selected trophy","legacyPin")}</details>
  <details><summary>Generational displays · ${related.length}</summary>${related.map(({parent,child})=>`<div class="legacyGoal">${btn("Parent · "+parent.g.seed.slice(0,8),"inspect"+parent.key)}${btn("Offspring · "+child.g.seed.slice(0,8),"inspect"+child.key)}</div>`).join("")||"<p>No two related recovered animals have been recorded.</p>"}<small>Actual retained family IDs only.</small></details>
  <details><summary>Individual antler history · ${histories.length}</summary>${histories.map(({e,rows})=>`<details><summary>${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</summary>${rows.map(r=>`<div class="legacyGoal"><b>Age ${r.age} · ${r.source}</b>${r.sides?r.sides.map(s=>btn((s.side<0?"Left":"Right")+" · "+s.score+" pts","inspect"+s.key)).join(""):btn(r.score+" "+r.unit,"inspect"+r.key)}</div>`).join("")}</details>`).join("")||"<p>Collect sheds from the same individual in earlier seasons.</p>"}</details></div>`;
@@ -614,21 +614,21 @@ function trophies(){
   const entries=catalogue(s),stats=records(entries);
   const choices={
     species:allSpecies.map(a=>a.name),coat:["Natural","Pale","Albino","Leucistic","Melanistic","Piebald"],
-    tier:rarities,form:["Typical","Non-typical","Cactus","Permanent"],mode:["Shed","Campaign","Free Hunt","Field trial"],
+    tier:trophyRarities,form:["Typical","Non-typical","Cactus","Permanent"],mode:["Shed","Campaign","Free Hunt","Field trial"],
     order:["Recent","Score","Age","Weight","Rarity","Spread"]
   };
   const controls=Object.entries(choices).map(([name,values])=>
     `<label>${name}<select data-filter="${name}">${name==="order"?"":'<option value="">All</option>'}
       ${values.map(v=>`<option ${v===filters[name]?"selected":""}>${v}</option>`).join("")}</select></label>`).join("");
-  const by=e=>({Recent:e.r.date,Score:e.score,Age:e.g?.age,Weight:e.g?.kg,Rarity:e.g?.tier,Spread:(e.r.side?e.r.metrics:e.g?.metrics)?.spread})[filters.order]??-1;
-  const shown=entries.slice().reverse().filter(({spec,g,mode})=>(
+  const by=e=>({Recent:e.r.date,Score:e.score,Age:e.g?.age,Weight:e.g?.kg,Rarity:trophyTier(e),Spread:(e.r.side?e.r.metrics:e.g?.metrics)?.spread})[filters.order]??-1;
+  const shown=entries.slice().reverse().filter(({spec,g,mode,...entry})=>(
     (!filters.species||spec.name===filters.species)&&(!filters.coat||g?.coat===filters.coat)&&
-    (!filters.tier||rarities[g?.tier]===filters.tier)&&(!filters.form||g?.form===filters.form)&&
+    (!filters.tier||trophyRarity({...entry,spec,g,mode})===filters.tier)&&(!filters.form||g?.form===filters.form)&&
     (!filters.mode||mode===filters.mode))).sort((a,b)=>by(b)-by(a));
   return `${boardLink(ohio)}${ghostReport(s.freeHunt)?seriesLink():""}<p>${stats.harvests} harvests · ${stats.sheds} sheds · ${stats.matches} pairs · ${stats.broken} dated record improvements</p>
   <details><summary>Personal bests & lifetime totals</summary>
   <p>${[...stats.counts].map(([k,v])=>k+" "+v).join(" · ")}</p><div class="grid">
-  ${[...stats.best].map(([k,{value,unit,entry}])=>btn(k+" · "+(unit===null?entry.g.coat+" "+rarities[entry.g.tier]:displayMeasure(value,unit)),"inspect"+entry.key)).join("")}</div></details>
+  ${[...stats.best].map(([k,{value,unit,entry}])=>btn(k+" · "+(unit===null?entry.g.coat+" "+trophyRarity(entry):displayMeasure(value,unit)),"inspect"+entry.key)).join("")}</div></details>
   ${legacyLodge(entries)}
   <details><summary>Campaign legends</summary><div class="grid">${legends.map((l,i)=>
     `<div class="card">${icon("Trophies")}<h3>${s.next<i*11+10?"?":l}</h3>${s.next>i*11+10?"Collected":chapters[i]}</div>`).join("")}</div></details>
@@ -636,7 +636,7 @@ function trophies(){
   ${shown.slice(0,limit).map(({r,spec,key,mode})=>mode==="Campaign"?report(r,key):
     `<div class="card"><small>${mode} · ${new Date(r.date).toLocaleDateString()}</small><h3>${spec.name}</h3>
     ${r.side?(r.side<0?"Left":"Right")+" · "+r.score+" pts · "+r.genes.seed.slice(0,8)+" / Season "+(r.season+1):
-      describe(r.genes)+" · "+r.zones.join(" → ")}${inspectButton(r,key)}</div>`).join("")||"No matching finds."}</div>
+      describe(r.genes,{g:r.genes,spec,r,mode})+" · "+r.zones.join(" → ")}${inspectButton(r,key)}</div>`).join("")||"No matching finds."}</div>
   ${shown.length>limit?btn("Show more","more"):""}`;
 }
 function journal() {

@@ -191,6 +191,7 @@ with sync_playwright() as p:
     assert page.get_attribute("#inspection","aria-pressed")=="false"
     page.set_viewport_size({"width":568,"height":320})
     shot("compact")
+    assert page.locator("#inspection .fieldRarity").is_visible()
     unobstructed()
     page.set_viewport_size({"width":844,"height":390})
     tap("#binoculars")
@@ -214,7 +215,12 @@ with sync_playwright() as p:
     tap("#pause")
     tap("#review")
     page.wait_for_selector("dialog canvas")
-    assert "172 pts" in page.text_content(".seal")
+    # Ohio gross antler scores are measured in inches, not generic game points.
+    badge=page.locator(".seal strong")
+    expected=str(record["genes"]["score"])+" in"
+    assert badge.is_visible()
+    assert badge.text_content().strip()==expected, (badge.text_content(), badge.inner_text(), expected)
+    assert badge.inner_text().strip().casefold()==expected.casefold(), badge.inner_text()
     assert "XP" in page.inner_text(".earnings")
     assert "Frontier Scout" in page.inner_text(".facts")
     shot("harvest")
