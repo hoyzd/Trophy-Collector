@@ -2034,3 +2034,16 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 .fieldRarity.tier-7{--field-rarity:#fff;--field-rarity-bg:#3d245c}
 #inspection.fieldProfile .fieldRarity.tier-7{background:linear-gradient(100deg,#55324e,#2b5548,#3a325d);border-image:linear-gradient(90deg,#ff8ca0,#ffd174,#82e9b8,#8dd7ff,#cf9fff) 1;background-size:200% 100%}
 @media(prefers-reduced-motion:no-preference){#inspection.fieldProfile .fieldRarity.tier-7{animation:unicorn-spectrum 4s linear 2 alternate}}
+
+/* Keep the rarity beside the species rather than spending a full field row. */
+@media (orientation:landscape) and (max-height:480px) {
+  #inspection.fieldProfile strong {display:inline-block;vertical-align:middle;margin:0 4px 0 0}
+  #inspection.fieldProfile .fieldRarity {
+    display:inline-block;vertical-align:middle;margin:0;padding:1px 4px;
+    font-size:10px;line-height:1.1;white-space:nowrap;
+  }
+}
+@media (orientation:landscape) and (max-height:360px) {
+  #field #inspection.fieldProfile {padding:4px 6px;line-height:1.08}
+  #inspection.fieldProfile small:last-child:not(:first-child) {margin-top:1px}
+}

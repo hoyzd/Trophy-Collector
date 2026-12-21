@@ -191,6 +191,7 @@ with sync_playwright() as p:
     assert page.get_attribute("#inspection","aria-pressed")=="false"
     page.set_viewport_size({"width":568,"height":320})
     shot("compact")
+    assert page.locator("#inspection .fieldRarity").is_visible()
     unobstructed()
     page.set_viewport_size({"width":844,"height":390})
     tap("#binoculars")
