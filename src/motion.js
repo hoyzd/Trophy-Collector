@@ -27,7 +27,7 @@ export function pose(a,dt,speed=0,height=flat,contact){
   const scale=root.scale.x,local=speed/scale;
   const gait=a.routine?visitorGait(spec.type,local):null;
   const stride=y*(gait?.stride??(local>2?1.56:1.02)),blend=1-Math.exp(-6*dt);
-  const activity=mode==="graze"||mode==="drink";
+  const activity=mode==="graze"||mode==="drink"||mode==="feed";
   a.phase=(a.phase||0)+dt*(1.7+.36/scale);
   a.gait=(a.gait||0)+local*dt/stride;
   a.walk=lerp(a.walk||0,speed>0?1:0,blend);

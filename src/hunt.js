@@ -137,7 +137,7 @@ export function classify(hit, s) {
 }
 import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
 import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned} from "./v4Habitat.js";
-import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal} from "./population.js";
+import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
@@ -1402,6 +1402,10 @@ export function play(el, h, s, done, save, review) {
       if(!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&Math.hypot(p.x-a.roamGoal.x,p.z-a.roamGoal.z)<.75){
         a.timer=0;delete a.roamGoal;a.mode="watch";
       }
+      if(a.mode==="feed"&&a.feedPrey){
+        const q=a.feedPrey.root.position;
+        turn(a.root,Math.atan2(p.z-q.z,q.x-p.x),dt);
+      }
       const walking=fast||a.mode==="walk"||a.mode==="trot";
       let speed=walking?a.spec.speed*(fast?.75:a.mode==="trot"?.32:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
       const dist=Math.hypot(p.x,p.z);
@@ -1624,7 +1628,13 @@ export function play(el, h, s, done, save, review) {
       }else{
         visit();
         if(cats&&t>=nextStalk){
-          stalking(herd,t,animate.obstacles,animate.habitat);
+          stalking(herd,t,animate.obstacles,animate.habitat,animate.habitat?(cat,prey)=>{
+            if(!prey.record||prey.mode==="down"||prey.impacts?.length||!retirePredated(wildlife,h.c,prey.spec,prey.record))return false;
+            prey.hp=0;prey.mode="down";prey.expires=t+18;prey.naturalLoss=true;
+            delete prey.evasion;delete prey.predatorWarning;
+            save();notify(cat.spec.name+" caught prey");
+            return true;
+          }:undefined);
           nextStalk=t+.35;
         }
       }

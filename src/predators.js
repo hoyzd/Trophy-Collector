@@ -77,7 +77,7 @@ export function evasionGoal(animal,predator,profile){
  return {x:bound(p.x+dx/d*12,-profile.half,profile.half),
   z:bound(p.z+dz/d*12,-profile.far,-10)};
 }
-export function stalking(herd,t,obstacles,habitat){
+export function stalking(herd,t,obstacles,habitat,onCapture){
  if(habitat)for(const animal of herd){
   const warning=animal.predatorWarning;
   if(!warning||warning.at>t)continue;
@@ -90,6 +90,11 @@ export function stalking(herd,t,obstacles,habitat){
   for(const cat of herd){
     const profile=profiles[cat.spec.name];
     if(!profile)continue;
+    if(cat.feedUntil!==undefined){
+      if(cat.mode==="feed"&&cat.feedUntil>t&&herd.includes(cat.feedPrey))continue;
+      delete cat.feedUntil;delete cat.feedPrey;
+      if(cat.mode==="feed"){cat.mode="watch";cat.timer=2;}
+    }
     if(!cat.stalk){
       if(!available(cat,t)||cat.genes.maturity<.53)continue;
       let best=Infinity,prey;
@@ -118,7 +123,18 @@ export function stalking(herd,t,obstacles,habitat){
     if(gap>profile.reach+1){stop(cat,t);continue}
     cat.dir=b.root.position.x>=cat.root.position.x?1:-1;
     if(state.rush){
-      if(gap<2.15)stop(cat,t);
+      if(habitat&&onCapture){
+        const reach=Math.min(1.65,.8+.24*(cat.root.scale?.x??1)+.18*(b.root.scale?.x??1));
+        if(gap<=reach){
+          if(!b.impacts?.length&&onCapture(cat,b)){
+            delete cat.stalk;
+            cat.feedPrey=b;cat.feedUntil=t+8+4*cat.temper;
+            cat.mode="feed";cat.timer=14;cat.quietUntil=cat.feedUntil+20;
+            cat.expires=Math.max(cat.expires,cat.feedUntil+2);
+            if(cat.routine)cat.routine.lastMeal=t;
+          }else stop(cat,t);
+        }
+      }else if(gap<2.15)stop(cat,t);
       continue;
     }
     // Close a long gap at a brisk walk and slow for the last few metres.
@@ -141,9 +157,9 @@ export function stalking(herd,t,obstacles,habitat){
       if(other.spec===b.spec&&other!==b&&available(other,t)&&distance(other,b)<5)
         scatter(other,cat,t);
     }
-    if(gap<2.6){stop(cat,t);continue}
+    if(gap<2.6&&!(habitat&&onCapture)){stop(cat,t);continue}
     state.rush=true;
-    state.until=t+1.4+cat.temper*.65;
+    state.until=t+(habitat&&onCapture?2.4:1.4)+cat.temper*.65;
     cat.mode="trot";
     state.pace=profile.sprint;
   }
