@@ -265,7 +265,8 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   const bent=new Set();
   let nextGrass=0,skyTarget=null;
   const sunIntensity=scene.children[1].intensity,ambientIntensity=scene.children[0].intensity;
-  const baseFog=scene.fog.density;
+  const baseFog=scene.fog.density,baseSky=new T.Color(sky),nightSky=new T.Color(0x142239),twilightSky=new T.Color(0xa17f69),skyTint=new T.Color(),groundTint=new T.Color();
+  const domeMesh=scene.children.find(o=>o.geometry===dome);
   let lastWeatherFrame=0;
   const animate=(t,herd=[]) => {
     if(habitat&&skyTarget){
@@ -273,7 +274,12 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       const blend=1-Math.exp(-1.7*dt);
       scene.fog.density=T.MathUtils.lerp(scene.fog.density,baseFog*skyTarget.fog,blend);
       scene.children[1].intensity=T.MathUtils.lerp(scene.children[1].intensity,sunIntensity*skyTarget.light,blend);
-      scene.children[0].intensity=T.MathUtils.lerp(scene.children[0].intensity,ambientIntensity*(.65+.35*skyTarget.light),blend);
+      scene.children[0].intensity=T.MathUtils.lerp(scene.children[0].intensity,ambientIntensity*(.25+.75*skyTarget.light),blend);
+      const twilight=skyTarget.phase==="Dawn"||skyTarget.phase==="Dusk";
+      skyTint.copy(skyTarget.night?nightSky:twilight?twilightSky:baseSky);
+      scene.fog.color.lerp(skyTint,blend);scene.background.lerp(skyTint,blend);
+      domeMesh?.material.color.lerp(groundTint.set(skyTarget.night?0x334666:twilight?0xd9ad87:0xffffff),blend);
+      ground.material.color.lerp(groundTint.set(skyTarget.season==="Winter"?0xe4eaf0:skyTarget.season==="Autumn"||skyTarget.season==="Dry season"?0xbca681:skyTarget.season==="Spring"||skyTarget.season==="Wet season"?0xbad19f:0xffffff),blend);
     }
     lastWeatherFrame=t;
     if(t>=nextGrass){

@@ -136,7 +136,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
-import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep} from "./v4Habitat.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
@@ -168,7 +168,7 @@ export function play(el, h, s, done, save, review) {
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
   const terrainIndex=animate.habitat?visitorObstacleIndex(animate.obstacles):null;
   if(animate.habitat&&expandVisitorCensus(wildlife,h.c,h.species))save();
-  let visitorSky=animate.habitat?visitorWeather(h.c,wildlife.key,wildlife.seconds):null,nextVisitorSky=0;
+  let visitorSky=animate.habitat?visitorWeather(h.c,wildlife.key,wildlife.seconds,calendar(wildlife).month):null,nextVisitorSky=0;
   if(visitorSky)animate.setWeather(visitorSky);
   const selectedAmmo=h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey&&equipped!==marsh?ammoProfile(account,equipped):"standard";
   if(selectedAmmo!=="standard"){
@@ -683,7 +683,7 @@ export function play(el, h, s, done, save, review) {
         save();break;
       }
     }
-    nextVisit = t + (h.leads?.length ? 10 : waitTime(h));
+    nextVisit = t + (h.leads?.length ? 10 : waitTime(h)*(animate.habitat?1+visitorPressure(wildlife,h.c)/75:1));
   }
   function notify(msg) {
     $("notice").textContent = msg;
@@ -773,6 +773,10 @@ export function play(el, h, s, done, save, review) {
     }
     ammo--;
     if(farm)disturb(wildlife,model?.pressure[gun.silent]??(gun.silent?12:58));
+    else if(animate.habitat){
+      disturbVisitor(wildlife,h.c,gun.silent?9:29,herd.filter(a=>a.record&&a.mode!=="down").map(a=>a.record));
+      save();
+    }
     cool = cycleTime;
     sound(gun.silent ? "quiet" : "fire",1,1,model?.report);
     if(mounted && zoom && !reduced){
@@ -1570,7 +1574,7 @@ export function play(el, h, s, done, save, review) {
     if(sign&&h.found)sign.update(dt,reduced);
     if(visitorSky&&t>=nextVisitorSky){
       nextVisitorSky=t+.75;
-      visitorSky=visitorWeather(h.c,wildlife.key,wildlife.seconds);
+      visitorSky=visitorWeather(h.c,wildlife.key,wildlife.seconds,calendar(wildlife).month);
       animate.setWeather(visitorSky);
       el.querySelector(".hud small").innerHTML=weatherLabel(visitorSky);
       el.dataset.precipitation=visitorSky.precipitation??"";
@@ -1732,12 +1736,14 @@ export function play(el, h, s, done, save, review) {
             seen=!animate.blocked(ray,distance);
           }
           const tier=slot=>{const item=equipment(slot);return item&&matches(item,h.c,a.spec)?item.tier:0;};
-          const cue=visitorPerception({x,z,sky:visitorSky,type:a.spec.type,temper:a.temper,cover,camo:tier("camo"),control:tier("control"),moving:sweep,lineOfSight:seen});
+          const cue=visitorPerception({x,z,sky:visitorSky,type:a.spec.type,temper:Math.min(1,a.temper+.35*visitorLearned(wildlife,a.record)),cover,camo:tier("camo"),control:tier("control"),moving:sweep,lineOfSight:seen});
           const neighbor=herd.some(b=>b!==a&&b.spec===a.spec&&b.mode==="flee"&&p.distanceToSquared(b.root.position)<64);
           const state=visitorConcern(a.concern,cue,neighbor);
           a.concern=state.value;
           if(state.flee){
             a.mode="flee";delete a.stalk;delete a.roamGoal;
+            disturbVisitor(wildlife,h.c,5,a.record?[a.record]:[]);
+            save();
             notify("Wildlife spooked");
           }else if(state.alert){
             if(a.mode!=="alert")notify(cue.scent>0?"Downwind · alert":"Movement · alert");

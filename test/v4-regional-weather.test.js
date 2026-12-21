@@ -12,7 +12,7 @@ test("regional weather is deterministic on the shared clock and climate-specific
   desert.add(d.weather);forest.add(f.weather);
   for(const row of [d,f]){
    assert.ok(row.wind>=0&&row.wind<8&&row.fog>=1&&row.light>0&&row.light<=1);
-   assert.ok(row.hour>=6&&row.hour<18);
+   assert.ok(row.hour>=0&&row.hour<24);
   }
  }
  assert.ok(desert.has("Clear")&&!desert.has("Rain"));

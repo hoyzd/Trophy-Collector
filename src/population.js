@@ -8,6 +8,7 @@ import {genetics,seedId,traits,validGenes,validMetrics} from "./genetics.js";
 import {formation,measure} from "./trophy.js";
 import {locations,ohio,updateFarm,validFarm,bed,watch,morning} from "./farm.js";
 import {reserve} from "./reserve.js";
+import {visitorLearned,visitorPressureValid} from "./v4Habitat.js";
 
 export const monthSeconds=30, capacity=9;
 export const herdTarget=76;
@@ -128,9 +129,10 @@ export function visitor(w,c,spec,effort,active,random=Math.random){
   if(!candidates.length)return;
   // Gear preferentially draws high potential residents. Never reroll a resident.
   const weights=candidates.map(a=>{
-    if(!effort)return 1;
+    const caution=+c===ohio?1:1-.82*visitorLearned(w,a);
+    if(!effort)return caution;
     const potential=express(w,spec,a).potential;
-    return 1+effort**3*[0,.4,1,5,199][potential];
+    return caution*(1+effort**3*[0,.4,1,5,199][potential]);
   });
   let roll=random()*weights.reduce((a,b)=>a+b,0);
   const a=candidates.find((_,i)=>(roll-=weights[i])<0)??candidates[0];
@@ -271,6 +273,7 @@ export function validWildlife(w,regions){
   if((w.geneticsRevision!==undefined&&w.geneticsRevision!==wildlifeRevision)||
     (w.ohioGeneticsRevision!==undefined&&w.ohioGeneticsRevision!==wildlifeRevision)||!validFarm(w))return false;
   if(w.visitorCensus!==undefined&&(!w.visitorCensus||typeof w.visitorCensus!=="object"||Array.isArray(w.visitorCensus)||Object.entries(w.visitorCensus).some(([c,v])=>!/^[0-6]$/.test(c)||v!==1||!Object.hasOwn(w.regions,c))))return false;
+  if(!visitorPressureValid(w))return false;
   const ids=new Set(),tick=calendar(w).tick;
   for(const [c,region] of Object.entries(w.regions)){
     if(!/^\d$/.test(c)||!Object.hasOwn(regions,c)||!region||Object.keys(region).length!==regions[c].length)return false;
@@ -278,6 +281,7 @@ export function validWildlife(w,regions){
       const group=region[spec.name];
       if(!Array.isArray(group)||group.length>populationLimit(c,spec,w))return false;
       for(const a of group){
+        if(a?.visitorAlarm!==undefined&&(+c===ohio||!Number.isFinite(a.visitorAlarm)||a.visitorAlarm<0||a.visitorAlarm>w.seconds+1e-6))return false;
         if(a?.injury!==undefined){
           if(+c!==ohio || !validInjury(a.injury,w.seconds))return false;
           const g=a.injury.genes;

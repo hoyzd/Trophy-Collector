@@ -121,22 +121,30 @@ const climates=[
  ["Mist","Mist","Rain","Rain"],
  ["Clear","Cloudy","Mist","Rain"]
 ];
-export function visitorWeather(region,key,seconds){
+export function visitorWeather(region,key,seconds,month=Math.floor(seconds/30)%12){
  const climate=climates[region];
  if(!climate||!Number.isFinite(seconds))return null;
  const at=Math.max(0,seconds),slot=Math.floor(at/75);
  const rng=randomStream(String(key)+"/visitor-weather/"+region+"/"+slot);
  const weather=climate[Math.floor(rng()*climate.length)];
  const wind=Math.floor(rng()*8);
- const hour=6+((at+90)%180)/15;
+ const hour=((at+210)%360)/15;
  const minutes=Math.floor(hour*60),clock=String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
- const light=.68+.32*Math.sin((hour-6)/12*Math.PI);
- return {weather,precipitation:weather==="Rain"?"Rain":null,wind,hour,
+ const northern=region===6,season=northern?["Winter","Spring","Summer","Autumn"][Math.floor(((month+1)%12)/3)]:([0,1,2,3,10,11].includes(month)?"Wet season":"Dry season");
+ const daylightHours=northern?12+3*Math.sin((month-2)*Math.PI/6):12;
+ const sunrise=12-daylightHours/2,sunset=12+daylightHours/2;
+ const sun=clamp(Math.sin((hour-sunrise)/daylightHours*Math.PI),0,1);
+ const day=hour>=sunrise&&hour<=sunset,twilight=Math.min(Math.abs(hour-sunrise),Math.abs(hour-sunset))<1;
+ const phase=twilight?(hour<12?"Dawn":"Dusk"):day?"Day":"Night";
+ const light=.19+.81*Math.pow(sun,.6);
+ const snow=northern&&season==="Winter"&&weather==="Rain";
+ const night=phase==="Night";
+ return {weather:snow?"Snow":weather,precipitation:weather==="Rain"?(snow?"Snow":"Rain"):null,wind,hour,season,phase,night,
   fog:weather==="Mist"?1.75:weather==="Rain"?1.43:weather==="Cloudy"?1.12:1,
   light:light*(weather==="Rain"?.73:weather==="Cloudy"||weather==="Mist"?.84:1),
   shelter:weather==="Rain"?.9:weather==="Mist"?.35:0,
-  thirst:region===3&&weather==="Clear"?1.4:weather==="Rain"?.8:1,
-  label:clock+" · "+weather};
+  thirst:region===3&&weather==="Clear"?1.4:weather==="Rain"?.8:season==="Dry season"?1.17:1,
+  label:clock+" · "+(snow?"Snow":weather)+" · "+season};
 }
 
 // Segment checks prevent fast-moving visitor rigs crossing solid props
@@ -262,7 +270,7 @@ export function visitorPerception({x,z,sky,type,temper=.5,cover,camo=0,control=0
  const mammal=type!=="bird"&&type!=="croc",scentRange=32*caution*(sky?.precipitation ? .8 : 1);
  const scent=mammal&&distance<scentRange&&along>distance*.88?
   (1.1-distance/(scentRange*1.15))*caution*(cover==="blind"?.3:cover==="stand"?.58:1)*(1-.29*clamp(control,0,2)):0;
- const sightRange=26*caution*(sky?.weather==="Mist"?.65:sky?.precipitation ? .82 : 1);
+ const sightRange=26*caution*(sky?.weather==="Mist"?.65:sky?.precipitation ? .82 : 1)*(sky?.night?.57:1);
  const sight=moving&&lineOfSight&&distance<sightRange?
   (1-distance/sightRange)*3.1*caution*(cover==="blind"?.13:cover==="stand"?.6:1)*(1-.24*clamp(camo,0,2)):0;
  return {scent,sight};
@@ -270,4 +278,26 @@ export function visitorPerception({x,z,sky,type,temper=.5,cover,camo=0,control=0
 export function visitorConcern(previous,cue,neighbor=false){
  const value=clamp((previous??0)+(cue.scent>0?cue.scent*.6:-.32)+cue.sight+(neighbor?.6:0),0,8);
  return {value,alert:value>=2.2,flee:value>=6};
+}
+
+// Bounded regional disturbance and individual learned memory are saved
+// against simulation time. Waiting or travel permits recovery, never
+// changing the resident's genetics, age, or harvest record.
+export function visitorPressure(w,c){
+ const entry=w?.visitorPressure?.[c];
+ if(!entry)return 0;
+ return clamp(entry.value*Math.exp(-Math.max(0,w.seconds-entry.at)/240),0,100);
+}
+export function disturbVisitor(w,c,amount,residents=[]){
+ if(!Number.isInteger(c)||c<0||c>6||!w.regions?.[c]||!Number.isFinite(amount)||amount<=0)return false;
+ (w.visitorPressure??={})[c]={value:clamp(visitorPressure(w,c)+amount,0,100),at:w.seconds};
+ for(const a of residents)if(a&&typeof a==="object")a.visitorAlarm=w.seconds;
+ return true;
+}
+export function visitorLearned(w,a){
+ return Number.isFinite(a?.visitorAlarm)?Math.exp(-Math.max(0,w.seconds-a.visitorAlarm)/600):0;
+}
+export function visitorPressureValid(w){
+ const value=w.visitorPressure;
+ return value===undefined||!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.entries(value).every(([c,v])=>/^[0-6]$/.test(c)&&Object.hasOwn(w.regions,c)&&v&&Number.isFinite(v.value)&&v.value>=0&&v.value<=100&&Number.isFinite(v.at)&&v.at>=0&&v.at<=w.seconds+1e-6);
 }

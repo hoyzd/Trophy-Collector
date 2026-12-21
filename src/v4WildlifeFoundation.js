@@ -130,6 +130,8 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
  const r=randomStream(seed+"/visitor/"+step),p=position;
  const hunger=unit((at-lastMeal)/50),thirst=unit((at-lastDrink)*(sky?.thirst??1)/42),fatigue=unit((at-lastRest)/65);
  const predator=["cat","mane","croc"].includes(type);
+ const nocturnal=["cat","mane","pig","hippo"].includes(type),restPhase=sky?.night&&!nocturnal||sky?.phase==="Day"&&nocturnal;
+ const seasonalFatigue=sky?.season==="Winter"?.18:0;
  const cover=obstacles.some(o=>o.tree&&Math.hypot(p.x-o.x,p.z-o.z)<4);
  const clear=(x,z)=>!obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.8);
  const half=habitat?.half??15,far=habitat?.far??27;
@@ -146,7 +148,7 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
  if(thirst>.45&&water(p.x,p.z))return {mode:"drink",duration:6+4*r()};
  if(thirst>.65&&wet.length)return travel(wet[Math.floor(r()*wet.length)]);
  if(!predator&&hunger>.4&&!water(p.x,p.z)&&r()<.45+.45*hunger)return {mode:"graze",duration:10+9*r()};
- if((fatigue>.65||(sky?.shelter??0)>.7&&fatigue>.3)&&cover&&!water(p.x,p.z))return {mode:"rest",duration:14+10*r()};
+ if((fatigue>.65-seasonalFatigue||(sky?.shelter??0)>.7&&fatigue>.3||restPhase&&fatigue>.25)&&cover&&!water(p.x,p.z))return {mode:"rest",duration:14+10*r()+(restPhase?7:0)};
  if(group&&Math.hypot(group.x-p.x,group.z-p.z)>2.5&&r()<.55){
    const goal=bounded(group.x,group.z);
    if(clear(goal.x,goal.z))return travel(goal);
