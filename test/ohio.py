@@ -216,7 +216,11 @@ with sync_playwright() as p:
     tap("#review")
     page.wait_for_selector("dialog canvas")
     # Ohio gross antler scores are measured in inches, not generic game points.
-    assert page.locator(".seal strong").inner_text().strip()==str(record["genes"]["score"])+" in"
+    badge=page.locator(".seal strong")
+    expected=str(record["genes"]["score"])+" in"
+    assert badge.is_visible()
+    assert badge.text_content().strip()==expected, (badge.text_content(), badge.inner_text(), expected)
+    assert badge.inner_text().strip().casefold()==expected.casefold(), badge.inner_text()
     assert "XP" in page.inner_text(".earnings")
     assert "Frontier Scout" in page.inner_text(".facts")
     shot("harvest")
