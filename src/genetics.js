@@ -1,3 +1,4 @@
+import {exactAgeLabel} from "./v4FieldHandling.js";
 import {develop} from "./trophy.js";
 import {randomStream,genome,decode,pigment,validDNA} from "./dna.js";
 export {randomStream};
@@ -79,16 +80,17 @@ export function describe(g) {
   return [g.sex,g.stage,g.form && g.feature==="Antler" && g.form,rarities[g.tier],g.coat,g.score+" pts",g.age+" yr",displayMeasure(g.kg," kg"),
     g.length && g.feature+" "+displayMeasure(g.length," cm"),g.mane && "Mane "+Math.round(g.mane*100)+"%"].filter(Boolean).join(" · ");
 }
-export function inspect(spec,g,base,advanced) {
+export function inspect(spec,g,base,advanced,ageMonths) {
+  const exactAge=exactAgeLabel(g.age,ageMonths);
   if(g.farmRack){
     const points=g.metrics?.points;
-    return [spec.name,g.sex,g.age<1?"Fawn":g.maturity<.7?"Young":g.vigor<.92?"Old":"Adult",
+    return [spec.name,g.sex,exactAge,g.age<1?"Fawn":g.maturity<.7?"Young":g.vigor<.92?"Old":"Adult",
       g.coat!=="Natural"&&g.coat,g.stage,advanced&&points&&(points===2?"Spikes":points>=14?"Many points":points>=8?"Branched":"Few points"),
       advanced&&g.form==="Non-typical"&&points>2&&"Irregular"].filter(Boolean).join(" · ");
   }
-  const lines = [spec.name,g.sex,g.stage,g.size<1?"Small":g.size<1.12?"Mature":"Large",
+  const lines = [spec.name,g.sex,exactAge,g.stage,g.size<1?"Small":g.size<1.12?"Mature":"Large",
     g.score<90?"Standard":g.score<140?"Fine":"Exceptional"];
-  if (advanced) lines.push(rarities[g.tier],"≈ "+Math.round(g.age/2)*2+" yr",
+  if (advanced) lines.push(rarities[g.tier],
     "~"+displayMeasure(Math.round(g.kg/5)*5," kg"),g.length && "~"+displayMeasure(Math.round(g.length/5)*5," cm"),
     "~"+Math.round(g.score/10)*10+" pts","~"+Math.round(value(base,g)/10)*10+" CR");
   return lines.filter(Boolean).join(" · ");
