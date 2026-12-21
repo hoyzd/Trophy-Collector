@@ -11,7 +11,10 @@ import {reserve} from "./reserve.js";
 
 export const monthSeconds=30, capacity=9;
 export const herdTarget=76;
-export const populationLimit=c=>+c===ohio ? 88 : capacity;
+// Design targets are ecological maxima, not guaranteed simultaneous rigs.
+const groupTargets={Whitetail:15,Mule:12,Elk:25,Moose:2,Zebra:20,Wildebeest:40,Impala:30,Gazelle:24,Buffalo:25,Elephant:12,Lion:8,Leopard:2,Cheetah:3,Kudu:8,Eland:16,Warthog:6,Giraffe:10,Waterbuck:12,Lechwe:20,Hippo:8,Crocodile:2,Oryx:16,Springbok:30,Ostrich:8,Rhino:2,Bongo:3,Okapi:1,Duiker:1,Bushpig:4,Sitatunga:3};
+export const herdGoal=spec=>groupTargets[typeof spec==="string"?spec:spec?.name]??4;
+export const populationLimit=(c,spec,w)=>+c===ohio?88:w?.visitorCensus?.[c]===1?Math.max(capacity,2*herdGoal(spec)):capacity;
 export const seasonName=month=>["Winter","Spring","Summer","Autumn"][Math.floor(((month+1)%12)/3)];
 const pick=(a,r)=>a[Math.floor(r()*a.length)];
 const hex=s=>typeof s==="string" && /^[a-f0-9]{32}$/.test(s);
@@ -93,6 +96,23 @@ export function habitat(account,c,species,key=seedId(),enableOhioGenetics=false,
     captureHabitat(w,calendar(w).tick);
   }
   return w;
+}
+// One-time introduction of new residents per region. Existing individuals,
+// harvested identities, age, sex and genetics remain untouched.
+export function expandVisitorCensus(w,c,species){
+ if(!Number.isInteger(c)||c<0||c>=ohio||!w.regions[c]||w.visitorCensus?.[c]===1)return false;
+ const groups=w.regions[c];
+ if(!species.every(s=>Array.isArray(groups[s.name])))return false;
+ (w.visitorCensus??={})[c]=1;
+ for(const spec of species){
+   const group=groups[spec.name],target=Math.max(6,Math.ceil(herdGoal(spec)*1.5));
+   while(group.length<target){
+     const i=group.length,member=resident(w,spec,i%2,null,0,0,c);
+     member.sex=i%3===0?"Male":"Female";
+     group.push(member);
+   }
+ }
+ return true;
 }
 export function express(w,spec,a){
   const {year,month,tick}=calendar(w);
@@ -180,7 +200,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
     for(const [c,region] of Object.entries(w.regions))for(const [name,group] of Object.entries(region)){
       const spec=species.find(s=>s.name===name),life=traits[name][1]*12;
       const r=randomStream(w.key+"/"+c+"/"+name+"/"+tick);
-      const deer=spec.type==="deer",limit=populationLimit(c);
+      const deer=spec.type==="deer",limit=populationLimit(c,spec,w);
       const ohioHerd=+c===ohio&&name==="Whitetail";
       if(ohioHerd){beginFarmYear(w,tick,group);captureHabitat(w,tick);}
       for(let i=group.length-1;i>=0;i--){
@@ -250,12 +270,13 @@ export function validWildlife(w,regions){
     !w.regions||typeof w.regions!=="object"||!Array.isArray(w.ground)||w.ground.length>32||!Array.isArray(w.sheds))return false;
   if((w.geneticsRevision!==undefined&&w.geneticsRevision!==wildlifeRevision)||
     (w.ohioGeneticsRevision!==undefined&&w.ohioGeneticsRevision!==wildlifeRevision)||!validFarm(w))return false;
+  if(w.visitorCensus!==undefined&&(!w.visitorCensus||typeof w.visitorCensus!=="object"||Array.isArray(w.visitorCensus)||Object.entries(w.visitorCensus).some(([c,v])=>!/^[0-6]$/.test(c)||v!==1||!Object.hasOwn(w.regions,c))))return false;
   const ids=new Set(),tick=calendar(w).tick;
   for(const [c,region] of Object.entries(w.regions)){
     if(!/^\d$/.test(c)||!Object.hasOwn(regions,c)||!region||Object.keys(region).length!==regions[c].length)return false;
     for(const spec of regions[c]){
       const group=region[spec.name];
-      if(!Array.isArray(group)||group.length>populationLimit(c))return false;
+      if(!Array.isArray(group)||group.length>populationLimit(c,spec,w))return false;
       for(const a of group){
         if(a?.injury!==undefined){
           if(+c!==ohio || !validInjury(a.injury,w.seconds))return false;
@@ -290,7 +311,7 @@ const socialTypes=new Set(["lyre","spike","horse","bull","twist","pig","tall","e
 const solitaryNames=new Set(["Duiker","Okapi","Sitatunga","Bongo","Bushpig"]);
 export function visitorCompanions(w,c,spec,leader,active,limit=2,random=Math.random){
  const group=w.regions[c]?.[spec.name]??[],{tick,month}=calendar(w);
- if(!leader||!group.includes(leader)||limit<=0||!socialTypes.has(spec.type)||solitaryNames.has(spec.name))return [];
+ if(!leader||!group.includes(leader)||limit<=0||(!socialTypes.has(spec.type)&&!(w.visitorCensus?.[c]===1&&spec.name==="Lion"))||solitaryNames.has(spec.name))return [];
  const age=r=>tick-r.born;
  const related=r=>r.parents?.includes(leader.seed)||leader.parents?.includes(r.seed);
  const same=r=>r.herd===leader.herd;
@@ -301,7 +322,7 @@ export function visitorCompanions(w,c,spec,leader,active,limit=2,random=Math.ran
    !(spec.type==="deer"&&leader.sex==="Male"&&month>=8&&month<=10)));
  const family=candidates.filter(related),others=candidates.filter(r=>!related(r));
  if(!family.length&&random()>.62)return [];
- const count=Math.min(limit,2,1+(random()<.4?1:0));
+ const count=w.visitorCensus?.[c]===1?Math.min(limit,Math.max(0,herdGoal(spec)-1),Math.max(1,Math.ceil((herdGoal(spec)-1)*(.25+.65*random())))):Math.min(limit,2,1+(random()<.4?1:0));
  return [...family,...others].slice(0,count);
 }
 export function claimCompanion(w,c,spec,record,active){
