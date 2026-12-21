@@ -35,7 +35,7 @@ export function expansionCandidateModel(asset,scene,name,genes={}){
  // Real inherited coat variants share the source texture. Require separate
  // visual approval of the palette before permitting rare live phenotypes.
  mesh.geometry.computeBoundingBox();
- candidateCoatShader(mesh.material,genes,mesh.geometry.boundingBox.max.y);
+ candidateCoatShader(mesh.material,genes,mesh.geometry.boundingBox.max.y,name);
  const [x,y,rx,ry,rz]=c.torso;
  const torso={position:new T.Vector3(x*frame,y,0),scale:new T.Vector3(rx*frame,ry,rz*chest)};
  const mixer=new T.AnimationMixer(body),actions=new Map(asset.animations.map(clip=>[clip.name,mixer.clipAction(clip)]));
