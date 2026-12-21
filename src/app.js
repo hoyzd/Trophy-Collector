@@ -1,3 +1,7 @@
+import {createExpansionController} from "./v4ExpansionController.js";
+import {expansionBuildRegistry} from "./v4ExpansionRegistry.js";
+import {legacyExpansionComplete} from "./v4ExpansionLegacyGate.js";
+import {expansionMenu} from "./v4ExpansionMenu.js";
 import {manufacturer,heritage,selectFinish,appearance,weaponUse,finishWorkspace,renderFinishWorkspace} from "./v4ImmersionKit.js";
 import {lodgeScene} from "./v4LodgeScene.js";
 import {careerGoals,validLegacy,claimLegacy,careerTitles,selectTitle,earnPermit,lodgePrice,expandLodge,lodgeWalls,moveDisplay,toggleHall,selectedHall,relatedTrophies,benchmark,trophyId,individuals} from "./v4Legacy.js";
@@ -267,6 +271,12 @@ try {
   if(remembered!==null && order.includes(Number(remembered)))atlasRegion=Number(remembered);
 } catch {}
 let lastRegion=atlasRegion, atlasActivity, atlasMission, atlasGear;
+let expansionSelection=8,expansionState,expansionController;
+function campaignExpansion(){
+ if(!s||protectedSave)return null;
+ if(expansionState!==s){expansionState=s;expansionController=createExpansionController({state:s,registry:expansionBuildRegistry(),legacyComplete:()=>legacyExpansionComplete(s),persist:()=>acceptSave(persistLocalProfile(profileStorage,profile,s,restore))});}
+ return expansionController;
+}
 function rememberRegion(c){
   if(!order.includes(c))return;
   lastRegion=c;
@@ -281,7 +291,7 @@ function openAtlas(c){
 }
 function hub() {
   const entries=[
-    ["Campaign","Region Selection","page13"],["Armory","Arsenal","campArsenal"],
+    ["Campaign","Region Selection","page13"],["map","Regional Expansion","page15"],["Armory","Arsenal","campArsenal"],
     ["shop","Equipment Shop","campShop"],["Trophies","Trophy Lodge","page3"],
     ["rank","Legendary Expeditions","page14"],["settings","Settings","page5"]
   ];
@@ -354,7 +364,7 @@ function render(page = 8) {
   if(page===12)rememberRegion(atlasRegion);
   if(page===9)rememberRegion(region);
   if(page===11)rememberRegion(boardId);
-  if (page===9 || page===10 || page===11 || page===12 || page===13 || page===14) freeMode=true;
+  if (page===9 || page===10 || page===11 || page===12 || page===13 || page===14 || page===15) freeMode=true;
   else if (![2,6,7].includes(page)) freeMode=false;
   const wallet=account();
   tab = page;
@@ -364,7 +374,7 @@ function render(page = 8) {
       <strong>${icon("logo")} <span>Trophy Collector</span></strong>
       <div class="wallet atlasWallet">${atlasWallet()}</div></header>
       <section class="atlasScreen">${page===12?regionalHub(s,atlasRegion,atlasActivity,atlasMission,atlasGear):
-        page===13?regionalSelection(s,lastRegion):expeditionPage(s)}</section>`;
+        page===13?regionalSelection(s,lastRegion):page===15?expansionMenu(campaignExpansion(),expansionSelection,s.freeHunt,rifles):expeditionPage(s)}</section>`;
     return;
   }
   current = hunts[Math.min(s.next, 65)];
