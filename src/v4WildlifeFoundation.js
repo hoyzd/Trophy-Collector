@@ -126,9 +126,9 @@ export function facialPigment(mark,t,angle){
 // Persistent Ohio routes use the farm clock instead. No saved trophy or
 // genetic fields are changed. Scripted encounters keep their authored AI.
 const unit=n=>Math.max(0,Math.min(1,n));
-export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,lastDrink=0,lastRest=0,position,water=()=>false,obstacles=[],group,habitat}){
+export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,lastDrink=0,lastRest=0,position,water=()=>false,obstacles=[],group,habitat,sky}){
  const r=randomStream(seed+"/visitor/"+step),p=position;
- const hunger=unit((at-lastMeal)/50),thirst=unit((at-lastDrink)/42),fatigue=unit((at-lastRest)/65);
+ const hunger=unit((at-lastMeal)/50),thirst=unit((at-lastDrink)*(sky?.thirst??1)/42),fatigue=unit((at-lastRest)/65);
  const predator=["cat","mane","croc"].includes(type);
  const cover=obstacles.some(o=>o.tree&&Math.hypot(p.x-o.x,p.z-o.z)<4);
  const clear=(x,z)=>!obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.8);
@@ -146,14 +146,14 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
  if(thirst>.45&&water(p.x,p.z))return {mode:"drink",duration:4+3*r()};
  if(thirst>.65&&wet.length)return travel(wet[Math.floor(r()*wet.length)]);
  if(!predator&&hunger>.4&&!water(p.x,p.z)&&r()<.45+.45*hunger)return {mode:"graze",duration:5+6*r()};
- if(fatigue>.65&&cover&&!water(p.x,p.z))return {mode:"rest",duration:7+4*r()};
+ if((fatigue>.65||(sky?.shelter??0)>.7&&fatigue>.3)&&cover&&!water(p.x,p.z))return {mode:"rest",duration:7+4*r()};
  if(group&&Math.hypot(group.x-p.x,group.z-p.z)>2.5&&r()<.55){
    const goal=bounded(group.x,group.z);
    if(clear(goal.x,goal.z))return travel(goal);
  }
  if(r()<.18+.3*temper)return {mode:"watch",duration:2+3*r()};
  const sheltered=dry.filter(v=>obstacles.some(o=>o.tree&&Math.hypot(v.x-o.x,v.z-o.z)<4));
- const pool=fatigue>.5&&sheltered.length?sheltered:dry;
+ const pool=(fatigue>.5||(sky?.shelter??0)>.5)&&sheltered.length?sheltered:dry;
  if(pool.length)return travel(pool[Math.floor(r()*pool.length)]);
  return {mode:"watch",duration:2+2*r()};
 }
