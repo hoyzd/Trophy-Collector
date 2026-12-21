@@ -1,3 +1,4 @@
+import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
 import {expansionCatalog} from "./v4ExpansionCampaignData.js";
 import {regionSlot} from "./v4RegionSlots.js";
 const escape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -15,7 +16,13 @@ export function expansionMenu(controller,selected,account,rifles,notice=""){
  if(row){
   detail='<h2>'+escape(row.name)+'</h2><p>'+row.contracts+'/40 contracts · '+row.trophies+'/5 trophies</p>';
   if(!row.available)detail+='<p>'+escape(reasons[row.reason]??"Locked")+'</p>';
-  else if(row.complete)detail+='<p>Region completed.</p>';
+  else if(row.complete){
+   const owned=(account?.gear??[]).flatMap((g,i)=>g&&typeof rifles[i]==="string"?[i]:[]);
+   detail+='<p>Region completed. Explore the reserve freely without changing campaign progress.</p>'+
+    '<label>Viewpoint<select id="expansionSite">'+Array.from({length:6},(_,i)=>'<option value="'+i+'">'+escape(expansionSiteForSlot(selected,i)?.name)+'</option>').join("")+'</select></label>'+
+    '<label>Weapon<select id="expansionWeapon">'+owned.map(i=>'<option value="'+i+'" '+(i===account.gun?"selected":"")+\x27>\x27+escape(rifles[i])+'</option>').join("")+'</select></label>'+
+    (owned.length?'<button data-action="expansionFree" class="atlasLaunch">FREE HUNT</button>':"");
+  }
   else if(mission){
    const owned=(account?.gear??[]).flatMap((g,i)=>g&&typeof rifles[i]==="string"?[i]:[]),allowed=mission.requiredClass?owned.filter(i=>mission.models.includes(i)):owned;
    detail+='<h3>'+escape(mission.title)+'</h3><p>'+escape(mission.intro)+'</p><p>'+escape(mission.task)+'</p><p>'+mission.reward+' CR · '+mission.xp+' XP</p>';
