@@ -3,14 +3,15 @@
 import * as T from "../vendor/three.module.min.js";
 import {rigInstance,releaseSkin,limb,groundRig,rollRig} from "./rig.js";
 import {crown} from "./anatomy.js";
+import {formation} from "./trophy.js";
 import {randomStream} from "./dna.js";
 const {smoothstep,damp,lerp}=T.MathUtils;
 const profiles={
- Buffalo:{center:[0,.68,0],scale:[.51,.31,.27],stride:.66,head:[.68,.79,0]},
+ Buffalo:{center:[0,.68,0],scale:[.51,.31,.27],stride:.66,head:[.66,.94,0]},
  Leopard:{center:[0,.82,.10],scale:[.49,.26,.24],stride:.85},
  Crocodile:{center:[0,.58,0],scale:[.75,.30,.42],stride:.38},
  Ostrich:{center:[0,.82,0],scale:[.49,.28,.30],stride:.87},
- Bushpig:{center:[0,.57,0],scale:[.46,.26,.17],stride:.58,head:[.48,.48,0]}
+ Bushpig:{center:[0,.57,0],scale:[.46,.26,.17],stride:.58,head:[.55,.40,0]}
 };
 export function batchAnimal(asset,scene,spec,boss,g){
  const name=spec.name,cfg=profiles[name],bird=name==="Ostrich",croc=name==="Crocodile",cat=name==="Leopard",buff=name==="Buffalo",pig=name==="Bushpig";
@@ -50,7 +51,15 @@ export function batchAnimal(asset,scene,spec,boss,g){
  let crownRoot;
  if(buff||pig){
    root.updateMatrixWorld(true);crownRoot=crown(head,spec,g,boss);
-   crownRoot.matrix.copy(head.matrixWorld.clone().invert().multiply(root.matrixWorld).multiply(new T.Matrix4().compose(new T.Vector3(cfg.head[0]*length,cfg.head[1],0),new T.Quaternion(),new T.Vector3().setScalar(.01/g.unit))));
+   const parts=formation(spec,g).filter(p=>["Horn","Tusk"].includes(p.kind));
+   const socket=new T.Vector3(cfg.head[0]*length,cfg.head[1],0);
+   // Align the centroid of the actual measured roots with the donor skull.
+   // Translation preserves every measured length and spread.
+   const center=new T.Vector3();
+   if(parts.length){for(const p of parts)center.add(new T.Vector3(...p.path[0]));center.multiplyScalar(.01/(parts.length*g.unit));}
+   const offset=socket.clone().sub(center);
+   crownRoot.matrix.copy(head.matrixWorld.clone().invert().multiply(root.matrixWorld).multiply(new T.Matrix4().compose(offset,new T.Quaternion(),new T.Vector3().setScalar(.01/g.unit))));
+   crownRoot.userData.socket=socket.toArray();
    crownRoot.matrixAutoUpdate=false;
  }
  const torso={position:new T.Vector3(cfg.center[0]*length,cfg.center[1],cfg.center[2]),scale:new T.Vector3(cfg.scale[0]*length,cfg.scale[1],cfg.scale[2]*width)};

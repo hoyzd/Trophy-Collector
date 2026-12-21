@@ -34,7 +34,8 @@ def factory(name):
                 x-=.065*smooth(x,.54,1.05)
                 if x>.72 and y<.83:
                     z*=.76
-                    y-=max(0,y-.65)*smooth(abs(z),.13,.19)*.55
+                    y-=max(0,y-.65)*smooth(abs(z),.095,.17)*.88
+                    z*=1-.35*smooth(abs(z),.11,.18)*smooth(y,.46,.67)
             if name=='leopard':
                 # Neutralize the offset left/right stance without moving coat UVs.
                 z-=.13*(1-smooth(y,.50,.82))

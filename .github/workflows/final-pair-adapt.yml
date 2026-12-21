@@ -2,7 +2,7 @@ name: Adapt and test moose and bushpig candidates
 on:
   push:
     branches: ["v4/wildlife-art-intake-064b79c"]
-    paths: ["dev/moose.py", ".github/workflows/final-pair-adapt.yml"]
+    paths: ["dev/moose.py", ".github/workflows/final-pair-adapt.yml", "dev/model-intake/final_pair_review.py"]
 permissions:
   contents: write
 jobs:

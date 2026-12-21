@@ -26,6 +26,17 @@ with sync_playwright() as pw:
             const genes=genetics(spec,'abcdef01'.repeat(4),0,false,{sex:label==='Female'?'Female':'Male',months:81});
             const view=studio(host,spec,genes,false,undefined,label==='Saved trophy'?saved:build);
             const a=view.model;
+            if(name==="Bushpig"&&a.crownRoot){
+              a.root.updateMatrixWorld(true);
+              const parts=formation(spec,genes).filter(p=>p.kind==="Tusk");
+              if(parts.length){
+                const center=new T.Vector3();
+                for(const p of parts)center.add(new T.Vector3(...p.path[0]).applyMatrix4(a.crownRoot.matrixWorld));
+                center.multiplyScalar(1/parts.length);
+                const socket=new T.Vector3(...a.crownRoot.userData.socket).applyMatrix4(a.root.matrixWorld);
+                if(center.distanceTo(socket)>1e-5)throw Error("Measured tusks not seated at specified donor socket");
+              }
+            }
             if(!a.fieldPose||!a.meshes[0].isSkinnedMesh)throw Error('Expected skinned '+name);
             if((name==='Moose'||name==='Bushpig')&&(!a.crownRoot||a.crownRoot.children.filter(o=>o.isMesh).length!==formation(spec,genes).length))throw Error('Crown mismatch');
             if(genes.length&&JSON.stringify(measure(formation(spec,genes)))!==JSON.stringify(genes.metrics))throw Error('Trophy metrics changed');
@@ -36,7 +47,7 @@ with sync_playwright() as pw:
             for(let i=0;i<a.meshes[0].geometry.attributes.position.count;i+=89){
               a.meshes[0].getVertexPosition(i,p);if(![p.x,p.y,p.z].every(Number.isFinite))throw Error('Nonfinite deformed skin');
             }
-            view.frame(.35,.06,undefined,.95);
+            view.frame(label==="Saved trophy"?.94:.35,.06,undefined,.95);
             const card=document.createElement('section'),img=document.createElement('img');
             img.src=view.canvas.toDataURL();await img.decode();card.append(img,label);main.append(card);
             a.collapse(a,.12,()=>0);view.dispose();
