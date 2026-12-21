@@ -1,3 +1,4 @@
+import {localMonth} from "./v4RegionalCalendar.js";
 import {isVisitorSlot,regionKey,regionId} from "./v4RegionSlots.js";
 import {randomStream} from "./dna.js";
 import {legacyView} from "./v4FieldScale.js";
@@ -151,7 +152,7 @@ export function visitorWeather(region,key,seconds,month=Math.floor(seconds/30)%1
  const hour=((at+210)%360)/15;
  const minutes=Math.floor(hour*60),clock=String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
  const hemisphere=added?.[1]??(region===6?"north":"tropical");
- const shifted=(month+(hemisphere==="south"?6:0))%12;
+ const shifted=localMonth(month,region);
  const seasonal=hemisphere!=="tropical";
  const season=seasonal?["Winter","Spring","Summer","Autumn"][Math.floor(((shifted+1)%12)/3)]:([0,1,2,3,10,11].includes(month)?"Wet season":"Dry season");
  const daylightHours=seasonal?12+(added?.[2]??3)*Math.sin((shifted-2)*Math.PI/6):12;
