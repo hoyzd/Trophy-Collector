@@ -1,0 +1,31 @@
+// Candidate-only, donor-local axes (Y up, forward -Z). Not registered for production.
+export function crocodileMotion(){
+ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=(v)=>v*v*(3-2*v);
+ let phase=0,move=0,alert=0,rest=0,feed=0;
+ const approach=(a,b,rate,dt)=>b+(a-b)*Math.exp(-rate*dt);
+ return (dt,speed,mode)=>{
+   if(!Number.isFinite(dt)||dt<0||dt>.25||!Number.isFinite(speed)||speed<0)throw Error("Invalid motion input");
+   const stationary=["rest","bask","drink","feed"].includes(mode);
+   const s=stationary?0:Math.min(speed,3),run=smooth(clamp((s-.35)/1.6));
+   move=approach(move,clamp(s/.24),8,dt);alert=approach(alert,["alert","charge","flee"].includes(mode)?1:0,5,dt);
+   rest=approach(rest,["rest","bask"].includes(mode)?1:0,3,dt);feed=approach(feed,["drink","feed"].includes(mode)?1:0,4,dt);
+   phase=(phase+s*dt/(.42+.35*run))%1;
+   const wave=phase*Math.PI*2,amp=move*(1-.4*rest),pose={};
+   const set=(n,x=0,y=0,z=0)=>pose[n]=[x,y,z];
+   set("Spine",.012*Math.sin(wave*2)*amp,.035*Math.sin(wave)*amp,0);
+   set("Neck",.05*feed-.025*alert,.065*Math.sin(wave)*amp,0);
+   set("Head",-.035*feed+.045*alert,-.055*Math.sin(wave)*amp,0);
+   set("Jaw",.14*rest+.07*feed-.18*alert,0,0);
+   set("Tail",0,.22*Math.sin(wave-.3)*amp,0);
+   set("TailMid",0,.25*Math.sin(wave-.9)*amp,0);
+   set("Brush",0,.20*Math.sin(wave-1.5)*amp,0);
+   for(const [name,delay] of [["ForeL",0],["HindR",.15],["ForeR",.5],["HindL",.65]]){
+     const side=name.endsWith("L")?1:-1,w=wave-delay*Math.PI*2,lift=Math.max(0,Math.sin(w));
+     set(name,.13*lift*amp,side*.27*Math.cos(w)*amp,side*.06*rest);
+     set(name+"Knee",-.10*lift*amp,-side*.19*Math.cos(w)*amp,0);
+     set(name+"Foot",.08*lift*amp,side*.05*Math.cos(w)*amp,0);
+   }
+   return pose;
+ };
+}
+export function applyCrocodilePose(root,pose){for(const [name,angles] of Object.entries(pose)){const bone=root.getObjectByName(name);if(!bone?.isBone)throw Error('Missing candidate bone '+name);bone.rotation.set(...angles);}root.updateMatrixWorld(true);}
