@@ -1,4 +1,4 @@
-import {renderedFieldHeight,terrainOccludes} from "./v4TerrainSightline.js";
+import {fieldSurface,terrainOccludes} from "./v4TerrainSightline.js";
 import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
 import {visitorHabitat,visitorTerrain,visitorCover} from "./v4Habitat.js";
@@ -90,6 +90,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     ground.geometry.computeVertexNormals();
     ground.geometry.computeBoundingSphere();
   }
+  const surface=habitat||c===6?fieldSurface(height):height;
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
   // Offset patches keep the reflected highlights inexpensive on mobile.
@@ -337,7 +338,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       const old=ray.far;
       ray.far=distance;
       const hit=ray.intersectObjects([trunks,rocks,...cover],false).length>0||
-        ((habitat||c===6)&&terrainOccludes((x,z)=>renderedFieldHeight(height,x,z),ray.ray.origin,ray.ray.direction,distance));
+        ((habitat||c===6)&&terrainOccludes(surface,ray.ray.origin,ray.ray.direction,distance));
       ray.far=old;
       return hit;
     },
