@@ -54,3 +54,22 @@ test("new profile refuses to overwrite another session or legacy data",()=>{
  assert.equal(persistLocalProfile(d,old,old.state,restore).ok,true);
  assert.equal(d.getItem(legacySaveKey),JSON.stringify(fresh()));
 });
+
+test("actual game restore accepts verified profiles and preserves unsupported original bytes",async()=>{
+ const {fresh:gameFresh,restore:gameRestore}=await import("../src/game.js");
+ const original=gameFresh();original.freeHunt.credits+=1234;
+ const raw=JSON.stringify(original),d=storage({[saveKey]:raw});
+ const p=readLocalProfile(d,gameRestore,gameFresh);
+ assert.equal(p.status,"ready");
+ p.state.freeHunt.credits+=25;
+ const r=prepareProfileRelease(d,p,p.state,gameRestore);
+ assert.equal(r.ok,true);
+ assert.equal(gameRestore(d.getItem(saveKey)).freeHunt.credits,original.freeHunt.credits+25);
+ const unsupported=' {"version":999,"credits":9876} ';
+ d.data[saveKey]=unsupported;
+ const recovery=readLocalProfile(d,gameRestore,gameFresh);
+ assert.equal(recovery.status,"recovery");
+ assert.equal(recovery.raw,unsupported);
+ assert.equal(prepareProfileRelease(d,recovery,null,gameRestore).ok,true);
+ assert.equal(d.getItem(saveKey),unsupported);
+});
