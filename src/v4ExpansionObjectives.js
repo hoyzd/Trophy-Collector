@@ -83,16 +83,18 @@ export function createExpansionSessionBook(){
       !sites.length||!sites.every(natural)||typeof assess!=="function")return null;
    used.add(id);
    const allowedSites=new Set(sites),events=[],harvested=new Set();
-   let closed=false,invalidHarvest=false;
+   let closed=false,invalidHarvest=false,finalResult=null;
    const progress=()=>{
     if(closed)return null;
     const result=assess({id,region,events:events.map(e=>({...e}))});
     if(!result)return null;
     return invalidHarvest?{...result,failed:true,complete:false}:result;
    };
-   const finish=()=>{if(closed)return null;const result=progress();closed=true;return result;};
+   const copyResult=result=>result===null?null:JSON.parse(JSON.stringify(result));
+   const finish=()=>{if(closed)return null;try{finalResult=copyResult(progress());return copyResult(finalResult);}finally{closed=true;}};
    return Object.freeze({
     progress,
+    completedResult:()=>closed?copyResult(finalResult):null,
     record(payload){
      if(closed||!plain(payload)||!kinds.has(payload.kind))return false;
      // Session identity comes from the launch, not from a mutable payload.

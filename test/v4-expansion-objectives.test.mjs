@@ -112,3 +112,13 @@ test("fresh tracks count distinct residents and reject stale marks",()=>{
  assert.equal(s.progress().progress[0].count,1);
  recordExpansionTrack(s,{...a,animalId:"b"},facts);assert.equal(s.finish().complete,true);
 });
+
+test("settlement reads only the closed session's immutable final result",()=>{
+ const book=createExpansionSessionBook(),objective={protect:["Deer"],requirements:[req("sighting")]};
+ const start=id=>book.start({id,region:8,sites:[0],assess:s=>engine.evaluateObjective(objective,s)});
+ const s=start("verified");s.record({kind:"sighting",animalId:"a",species:"Deer",site:0});
+ assert.equal(s.completedResult(),null);const r=s.finish();assert.equal(r.complete,true);r.complete=false;
+ assert.equal(s.completedResult().complete,true);s.completedResult().progress[0].count=0;
+ assert.equal(s.completedResult().progress[0].count,1);
+ const abandoned=start("abandoned");abandoned.record({kind:"sighting",animalId:"b",species:"Deer",site:0});abandoned.abandon();assert.equal(abandoned.completedResult(),null);
+});
