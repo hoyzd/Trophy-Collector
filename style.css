@@ -2134,3 +2134,6 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 #field #fieldShift[hidden],#field:has(#pausePanel:not([hidden])) #fieldShift{display:none}
 #field #fieldShift button{position:static;width:44px;height:44px;border-radius:8px;font-size:28px;touch-action:none;background:#18271ed9}
 #field #fieldShift button:disabled{opacity:.35}
+
+#field #recoverAnimal{position:absolute;left:50%;top:68%;transform:translateX(-50%);height:44px;width:auto;padding:0 16px;border-radius:8px;background:#273f2bd9;color:#f8e7ad;z-index:5;touch-action:manipulation}
+#field #recoverAnimal[hidden],#field:has(#pausePanel:not([hidden])) #recoverAnimal{display:none}
