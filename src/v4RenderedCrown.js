@@ -19,7 +19,22 @@ export function immutableCrownPaths(paths){
  }
  return Object.freeze(parts);
 }
+// Bind the stamp to the ordered render objects and their position data.
+// Index-only LOD swaps share position attributes and are allowed.
+function crownObjects(root){
+ return root.children.map(child=>{
+  const geometry=child?.geometry,position=geometry?.attributes?.position;
+  return {child,geometry:position??geometry,version:position?.version??null};
+ });
+}
+function sameObjects(root,objects){
+ if(!Array.isArray(root.children)||root.children.length!==objects.length)return false;
+ return crownObjects(root).every((item,i)=>item.child===objects[i].child&&
+  item.geometry===objects[i].geometry&&item.version===objects[i].version);
+}
 export function stampRenderedCrown(root,spec,genes,paths,{source,sideOnly}={}){
+ // A failed rebuild must not retain a previously successful stamp.
+ if(root&&typeof root==="object")stamps.delete(root);
  if(!root||typeof root!=="object"||!Array.isArray(root.children)||!text(spec?.name)||!text(genes?.seed)||
     !["loft","fused-sync","fused-worker"].includes(source)||
     (sideOnly!==undefined&&![-1,1].includes(sideOnly)))return false;
@@ -29,7 +44,7 @@ export function stampRenderedCrown(root,spec,genes,paths,{source,sideOnly}={}){
  const expected=source==="loft"?parts.length:new Set(parts.map(p=>p.side)).size;
  const meshes=root.children.filter(m=>m?.isMesh===true&&m.geometry);
  if(meshes.length!==expected)return false;
- stamps.set(root,{genes,proof:Object.freeze({identity:genes.seed,species:spec.name,
+ stamps.set(root,{genes,objects:crownObjects(root),proof:Object.freeze({identity:genes.seed,species:spec.name,
   stage:genes.stage??null,year:genes.year??null,source,complete:sideOnly===undefined,parts})});
  return true;
 }
@@ -39,7 +54,7 @@ export function renderedCrown(root,spec,genes){
  const entry=root&&typeof root==="object"?stamps.get(root):null;
  if(!entry||entry.genes!==genes||entry.proof.identity!==genes?.seed||
     entry.proof.species!==spec?.name||entry.proof.stage!==(genes.stage??null)||
-    entry.proof.year!==(genes.year??null)||!entry.proof.complete)return null;
+    entry.proof.year!==(genes.year??null)||!entry.proof.complete||!sameObjects(root,entry.objects))return null;
  return entry.proof;
 }
 
