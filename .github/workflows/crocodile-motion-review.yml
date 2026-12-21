@@ -2,7 +2,7 @@ name: Candidate crocodile motion review
 on:
   push:
     branches: ["v4/crocodile-v2-motion-review"]
-    paths: [".github/workflows/crocodile-motion-review.yml", "dev/model-intake/crocodile-motion*"]
+    paths: [".github/workflows/crocodile-motion-review.yml", "dev/model-intake/crocodile-*"]
 permissions:
   contents: read
 jobs:
@@ -27,6 +27,7 @@ jobs:
             sleep 1
           done
           python dev/model-intake/crocodile-motion-review.py
+          python dev/model-intake/crocodile-field-review.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
