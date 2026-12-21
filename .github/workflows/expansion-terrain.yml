@@ -17,4 +17,7 @@ jobs:
       - run: node --test test/v4-expansion-campaign.test.mjs
 
       - run: node --test test/v4-expansion-objectives.test.mjs
-      - run: node --test test/v4-expansion-runtime.test.mjs test/v4-save-continuity.test.js test/free.test.js test/wildlife.test.js
+      - run: node --check src/app.js
+      - run: node --check src/v4ExpansionController.js
+      - run: node --test test/v4-expansion-runtime.test.mjs test/v4-expansion-binding.test.mjs test/v4-save-continuity.test.js test/free.test.js test/wildlife.test.js
+      - run: node dev/expansion-readiness.mjs
