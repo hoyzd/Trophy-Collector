@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {expansionDrafts} from "../src/v4ExpansionCampaign.js";
-import {expansionObjectiveEngine as engine,createExpansionSessionBook,recordExpansionSighting,recordExpansionHarvest,recordExpansionTrack} from "../src/v4ExpansionObjectives.js";
+import {expansionObjectiveEngine as engine,createExpansionSessionBook,recordExpansionSighting,recordExpansionHarvest,recordExpansionTrack,recordExpansionShed} from "../src/v4ExpansionObjectives.js";
 const session=(events)=>({id:"field",region:8,events});
 const event=(kind,animalId,over={})=>({kind,animalId,sessionId:"field",region:8,site:0,species:"Deer",...over});
 const req=(kind,count=1,where={})=>({kind,count,distinctBy:kind==="evidence"?"evidenceId":"animalId",where:{species:"Deer",site:0,...where}});
@@ -121,4 +121,17 @@ test("settlement reads only the closed session's immutable final result",()=>{
  assert.equal(s.completedResult().complete,true);s.completedResult().progress[0].count=0;
  assert.equal(s.completedResult().progress[0].count,1);
  const abandoned=start("abandoned");abandoned.record({kind:"sighting",animalId:"b",species:"Deer",site:0});abandoned.abandon();assert.equal(abandoned.completedResult(),null);
+});
+
+test("shed objectives require a saved real antler with exact regional provenance",()=>{
+ const book=createExpansionSessionBook(),objective={protect:["Deer"],requirements:[req("shed",2)]};
+ const session=book.start({id:"sheds",region:8,sites:[0],assess:s=>engine.evaluateObjective(objective,s)});
+ const a={c:8,site:0,species:"Deer",genes:{seed:"a",feature:"Antler"},side:1,season:1,tick:15};
+ const saved={...a,date:100};
+ assert.equal(recordExpansionShed(session,a,{...saved,c:9},{region:8,site:0}),false);
+ assert.equal(recordExpansionShed(session,a,saved,{region:8,site:0}),true);
+ const pair={...a,side:-1};recordExpansionShed(session,pair,{...pair,date:101},{region:8,site:0});
+ assert.equal(session.progress().progress[0].count,1);
+ const b={...a,genes:{seed:"b",feature:"Antler"}};recordExpansionShed(session,b,{...b,date:102},{region:8,site:0});
+ assert.equal(session.finish().complete,true);
 });

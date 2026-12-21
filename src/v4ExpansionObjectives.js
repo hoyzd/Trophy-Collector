@@ -168,3 +168,13 @@ export function recordExpansionTrack(session,mark,{site,hour,weather}={}){
  if(Number.isFinite(hour)&&hour>=0&&hour<24)e.hour=hour;
  return session.record(e);
 }
+
+// A shed proof comes from the actual collection callback, after persistence.
+export function recordExpansionShed(session,item,saved,{region,site}={}){
+ if(!session||typeof session.record!=="function"||!item||!saved||!natural(region)||!natural(site)||
+ region<8||item.c!==region||item.site!==site||saved.c!==region||saved.site!==site||
+ !text(item.genes?.seed)||item.genes.seed!==saved.genes?.seed||!text(item.species)||saved.species!==item.species||
+ ![-1,1].includes(item.side)||saved.side!==item.side||!natural(item.season)||saved.season!==item.season||
+ !natural(saved.date)||!natural(item.tick)||saved.tick!==item.tick||item.genes.feature!=="Antler")return false;
+ return session.record({kind:"shed",animalId:item.genes.seed,species:item.species,site});
+}
