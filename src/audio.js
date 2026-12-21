@@ -9,7 +9,7 @@ export function enable() {
   }
   ctx.resume();
 }
-export function sound(kind,volume=1,size=1,type) {
+export function sound(kind,volume=1,size=1,type,pan=0) {
   if (!ctx || localStorage.mute === "1") return;
   function note(freq, end, vol, dur, delay = 0, hiss = false) {
     let src = hiss ? ctx.createBufferSource() : ctx.createOscillator(),
@@ -22,7 +22,8 @@ export function sound(kind,volume=1,size=1,type) {
     }
     gain.gain.setValueAtTime(vol, t);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(gain).connect(ctx.destination);
+    src.connect(gain);
+    if(ctx.createStereoPanner&&Number.isFinite(pan)&&pan!==0){const stereo=ctx.createStereoPanner();stereo.pan.value=Math.max(-1,Math.min(1,pan));gain.connect(stereo).connect(ctx.destination)}else gain.connect(ctx.destination);
     src.start(t);
     src.stop(t + dur);
   }

@@ -1,3 +1,6 @@
+import {validFinishes} from "./v4ImmersionKit.js";
+import {validLegacy,careerGoals} from "./v4Legacy.js";
+import {catalogue} from "./records.js";
 import {validFieldTags} from "./ohioTags.js";
 import {validAmmoProfiles} from "./v4AmmoProfiles.js";
 import {validSightStyle} from "./v4SightStyle.js";
@@ -238,7 +241,7 @@ const nat = (x) => Number.isSafeInteger(x) && x >= 0;
 
 function validAccount(s,free=false) {
   return !!s && !(
-    !validStock(s.stock) || !validAmmoProfiles(s) || (!free && s.ammoProfiles!==undefined) ||
+    !validStock(s.stock) || !validAmmoProfiles(s) || !validFinishes(s,free) || (!free && s.ammoProfiles!==undefined) ||
     ![s.credits, s.xp, s.gun].every(nat) ||
     !Array.isArray(s.gear) || !validMounts(s) ||
     s.gun >= s.gear.length ||
@@ -317,6 +320,7 @@ export function restore(raw) {
     Object.values(s.freeHunt.story??{}).some(f=>!f.trophies.every(validReport))
   )
     throw Error("Invalid save");
+  if(s.legacy!==undefined){const entries=catalogue(s),goals=careerGoals(entries,species,regions,rifles,e=>e.r.c??hunts[e.r.n]?.c);if(!validLegacy(s,entries,goals))throw Error("Invalid legacy data");}
   return s;
 }
 export function sway(t, boss, accuracy) {

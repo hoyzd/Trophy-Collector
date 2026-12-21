@@ -1,3 +1,5 @@
+import {attachCameraPhoto} from "./v4CameraHistory.js";
+import {appearance,fieldPan} from "./v4ImmersionKit.js";
 import {annualHunt,preflightTags,inspectionTicket} from "./ohioTags.js";
 import {study,stewardship} from "./v4HerdManagement.js";
 import {ammoProfile,ammoStats,ammoProfiles} from "./v4AmmoProfiles.js";
@@ -70,7 +72,7 @@ function setup(el,field=false) {
   resize();
   return { scene, camera, resize };
 }
-export function preview(el, g, q, frost=false) {
+export function preview(el, g, q, frost=false, finish=null) {
   let { scene, camera, resize } = setup(el);
   light(scene);
   const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -80,7 +82,7 @@ export function preview(el, g, q, frost=false) {
     angle = 0,
     tilt=-.14, magnify=false, startX, startY, prev, prevY;
   const active=renderer;
-  firearm(g,q,true,frost).then(({root})=>{
+  firearm(g,q,true,frost,finish).then(({root})=>{
     if(renderer!==active || !el.isConnected)return;
     rimLight(scene);
     scene.remove(model);
@@ -187,7 +189,7 @@ export function play(el, h, s, done, save, review) {
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const model=specialists[equipped];
   const cycleTime=model?.cycle??(equipped===repeater ? .36 : .51);
-  if(farm || equipped===repeater || model) firearm(equipped,gun.silent,false,!h.trial&&account.field?.frost).then(rig=>{
+  if(farm || equipped===repeater || model || appearance(account,equipped)) firearm(equipped,gun.silent,false,!h.trial&&account.field?.frost,h.trial?null:appearance(account,equipped)).then(rig=>{
     if(renderer!==activeRenderer || !el.isConnected)return;
     rimLight(hands);
     hands.remove(weapon);
@@ -364,6 +366,7 @@ export function play(el, h, s, done, save, review) {
     });
   }
   if(farm){
+    const veil=document.createElement("div");veil.className="weatherVeil";veil.setAttribute("aria-hidden","true");el.append(veil);
     if(h.free&&!h.ghost&&!h.regional)racks=fieldRacks(wildlife);
     el.classList.add("ohio");
     viewpoint();
@@ -1224,7 +1227,7 @@ export function play(el, h, s, done, save, review) {
         a.dir=near.dir;a.mode="walk";
       }
     }
-    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type);
+    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type,fieldPan(p.x,p.z,yaw));
   }
   function move(a, dt) {
     if(channel&&a.target&&!channel.ashore){
@@ -1380,6 +1383,31 @@ export function play(el, h, s, done, save, review) {
     a.shadow.scale.set(a.root.scale.x*.97,a.root.scale.x*.42,1);
     a.shadow.rotation.z=a.root.rotation.y;
   }
+  let lastCameraPhoto=-Infinity;
+  function photographCamera(){
+    if(!annual||!farm?.plots[farm.site]?.camera||wildlife.seconds-lastCameraPhoto<3)return;
+    const now=wildlife.seconds,site=farm.site,origin=new T.Vector3(-4,animate.height(-4,-8)+1.45,-8.14),cam=new T.PerspectiveCamera(72,320/180,.07,100);
+    cam.position.copy(origin);cam.lookAt(origin.x,origin.y-.35,origin.z-25);cam.updateMatrixWorld(true);
+    const projected=new T.Vector3();
+    const candidate=herd.find(a=>{
+      if(!a.record||a.mode==="down"||!visible(a)||a.record.trip.site!==site)return false;
+      const entered=a.record.trip.entered??a.record.trip.start,visit=farm.cameraHistory?.[a.record.seed]?.visits?.find(v=>v.site===site&&v.entered===entered);
+      if(!visit||visit.photo||now<visit.at||now-visit.at>2.5||origin.distanceTo(a.root.position)>58)return false;
+      projected.copy(a.root.position).add(new T.Vector3(0,.8,0)).project(cam);
+      return Math.abs(projected.x)<.92&&Math.abs(projected.y)<.92&&projected.z>=-1&&projected.z<=1;
+    });
+    if(!candidate)return;lastCameraPhoto=now;
+    let target;const previous=renderer.getRenderTarget();
+    try{
+      target=new T.WebGLRenderTarget(320,180);target.texture.colorSpace=T.SRGBColorSpace;
+      renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,cam);
+      const rgba=new Uint8Array(320*180*4);renderer.readRenderTargetPixels(target,0,0,320,180,rgba);
+      const c=document.createElement("canvas");c.width=320;c.height=180;const ctx=c.getContext("2d"),im=ctx.createImageData(320,180);
+      for(let y=0;y<180;y++)im.data.set(rgba.subarray((179-y)*320*4,(180-y)*320*4),y*320*4);
+      ctx.putImageData(im,0,0);let photo=c.toDataURL("image/jpeg",.55);if(photo.length>16000)photo=c.toDataURL("image/jpeg",.3);
+      if(attachCameraPhoto(farm,candidate.record.seed,site,candidate.record.trip.entered??candidate.record.trip.start,now,photo))save();
+    }catch(error){console.warn("Trail camera photo unavailable",error)}finally{renderer.setRenderTarget(previous);target?.dispose()}
+  }
   function loop(now) {
     if (ended) return;
     frame = requestAnimationFrame(loop);
@@ -1508,6 +1536,7 @@ export function play(el, h, s, done, save, review) {
         if(sample){
           nextSense=t+.5;
           el.querySelector(".hud small").innerHTML=weatherLabel(sky);
+          el.dataset.precipitation=sky.precipitation??"";
         }
         if(sweep)pan=0;
         for(const a of herd){
@@ -1607,6 +1636,7 @@ export function play(el, h, s, done, save, review) {
               : "▲"
             : "";
     }
+    photographCamera();
     renderer.clear();
     renderer.render(scene, camera);
     const target=zoom && !reload ? 1 : 0;

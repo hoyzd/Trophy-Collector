@@ -42,7 +42,7 @@ export function rimLight(scene) {
   scene.add(rim);
 }
 
-export async function firearm(index, silent, preview=false, frost=false) {
+export async function firearm(index, silent, preview=false, frost=false, custom=null) {
   if(index===marsh){
     const body=(await loadAsset("sporting.glb")).scene.clone();
     const root=new T.Group(),slide=body.getObjectByName("Slide");
@@ -91,8 +91,9 @@ export async function firearm(index, silent, preview=false, frost=false) {
       child.material.color.setHex(color);
     });
   }
-  finish(receiver,stock);
-  if(specialists[index]&&!frost){
+  frost=frost&&!custom;
+  finish(receiver,custom?.stock??stock);
+  if(specialists[index]&&!frost&&!custom){
     // One mesh contains both the stock and barrel. Use the embedded metal
     // channel so wood stain never bleeds onto the blued steel.
     receiver.material.color.setHex(0xffffff);
@@ -125,8 +126,19 @@ export async function firearm(index, silent, preview=false, frost=false) {
       };
     });
   }
-  if(!special)finish(handle,frost?0xc89047:metal);
-  finish(scope,frost?0x80919a:metal);
+  if(custom?.pattern){
+    // Decorative visual shader on cloned material, not a new gameplay part.
+    receiver.traverse(child=>{if(!child.isMesh)return;child.material.onBeforeCompile=shader=>{
+      shader.vertexShader="varying vec3 ornamentPos;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nornamentPos=position;");
+      shader.fragmentShader="varying vec3 ornamentPos;\n"+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
+      float scroll=abs(sin(ornamentPos.x*114.+sin(ornamentPos.y*85.)*2.));
+      float border=step(.87,scroll)*step(.80,abs(cos(ornamentPos.y*92.)));
+      vec3 accent=${custom.pattern==="inlay"?"vec3(.91,.65,.22)":"vec3(.78,.81,.86)"};
+      diffuseColor.rgb=mix(diffuseColor.rgb,accent,border*.70);`);
+    };child.material.customProgramCacheKey=()=>custom.pattern;});
+  }
+  if(!special)finish(handle,custom?.metal??(frost?0xc89047:metal));
+  finish(scope,custom?.metal??(frost?0x80919a:metal));
   wrap.visible=wrapped;
   scope.scale.y=length; // scope has a rotated local axis
   const muzzle = special ? .55 : .596;

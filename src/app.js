@@ -1,3 +1,8 @@
+import {manufacturer,heritage,finishCatalog,finishEligible,selectFinish,appearance,weaponUse} from "./v4ImmersionKit.js";
+import {lodgeScene} from "./v4LodgeScene.js";
+import {careerGoals,validLegacy,claimLegacy,careerTitles,selectTitle,earnPermit,lodgePrice,expandLodge,lodgeWalls,moveDisplay,toggleHall,selectedHall,relatedTrophies,benchmark,trophyId,individuals} from "./v4Legacy.js";
+import {speciesRecords,regionalRecords,collectionBook,hallOfFame,antlerHistory} from "./v4RecordBooks.js";
+import {traits} from "./genetics.js";
 import {availableTags} from "./ohioTags.js";
 import { scopeWorkspace, commitScopeSelection } from "./v4ArmoryOptics.js";
 import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmoryCategories, renderAttachmentWorkspace } from "./v4ArmoryUpgrades.js";
@@ -440,7 +445,7 @@ function render(page = 8) {
   }
   if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
   if (tab === 2){
-    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost);
+    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost,appearance(wallet,g));
     bindAttachmentScroll(main.querySelector(".opticCards"),g,activeCategory());
     updateArmoryComparison();
   }
@@ -541,11 +546,12 @@ function armory() {
     price = model?.price??prices[g];
   const custom=categories(),customizing=custom.length>0;
   const special=g===repeater,collect=special&&!own;
+  const maker=manufacturer(g),finishPanel=freeMode&&own&&g!==marsh?`<details class="legacyPanels"><summary>Custom workshop · ${maker?.name??"Sporting equipment"}</summary><p>Cosmetic stock finishes and decorative metalwork earned through actual individual harvests. No gameplay stat bonus.</p><div class="choices">${["original",...Object.keys(finishCatalog)].map(id=>btn((s.finishes?.[g]??"original")===id?"✓ "+(finishCatalog[id]?.label??"Original"):(finishCatalog[id]?.label??"Original")+(id!=="original"&&!finishEligible(s,g,id)?" · "+finishCatalog[id].minimum+" trophies":""),"customFinish:"+id,"",!finishEligible(s,g,id))).join("")}</div></details>`:"";
   const action=collect?btn("Unlock · "+repeaterCost+" TC · Have "+fieldBalance(),"redeemLever","gold",fieldBalance()<repeaterCost):
     btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(model?.xp??rifleXP[g])+" XP")+" · "+money(price)+" CR",
       "buy","gold",!unlocked(s,g)||(!own && price>s.credits)||g===s.gun);
   return `${g!==marsh&&s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous weapon" data-action="prev">‹</button>
-  <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3></div>
+  <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3><small>${maker?.name??""} · ${maker?.identity??""}</small></div>
   <button aria-label="Next weapon" data-action="next">›</button></div>
   <div class="armoryPreviewBody">${renderArmoryCategories(custom,activeCategory())}<div id="preview"></div></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
@@ -562,7 +568,7 @@ ${["power", "accuracy", "mag", "silent"]
   })
   .join("")}
 ${freeMode?ammoSelector(s,g,true):""}${action}
-</div></div>${attachmentMarkup()}${customizing?"":`<p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>`}
+</div></div>${attachmentMarkup()}${finishPanel}${customizing?"":`<p>${own?"Arrows preview upgrades. Upgrading equips this weapon. ":""}Values in parentheses compare with ${rifles[s.gun]}.</p>`}
 ${g===marsh?`<p>Slug concentrates power in one impact. Buckshot divides it across seven contacts. Switch loads in Free Hunt or while paused.</p>
   <p><a href="src/assets/README.md" target="_blank" rel="noopener" style="color:var(--gold)">Adapted from Italian Hunting Shotgun by Icaro Arrigoni · CC BY 4.0</a></p>`:""}
 ${model?.contract?`<p>${btn(trialReport(s,g)?"Replay trial":"Try a loaner","trial"+g)} <b>${model.contract}</b> · ${model.goal} ${btn(own?"Prepare hunt":"Field series",own?"specialist"+g:"page10")}</p>`:""}
@@ -578,6 +584,31 @@ let limit=24;
 function inspectButton(r,key){
   return r.genes?btn(r.nickname?escapeText(r.nickname):"Inspect 3D","inspect"+key):"";
 }
+const regionOfRecord=e=>e.r.c??hunts[e.r.n]?.c;
+const legacyGoals=entries=>careerGoals(entries,allSpecies,regions,rifles,regionOfRecord);
+const goalButton=g=>`<div class="legacyGoal"><b>${escapeText(g.label)}</b><span>${g.count}/${g.target} · +${g.reward} CR</span>${btn(s.legacy?.claims?.includes(g.id)?"Claimed":"Claim","legacyClaim:"+g.id,"",!g.done||s.legacy?.claims?.includes(g.id))}</div>`;
+function legacyLodge(entries){
+ const list=individuals(entries),by=new Map(list.map(e=>[trophyId(e),e])),goals=legacyGoals(entries);
+ const species=speciesRecords(entries),regional=regionalRecords(entries,regionOfRecord),book=collectionBook(entries,allSpecies);
+ const format=({label,value,unit,entry})=>btn(label+" · "+(unit==="cm"||unit==="kg"?displayMeasure(value," "+unit):value+(unit?" "+unit:"")),"inspect"+entry.key);
+ const group=(name,rows)=>`<details><summary>${escapeText(name)}</summary><div class="grid">${[...rows.values()].map(format).join("")}</div></details>`;
+ const hall=selectedHall(s,entries,hallOfFame(entries)),pins=s.legacy?.pins??[];
+ const plaque=e=>`<b>${escapeText(e.r.nickname||e.spec.name)}</b><small>${e.g.seed.slice(0,8)} · Age ${e.g.age??"?"} · ${e.g.score??"?"} ${e.g.farmRack?"in":"pts"} · ${chapters[regionOfRecord(e)]??"Unknown region"}</small>`;
+ const related=relatedTrophies(entries,s.freeHunt.wildlife?.farmPedigree,s.freeHunt.wildlife?.regions?.[7]?.Whitetail);
+ const histories=list.filter(e=>e.g.feature==="Antler").map(e=>({e,rows:antlerHistory(e,entries)})).filter(x=>x.rows.length>1);
+ return `<div class="legacyPanels"><details><summary>Display gallery · ${lodgeWalls(s).filter(Boolean).length}/${lodgeWalls(s).length}</summary><p>Assign or move real trophy records between display positions. Inspect opens the existing 3D trophy viewer. Enter the room to walk around your assigned displays.</p>${btn("Enter 3D lodge","legacyWalk","gold")}${btn(s.legacy?.extension?"Extension owned":"Expand gallery · "+lodgePrice+" CR","legacyExpand","",s.legacy?.extension||s.freeHunt.credits<lodgePrice)}<div class="legacyWall">${lodgeWalls(s).map((id,i)=>{const e=by.get(id);return `<div class="card"><small>Display ${i+1}</small>${e?plaque(e)+inspectButton(e.r,e.key):"<b>Empty display</b>"}<select data-display-slot="${i}" aria-label="Display ${i+1}"><option value="">Empty</option>${list.map(e=>`<option value="${trophyId(e)}" ${trophyId(e)===id?"selected":""}>${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</option>`).join("")}</select></div>`}).join("")}</div></details>
+ <details><summary>Species and regional record books</summary>${[...species].map(([name,rows])=>group(name,rows)).join("")||"<p>No eligible trophies.</p>"}${[...regional].map(([key,rows])=>{const [r,n]=key.split("/");return group((chapters[Number(r)]??r)+" · "+n,rows)}).join("")}<h4>Simulated world reference targets</h4><p>Fictional weight benchmarks, not live records or official scores.</p><div class="grid">${allSpecies.map(spec=>{const b=benchmark(spec,traits[spec.name]),v=species.get(spec.name)?.get("Weight")?.value;if(!b)return "";return `<div class="card"><b>${spec.name}</b><small>Regional ${displayMeasure(b.regionalKg," kg")} · World ${displayMeasure(b.worldKg," kg")}</small><span>${v===undefined?"No personal weight":displayMeasure(v," kg")+(v>=b.worldKg?" · World target met":v>=b.regionalKg?" · Regional target met":"")}</span></div>`}).join("")}</div></details>
+ <details><summary>Species collections · ${book.filter(r=>r.harvests).length}/${book.length}</summary><div class="grid">${book.map(r=>`<div class="card"><h4>${r.species}</h4><p>${r.harvests} individuals · ${[...new Set([...r.coats,...r.forms,...r.traits,...r.tiers.map(i=>rarities[i])])].join(" · ")||"Not collected"}</p>${goals.filter(g=>g.id==="collection-"+r.species||g.id==="coats-"+r.species).map(goalButton).join("")}</div>`).join("")}</div></details>
+ <details><summary>Hall of Fame · ${hall.length}/10</summary><p>${s.legacy?.pins===undefined?"Automatic selection until you choose your own.":"Your selected individuals."}</p><div class="grid">${hall.map(e=>`<div class="card">${plaque(e)}${inspectButton(e.r,e.key)}</div>`).join("")}</div><label>Choose a trophy <select data-hall-choice><option value="">Select trophy</option>${list.map(e=>`<option value="${trophyId(e)}">${pins.includes(trophyId(e))?"★ ":""}${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</option>`).join("")}</select></label>${btn("Pin / unpin selected trophy","legacyPin")}</details>
+ <details><summary>Generational displays · ${related.length}</summary>${related.map(({parent,child})=>`<div class="legacyGoal">${btn("Parent · "+parent.g.seed.slice(0,8),"inspect"+parent.key)}${btn("Offspring · "+child.g.seed.slice(0,8),"inspect"+child.key)}</div>`).join("")||"<p>No two related recovered animals have been recorded.</p>"}<small>Actual retained family IDs only.</small></details>
+ <details><summary>Individual antler history · ${histories.length}</summary>${histories.map(({e,rows})=>`<details><summary>${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</summary>${rows.map(r=>`<div class="legacyGoal"><b>Age ${r.age} · ${r.source}</b>${r.sides?r.sides.map(s=>btn((s.side<0?"Left":"Right")+" · "+s.score+" pts","inspect"+s.key)).join(""):btn(r.score+" "+r.unit,"inspect"+r.key)}</div>`).join("")}</details>`).join("")||"<p>Collect sheds from the same individual in earlier seasons.</p>"}</details></div>`;
+}
+function legacyCareer(){
+ const entries=catalogue(s),goals=legacyGoals(entries),titles=careerTitles(goals);
+ return `<div class="legacyPanels"><details open><summary>Lifetime legacy book · ${goals.filter(g=>g.done).length} milestones earned</summary><p>${s.legacy?.title??"Untitled hunter"} · ${individuals(entries).length} individual trophies · ${new Set(individuals(entries).map(e=>e.spec.name)).size} species</p><div class="choices">${titles.map(t=>btn(t,"legacyTitle:"+t,s.legacy?.title===t?"gold":"")).join("")}</div>${goals.filter(g=>g.kind==="Career").map(goalButton).join("")}<p>Prestige certificate · 50 individual trophies. Future special expeditions require their own playable content.</p>${btn(s.legacy?.permit?"Prestige certificate earned":"Earn prestige certificate","legacyPermit","",s.legacy?.permit||!goals.some(g=>g.id==="harvest-50"&&g.done))}</details>
+ <details><summary>Regional mastery badges & credit bonuses</summary>${goals.filter(g=>g.kind==="Region").map(g=>goalButton({...g,label:(g.done?"★ ":"")+chapters[Number(g.id.slice(7))]+" · "+g.label})).join("")}</details>
+ <details><summary>Equipment mastery & heritage collection</summary>${goals.filter(g=>g.kind==="Weapon").map(goalButton).join("")}<h4>Heritage sporting collection</h4>${heritage.map(r=>`<div class="legacyGoal"><b>${r.label}</b><span>${s.freeHunt.gear[r.gun]?"Owned":"Not owned"} · ${weaponUse(s.freeHunt,r.gun)}/${r.target} field trophies</span>${weaponUse(s.freeHunt,r.gun)>=r.target?"★ Heritage distinction":""}</div>`).join("")}<small>Collect and master existing sporting models; additional historic weapon classes are not included yet.</small></details></div>`;
+}
 function trophies(){
   const entries=catalogue(s),stats=records(entries);
   const choices={
@@ -589,7 +620,7 @@ function trophies(){
     `<label>${name}<select data-filter="${name}">${name==="order"?"":'<option value="">All</option>'}
       ${values.map(v=>`<option ${v===filters[name]?"selected":""}>${v}</option>`).join("")}</select></label>`).join("");
   const by=e=>({Recent:e.r.date,Score:e.score,Age:e.g?.age,Weight:e.g?.kg,Rarity:e.g?.tier,Spread:(e.r.side?e.r.metrics:e.g?.metrics)?.spread})[filters.order]??-1;
-  const shown=entries.reverse().filter(({spec,g,mode})=>(
+  const shown=entries.slice().reverse().filter(({spec,g,mode})=>(
     (!filters.species||spec.name===filters.species)&&(!filters.coat||g?.coat===filters.coat)&&
     (!filters.tier||rarities[g?.tier]===filters.tier)&&(!filters.form||g?.form===filters.form)&&
     (!filters.mode||mode===filters.mode))).sort((a,b)=>by(b)-by(a));
@@ -597,6 +628,7 @@ function trophies(){
   <details><summary>Personal bests & lifetime totals</summary>
   <p>${[...stats.counts].map(([k,v])=>k+" "+v).join(" · ")}</p><div class="grid">
   ${[...stats.best].map(([k,{value,unit,entry}])=>btn(k+" · "+(unit===null?entry.g.coat+" "+rarities[entry.g.tier]:displayMeasure(value,unit)),"inspect"+entry.key)).join("")}</div></details>
+  ${legacyLodge(entries)}
   <details><summary>Campaign legends</summary><div class="grid">${legends.map((l,i)=>
     `<div class="card">${icon("Trophies")}<h3>${s.next<i*11+10?"?":l}</h3>${s.next>i*11+10?"Collected":chapters[i]}</div>`).join("")}</div></details>
   <div class="choices">${controls}</div><h2>Collection · ${shown.length}</h2><div class="grid">
@@ -607,7 +639,7 @@ function trophies(){
   ${shown.length>limit?btn("Show more","more"):""}`;
 }
 function journal() {
-  return `<p>${s.xp} XP · ${s.next} / 66 hunts complete</p><div class="grid">${badges(
+  return `${legacyCareer()}<p>${s.xp} XP · ${s.next} / 66 hunts complete</p><div class="grid">${badges(
     s,
   )
     .map(([name, on]) => `<div class="card">${on ? "★" : "☆"} ${name}</div>`)
@@ -826,6 +858,7 @@ main.onchange = async (e) => {
     boardId=Number(e.target.value);selected=undefined;
     return render(11);
   }
+  if(e.target.matches("[data-display-slot]")&&tab===3){if(moveDisplay(s,catalogue(s),Number(e.target.dataset.displaySlot),e.target.value||null)){save();render(3);}return;}
   if(e.target.dataset.filter){
     filters[e.target.dataset.filter]=e.target.value;
     limit=24;
@@ -872,6 +905,17 @@ async function handleAction(a,e) {
   if(a==="verifySave"){if(prepareRelease())alert("Save validated and verified in this browser.");return;}
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
+  if(a.startsWith("legacy")&&(tab===3||tab===4)){
+    const entries=catalogue(s),goals=legacyGoals(entries);let changed=false;
+    if(a==="legacyWalk"&&tab===3){try{return lodgeScene(s,entries,entry=>handleAction("inspect"+entry.key,{target:main.querySelector("button")}))}catch(error){console.warn(error);alert("3D lodge unavailable on this device. Your display assignments are saved.");return;}}
+    if(a.startsWith("legacyClaim:"))changed=claimLegacy(s,goals,a.slice(12));
+    else if(a==="legacyExpand"&&tab===3)changed=expandLodge(s);
+    else if(a==="legacyPin"&&tab===3)changed=toggleHall(s,entries,main.querySelector("[data-hall-choice]")?.value);
+    else if(a.startsWith("legacyTitle:")&&tab===4)changed=selectTitle(s,goals,a.slice(12));
+    else if(a==="legacyPermit"&&tab===4)changed=earnPermit(s,goals);
+    if(changed){save();return render(tab);}return;
+  }
+  if(a.startsWith("customFinish:")&&tab===2&&freeMode){if(selectFinish(account(),g,a.slice(13))){save();return render(2);}return;}
   if(a.startsWith("armoryCategory:")||a.startsWith("opticPreview:")||a==="opticCommit"||
      a.startsWith("upgradePreview:")||a.startsWith("upgradeCommit:")){
     if(tab!==2||!freeMode)return;

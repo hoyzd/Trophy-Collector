@@ -1,3 +1,4 @@
+import {validFieldNames} from "./v4ImmersionKit.js";
 import {clearing,isField,isCreek,rangeAt,habitats,creekCenter,creekWidth} from "./landscape.js";
 import {recoverySeconds} from "./impact.js";
 import { decode, randomStream } from "./dna.js";
@@ -31,11 +32,13 @@ export function conditions(w, at = w.seconds) {
     Math.floor(randomStream(w.key + "/sky/" + Math.floor(at / 60))() * 3)
   ];
   const wind=Math.floor(randomStream(w.key+"/wind/"+Math.floor(at/60))()*8);
+  const wet=randomStream(w.key+"/precipitation/"+Math.floor(at/60))();
+  const precipitation=weather!=="Clear"&&wet<.46?(season===0?"Snow":"Rain"):null;
   return {
     wind,season,life:lifeAt(w,at),
     hour,
-    weather,
-    label:farmTime(at)+" · "+weather,
+    weather,precipitation,
+    label:farmTime(at)+" · "+(precipitation??weather),
   };
 }
 // The wind arrow points downwind relative to the observation point.
@@ -47,7 +50,7 @@ export function perception(a,plot,sky,x,z,at,seen){
   const angle=sky.wind*Math.PI/4;
   const along=x*Math.sin(angle)-z*Math.cos(angle);
   const scent=along>0 && along>distance*.9 && distance<42*caution;
-  const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1);
+  const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1)*(sky.precipitation? .84:1);
   return {
     spotted:seen && !plot.blind && distance<sight,
     scent:scent ? caution*(plot.blind ? .26:plot.stand ? .46:1)*(1.4-distance/60) : 0
@@ -691,7 +694,7 @@ export function validFarm(w) {
     group = w.regions[ohio]?.Whitetail;
   if (!group) return f === undefined;
   return (
-    f?.version === 1 && validCameraHistory(f.cameraHistory,w.seconds,Math.floor((w.bioSeconds??w.seconds)/30),locations.length) && (f.census===undefined || f.census===1 || f.census===2) &&
+    f?.version === 1 && validFieldNames(f.names) && validCameraHistory(f.cameraHistory,w.seconds,Math.floor((w.bioSeconds??w.seconds)/30),locations.length) && (f.census===undefined || f.census===1 || f.census===2) &&
     (f.rackFrom===undefined || Number.isSafeInteger(f.rackFrom)) &&
     (f.legacySeason===undefined || Number.isSafeInteger(f.legacySeason)) &&
     site(f.site) && (f.watch===undefined || hex(f.watch)) &&
