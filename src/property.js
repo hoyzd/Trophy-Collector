@@ -6,7 +6,7 @@ import {habitats,parcel} from "./landscape.js";
 import {cameraHistoryEntries,cameraAge} from "./v4CameraHistory.js";
 import {crops,cropSite,habitatTick,habitatEffect,improveHabitat} from "./v4Habitat.js";
 import {
-  locations, portions, pressure,
+  locations, portions, pressureReport,
   conditions, farmTime,
   configure,
   equipment,
@@ -85,7 +85,7 @@ export function property(host, w, save, travel, account) {
       ${tree?`<label>Individual nickname <input data-animal-name maxlength="40" value="${escape(w.farm.names?.[familySeed]??"")}" placeholder="Name this animal"></label><button data-save-animal-name>Save nickname</button>`:""}<small>Known parent IDs only. Older and evicted records may be unavailable.</small></section>
       <section><h4>Camera activity · last 12 months</h4>${activity.map(a=>`<div class="activityRow"><span>${locations[a.site]}</span><meter min="0" max="${peak}" value="${a.visits}">${a.visits}</meter><small>${a.visits} visits · ${a.individuals} deer</small></div>`).join("")}<small>Retained camera evidence only; zero does not mean no wildlife.</small></section>
       <section><h4>Annual population reports</h4>${reports.map(r=>`<div class="farmAnnual"><b>Year ${r.year+1}${r.current?" · Current":""}${r.partial?" · Partial":""}</b><span>${r.opening.total} → ${r.closing.total} deer · ${r.births} births · ${r.arrivals} arrivals · ${r.departures} departures · ${r.harvests} harvests</span>${r.quality?.count?`<span>Recovered buck scores · ${r.quality.count} measured game scores · avg ${(r.quality.total/r.quality.count).toFixed(1)} in · best ${r.quality.best} in</span>`:"<small>No new scored buck data recorded.</small>"}${r.habitat?`<span>Last habitat sample · Month ${r.habitat.tick%12+1} · ${r.habitat.established}/${r.habitat.planted} food plots established · ${r.habitat.cover} restored cover · ${r.habitat.refuges} refuges · ${r.habitat.sites} sites</span>`:""}${r.balanced?"":"<small>Counts or year boundary incomplete; closing census may be later than year end.</small>"}</div>`).join("")||"<p>Recording begins with the next managed outing.</p>"}<small>Departures include natural loss or dispersal; earlier totals are not reconstructed.</small></section></div></details>`;
-    const risk=pressure(plot,w.seconds);
+    const pressureRows=pressureReport(w),risk=pressureRows[selected];
     const trail=cameraTrail(w),pin=w.farm.watch;
     const elapsed=at=>{
       const seconds=Math.max(0,Math.floor(w.seconds-at));
@@ -102,11 +102,11 @@ export function property(host, w, save, travel, account) {
       ${travel?"":`<div class="farmShortcuts"><button data-jump="loadout">Loadout</button><button data-jump="farmCalendar">Seasons</button><button data-jump="herdBook">Herd orders</button><button data-jump="fieldHelp">Controls</button></div>`}
       <div class="propertyMap" role="group" aria-label="Big Buck Farm hunting locations">
         ${hotspots.map(h=>`<i aria-hidden="true" class="activityHotspot" style="left:${h.x}%;top:${h.y}%;--heat:${h.strength}"></i>`).join("")}
-        ${locations.slice(0,sites).map((name, i) => `<button type="button" data-place="${i}" class="${i===trail[0]?.site?"lastCamera":""}" style="left:${coordinates[i][0]}%;top:${coordinates[i][1]}%" aria-pressed="${i === selected}"><span>${i + 1}</span>${name}${isRefuge(w.farm,i)?" · Refuge":""}</button>`).join("")}
+        ${locations.slice(0,sites).map((name, i) => `<button type="button" data-place="${i}" class="${i===trail[0]?.site?"lastCamera":""}" style="left:${coordinates[i][0]}%;top:${coordinates[i][1]}%" aria-pressed="${i === selected}"><span>${i + 1}</span>${name}${isRefuge(w.farm,i)?" · Refuge":""}<small style="display:block;font-size:.72em;line-height:1.15" aria-label="${pressureRows[i].label}">${pressureRows[i].label==="Quiet"?"Quiet":pressureRows[i].label==="Settling"?"Settling":"High pressure"}</small></button>`).join("")}
       </div>
       <div class="parcel"><small>Ohio · ${ownedAcres(w.farm,acres)} acres · 0${selected+1} / 0${sites}</small>
       <h3>${locations[selected]}</h3><div>${captions[selected]} · ${Math.round((selected===1||selected===5?11:habitats[selected].near)/.9144)}–${Math.round(habitats[selected].far/.9144)} yd</div>
-      <small>Field setup · ${risk>.5?"High pressure":risk>0?"Settling":"Quiet"}${isRefuge(w.farm,selected)?" · Refuge / no fire":""}</small><small>Seasonal surface · ${Math.round(surface.snow*100)}% snow cover · ${surface.water>.04?"High":surface.water<0?"Low":"Normal"} stream surface</small><div class="fixture">${equipment.map((k, i) => `<button data-gear="${k}" aria-pressed="${plot[k]}">${plot[k] ? "✓ " : "＋ "}${labels[i]}</button>`).join("")}</div>
+      <small>Field setup · ${risk.label}${risk.remaining?" · "+risk.remaining+"s of field time to quiet":""}${isRefuge(w.farm,selected)?" · Refuge / no fire":""}</small><small>Seasonal surface · ${Math.round(surface.snow*100)}% snow cover · ${surface.water>.04?"High":surface.water<0?"Low":"Normal"} stream surface</small><div class="fixture">${equipment.map((k, i) => `<button data-gear="${k}" aria-pressed="${plot[k]}">${plot[k] ? "✓ " : "＋ "}${labels[i]}</button>`).join("")}</div>
       ${plot.corn||plot.feeder||plot.scentUntil>w.seconds ? `<small class="feedStatus">${[
         plot.corn && ("Corn · "+(portions(plot,"corn",w.seconds)||"empty")),
         plot.feeder && (portions(plot,"feeder",w.seconds)?"Feeder ready":"Refill in "+Math.ceil(plot.dispenseAt-w.seconds)+"s"),
@@ -121,7 +121,7 @@ export function property(host, w, save, travel, account) {
           <b>${i===0?"Latest · ":""}${locations[site]}</b>
           <span>${farmTime(at)} · ${elapsed(at)} · ${count} visit${count===1?"":"s"}</span>
         </button>`).join("")||"Awaiting new camera sightings"}</div>`:""}
-      </div><small class="activityLegend">Camera activity overlay · relative retained visits, no inferred tracks.</small>${management}${recoveryPanel}${habitat}${history}${evidence}`;
+      </div><small class="activityLegend">Camera activity overlay · relative retained visits, no inferred tracks. Pressure labels use actual disturbance timers; they do not reveal animal locations.</small>${management}${recoveryPanel}${habitat}${history}${evidence}`;
     const annex=host.querySelector("[data-annex]");
     if(annex)annex.onclick=()=>{if(!travel&&buyAnnex(account,w)){captureHabitat(w,tick);save();show();}};
     const refuge=host.querySelector("[data-refuge]");

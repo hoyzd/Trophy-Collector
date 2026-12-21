@@ -120,3 +120,17 @@ test("the glass only logs the active pair while a chase is still happening",()=>
   assert.equal(role(prey),undefined);
   assert.equal(role(hunter),undefined);
 });
+
+test("predator prefers a vulnerable nearby animal over an attentive one",()=>{
+  const cat=actor("Lion",-7),watch=actor("Gazelle",-1),rest=actor("Gazelle",0);
+  watch.mode="watch";rest.mode="rest";
+  stalking([cat,watch,rest],1,[]);
+  assert.equal(cat.stalk.prey,rest);
+  cat.root.position.x=-3.5;
+  stalking([cat,watch,rest],2,[]);
+  assert.ok(cat.stalk?.rush);
+  rest.bleed=1;
+  stalking([cat,watch,rest],2.2,[]);
+  assert.equal(cat.stalk,undefined);
+  assert.equal(pursuitRole([cat,watch,rest],rest,2.2,[]),undefined);
+});
