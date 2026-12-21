@@ -242,13 +242,24 @@ export function play(el, h, s, done, save, review) {
     farm?item=>item.c===h.c&&item.site===farm.site:undefined,fieldEvidence?item=>fieldEvidence.shed(item):undefined,animate.blocked):null;
   const visible=a=>!farm||a.root.visible;
   function optics(){
-    $("binoculars").textContent=glass?"Exit":binocularPower+"×";
-    $("scope").textContent=zoom?"1×":magnifications[powerIndex]+"×";
-    if(!farm&&!variableGlass)return;
-    $("power").hidden=glass ? !variableGlass : !zoom || magnifications.length===1;
-    $("power").textContent=(glass?binocularPower:magnifications[powerIndex])+"×";
+    $("glassBadge").textContent=binocularPower+"×";
+    $("scopeBadge").textContent=magnifications[powerIndex]+"×";
+    $("binoculars").setAttribute("aria-pressed",String(glass));
+    $("scope").setAttribute("aria-pressed",String(zoom&&!glass));
+    const slider=$("scopeSlider"),power=magnifications[powerIndex];
+    $("scopeZoom").hidden=glass||!zoom||magnifications.length<2;
+    slider.max=String(magnifications.length-1);
+    slider.value=String(powerIndex);
+    slider.setAttribute("aria-valuetext",power+"×");
+    $("scopeMin").textContent=magnifications[0]+"×";
+    $("scopeMax").textContent=magnifications.at(-1)+"×";
+    $("scopeValue").textContent=power+"×";
+    if($("power")){
+      $("power").hidden=!glass||!variableGlass;
+      $("power").textContent=binocularPower+"×";
+    }
     if(!farm)return;
-    $("lessPower").hidden=$("power").hidden || (glass?binocularPower===glassLevels[0]:powerIndex===0);
+    $("lessPower").hidden=$("power").hidden||binocularPower===glassLevels[0];
     $("rangeRead").hidden=!ranging;
   }
   let channel,sign,hide,film,radio,until=0,observedAt;
@@ -300,8 +311,8 @@ export function play(el, h, s, done, save, review) {
     property(map,wildlife,save,index=>{
       const changed=farm.site!==index;
       farm.site=index;map.hidden=true;mapping=false;
-      if(glass){glass=false;el.classList.remove("glassing");$("binoculars").textContent="8×"}
-      zoom=false;el.classList.remove("scoped");$("scope").textContent=magnifications[powerIndex]+"×";
+      if(glass){glass=false;el.classList.remove("glassing")}
+      zoom=false;el.classList.remove("scoped");optics();
       $("inspection").textContent=$("notice").textContent=$("bearing").textContent="";
       $("receipt").hidden=true;
       camera.fov=43;viewpoint();save();
@@ -320,19 +331,25 @@ export function play(el, h, s, done, save, review) {
     $("farmButton").hidden=!!(h.ghost||h.regional);
     $("farmButton").onclick=openMap;
   }
+  $("scopeSlider").oninput=()=>{
+    if(paused||ended||travelling||glass||!zoom){optics();return}
+    const index=Number($("scopeSlider").value);
+    if(Number.isInteger(index)&&index>=0&&index<magnifications.length)powerIndex=index;
+    optics();
+  };
+  optics();
   if(farm||variableGlass){
     if(variableGlass)el.classList.add("scouting");
     if(farm)$("lessPower").onclick=()=>{
       if(paused||ended||travelling)return;
       if(glass)binocularPower=glassLevels[Math.max(0,glassLevels.indexOf(binocularPower)-1)];
-      else if(zoom)powerIndex=Math.max(0,powerIndex-1);
       optics();
     };
     $("power").onclick=()=>{
       if(paused||ended||travelling)return;
       if(glass&&variableGlass){
         binocularPower=glassLevels[(glassLevels.indexOf(binocularPower)+1)%glassLevels.length];
-      }else if(zoom&&!glass)powerIndex=(powerIndex+1)%magnifications.length;
+      }
       optics();
     };
   }
@@ -1068,6 +1085,7 @@ export function play(el, h, s, done, save, review) {
       return;
     }
     if(document.querySelector("dialog[open]"))return;
+    if(e.target===$("scopeSlider")&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","PageUp","PageDown","Space"].includes(e.code))return;
     keys[e.code] = 1;
     if(mapping){
       if(e.code==="Escape"||e.code==="KeyM")$("farmMap").querySelector(".backFarm").click();
