@@ -241,3 +241,21 @@ export function visitorObstacleIndex(obstacles,cell=8){
 export function visitorFramePressure(previous,dt){
  return Math.max(0,Math.min(18,previous+(dt>.042?1:-1)));
 }
+
+// Simulation-unit senses for visitor habitats. Wind is the direction
+// human scent travels, matching the Ohio HUD convention.
+export function visitorPerception({x,z,sky,type,temper=.5,cover,camo=0,control=0,moving=false,lineOfSight=false}){
+ const distance=Math.hypot(x,z),caution=.85+.35*clamp(temper,0,1);
+ const angle=(sky?.wind??0)*Math.PI/4,along=x*Math.sin(angle)-z*Math.cos(angle);
+ const mammal=type!=="bird"&&type!=="croc",scentRange=32*caution*(sky?.precipitation ? .8 : 1);
+ const scent=mammal&&distance<scentRange&&along>distance*.88?
+  (1.1-distance/(scentRange*1.15))*caution*(cover==="blind"?.3:cover==="stand"?.58:1)*(1-.29*clamp(control,0,2)):0;
+ const sightRange=26*caution*(sky?.weather==="Mist"?.65:sky?.precipitation ? .82 : 1);
+ const sight=moving&&lineOfSight&&distance<sightRange?
+  (1-distance/sightRange)*3.1*caution*(cover==="blind"?.13:cover==="stand"?.6:1)*(1-.24*clamp(camo,0,2)):0;
+ return {scent,sight};
+}
+export function visitorConcern(previous,cue,neighbor=false){
+ const value=clamp((previous??0)+(cue.scent>0?cue.scent*.6:-.32)+cue.sight+(neighbor?.6:0),0,8);
+ return {value,alert:value>=2.2,flee:value>=6};
+}
