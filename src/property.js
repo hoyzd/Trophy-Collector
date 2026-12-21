@@ -48,6 +48,7 @@ export function property(host, w, save, travel) {
         ${v.sex} · ${v.seed.slice(0,8)} · ${elapsed(v.at)}</button>`;
     }).join(""):"";
     host.innerHTML = `<div class="atlas">
+      ${travel?"":`<div class="farmShortcuts"><button data-jump="loadout">Loadout</button><button data-jump="farmCalendar">Seasons</button><button data-jump="herdBook">Herd orders</button><button data-jump="fieldHelp">Controls</button></div>`}
       <div class="propertyMap" role="group" aria-label="Big Buck Farm hunting locations">
         ${locations.map((name, i) => `<button type="button" data-place="${i}" class="${i===trail[0]?.site?"lastCamera":""}" style="left:${coordinates[i][0]}%;top:${coordinates[i][1]}%" aria-pressed="${i === selected}"><span>${i + 1}</span>${name}</button>`).join("")}
       </div>
