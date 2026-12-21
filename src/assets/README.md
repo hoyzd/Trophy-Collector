@@ -143,3 +143,7 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Elk candidate revision
 
 `elk.glb` adapts [Mint's Cow Elk](https://mint.gg/free-3d-models/cow-elk), CC0 1.0. Source SHA-256 `c1118ab11b28760b64535530ecb11fe06afec94a697cbe1e23fcaf16a0cd25c8`. The antlerless body is reoriented, skinned to 19 joints, texture-packed and fitted with the existing individual seasonal measured crown. `python dev/elk.py dev/model-intake/candidates/elk.glb`. The donor is a cow body; male neck and shoulder development need further dedicated morphology review. No remote runtime dependencies.
+
+### Giraffe candidate revision
+
+`giraffe.glb` adapts [Mint's Giraffe](https://mint.gg/free-3d-models/giraffe), CC0 1.0. Source SHA-256 `36e1d03c693e325ea005ef7dec989a66cb6a3be6ac3860ae5abb25ef052765ab`. Reoriented, rigged with 20 joints including two neck segments, compressed textures, flattened donor ossicones and attached individually generated measured ossicones. `python dev/giraffe.py dev/model-intake/candidates/giraffe.glb`. Drinking posture and ossicone seating must pass visual review; no external runtime assets.
