@@ -35,9 +35,11 @@ test("strict expansion renderer refuses unreviewed models without falling back",
 import {fresh,restore} from "../src/game.js";
 test("game restore preserves valid expansion progress and rejects noncontiguous records",()=>{
  const state=fresh();assert.equal(restore(JSON.stringify(state)).freeHunt.expansionProgress,undefined);
- state.freeHunt.expansionProgress={version:1,completed:{8:45,9:3}};
+ state.freeHunt.expansionProgress={version:1,completed:{8:8}};
  assert.deepEqual(restore(JSON.stringify(state)).freeHunt.expansionProgress,state.freeHunt.expansionProgress);
- state.freeHunt.expansionProgress.completed[8]=44;
+ state.freeHunt.expansionProgress.completed[8]=9;
+ assert.throws(()=>restore(JSON.stringify(state)),/Invalid save/);
+ state.freeHunt.expansionProgress={version:1,completed:{8:44,9:3}};
  assert.throws(()=>restore(JSON.stringify(state)),/Invalid save/);
 });
 
