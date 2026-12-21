@@ -1,5 +1,5 @@
 import {captureHabitat} from "./v4PropertyManagement.js";
-import {archiveRelative,validFarmPedigree,beginFarmYear,recordFarmEvent,validFarmReports} from "./v4FarmEvidence.js";
+import {archiveRelative,validFarmPedigree,beginFarmYear,recordFarmEvent,validFarmReports,archiveLineage,validLineage} from "./v4FarmEvidence.js";
 import {validStudies} from "./v4HerdManagement.js";
 import {validInjury,recoverySeconds} from "./impact.js";
 import {genome,randomStream,validDNA} from "./dna.js";
@@ -46,8 +46,8 @@ function resident(w,spec,herd,parents,prep=0,sireInches=0,c){
 }
 export function habitat(account,c,species,key=seedId(),enableOhioGenetics=false){
   const w=account.wildlife??={version:1,seconds:9*monthSeconds,key,serial:0,regions:{},ground:[],sheds:[]};
-  // Production enables this only for new Ohio whitetail residents. Never rewrite a living deer.
-  if(+c===ohio && enableOhioGenetics)w.ohioGeneticsRevision=wildlifeRevision;
+  // Explicit candidate rollout applies only at birth/immigration; never rewrite a living resident.
+  if(enableOhioGenetics){w.geneticsRevision=wildlifeRevision;if(+c===ohio)w.ohioGeneticsRevision=wildlifeRevision;}
   if(!w.regions[c]){
     const region=w.regions[c]={};
     for(const s of species){
@@ -142,6 +142,7 @@ export function retire(w,c,spec,seed){
     recordFarmEvent(w,tick,group,"harvests");
     archiveRelative(w,group[i],"harvested",tick,group);
   }
+  if(w.geneticsRevision===wildlifeRevision)archiveLineage(w,spec.name,group[i],"harvested",calendar(w).tick);
   group.splice(i,1);
   if(c===ohio && w.farm.watch===seed)watch(w,null);
   return true;
@@ -189,6 +190,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
         if(deer && month===(name==="Moose"?0:name==="Elk"?2:1))shed(w,spec,a,tick);
         if(!active.has(a.seed)&&(age>=life || r()<.001+.09*Math.max(0,age/life-.72) || (group.length>=limit&&r()<.012))){
           if(ohioHerd){recordFarmEvent(w,tick,group,"departures");archiveRelative(w,a,"departed",tick,group);}
+          if(w.geneticsRevision===wildlifeRevision)archiveLineage(w,name,a,"departed",tick);
           group.splice(i,1);
           continue;
         }
@@ -215,6 +217,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
             }
             const calf=resident(w,spec,mother.herd,[mother,father],0,racks.get(father),c);
             calf.born=tick;
+            if(w.geneticsRevision===wildlifeRevision&&!group.includes(father))archiveLineage(w,name,father,"external",tick);
             if(ohioHerd){
               if(!group.includes(father))archiveRelative(w,father,"external",tick,[...group,calf]);
               recordFarmEvent(w,tick,group,"births");
@@ -271,6 +274,7 @@ export function validWildlife(w,regions){
       }
     }
   }
+  if(!validLineage(w,regions.flat(),tick,ids))return false;
   if(!validFarmPedigree(w.farmPedigree,w.regions[ohio]?.Whitetail??[],tick)||!validFarmReports(w.farmReports,tick))return false;
   if((w.farmPedigree!==undefined||w.farmReports!==undefined)&&!w.regions[ohio]?.Whitetail)return false;
   return w.sheds.every(x=>nat(x.date)) && [...w.ground,...w.sheds].every(x=>x&&(x.c===undefined||x.c===ohio&&Object.hasOwn(locations,x.site)&&Number.isInteger(x.site))&&regions[reserve].some(s=>s.name===x.species)&&

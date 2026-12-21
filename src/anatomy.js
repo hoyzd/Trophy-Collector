@@ -3,6 +3,7 @@ import * as T from "../vendor/three.module.min.js";
 import {formation,boneRadius} from "./trophy.js";
 import {stampRenderedCrown} from "./v4RenderedCrown.js";
 import {decode,randomStream} from "./dna.js";
+import {facialMark,facialPigment} from "./v4WildlifeFoundation.js";
 
 const V=T.Vector3,materials=new Map();
 function surface(color){
@@ -31,7 +32,7 @@ function distanceMesh(geo,n,last){
   low.setIndex(indices);
   return low;
 }
-export function loft(parent,mat,rows,zone="Body",n=12,finish=""){
+export function loft(parent,mat,rows,zone="Body",n=12,finish="",mark=null){
   const vertices=[],indices=[],uv=[],colors=[];
   const points=rows.map(row=>new V(...row)),last=rows.length-1;
   let lateral=new V(0,0,1);
@@ -52,7 +53,8 @@ export function loft(parent,mat,rows,zone="Body",n=12,finish=""){
       if(bark){
         const weather=(finish==="beam"?.24:.54)+.47*t+.29*t**4+.062*groove;
         colors.push(weather,weather*(.8+.2*t),weather*(.67+.33*t));
-      }else colors.push(tone,tone,tone);
+      }else if(mark)colors.push(...facialPigment(mark,t,a).map(v=>v*tone));
+      else colors.push(tone,tone,tone);
       if(i && j){
         const k=i*(n+1)+j,h=k-n-1;
         indices.push(h-1,h,k,h-1,k,k-1);
@@ -132,7 +134,9 @@ export function anatomy(scene,s,boss,g,skin,oval){
     [.48,.02,.91,.89],[.74,-.11,.76,.79]]).map(([x,y,z,a,c])=>[x*b,y*b,0,a*b,c*b]);
   for(const [x,k,q] of [[.49,.52,.93],[.71,.83,.88],[.9,.98,1],[.99,1,.77],[1,1,.02]])
     skull.push([jaw*x,lip*b*k,0,b*q*(croc?.29:bird?.235:cat?.55:.56),b*wide*q]);
-  loft(head,skin,skull,"Head",18);
+  const mark=facialMark(g);
+  const skullMesh=loft(head,skin,skull,"Head",18,"",mark);
+  if(mark)skullMesh.userData.facialMark=true;
   if(!ele){
     const snout=bird?"#b98c57":t==="hippo"?"#795650":croc?"#514f39":dark;
     oval(head,snout,jaw*.962,lip*b+b*.088,0,jaw*.073,b*(croc?.17:.308),b*wide*.89,"Head");

@@ -3,6 +3,7 @@ import {lodgeScene} from "./v4LodgeScene.js";
 import {careerGoals,validLegacy,claimLegacy,careerTitles,selectTitle,earnPermit,lodgePrice,expandLodge,lodgeWalls,moveDisplay,toggleHall,selectedHall,relatedTrophies,benchmark,trophyId,individuals} from "./v4Legacy.js";
 import {speciesRecords,regionalRecords,collectionBook,hallOfFame,antlerHistory} from "./v4RecordBooks.js";
 import {traits} from "./genetics.js";
+import {lineageView} from "./v4FarmEvidence.js";
 import {availableTags} from "./ohioTags.js";
 import { scopeWorkspace, commitScopeSelection } from "./v4ArmoryOptics.js";
 import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmoryCategories, renderAttachmentWorkspace } from "./v4ArmoryUpgrades.js";
@@ -669,7 +670,9 @@ function settings() {
 }
 function openTrophy(entry,saveName,build,summary) {
   try {
-    return examine(entry,saveName,build || undefined,summary,catalogue(s));
+    const wildlife=s.freeHunt.wildlife;
+    const lineage=wildlife&&entry.g?.seed?lineageView(wildlife,entry.spec?.name,entry.g.seed,calendar(wildlife).tick):null;
+    return examine({...entry,lineage},saveName,build || undefined,summary,catalogue(s));
   } catch (error) {
     document.querySelector(".examine")?.remove();
     console.warn(error);

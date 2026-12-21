@@ -223,6 +223,15 @@ export function examine(entry,save,build,summary,entries=[]){
   $(r.side?"[data-cmd=measure]":"[data-cmd=fit]").setAttribute("aria-pressed","true");
   if(r.side)measure();
   if(!profile && !r.side && r.phenotype)certification(dialog,view,r,spec);
+  if(!profile&&entry.lineage&&!r.side){
+    const panel=document.createElement("details"),heading=document.createElement("summary");
+    heading.textContent="Known bloodline";panel.append(heading);
+    const tree=entry.lineage;
+    for(const [title,rows] of [["Parents",tree.parents],["Grandparents",tree.grandparents],["Offspring ("+tree.offspringCount+")",tree.offspring]]){
+      const line=document.createElement("p");line.textContent=title+": "+(rows.map(a=>a.seed.slice(0,8)+" · "+a.status).join("; ")||"Not recorded");panel.append(line);
+    }
+    $(".notes").append(panel);
+  }
   if(!profile)growthViewer(dialog,view,entry,entries);
   dialog.onclose=()=>{
     overlay?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});

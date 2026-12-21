@@ -1,3 +1,5 @@
+import {validDNA} from "./dna.js";
+import {inheritedAxes,validVariationDNA} from "./v4WildlifeFoundation.js";
 // Optional, bounded farm records. No guessed ancestors or animal locations.
 const id=s=>typeof s==="string"&&/^[a-f0-9]{32}$/.test(s);
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
@@ -77,4 +79,45 @@ export function recordFarmEvent(w,tick,herd,event){
 export function farmReportView(rows,herd,tick){
  const now=farmCensus(herd,tick);if(!now||!validFarmReports(rows,tick))return [];
  return (rows??[]).map(r=>{const closing=r.closing??now;return {...r,opening:{...r.opening},closing:{...closing},partial:r.startTick!==r.year*12||r.coverageGap===true,current:r.closing===undefined,balanced:r.coverageGap!==true&&r.opening.total+r.births+r.arrivals-r.departures-r.harvests===closing.total}}).reverse();
+}
+
+// Species-wide bounded lineage evidence. No retroactive fabrication of DNA
+// for legacy archive rows. Keep the original Ohio archive independently.
+export const lineageLimit=512;
+export function archiveLineage(w,species,a,status,tick){
+ if(!valid(a,tick)||!nat(tick)||!states.includes(status)||typeof species!=="string"||!validDNA(a.dna))return false;
+ const h=w.lineage??={};if(Object.hasOwn(h,a.seed))return false;
+ h[a.seed]={species,seed:a.seed,sex:a.sex,born:a.born,parents:parents(a),dna:a.dna,status,at:tick,
+  ...(validVariationDNA(a.variationDNA)?{variationDNA:a.variationDNA}:{})};
+ if(Object.keys(h).length>lineageLimit){
+  const referenced=new Set(Object.values(w.regions).flatMap(r=>Object.values(r)).flatMap(group=>group.flatMap(parents)));
+  const oldest=Object.values(h).filter(v=>v.seed!==a.seed).sort((a,b)=>Number(referenced.has(a.seed))-Number(referenced.has(b.seed))||a.at-b.at||a.seed.localeCompare(b.seed))[0];
+  delete h[oldest.seed];
+ }
+ return true;
+}
+export function validLineage(w,roster,tick,live){
+ const h=w.lineage;if(h===undefined)return true;
+ if(!h||typeof h!=="object"||Array.isArray(h))return false;
+ const entries=Object.entries(h),names=new Set(roster.map(s=>s.name));
+ return entries.length<=lineageLimit&&entries.every(([k,a])=>valid(a,tick)&&k===a.seed&&!live.has(k)&&names.has(a.species)&&
+  states.includes(a.status)&&nat(a.at)&&a.at>=a.born&&a.at<=tick&&validDNA(a.dna)&&
+  (a.variationDNA===undefined||validVariationDNA(a.variationDNA))&&Array.isArray(a.parents)&&a.parents.length<=2&&
+  a.parents.every(p=>id(p)&&p!==k)&&new Set(a.parents).size===a.parents.length);
+}
+export function lineageView(w,species,seed,tick){
+ if(!w||!id(seed)||!nat(tick))return null;
+ const known=new Map();
+ if(species==="Whitetail")for(const a of Object.values(w.farmPedigree??{}))if(valid(a,tick))known.set(a.seed,a);
+ for(const a of Object.values(w.lineage??{}))if(a.species===species&&valid(a,tick))known.set(a.seed,a);
+ for(const region of Object.values(w.regions??{}))for(const a of region[species]??[])if(valid(a,tick))known.set(a.seed,{...a,status:"resident"});
+ const target=known.get(seed);if(!target)return null;
+ const describe=a=>a?{seed:a.seed,sex:a.sex,status:a.status,axes:validDNA(a.dna)?inheritedAxes(a.dna):null}:null;
+ function ancestors(a){
+  return parents(a).map(p=>{const found=known.get(p);return found&&found.born<a.born?found:{seed:p,status:"unknown",parents:[]}});
+ }
+ const p=ancestors(target);
+ const children=[...known.values()].filter(a=>a.born>target.born&&parents(a).includes(seed));
+ return {target:describe(target),parents:p.map(describe),grandparents:p.flatMap(ancestors).map(describe),
+  offspring:children.slice(0,32).map(describe),offspringCount:children.length};
 }
