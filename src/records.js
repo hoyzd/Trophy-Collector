@@ -4,7 +4,7 @@ import {trophyRarity,trophyTier} from "./genetics.js";
 export function catalogue(state){
   return [
     ...state.reports.map((r,i)=>({key:"c"+i,r,spec:hunts[r.n].animal,boss:hunts[r.n].boss,mode:"Campaign"})),
-    ...state.freeHunt.harvests.map((r,i)=>({key:"f"+i,r,spec:species[r.id],mode:"Free Hunt"})),
+    ...state.freeHunt.harvests.map((r,i)=>({key:"f"+i,r,spec:species[r.id],mode:r.expansionTrophy?"Regional campaign":"Free Hunt",boss:!!r.expansionTrophy})),
     ...(state.freeHunt.trials??[]).map(r=>({key:"t"+r.gun,r,spec:species[r.id],mode:"Field trial"})),
     ...(state.freeHunt.wildlife?.sheds??[]).map((r,i)=>({key:"s"+i,r,spec:species.find(s=>s.name===r.species),mode:"Shed"}))
   ].map(entry=>({...entry,g:entry.r.genes,score:entry.r.side?entry.r.score:entry.r.genes?.score}));
@@ -42,6 +42,7 @@ export function records(entries){
     // Authored permit trophies belong in the Lodge without displacing
     // a hunter's records for naturally occurring animals.
     if(r.legend){count("Permit legends");continue}
+    if(r.expansionTrophy){count("Regional trophies");continue}
     if(!g)continue;
     const rarity=trophyRarity(e);if(rarity)count(rarity);
     if(g.coat!=="Natural")count(g.coat);
