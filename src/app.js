@@ -32,7 +32,7 @@ import {catalogue,records} from "./records.js";
 import {examine} from "./examine.js";
 import {rankAt,rankAdvance,oncePerReceipt,celebrate,revealPlaque,flashUpgrade} from "./v4RewardPresentation.js";
 import {trophyRarities,trophyTier,trophyRarity} from "./genetics.js";
-import { plan, localSpecies } from "./free.js";
+import { plan, localSpecies, loadoutBrief } from "./free.js";
 import { fieldSupplies, matches, selectedScope } from "./supplies.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
@@ -211,6 +211,14 @@ function ammoSelector(a,gun,armory=false){
   if(!a.gear[gun]||gun===marsh)return "";
   return `<label class="ammoChoice">Game ammunition<select data-ammo-profile="${gun}"${armory?' data-armory-ammo="true"':""}>${ammoOptions(a,gun)}</select></label>`;
 }
+function refreshLoadoutBrief(){
+  const host=main.querySelector("#loadoutBrief");if(!host)return;
+  const ids=Array.from(main.querySelectorAll(".kit"),el=>el.value).filter(Boolean),v=loadoutBrief(s.freeHunt,region,ids);
+  const lines=[v.count+" selected · "+v.permanent+" reusable · "+v.consumables.length+" consumed on departure"];
+  if(v.consumables.length)lines.push(v.consumables.map(i=>i.name+": "+i.remaining+" left after departure").join(" · "));
+  if(v.visitor)lines.push("Standard visitor timer: "+v.visitor.min+"–"+v.visitor.max+" sec");
+  host.textContent=lines.join(" | ");
+}
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
   const options=fieldSupplies.filter(item=>(region!==ohio||["scope","support","range"].includes(item.slot)||["corn","lure"].includes(item.base))&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
@@ -229,6 +237,7 @@ function preparation() {
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,a.gun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
+  <p id="loadoutBrief" role="status" aria-live="polite"></p>
   ${region===ohio?`<div id="farmPlan"></div><div id="farmCalendar" class="choices"></div><details id="herdBook"></details>
   <details id="fieldHelp"><summary>Hunting controls &amp; credits</summary>
   <div class="farmHelp">${[["optics","Glassing","Drag to pan. Hold on a deer, then tap its estimate to pin it. Tap × power to cycle."],
@@ -445,6 +454,7 @@ function render(page = 8) {
     map.scrollIntoView({block:"center"});
     save();
   }
+  if(tab===9)refreshLoadoutBrief();
   if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
   if (tab === 2){
     const finish=activeCategory()==="finish"?finishView()?.candidate.appearance:appearance(wallet,g);
@@ -870,15 +880,16 @@ main.onchange = async (e) => {
     const gun=main.querySelector("#weapon").value;
     (s.freeHunt.mounts??={})[gun]=e.target.value;
     save();
-    return;
+    refreshLoadoutBrief();return;
   }
+  if(e.target.matches(".kit")&&tab===9){refreshLoadoutBrief();return;}
   if(e.target.id==="weapon"){
     const scope=main.querySelector('.kit[aria-label="scope"]');
     if(scope)scope.value=selectedScope(s.freeHunt,Number(e.target.value));
     const choice=main.querySelector("#loadChoice");
     if(choice)choice.hidden=Number(e.target.value)!==marsh;
     const ammoChoice=main.querySelector("#ammoProfileChoice");if(ammoChoice)ammoChoice.innerHTML=ammoSelector(s.freeHunt,Number(e.target.value));
-    return;
+    refreshLoadoutBrief();return;
   }
   if(e.target.matches("[data-ammo-profile]")){
     if(freeMode&&selectAmmoProfile(s.freeHunt,Number(e.target.dataset.ammoProfile),e.target.value))save();
