@@ -1,3 +1,4 @@
+import {confirmAdult} from "./tag-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fresh, restore, regions, species } from "../src/game.js";
@@ -45,6 +46,7 @@ test("routes advance off camera, reload identically, never resurrect harvests", 
     genes: express(w, spec, record),
     zones: ["Lungs"],
   };
+  confirmAdult(s.freeHunt,hit);
   assert.ok(harvest(s.freeHunt, h, hit, 18));
   assert.ok(!harvest(s.freeHunt, h, hit, 18));
   const other = restore(JSON.stringify(s)).freeHunt.wildlife;
@@ -92,7 +94,7 @@ test("a watched deer's trail uses only recorded visits, persists and retires wit
   assert.deepEqual(route(),[3,1,0]);
   const h=plan(s,"ohio",[],0),spec=h.species[0];
   deploy(s.freeHunt,h);
-  const report=harvest(s.freeHunt,h,{spec,record:a,genes:express(w,spec,a),zones:["Lungs"]},35);
+  const report=harvest(s.freeHunt,h,confirmAdult(s.freeHunt,{spec,record:a,genes:express(w,spec,a),zones:["Lungs"]}),35);
   assert.deepEqual(report.cameraSites,[0,1,3]);
   assert.equal(farm.watch,undefined);
   watch(w,a.seed);

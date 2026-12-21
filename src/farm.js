@@ -561,6 +561,7 @@ export function updateFarm(w, now = w.seconds) {
       if(now>=r.until)ready.push(a);
       continue;
     }
+    if(a.injury?.pendingTag)continue;
     if(r.listen && pressure(farm.plots[r.site],now)>.55 &&
         now>=r.start+r.listen.distance/r.speed && now<r.start+r.listen.distance/r.speed+r.listen.duration){
       remember(a,now);

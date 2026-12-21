@@ -86,7 +86,7 @@ export function fieldReader(node,retain=false,ohioFree=false){
   function showSnapshot({profile,pinned}){
     profile[0][1]=pinned?"Pinned · Tap to unpin":"Last seen · Tap to pin";
     actionable(true,pinned);
-    draw(profile);
+    draw(profile.filter(([tag])=>tag!=="em"));
   }
   let subject,phenotype,since,last,previous;
   const clear=()=>{
@@ -126,6 +126,7 @@ export function fieldReader(node,retain=false,ohioFree=false){
       if(ready){
         lines[0][1]="Live · Tap to pin";
         if(p.estimate)view.onStudy?.(p.estimate);
+        if(view.ticket)lines.splice(-1,0,["em",view.ticket()]);
         memory.observe(phenotype.identity,lines,now);
       }
     }
