@@ -4,7 +4,8 @@ import {ghostSeed,ghostReport,surveyMask} from "./series.js";
 import {ohio} from "./farm.js";
 import {recoveredCameraSites} from "./v4CameraProof.js";
 import {reserve} from "./reserve.js";
-import {retire} from "./population.js";
+import {stewardship} from "./v4HerdManagement.js";
+import {calendar,retire} from "./population.js";
 import { regions, species, ratings, trophyXP } from "./game.js";
 import { access } from "./progression.js";
 import { value } from "./genetics.js";
@@ -62,12 +63,15 @@ export function harvest(account,h,a,distance) {
   const passive=trail.length&&account.wildlife.farm.watch!==a.record.seed;
   if(a.record&&!retire(h.ghost??account.wildlife,h.c,a.spec,a.record.seed))return;
   a.paid=true;
-  const reward=h.ghost?2000:Math.round(value(fieldValue(a.spec,a.genes),a.genes)*ratings[a.zones.at(-1)]/100);
+  const order=h.ohio&&!h.ghost&&a.record?.seed===a.genes.seed&&stewardship(a.record,calendar(account.wildlife).tick);
+  const bonus=order?.accepted?order.bonus:0;
+  const reward=h.ghost?2000:bonus+Math.round(value(fieldValue(a.spec,a.genes),a.genes)*ratings[a.zones.at(-1)]/100);
   account.credits+=reward;
   const xp=h.ghost?300:tuning.xp+trophyXP(a.genes);
   account.xp+=xp;
   const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun:account.gun,date:Date.now(),reward,xp};
+  if(bonus)report.stewardship=bonus;
   if(report.gun===marsh)report.shell=a.impacts?.at(-1)?.shell??h.shell??"slug";
   if(a.bodyVersion)report.bodyVersion=a.bodyVersion;
   if(trail.length)report.cameraSites=trail;

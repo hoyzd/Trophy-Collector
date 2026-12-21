@@ -1850,3 +1850,14 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 #field #inspection[role=button] small:first-child {display:block}
 #field #scope[hidden],#field #binoculars[hidden],#field:has(#receipt:not([hidden])) #scopeZoom {display:none}
 #field.scoped:has(#scopeZoom:not([hidden])) #rangeRead {top:68%}
+.farmShortcuts {grid-column:1/-1;display:flex;border-bottom:1px solid #596047;background:#171e19}
+.atlas .farmShortcuts button {flex:1;min-height:44px;border:0;border-right:1px solid #dbc59230;background:none;color:#e6c68f;border-radius:0}
+.farmHelp {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.farmHelp svg {float:left;width:32px;height:32px;color:var(--gold);margin:0 10px 3px 0}
+#herdBook summary,#fieldHelp summary {min-height:44px;padding-block:11px;cursor:pointer}
+#herdBook button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
+#farmCalendar {align-items:end}
+#farmCalendar p {align-self:center;margin:0}
+@media (max-width:600px) {
+  .atlas .farmShortcuts button {padding:4px;font-size:12px}
+}

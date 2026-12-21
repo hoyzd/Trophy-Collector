@@ -1,3 +1,4 @@
+import {validStudies} from "./v4HerdManagement.js";
 import {validInjury,recoverySeconds} from "./impact.js";
 import {genome,randomStream,validDNA} from "./dna.js";
 import {genetics,seedId,traits,validGenes,validMetrics} from "./genetics.js";
@@ -224,7 +225,7 @@ export function validWildlife(w,regions){
           const g=a.injury.genes;
           if(g!==undefined && (!validGenes(g) || !g.farmRack || g.seed!==a.seed || g.dna!==a.dna))return false;
         }
-        if(!a||!validSightings(a)||(a.observed!==undefined&&(!nat(a.observed)||a.observed>tick||a.observed<a.born))||ids.has(a.seed)||!hex(a.seed)||!validDNA(a.dna)||!["Male","Female"].includes(a.sex)||
+        if(!a||!validStudies(a,tick)||!validSightings(a)||(a.observed!==undefined&&(!nat(a.observed)||a.observed>tick||a.observed<a.born))||ids.has(a.seed)||!hex(a.seed)||!validDNA(a.dna)||!["Male","Female"].includes(a.sex)||
           ![0,1].includes(a.herd)||!Number.isSafeInteger(a.born)||a.born>tick||tick-a.born>traits[spec.name][1]*12+12||
           !Number.isInteger(a.seen)||a.seen>tick||!Number.isFinite(a.home)||Math.abs(a.home)>4||
           ![a.health,a.nutrition,a.prep].every(fraction)||!Array.isArray(a.parents)||a.parents.length>2||!a.parents.every(hex))return false;

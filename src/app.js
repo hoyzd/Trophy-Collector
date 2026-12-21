@@ -13,6 +13,7 @@ import {repeater,repeaterCost,redeemRepeater,remainingTargets,series,ghostReport
 import {ready,pursuit} from "./whiteGhost.js";
 import {ohio,locations} from "./farm.js";
 import {property} from "./property.js";
+import {stewardship} from "./v4HerdManagement.js";
 import {planSeason,seasonMonths} from "./v4SeasonPlan.js";
 import {habitat,advance,biology,validWildlife} from "./population.js";
 import {calendar,seasonName} from "./population.js";
@@ -171,7 +172,7 @@ function preparation() {
       aria-pressed="${c===region}" style="--x:${(c%4)*100/3}%;--y:${c>=4?100:0}%">
       <span class="regionArt"></span><small>${c===ohio?"Ohio":c===6?"North America":"Africa · "+pad(c+1)}</small>
       <span>${c===ohio?"Big Buck Farm":chapters[c]}</span></button>`).join("")}</div>
-  <div class="choices"><label>Region<select id="region">${chapters.map((name,c)=>
+  <div id="loadout" class="choices"><label>Region<select id="region">${chapters.map((name,c)=>
     `<option value="${c}" ${c===region?"selected":""}>${name} · ${c+1}</option>`).join("")}</select></label>
   <label>Weapon<select id="weapon">${rifles.map((name,i)=>a.gear[i]?
     `<option value="${i}" ${i===a.gun?"selected":""}>${name}</option>`:"").join("")}</select></label>
@@ -179,8 +180,13 @@ function preparation() {
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,a.gun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
-  ${region===ohio?`<div id="farmPlan"></div><div id="farmCalendar" class="choices"></div>
-  <details><summary>Hunting guide &amp; credits</summary><p>Pick a location and toggle the included farm equipment. A blind conceals fast movement. A stand raises your view. Corn runs out after three visits. Feeders spread more grain automatically. Packed corn refills and boosts your starting site. Scent attracts deer there too. Choose a scope for each weapon. Tap the power to cycle up or − to zoom out. Survey binoculars reach 12× here. The wind arrow points where your scent travels from the stand. Close deer downwind will look up before fleeing. Shots raise hunting pressure. Move to a quiet location while the herd settles. Trail cameras log visits while you hunt elsewhere. Tap Watch to pin one deer. Each camera keeps its last sighting time and recorded visit count while pinned. Tap a sighting to select that location. Switch with Map or M. Scan winter sheds at 8×.</p>
+  ${region===ohio?`<div id="farmPlan"></div><div id="farmCalendar" class="choices"></div><details id="herdBook"></details>
+  <details id="fieldHelp"><summary>Hunting controls &amp; credits</summary>
+  <div class="farmHelp">${[["optics","Glassing","Drag to pan. Hold on a deer, then tap its estimate to pin it. Tap × power to cycle."],
+    ["scope","Scope","Tap again to lower it. Slide to adjust a mounted scope."],
+    ["aim","Fire","Check the foreground. The center mark is your aim point."],
+    ["reload","Reload","The two numbers show rounds loaded and capacity."],
+    ["map","Map","Switch viewpoints without changing the herd. Pause at top left to review or leave."]].map(([mark,title,line])=>`<p>${icon(mark)}<b>${title}</b> ${line}</p>`).join("")}</div><p>Pick a location and toggle the included farm equipment. A blind conceals fast movement. A stand raises your view. Corn runs out after three visits. Feeders spread more grain automatically. Packed corn refills and boosts your starting site. Scent attracts deer there too. Choose a scope for each weapon. Tap the power to cycle up or − to zoom out. Survey binoculars reach 12× here. The wind arrow points where your scent travels from the stand. Close deer downwind will look up before fleeing. Shots raise hunting pressure. Move to a quiet location while the herd settles. Trail cameras log visits while you hunt elsewhere. Tap Watch to pin one deer. Each camera keeps its last sighting time and recorded visit count while pinned. Tap a sighting to select that location. Switch with Map or M. Scan winter sheds at 8×.</p>
   <p>Adapted from <a style="color:var(--gold)" href="src/buck/CREDITS.md" target="_blank" rel="noopener">Little Buck 2.0 by TheCaitasaurus · CC BY 4.0</a></p></details>`:
     `<p>${species.map(i=>i.name).join(" · ")}</p>`}
   <div class="choices">${region===ohio?btn("Deploy","deploy","gold"):""}${btn("Supply shop","page6")}${btn("Armory","page2")}${btn("Inventory","page7")}</div>
@@ -300,7 +306,7 @@ function render(page = 8) {
   current = hunts[Math.min(s.next, 65)];
   let rank = Math.floor(Math.sqrt(wallet.xp / 125)) + 1;
   const navigation = freeMode
-    ? [[9, "Free Hunt", "aim"], [2, "Armory"], [6, "Shop", "shop"], [7, "Inventory", "pack"]]
+    ? [[9, "Hunt", "aim"], [2, "Armory"], [6, "Gear", "shop"], [3, "Lodge", "Trophies"]]
     : tabs.map((title, i) => [i, title]);
   const navItem = ([id, title, symbol = title]) =>
     `<button data-action="page${id}" ${page === id ? 'aria-current="page"' : ""}>${icon(symbol)}${title}</button>`;
@@ -317,6 +323,13 @@ function render(page = 8) {
     const w=habitat(wallet,ohio,localSpecies(ohio));
     const map=document.querySelector("#farmPlan");
     property(map,w,save);
+    map.onclick=e=>{
+      const jump=e.target.closest("[data-jump]");
+      if(!jump)return;
+      const target=document.getElementById(jump.dataset.jump);
+      if(target.tagName==="DETAILS")target.open=true;
+      target.scrollIntoView({block:"start"});
+    };
     const panel=document.querySelector("#farmCalendar");
     const group=w.regions[ohio].Whitetail;
     const {tick,month,year}=calendar(w);
@@ -330,6 +343,29 @@ function render(page = 8) {
       ${Object.keys(seasonMonths).map(name=>`<option value="${name}" ${name===season?"selected":""}>${name}</option>`).join("")}
       </select></label><button id="advanceSeason" disabled>Advance season</button>
       <p>${group.length} deer · ${ages[0]} fawns · ${ages[1]} young · ${ages[2]} mature · ${ages[3]} old</p>`;
+    const book=document.querySelector("#herdBook");
+    function notebook(){
+      const known=group.filter(a=>a.studies).sort((a,b)=>b.studies.at(-1).tick-a.studies.at(-1).tick);
+      book.innerHTML=`<summary>Herd notebook · ${known.length} studied · ${known.filter(a=>stewardship(a,tick).accepted).length} orders</summary>
+        <p>Hold binoculars steady to record a seasonal estimate. Orders are optional. Recover the same deer this season for the bonus. Track an ID on a trail camera to find it again.</p>
+        <div class="grid">${known.map(a=>{
+          const order=stewardship(a,tick);
+          return `<div class="card"><small>${a.sex} · ${a.seed.slice(0,8)}</small><h3>${order.reason}</h3>
+            ${a.studies.slice(-4).reverse().map(v=>`<p>Y${1+Math.floor(v.tick/12)} · ${seasonName(v.tick%12)} · ${v.age.join("–")} yr${v.rack?" · "+v.rack.join("–")+" in":""}</p>`).join("")}
+            ${order.bonus?`<button data-order="${a.seed}" aria-pressed="${order.accepted}">${order.accepted?"Cancel":"Accept"} · +${order.bonus} CR</button>`:""}</div>`;
+        }).join("")}</div>`;
+    }
+    notebook();
+    book.onclick=e=>{
+      const deer=group.find(a=>a.seed===e.target.closest("[data-order]")?.dataset.order);
+      if(!deer)return;
+      const order=stewardship(deer,tick);
+      if(!order?.bonus)return;
+      if(order.accepted)delete deer.orderTick;
+      else deer.orderTick=deer.studies.at(-1).tick;
+      save();
+      notebook();
+    };
     const select=panel.querySelector("select"),go=panel.querySelector("button");
     select.onchange=()=>{
       const {months}=planSeason(biology(w),select.value);

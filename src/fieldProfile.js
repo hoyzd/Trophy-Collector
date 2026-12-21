@@ -40,6 +40,8 @@ export function fieldReadout(animal,view){
   if(p.spreadCm)rows.push(["Spread",band(p.spreadCm," in",1/2.54)]);
   if(p.lengthCm)rows.push([animal.feature,band(p.lengthCm," in",1/2.54)]);
   return {name:p.species,identity:p.sex?animal.identity.slice(0,8):"",facts:facts.join(" · "),
+    estimate:p.ageYears?{age:[p.ageYears.low,p.ageYears.high],stage:animal.stage??"None",
+      ...(animal.sex==="Male" && p.rackInches?{rack:[p.rackInches.low,p.rackInches.high]}:{})}:null,
     distance,rows,visibility:detail>=35?"Move closer or zoom in":seconds<1.5?"Hold steady":"Field estimate"};
 }
 
@@ -120,6 +122,7 @@ export function fieldReader(node,retain=false){
       actionable(!!ready);
       if(ready){
         lines[0][1]="Live · Tap to pin";
+        if(p.estimate)view.onStudy?.(p.estimate);
         memory.observe(phenotype.identity,lines,now);
       }
     }

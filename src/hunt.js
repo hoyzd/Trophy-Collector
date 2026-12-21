@@ -1,3 +1,4 @@
+import {study,stewardship} from "./v4HerdManagement.js";
 import {scopePowers} from "./supplies.js";
 import {createFieldEvidence} from "./v4FieldEvidence.js";
 import {guides,objective,evidence,finalReport} from "./story.js";
@@ -792,7 +793,7 @@ export function play(el, h, s, done, save, review) {
         &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));
       const receipt=$("receipt");
       receipt.innerHTML=`<small>${h.ghost?"★ White Ghost":record?"★ Personal best":rarities[a.genes.tier]} · ${a.spec.name}</small>
-        ${a.genes.score} pts · +${report.reward} CR · +${report.xp} XP <b>Review ›</b>`;
+        ${report.stewardship?"Herd +"+report.stewardship+" included · ":""}${a.genes.score} pts · +${report.reward} CR · +${report.xp} XP <b>Review ›</b>`;
       receipt.hidden=false;
       $("review").hidden=false;
       receipt.onclick=$("review").onclick=()=>{
@@ -1042,12 +1043,16 @@ export function play(el, h, s, done, save, review) {
       if(marked||noted||logged)save();
     }
     if(target?.genes.version===2&&!h.ghost&&!h.regional&&!h.trial){
+      const deer=farm && h.free && target.record;
+      const tick=deer && calendar(wildlife).tick;
+      const order=deer && stewardship(deer,tick);
       const dir=ray.ray.direction,yaw=target.root.rotation.y;
       reader.read(target,t,{power:binocularPower,advanced:!!account.stock.optics,
         sky:farm?conditions(wildlife):undefined,distanceM:nearest,rangefinder:!!ranging,
         broadside:Math.abs(dir.z*Math.cos(yaw)+dir.x*Math.sin(yaw)),
         behavior,watched:!!farm?.watch&&farm.watch===target.record?.seed,
-        status:!target.target?"Protected":cameraGoal?Math.min(cameraGoal,proof.cameraCount(target))+" / "+cameraGoal+(cameraGoal===1?" camera":" cameras"):h.survey?"Survey only":h.free?"":target.genes.score<h.minimum?"Below minimum":"Eligible"});
+        onStudy:deer?estimate=>{if(study(deer,tick,estimate))save()}:undefined,
+        status:order?.accepted?"Order +"+order.bonus+" CR":!target.target?"Protected":cameraGoal?Math.min(cameraGoal,proof.cameraCount(target))+" / "+cameraGoal+(cameraGoal===1?" camera":" cameras"):h.survey?"Survey only":h.free?"":target.genes.score<h.minimum?"Below minimum":"Eligible"});
       return;
     }
     if(!target && reader.lost(t))return;
