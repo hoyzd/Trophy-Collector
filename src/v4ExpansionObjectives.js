@@ -158,3 +158,11 @@ export function recordExpansionHarvest(session,actor,report,{site,region,species
  if(Number.isFinite(hour)&&hour>=0&&hour<24)e.hour=hour;
  return session.record(e);
 }
+
+export function recordExpansionTrack(session,mark,{site,hour,weather}={}){
+ if(!session||typeof session.record!=="function"||!text(mark?.animalId)||!text(mark?.species)||!natural(site)||!Number.isFinite(mark.ageSeconds)||mark.ageSeconds<0||mark.ageSeconds>=10)return false;
+ const e={kind:"track",animalId:mark.animalId,species:mark.species,site};
+ if(text(weather))e.weather=weather;
+ if(Number.isFinite(hour)&&hour>=0&&hour<24)e.hour=hour;
+ return session.record(e);
+}

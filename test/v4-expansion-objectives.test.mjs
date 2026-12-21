@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {expansionDrafts} from "../src/v4ExpansionCampaign.js";
-import {expansionObjectiveEngine as engine,createExpansionSessionBook,recordExpansionSighting,recordExpansionHarvest} from "../src/v4ExpansionObjectives.js";
+import {expansionObjectiveEngine as engine,createExpansionSessionBook,recordExpansionSighting,recordExpansionHarvest,recordExpansionTrack} from "../src/v4ExpansionObjectives.js";
 const session=(events)=>({id:"field",region:8,events});
 const event=(kind,animalId,over={})=>({kind,animalId,sessionId:"field",region:8,site:0,species:"Deer",...over});
 const req=(kind,count=1,where={})=>({kind,count,distinctBy:kind==="evidence"?"evidenceId":"animalId",where:{species:"Deer",site:0,...where}});
@@ -100,4 +100,15 @@ test("harvest proof requires a settled matching trophy and its recorded impacts"
 test("actual feeding modes satisfy behavior observations",()=>{
  const book=createExpansionSessionBook(),o={protect:["Deer"],requirements:[req("sighting",1,{mode:"feeding"})]};
  for(const mode of ["graze","feed","walk"]){const s=book.start({id:mode,region:8,sites:[0],assess:x=>engine.evaluateObjective(o,x)});recordExpansionSighting(s,{mode,record:{seed:"a"},spec:{name:"Deer"}},{site:0,distanceM:80});assert.equal(s.finish().complete,mode!=="walk");}
+});
+
+test("fresh tracks count distinct residents and reject stale marks",()=>{
+ const book=createExpansionSessionBook(),o={protect:["Deer"],requirements:[req("track",2,{minHour:6})]};
+ const s=book.start({id:"track",region:8,sites:[0],assess:x=>engine.evaluateObjective(o,x)}),facts={site:0,hour:8};
+ const a={animalId:"a",species:"Deer",ageSeconds:2};
+ assert.equal(recordExpansionTrack(s,{...a,ageSeconds:10},facts),false);
+ assert.equal(recordExpansionTrack(s,{...a,animalId:null},facts),false);
+ assert.equal(recordExpansionTrack(s,a,facts),true);recordExpansionTrack(s,a,facts);
+ assert.equal(s.progress().progress[0].count,1);
+ recordExpansionTrack(s,{...a,animalId:"b"},facts);assert.equal(s.finish().complete,true);
 });
