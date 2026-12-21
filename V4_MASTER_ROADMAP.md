@@ -1,5 +1,13 @@
 # Trophy Collector V4 · Foundation and identity
 
+## Ohio habitat and archive · production verified
+
+[main a4b75de](https://github.com/hoyzd/Trophy-Collector/actions/runs/50784394597) · development 148ef47 and a7455b7 · build 4.56566f1d3887. 144 live payloads verified and offline Ohio route passed. src/ohioWorld.js and ohioTerrain.js reflect existing clover, brassica and cover plans in actual vegetation and sightlines. Growth follows biological months, using existing credited grass and shrub assets, a separate placement stream and at most two additional instanced batches per improved site. No player schema, cost or license change. PR #5 c3ca3c4 integrated selectively in v4PhenotypeArchive.js. Mismatched identities, years or stages keep the recorded metrics but cannot highlight the wrong model.
+
+56 release test files passed. Chromium landscape.py verified growth, no per-frame buffer rewrite, real occlusion after establishment, center clearance, return and soil contact. farm_calendar.py passed after planting, advancing, reloading and hunting in summer. Inspected the 844×390 crop view. gear.py passed including save recovery, ohio.py passed live play against the local release candidate through a 172 in recovery, ceremony, replay and offline reload. No physical phone test. Plants are stylized clumps with varied tint and height. No dynamic snow or simulation of individual leaves.
+
+Development follows independent 55a7c07 and draft tag notebook PR #6 (43462fb). Coordinate with the independent developer before enabling limits. A test showed pre-clock adult founders lost their studies in that draft. Fix this first, validate reservation accounting across injury and travel, then coordinate actual shot and camp UI integration. Keep the unfinished chapter and tag code off production until fully playable.
+
 ## Ohio herd and movement · production verified
 
 [main d5596e4](https://github.com/hoyzd/Trophy-Collector/actions/runs/50783691588) · development f334295 · build 4.b22c4f30e2da. Verified all 144 published payloads and offline Ohio selection. Full Node runs passed 76 development and 56 production files. In Chromium ohio_map.py the six production candidate transfers took 1.14–1.43 seconds. 844×390 cold SwiftShader sample of 16 frames averaged 3.40 FPS, JS heap sample 35 MB. Hardware FPS and iPhone thermals are unknown. Do not extrapolate this to iPhone.
