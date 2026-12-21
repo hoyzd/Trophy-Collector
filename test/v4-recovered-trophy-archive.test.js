@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {archiveRecoveredCrown,restoreArchivedPhenotype,archivedMeasurements} from "../src/v4PhenotypeArchive.js";
+import {archiveRecoveredCrown,restoreArchivedPhenotype,archivedMeasurements,archivedCrownInspection} from "../src/v4PhenotypeArchive.js";
 import {stampRenderedCrown} from "../src/v4RenderedCrown.js";
 
 const spec={name:"Whitetail"},genes={seed:"live-buck",sex:"Male",age:5,kg:90,score:172,metrics:{points:10}};
@@ -41,4 +41,28 @@ test("tampered stored measurement fails rather than falling back to a new rack",
  const saved=JSON.parse(JSON.stringify(archiveRecoveredCrown(report,actor)));
  saved.phenotype.metrics.total=999;
  assert.equal(archivedMeasurements(saved,spec),null);
+});
+
+test("Lodge uses original measurements and only focuses matching rendered paths",()=>{
+ const stored=JSON.parse(JSON.stringify(archiveRecoveredCrown(report,actor)));
+ const result=archivedCrownInspection(stored,spec,root,genes);
+ assert.equal(result.source,"captured");
+ assert.equal(result.metrics.total,40);
+ assert.equal(result.breakdown.sides[1].primary[0].lengthCm,40);
+ assert.equal(result.focus,true);
+ const changed={children:[{isMesh:true,geometry:{}}]};
+ assert.equal(stampRenderedCrown(changed,spec,genes,[{...part,path:[[0,0,0],[0,60,0]]}],{source:"loft"}),true);
+ const mismatch=archivedCrownInspection(stored,spec,changed,genes);
+ assert.equal(mismatch.focus,false);
+ assert.equal(mismatch.metrics.total,40);
+ assert.equal(archivedCrownInspection(stored,spec,{},genes).focus,false);
+});
+
+test("Lodge distinguishes corrupt archives from old unarchived trophies",()=>{
+ const stored=JSON.parse(JSON.stringify(archiveRecoveredCrown(report,actor)));
+ stored.phenotype.metrics.total=999;
+ assert.deepEqual(archivedCrownInspection(stored,spec,root,genes),{source:"unavailable",metrics:null,breakdown:null,focus:false});
+ const legacy=archivedCrownInspection(report,spec,root,genes);
+ assert.equal(legacy.source,"legacy");
+ assert.equal(legacy.metrics.points,10);
 });
