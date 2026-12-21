@@ -191,8 +191,8 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   const variableGlass=h.free&&!h.ghost&&!h.regional;
   let binocularPower = h.framing?.glass??(farm && account.stock.optics ? 12 : 8);
   const glassLevels=binocularPower===12?[2,4,8,12]:[2,4,8];
-  const ranging = farm && equipment("range");
-  const support = farm && equipment("support");
+  const ranging = h.free && equipment("range");
+  const support = h.free && equipment("support");
   let powerIndex=0, nextRange=0, lastRange=-Infinity;
   let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
   const cats=h.free&&!farm&&h.species.some(s=>s.type==="cat"||s.type==="mane");
@@ -374,7 +374,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     }
     if(!farm)return;
     $("lessPower").hidden=$("power").hidden||binocularPower===glassLevels[0];
-    $("rangeRead").hidden=!ranging;
+    if($("rangeRead"))$("rangeRead").hidden=!ranging;
   }
   const expansionEvidence=observation&&h.expansionArtifacts?.length?expansionEvidenceField(scene,animate,h.expansionArtifacts,h.expansionEvidenceTextures):null;
   let channel,sign,hide,film,radio,until=0,observedAt;
