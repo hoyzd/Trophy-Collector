@@ -24,9 +24,9 @@ def factory(name):
             if name=='buffalo' and x>.53 and y>1.16:
                 # Compress broad donor horn tips into the skull envelope.
                 # The review must reject any remaining visible double horns.
-                factor=smooth(abs(z),.25,.36)*smooth(y,1.16,1.30)
-                z*=1-.66*factor
-                y-=max(0,y-1.27)*factor*.88
+                factor=smooth(abs(z),.21,.30)*smooth(y,1.13,1.25)
+                z*=1-.76*factor
+                y-=max(0,y-1.22)*factor*.95
             if name=='bushpig':
                 # Adapt the CC0 boar donor, not a verified bushpig source.
                 y+=.10*smooth(y,.04,.48)
@@ -39,6 +39,9 @@ def factory(name):
             if name=='leopard':
                 # Neutralize the offset left/right stance without moving coat UVs.
                 z-=.13*(1-smooth(y,.50,.82))
+                # Raise the naturally dipped skull slightly. Keep the
+                # donor's muzzle shape and avoid stretching it in gait.
+                y+=.055*smooth(x,.48,.80)
             points.append((x,y,z))
         normals=[(z,y,-x) for x,y,z in read(1,'fff')]
         anchors={}
@@ -67,7 +70,7 @@ def factory(name):
                         key=label+side+suffix;bone(key,(x,y,s*.14),p);p=key
         elif name=='leopard':
             bone('Spine',(0,.85,.10),None)
-            bone('Neck',(.36,.85,.12));bone('Head',(.69,.77,.14),'Neck')
+            bone('Neck',(.37,.86,.12));bone('Head',(.60,.87,.14),'Neck')
             bone('Tail',(-.52,.91,.10));bone('Brush',(-.80,.94,-.13),'Tail')
             for side,s in [('L',1),('R',-1)]:
                 bone('Ear'+side,(.58,.94,.14+s*.11),'Head')
@@ -115,10 +118,12 @@ def factory(name):
                 elif x<-.36:blend('Tail',1-smooth(x,-.55,-.36))
                 else:blend('Wing'+side,smooth(abs(z),.19,.32)*smooth(y,.73,.88))
             elif name=='crocodile':
-                if x<-.40:
-                    blend('Tail',1-smooth(x,-.57,-.40))
-                    blend('TailMid',1-smooth(x,-.72,-.52))
-                    blend('Brush',1-smooth(x,-.88,-.68))
+                if x<-.40 and (y>.27 or abs(z)<.30 or x<-.54):
+                    # Tail follows the lateral bend of the donor; broad
+                    # rear feet remain on the leg chain.
+                    blend('Tail',1-smooth(x,-.58,-.40))
+                    blend('TailMid',1-smooth(x,-.76,-.55))
+                    blend('Brush',1-smooth(x,-.90,-.75))
                 elif y<.31 and abs(z)>.20 and x<.56:
                     leg=('Fore' if x>0 else 'Hind')+side
                     blend(leg,smooth(abs(z),.20,.34))
@@ -127,9 +132,26 @@ def factory(name):
                 elif x>.31:
                     blend('Neck',smooth(x,.31,.52))
                     blend('Head',smooth(x,.52,.71))
-                    blend('Jaw',(1-smooth(y,.30,.37))*smooth(x,.57,.70))
+                    blend('Jaw',(1-smooth(y,.27,.34))*smooth(x,.53,.69))
+            elif name=='leopard':
+                # Head and neck are weighted before low extremities so a
+                # naturally lowered muzzle cannot be driven by a foreleg.
+                if x>.50:
+                    blend('Neck',smooth(x,.45,.58))
+                    blend('Head',smooth(x,.54,.68))
+                    blend('Ear'+side,smooth(abs(z-.14),.11,.22)*smooth(y,.86,1.03))
+                elif x<-.58 and y>.55:
+                    blend('Tail',1-smooth(x,-.74,-.58))
+                    blend('Brush',1-smooth(x,-.89,-.73))
+                elif y<.69:
+                    leg=('Fore' if x>0 else 'Hind')+side
+                    blend(leg,1-smooth(y,.50,.69))
+                    blend(leg+'Knee',1-smooth(y,.26,.43))
+                    blend(leg+'Foot',1-smooth(y,.055,.15))
+                elif x>.27:
+                    blend('Neck',smooth(x,.27,.49))
             else:
-                h=.60 if name=='bushpig' else .69 if name=='leopard' else .74
+                h=.60 if name=='bushpig' else .74
                 if x<(-.57 if name=='leopard' else -.55) and y>h:
                     blend('Tail',1-smooth(x,-.75,-.55))
                     blend('Brush',1-smooth(x,-.89,-.72))

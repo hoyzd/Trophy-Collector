@@ -1,0 +1,58 @@
+name: Refine buffalo leopard crocodile and bushpig
+on:
+  push:
+    branches: ["v4/wildlife-art-intake-064b79c"]
+    paths: [".github/workflows/refined-wildlife-adapt.yml", "dev/model-intake/refined_review.py"]
+permissions:
+  contents: write
+jobs:
+  adapt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          python dev/model-intake/batch_rig.py buffalo leopard crocodile bushpig
+          npm run build
+          npm test
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/chromium ]; then
+            browser="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            sudo ln -s "$browser" /usr/bin/chromium
+          fi
+          python -m http.server 3000 >/tmp/giraffe-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python dev/model-intake/refined_review.py
+      - name: Stage generated revision on draft branch
+        run: |
+          test "$GITHUB_REF_NAME" = "v4/wildlife-art-intake-064b79c"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/assets/{buffalo,leopard,crocodile,bushpig}.glb src/build.js sw.js dev/model-intake/reviews/
+          git commit -m "Stage refined wildlife rigs and pose reviews"
+          git push origin HEAD:refs/heads/"$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: refined-wildlife-adaptation-review
+          path: |
+            src/assets/buffalo.glb
+            src/assets/leopard.glb
+            src/assets/crocodile.glb
+            src/assets/bushpig.glb
+            dev/model-intake/reviews/
+            dev/model-intake/candidates/additional_manifest.json

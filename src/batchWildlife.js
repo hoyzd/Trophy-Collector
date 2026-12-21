@@ -30,8 +30,9 @@ export function batchAnimal(asset,scene,spec,boss,g){
    shader.uniforms.variant={value:new T.Vector2(variant,randomStream(g.seed+"/new-coat")()*6)};
    shader.uniforms.femaleBird={value:bird&&g.sex==="Female"?1:0};
    shader.uniforms.bushpig={value:pig?1:0};
+   shader.uniforms.speciesArt={value:new T.Vector2(buff?1:0,cat?1:0)};
    shader.vertexShader="varying vec3 rest;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nrest=position;");
-   shader.fragmentShader="varying vec3 rest;uniform vec2 variant;uniform float femaleBird;uniform float bushpig;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+   shader.fragmentShader="varying vec3 rest;uniform vec2 variant;uniform float femaleBird;uniform float bushpig;uniform vec2 speciesArt;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
     #include <map_fragment>
     float hair=smoothstep(.07,.18,rest.y);
     if(bushpig>0.){
@@ -39,6 +40,14 @@ export function batchAnimal(asset,scene,spec,boss,g){
       float mask=smoothstep(.40,.52,rest.x)*smoothstep(.42,.68,rest.y);
       float light=dot(diffuseColor.rgb,vec3(.32,.48,.20));
       diffuseColor.rgb=mix(vec3(.31,.16,.085)*(.65+light*1.25),vec3(.40,.30,.22)*(.65+light*1.2),mask)*(.83+.27*bristle);
+    }
+    if(speciesArt.x>0.){
+      float crownPatch=smoothstep(.55,.73,rest.x)*smoothstep(.83,.98,rest.y);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.39,.32,.27),crownPatch*.76);
+    }
+    if(speciesArt.y>0.){
+      float l=dot(diffuseColor.rgb,vec3(.32,.54,.14));
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.73+.42*smoothstep(.05,.28,l)),.65);
     }
     if(femaleBird>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.235,.19)+diffuseColor.rgb*.42,smoothstep(.5,.68,rest.y)*(1.-smoothstep(1.02,1.23,rest.y)));
     if(variant.x==1.)diffuseColor.rgb+=.08*hair;
@@ -91,14 +100,14 @@ export function batchAnimal(asset,scene,spec,boss,g){
      }else leg.solve(step,motion,dip,stride,stance,bird?.18+.13*run:.08+.07*run);
      if(Math.floor(phase-delay)!==Math.floor(previous-delay))trail.step(a,leg.foot.getWorldPosition(point),t);
    }
-   neck.rotation.z=.025*Math.sin(clock*1.8)-(bird?.75:croc?.04:cat?.64:pig?.58:.83)*feeding-.12*bedding+.07*alert;
-   head.rotation.z=.21*feeding+.025*Math.cos(clock*2.1);
+   neck.rotation.z=.025*Math.sin(clock*1.8)-(bird?.75:croc?.04:cat?.32:pig?.58:.83)*feeding-.12*bedding+.07*alert;
+   head.rotation.z=(cat?-.12:.21)*feeding+.025*Math.cos(clock*2.1);
    head.rotation.y=.19*Math.sin(clock*.8)*(1-motion)*(1-feeding);
    if(mid){mid.rotation.z=-.75*feeding+.08*Math.sin(clock*1.3);head.rotation.z=-.23*feeding;}
-   if(jaw)jaw.rotation.z=-.11-.25*alert-.11*Math.sin(clock*1.9)*(1-motion);
+   if(jaw)jaw.rotation.z=.15-.23*alert-.025*Math.sin(clock*1.9)*(1-motion);
    if(tail){tail.rotation.y=croc?.30*Math.sin(wave)*motion:.10*Math.sin(clock*2);tail.rotation.z=cat?-.12-.15*motion:bird?.08*Math.sin(wave)*motion:.03*Math.sin(clock*2);}
-   if(tailMid)tailMid.rotation.y=.28*Math.sin(wave-.8)*motion;
-   if(brush)brush.rotation.y=.2*Math.sin(wave-1.4)*motion;
+   if(tailMid)tailMid.rotation.y=.15*Math.sin(wave-.8)*motion;
+   if(brush)brush.rotation.y=(croc?.11:.20)*Math.sin(wave-1.4)*motion;
    for(const [i,ear] of ears.entries())ear.rotation.y=(i?1:-1)*(.17*alert+.28*Math.max(0,Math.sin(clock*2+i))**8);
    if(bird)for(const [i,s] of ["L","R"].entries())joint("Wing"+s).rotation.x=(i?1:-1)*(.12*run+.025*Math.sin(wave)*motion);
    groundRig(a,height);
