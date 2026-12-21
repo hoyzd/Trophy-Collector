@@ -1,5 +1,6 @@
 // CC BY 4.0 adaptations of assets by daniel.jibi, Bromzii and hendrikReyneke. See assets/README.md.
 import * as T from "../vendor/three.module.min.js";
+import {bindShotFrame} from "./v4ShotPose.js";
 import {groundRig,rollRig,rigInstance,releaseSkin,limb} from "./rig.js";
 
 const {smoothstep,damp,lerp}=T.MathUtils;
@@ -75,6 +76,7 @@ function feline(asset,scene,g,maned,runner){
   const torso=runner?
     {position:new T.Vector3(.048*length,.724,0),scale:new T.Vector3(.43*length,.213,.176*width)}:
     {position:new T.Vector3(.018*length,.714,0),scale:new T.Vector3(.511*length,.236,.202*width)};
+  const shotFrame=bindShotFrame(root,spine,torso);
   function skinZone(part,p){
     if(part===head||ears.includes(part))return "Head";
     if(part===neck&&p.x>.49*length)return "Neck";
@@ -114,7 +116,7 @@ function feline(asset,scene,g,maned,runner){
     groundRig(a,height);
   }
   root.updateMatrixWorld(true);
-  return {root,head,neck,meshes,torso,fieldPose,skinZone,collapse:rollRig,dispose(){
+  return {root,head,neck,meshes,torso,shotSpine:spine,shotFrame,fieldPose,skinZone,collapse:rollRig,dispose(){
     releaseSkin(mesh);
   }};
 }

@@ -44,5 +44,15 @@ test("shared rig replays require the exact saved model revision",()=>{
   assert.equal(restoreShotPose(m,JSON.parse(JSON.stringify(pose))),true);
   assert.ok(Math.abs(m.neck.rotation.z-.37)<.0001);
  }
- const m=fixture();m.bodyVersion="lion-1";assert.equal(captureShotPose(m,30,null),null);
+ const m=fixture();m.bodyVersion="hippo-1";assert.equal(captureShotPose(m,30,null),null);
+});
+
+test("imported shared rigs preserve animated frames and reject mismatched replays",()=>{
+ for(const rig of ["zebra-1","wildebeest-1","warthog-1","lion-1","cheetah-1"]){
+  const m=fixture();m.bodyVersion=rig;m.shotSpine=m.spine;delete m.bone;
+  m.spine.rotation.z=.3;const frame=shotFrameMatrix(m),pose=captureShotPose(m,33,null);
+  assert.ok(frame&&validShotPose(pose));m.spine.rotation.z=0;
+  assert.equal(restoreShotPose(m,pose,"buck-1"),false);
+  assert.ok(restoreShotPose(m,pose));assert.ok(Math.abs(m.spine.rotation.z-.3)<.0001);
+ }
 });

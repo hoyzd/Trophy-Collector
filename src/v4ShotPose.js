@@ -8,7 +8,7 @@ export function bindShotFrame(root,spine,torso){
   .multiply(new T.Matrix4().compose(torso.position,new T.Quaternion(),torso.scale));
 }
 export function shotFrameMatrix(model){
- const spine=model.bone?.("Spine");
+ const spine=model.shotSpine??model.bone?.("Spine");
  if(!spine||!model.shotFrame)return null;
  model.root.updateMatrixWorld(true);
  return spine.matrixWorld.clone().multiply(model.shotFrame);
@@ -21,7 +21,8 @@ function bonesOf(model){
  const bones=[];model.root.traverse(o=>{if(o.isBone)bones.push(o)});
  return bones;
 }
-export const sharedShotRig=rig=>["buck-1","mule-1","antelope-1"].includes(rig);
+export const deerShotRig=rig=>["buck-1","mule-1","antelope-1"].includes(rig);
+export const sharedShotRig=rig=>deerShotRig(rig)||["zebra-1","wildebeest-1","warthog-1","lion-1","cheetah-1"].includes(rig);
 export function validShotPose(p){
  if(!p||p.version!==1||!sharedShotRig(p.rig)||!Array.isArray(p.bones)||p.bones.length<1||p.bones.length>48||
     !finite(p.range,900)||p.range<=0||(p.interior!==undefined&&!vec(p.interior,10))||

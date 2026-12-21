@@ -22,6 +22,8 @@ with sync_playwright() as pw:
       const {fieldBuilder}=await import('./src/wildlife.js');
       const {world}=await import('./src/world.js');
       const {pose}=await import('./src/motion.js');
+      const {captureShotPose,restoreShotPose,shotFrameMatrix}=await import('./src/v4ShotPose.js');
+      const {xraySkeleton}=await import('./src/v4XraySkeleton.js');
       const state=fresh(),w=habitat(state.freeHunt,0,regions[0],"6".repeat(32),false,true);
       expandVisitorCensus(w,0,regions[0]);
       const spec=regions[0].find(s=>s.name==="Wildebeest");
@@ -52,6 +54,16 @@ with sync_playwright() as pw:
             renderer.getContext().finish();
           };
           step();
+          if(count===8){
+            const actor=actors[0],record=captureShotPose(actor,30,null);
+            if(!record||record.rig!=="wildebeest-1"||!restoreShotPose(actor,record))throw Error("Imported rig pose unavailable");
+            const overlay=new T.Group(),frame=shotFrameMatrix(actor);
+            if(!frame||xraySkeleton(actor,frame,overlay,record.rig)<10)throw Error("Imported rig skeleton unavailable");
+            overlay.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+            // Natural collapse without inventing a player contact.
+            actor.impacts=[];actor.dir=1;actor.hurt=0;actor.collapse(actor,.1,terrain.height);
+            actor.root.rotation.x=0;actor.fall=0;actor.settled=false;
+          }
           const start=performance.now();
           for(let i=0;i<3;i++)step();
           const elapsed=(performance.now()-start)/3;

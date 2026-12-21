@@ -44,7 +44,7 @@ export function xrayViewer(view,report,spec){
   index=chosen;active=true;clear();group.visible=true;
   view.canvas.dataset.xray="active";
   for(const [m] of originals)m.material=skin;
-  view.canvas.dataset.xrayBones=String(xraySkeleton(model,frame,group));
+  view.canvas.dataset.xrayBones=String(xraySkeleton(model,frame,group,rig));
   const local=root.matrixWorld.clone().invert().multiply(frame);
   for(const {zone,center,radii,color} of volumes){
    const selected=zone===hit.zone;
