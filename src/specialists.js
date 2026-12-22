@@ -39,6 +39,7 @@ export const specialists={
     power:208,accuracy:36,mag:2,upgradeBand:2,
     cycle:.32,reload:1.55,raise:.85,report:"sporting",pressure:[70,70],
     fixedSlots:[2,3],hint:"Two-shot game class · Distinct reload presentation"
-  }
+  },
+  [15]:{"name":"Meridian Heritage","role":"Muzzleloader","classId":"muzzleloader","prop":"heritage","catalogGroup":"Heritage sporting","price":1750,"xp":550,"power":142,"accuracy":34,"mag":1,"upgradeBand":1,"cycle":0.55,"reload":1.2,"raise":1,"report":"sporting","pressure":[60,60],"fixedSlots":[2,3],"hint":"Single-shot heritage challenge · Reload after each use"}
 };
 export const fixedSpecialistSlot=(gun,slot)=>specialists[gun]?.fixedSlots?.includes(slot)??false;

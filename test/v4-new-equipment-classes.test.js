@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fresh,buy,restore,rifles,stats,cost} from "../src/game.js";
+import {specialists} from "../src/specialists.js";
+import {equipmentClassModels} from "../src/v4EquipmentReadiness.js";
+import {catalogProp} from "../src/v4CatalogProp.js";
+import {scopeFits} from "../src/supplies.js";
+import {plan,deploy} from "../src/free.js";
+import {browseGroups} from "../src/v4ArmoryBrowse.js";
+function candidate(id,name,kind,style){
+ const s=fresh(),a=s.freeHunt;a.xp=20000;a.credits=100000;
+ const old=structuredClone(s.gear),model=specialists[id];
+ assert.equal(rifles[id],name);assert.equal(model.prop,style);assert.deepEqual(equipmentClassModels(kind),[id]);
+ assert.equal(buy(s,id),false);assert.ok(buy(a,id));assert.equal(a.gun,id);
+ assert.equal(stats(a,id).mag,model.mag);assert.equal(cost(a,id,2),Infinity);assert.equal(cost(a,id,3),Infinity);
+ assert.equal(scopeFits(id,"scope1"),false);assert.ok(scopeFits(id,""));
+ assert.ok(browseGroups(a,true).find(x=>x.label===model.catalogGroup)?.items.some(x=>x.id===id));
+ assert.deepEqual(s.gear,old);assert.deepEqual(restore(JSON.stringify(s)),s);
+ const h=plan(s,"ohio",[],id);assert.ok(h);assert.ok(deploy(a,h));assert.equal(catalogProp(style,true).root.userData.catalogStyle,style);
+}
+test("Meridian Heritage candidate preserves catalog and save identity",()=>candidate(15,"Meridian Heritage","muzzleloader","heritage"));
