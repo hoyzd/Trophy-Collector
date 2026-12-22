@@ -340,3 +340,19 @@ test("real independent dispatches use open navigation and preserve saved positio
  assert.ok(Math.hypot(before.x-position(trip,now).x,before.z-position(trip,now).z)<1e-8);
  assert.deepEqual(restore(JSON.stringify(s)),s);
 });
+
+test("spatial route planner can share an occupied depth band without sharing its physical route",async()=>{
+ const {farmOpenRoute}=await import("../src/farm.js");
+ const {rangeAt}=await import("../src/landscape.js");
+ const {sweptNavigation,navigationSegmentClear,ohioNavigationSpace}=await import("../src/v4Navigation.js");
+ const lane=Array.from({length:101},(_,i)=>i/100).reduce((a,b)=>Math.abs(rangeAt(0,a)-140)<Math.abs(rangeAt(0,b)-140)?a:b);
+ const trip={site:0,span:82,dir:1,speed:1,lane,stop:-46,entry:0,exit:0,travel:true,wideStop:true};
+ const occupied={site:0,nav:[{x:-82,z:-80},{x:0,z:-180},{x:82,z:-80}]};
+ const path=farmOpenRoute(trip,[occupied]);
+ assert.ok(path,"physical detour should exist within a previously reserved depth band");
+ assert.ok(path.some(p=>p.z<-180));
+ const area=ohioNavigationSpace(0,sweptNavigation(occupied.nav,1.35,3));
+ for(const key of ["minX","minZ"])area.bounds[key]-=.45;
+ for(const key of ["maxX","maxZ"])area.bounds[key]+=.45;
+ assert.ok(path.every((p,i)=>!i||navigationSegmentClear(path[i-1],p,area,.45)));
+});

@@ -422,13 +422,19 @@ function route(w,a,at,first,counts,leader){
       if(gap<best && space(i/steps)){lane=i/steps;best=gap}
     }
   }
-  if(!space(lane))return;
+  const reserved=space(lane);
+  // Independent dispatch can still find an actual spatial route when
+  // conservative depth reservations leave no free lane. Legacy, injured
+  // and coordinated group trips still require their safe reserved strip.
+  if(!reserved&&(first!==undefined||leader||a.injury))return;
+  const previousTrip=a.trip;
   const choices=["corn","feeder"].filter(k=>portions(plot,k,at)>0);
   const {hunger,thirst}=needs(a,at);
   const food=!leader && choices.length && space(0) &&
     (first!==undefined||rng()<.12+.85*hunger) ? choices[Math.floor(rng()*choices.length)] : null;
   const water=!leader && isCreek(site) && !food && !occupied.some(b=>b.trip.water) &&
     (first===1 || first===5 || rng()<thirst*.94);
+  if(!reserved&&(food||water))return;
   if(food)lane=0;
   const wideStop=!!leader?.wideStop||(!leader&&first===undefined&&!food&&!water);
   const stop = leader ? leader.stop : food ? dir*resources(site)[food][0]-.69 :
@@ -490,11 +496,14 @@ function route(w,a,at,first,counts,leader){
         if(path){a.trip={...candidate,nav:path,arc:true,openNav:true};break;}
       }
     }
-    if(!a.trip.nav){
+    if(!a.trip.nav&&reserved){
       const path=farmRoutePath(a.trip,[low,high]);
       if(path){a.trip.nav=path;a.trip.arc=true;}
     }
   }
+  // Failed open navigation must leave the waiting resident untouched.
+  // Never send a legacy straight-line trip through occupied cover.
+  if(!reserved&&!a.trip.openNav){a.trip=previousTrip;return;}
   // Younger animals are more likely to walk straight in. A wary buck
   // checks the clearing before leaving cover, especially after a disturbance.
   if(first===undefined && !water && !leader && !a.injury){
