@@ -1,3 +1,5 @@
+import {bindShotFrame} from "./v4ShotPose.js";
+import {expansionMammalModels} from "./v4ExpansionMammalModels.js";
 import {candidateCoatShader} from "./v4ExpansionCandidateCoat.js";
 import * as T from "../vendor/three.module.min.js";
 import {rigInstance,releaseSkin,groundRig,rollRig} from "./rig.js";
@@ -67,7 +69,9 @@ export function expansionCandidateModel(asset,scene,name,genes={}){
   return "Body";
  }
  root.updateMatrixWorld(true);
- return {root,head,neck,bone,meshes:[mesh],torso,fieldPose,skinZone,collapse:rollRig,
+ const bodyVersion=expansionMammalModels[name]?.revision;
+ const shotFrame=bodyVersion?bindShotFrame(root,bone("Spine"),torso):undefined;
+ return {root,head,neck,bone,meshes:[mesh],torso,fieldPose,skinZone,collapse:rollRig,bodyVersion,shotFrame,
   restOnly:!!c.resting,reviewOnly:true,genes,
   dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(body);root.removeFromParent();releaseSkin(mesh);}};
 }

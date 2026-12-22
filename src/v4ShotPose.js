@@ -1,3 +1,4 @@
+import {expansionMammalShotRig} from "./v4ExpansionMammalModels.js";
 import * as T from "../vendor/three.module.min.js";
 
 // Fictional game-space coordinates only. The normalized classifier frame
@@ -21,7 +22,7 @@ function bonesOf(model){
  const bones=[];model.root.traverse(o=>{if(o.isBone)bones.push(o)});
  return bones;
 }
-export const sharedShotRig=rig=>["buck-1","mule-1","antelope-1"].includes(rig);
+export const sharedShotRig=rig=>["buck-1","mule-1","antelope-1"].includes(rig)||expansionMammalShotRig(rig);
 export function validShotPose(p){
  if(!p||p.version!==1||!sharedShotRig(p.rig)||!Array.isArray(p.bones)||p.bones.length<1||p.bones.length>48||
     !finite(p.range,900)||p.range<=0||(p.interior!==undefined&&!vec(p.interior,10))||

@@ -1,3 +1,4 @@
+import {expansionMammalShotRig} from "./v4ExpansionMammalModels.js";
 import * as T from "../vendor/three.module.min.js";
 
 // Decorative, game-rig-aligned skeleton. These meshes are not additional
@@ -23,6 +24,19 @@ export function xraySkeleton(model,frame,group){
   if(points.length<2)return;
   mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),Math.max(8,points.length*2),r,5,false),opacity);
  }
+ if(expansionMammalShotRig(model.bodyVersion)){
+  for(const leg of ["ForeL","ForeR","HindL","HindR"]){
+   const p=[leg,leg+"Knee",leg+"Foot"].map(joint);
+   link(p[0],p[1],.014);link(p[1],p[2],.009);
+   p.forEach((v,i)=>ball(v,i===0?.018:.01));
+  }
+  link(joint("Spine"),joint("Neck"),.018);
+  link(joint("Neck"),joint("Head"),.014);
+  link(joint("Spine"),joint("Tail"),.011);
+  link(joint("Tail"),joint("TailMid"),.008);
+  link(joint("TailMid"),joint("Brush"),.006);
+  ball(joint("Head"),.038);
+ }else{
  for(const side of ["Left","Right"])for(const front of [true,false]){
   const base=front?"Front":"Rear",names=[base+"Upper",base+(front?"Elbow":"Stifle"),base+"Lower",base+"Foot"];
   const p=names.map(n=>joint(n+side));
@@ -32,6 +46,7 @@ export function xraySkeleton(model,frame,group){
  link(joint("Spine"),joint("Neck"),.022);
  link(joint("Neck"),joint("Skull"),.018);
  link(joint("Spine"),joint("Tail"),.012);
+ }
  // Stylized vertebrae and ribs in the same virtual torso frame.
  const spine=Array.from({length:11},(_,i)=>point(-.79+i*.15,.61+.06*Math.sin(i*.34),0));
  for(let i=0;i<spine.length;i++){ball(spine[i],.018);if(i)link(spine[i-1],spine[i],.011)}

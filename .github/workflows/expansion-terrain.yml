@@ -31,3 +31,4 @@ jobs:
       - run: node --test test/v4-expansion-mammal-score.test.mjs
       - run: node dev/expansion-mammal-rarity-survey.mjs 65536 0
       - run: node dev/expansion-mammal-rarity-survey.mjs 65536 131072
+      - run: node --test test/v4-expansion-mammal-shot.test.mjs test/v4-shot-pose.test.js
