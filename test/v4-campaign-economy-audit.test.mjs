@@ -13,7 +13,7 @@ import {expansionCatalog} from "../src/v4ExpansionCampaignData.js";
 import {expansionDrafts} from "../src/v4ExpansionDrafts.js";
 import {compileDraft} from "../src/v4ExpansionDraftCompiler.js";
 import {expansionWeaponModels} from "../src/v4ExpansionRuntimeCatalog.js";
-import {campaignEconomyOrder,campaignClassMilestones,campaignModelMilestones,classMilestonePassed,auditGearAtContract,auditCampaignEconomy,proposeEarlierClassMilestones,summarizeCampaignEconomy} from "../planning/v4CampaignEconomyAudit.js";
+import {campaignEconomyOrder,campaignClassMilestones,campaignModelMilestones,classMilestonePassed,auditGearAtContract,auditPermittedTrophyGear,auditCampaignEconomy,proposeEarlierClassMilestones,summarizeCampaignEconomy} from "../planning/v4CampaignEconomyAudit.js";
 const inspect=(wallet,requiredClass,region,completedGates,modelsByClass)=>auditGearAtContract(wallet,requiredClass,{region,completedGates,modelsByClass});
 
 test("canonical class milestones have no wealth shortcut or same-gate circular unlock",()=>{
@@ -87,7 +87,7 @@ function fixture(){
     jobs.push({id,regionId:region,chapter:gate+1,reward:20,xp:10,requiredClass:null,advisoryClass:"unavailable-class"});
    }
    const trophy=region+".g"+gate;gates.push({contracts,trophy});
-   chapters.push({trophy:{id:trophy}});
+   chapters.push({trophy:{id:trophy,requiredClass:"rifle"}});
    // synthetic fixture for testing arithmetic only, not campaign/review evidence
    trophyProfiles[trophy]={id:trophy,region:regionSlot(region),requiredClass:"rifle",permittedModels:[0],reward:100,xp:50};
   }
@@ -187,6 +187,12 @@ test("real twenty-region authored source uses 900 distinct IDs and reports curre
   assert.ok(lever.slice(1).every(x=>x.spent===0));
  }
  assert.ok(r.blockers.every(b=>b.model===null));
+ if(expansionWeaponModels()["double-rifle"]?.includes(14)){
+  const twin=r.rows.filter(x=>x.requiredClass==="double-rifle"&&x.kind==="contract");
+  assert.equal(twin.length,4);assert.ok(twin.every(x=>x.model===14&&x.conditional&&x.reasons.length===0));
+  assert.equal(twin[0].spent,3250);assert.ok(twin[0].before.credits>=3250&&twin[0].before.xp>=1200);
+  assert.ok(twin.slice(1).every(x=>x.spent===0));
+ }
  const correction=proposeEarlierClassMilestones({drafts:[...legacy.legacyCampaignDrafts(compileDraft),...expansionDrafts()],catalog:[...legacy.legacyCampaignCatalog(),...expansionCatalog]});
  assert.ok(correction.changes.every(c=>c.readyForIntegration===false));
  const summary=summarizeCampaignEconomy(r);assert.equal(summary.length,20);assert.equal(summary.reduce((sum,s)=>sum+s.assignments,0),900);
@@ -215,4 +221,33 @@ test("new independent CR lever acquisition requires exact canonical model and Mo
  a.credits=1950;const old=JSON.stringify(a),result=inspect(a,"lever-action","montana",0);
  assert.equal(result.ok,true);assert.equal(result.model,13);assert.equal(result.spent,1950);assert.equal(result.account.credits,0);assert.deepEqual(result.account.gear[13],[0,0,0,0]);assert.equal(JSON.stringify(a),old);
  a.gear[repeater]=[0,0,0,0];assert.equal(inspect(a,"lever-action","montana",0).spent,0);
+});
+
+test("advisory trophy class stays null; only exact permitted models, ownership or actual specialized acquisition unlock",()=>{
+ const f=fixture(),id=f.drafts[0].definition.gates[0].trophy,p=f.trophyProfiles[id],authored=f.catalog[0].chapters[0].trophy;
+ delete authored.requiredClass;authored.advisoryClass="heavy-rifle";p.requiredClass=null;p.permittedModels=[0,marsh];
+ const ready=auditCampaignEconomy(f);assert.equal(ready.ready,true);assert.equal(ready.rows[8].requiredClass,null);assert.equal(ready.rows[8].model,0);
+ p.requiredClass="rifle";assert.deepEqual(auditCampaignEconomy(f).rows[8].reasons,["unbound-trophy-profile"]);
+ p.requiredClass=null;p.permittedModels=[marsh];
+ const blocked=auditCampaignEconomy(f);assert.deepEqual(blocked.rows[8].reasons,["late-story-unlock"]);assert.equal(blocked.rows[8].model,null);
+ assert.deepEqual(auditCampaignEconomy({...f,modelsByRegion:new Map([["ohio",{rifle:[0]}]])}).rows[8].reasons,["unbound-trophy-profile"]);
+ const a=fresh().freeHunt;a.credits=100000;a.xp=100000;
+ assert.equal(auditPermittedTrophyGear(a,[7],{region:"ohio",completedGates:0}).reason,"late-story-unlock"); // heavy, not broad rifle
+ assert.equal(auditPermittedTrophyGear(a,[7],{region:"okavango",completedGates:4}).model,7);
+ a.gear[7]=[0,0,0,0];assert.equal(auditPermittedTrophyGear(a,[7],{region:"ohio",completedGates:0}).spent,0);
+ assert.equal(auditPermittedTrophyGear(a,[marsh,marsh],{region:"ohio",completedGates:3}).ok,false);
+});
+test("exact new CR double-rifle model story milestone never follows XP alone",()=>{
+ const a=fresh().freeHunt;a.credits=100000;a.xp=100000;
+ assert.deepEqual(campaignModelMilestones()[14],["serengeti",4]);
+ const models=expansionWeaponModels();
+ if(!models["double-rifle"]?.includes(14)){
+  assert.equal(inspect(a,"double-rifle","serengeti",4,{"double-rifle":[14]}).reason,"unrecognized-class-model");
+  return;
+ }
+ assert.equal(cost(a,14),3250);assert.equal(inspect(a,"double-rifle","serengeti",3).reason,"late-story-unlock");
+ assert.equal(auditPermittedTrophyGear(a,[14],{region:"serengeti",completedGates:3}).reason,"late-story-unlock");
+ assert.equal(auditGearAtContract(a,"double-rifle",{region:"serengeti",completedGates:4,modelMilestones:{}}).reason,"missing-model-milestone");
+ a.xp=1199;assert.equal(inspect(a,"double-rifle","serengeti",4).reason,"xp-locked");a.xp=1200;
+ a.credits=3250;const w=inspect(a,"double-rifle","serengeti",4);assert.equal(w.model,14);assert.equal(w.spent,3250);assert.equal(w.account.credits,0);
 });
