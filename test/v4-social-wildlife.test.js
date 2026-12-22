@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {species} from "../src/game.js";
-import {socialCompanion,visitorCompanions} from "../src/population.js";
+import {socialCompanion,visitorCompanions,socialLeader} from "../src/population.js";
+import {Vector3} from "../vendor/three.module.min.js";
+import {visitorSocialGoal} from "../src/v4WildlifeFoundation.js";
 const spec=name=>species.find(s=>s.name===name);
 const record=(id,sex,age,herd=0,parents=[])=>({seed:id.repeat(32),sex,born:120-age,herd,parents,seen:119});
 test("mature deer form bachelor groups outside the rut, not mixed adult groups",()=>{
@@ -31,4 +33,24 @@ test("bushpig companions are actual resident family members, not solitary adult 
  assert.ok(!choices.includes(boar));
  assert.ok(choices.every(r=>w.regions[4].Bushpig.includes(r)));
  assert.deepEqual(visitorCompanions(w,4,s,boar,new Set(),3,()=>.5),[]);
+});
+
+test("juvenile follows its actual mother before nearer unrelated companions",()=>{
+ const s=spec("Whitetail"),dam=record("a","Female",48,0),young=record("b","Male",8,0,[dam.seed,"c".repeat(32)]),peer=record("d","Female",36);
+ const actor=(record,x,mode="walk")=>({spec:s,record,mode,root:{position:new Vector3(x,0,-20)}});
+ const a=actor(young,0),m=actor(dam,10),b=actor(peer,3);
+ assert.deepEqual(socialLeader(a,[a,m,b],120,5),{x:10,z:-20,family:true});
+ m.mode="flee";
+ assert.deepEqual(socialLeader(a,[a,m,b],120,5),{x:3,z:-20,family:false});
+ b.departing=true;
+ assert.equal(socialLeader(a,[a,m,b],120,5),null);
+});
+test("social destinations preserve space, reject water and choose an alternate flank",()=>{
+ const p={x:0,z:-20},g={x:8,z:-20,family:true},habitat={half:20,far:40};
+ const goal=visitorSocialGoal(p,g,habitat,()=>true,()=>false);
+ assert.ok(Math.abs(Math.hypot(goal.x-g.x,goal.z-g.z)-1.6)<1e-8);
+ const alternative=visitorSocialGoal(p,g,habitat,(x,z)=>Math.abs(z+20)>.1,()=>false);
+ assert.ok(alternative&&Math.abs(alternative.z+20)>.1);
+ assert.equal(visitorSocialGoal(p,g,habitat,()=>true,()=>true),null);
+ assert.equal(visitorSocialGoal(p,{x:1,z:-20},habitat,()=>true,()=>false),null);
 });
