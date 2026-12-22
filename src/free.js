@@ -1,3 +1,4 @@
+import {archeryAllowed} from "./v4Archery.js";
 import {recordQuality} from "./v4PropertyManagement.js";
 import {annualHunt,settleTag} from "./ohioTags.js";
 import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
@@ -34,7 +35,7 @@ export function plan(state,destination,ids,gun) {
   if(destination!=="ohio"&&destination!=="reserve"&&(!Number.isInteger(destination)||destination<0||destination>=reserve))return;
   const c=destination==="ohio"?ohio:destination==="reserve"?reserve:destination;
   const account=state.freeHunt, species=localSpecies(c);
-  if (!species.length || !access(state.next,0).free || !Number.isInteger(gun) || !account.gear[gun]) return;
+  if (!species.length || !access(state.next,0).free || !Number.isInteger(gun) || !account.gear[gun] || !archeryAllowed(gun,c,true)) return;
   const kit=ids.map(id=>fieldSupplies.find(item=>item.id===id));
   if (kit.some(item=>!item || !account.stock[item.id] || !species.some(s=>matches(item,c,s)))) return;
   if (new Set(kit.map(i=>i.slot)).size!==kit.length) return;

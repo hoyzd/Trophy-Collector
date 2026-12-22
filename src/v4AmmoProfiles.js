@@ -1,3 +1,4 @@
+import {archeryWeapon} from "./v4Archery.js";
 import {marsh} from "./specialists.js";
 // Fictional Free Hunt loadout cards; values are abstract game stats.
 // The default is unchanged and story/trial equipment remains separate.
@@ -6,7 +7,7 @@ export const ammoProfiles=Object.freeze({
   precision:Object.freeze({label:"Precision",power:-12,accuracy:8}),
   impact:Object.freeze({label:"Impact",power:16,accuracy:-8})
 });
-const owns=(a,g)=>Number.isSafeInteger(g)&&g>=0&&g!==marsh&&Array.isArray(a?.gear?.[g]);
+const owns=(a,g)=>Number.isSafeInteger(g)&&g>=0&&g!==marsh&&!archeryWeapon(g)&&Array.isArray(a?.gear?.[g]);
 export function validAmmoProfiles(a){
  const v=a?.ammoProfiles;
  if(v===undefined)return true;
