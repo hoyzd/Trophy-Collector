@@ -40,12 +40,13 @@ test("every playable species and regional boss has a model review disposition",(
   const antelope=["Impala","Gazelle","Springbok","Lechwe","Waterbuck","Bongo","Oryx","Kudu","Sitatunga","Eland","Duiker"];
   const heavy=["Wildebeest","Warthog","Cheetah","Lion","Zebra","Hippo","Rhino","Elephant","Okapi","Elk","Giraffe","Ostrich","Moose"];
   const canids=["Coyote","Silver-phase red fox"];
+  const expansion=["Mountain lion","Black bear","Coyote","Red fox"];
   const pending=`Buffalo Leopard Crocodile Bushpig`.split(" ");
-  pending.push("Eastern wild turkey","Feral hog","Mountain lion","Black bear","Red fox");
+  pending.push("Eastern wild turkey","Feral hog");
   const current=species.filter(supported).map(s=>s.name);
-  assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy,...antelope]));
+  assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy,...antelope,...expansion]));
   const names=new Set([...species.map(s=>s.name),...order.flatMap(c=>cases(c).map(e=>e.animal))]);
-  assert.deepEqual(names,new Set([...deer,...heavy,...antelope,...canids,...pending]));
+  assert.deepEqual(names,new Set([...deer,...heavy,...antelope,...canids,...pending,...expansion]));
 });
 
 test("hippo campaign saves retain the actual body and legacy socket dimensions",()=>{

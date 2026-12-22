@@ -3,8 +3,8 @@ import {expansionMammalModels} from "./v4ExpansionMammalModels.js";
 import {candidateCoatShader} from "./v4ExpansionCandidateCoat.js";
 import * as T from "../vendor/three.module.min.js";
 import {rigInstance,releaseSkin,groundRig,rollRig} from "./rig.js";
-// Development-only adapter for actual imported and skinned GLBs.
-// No candidate is inserted into the released wildlife registry by this code.
+// Actual imported and skinned GLBs, with four registered immutable revisions.
+// Other entries are retained for review only until their morphology is complete.
 const config=Object.freeze({
  "Bighorn sheep":{file:"bighorn-sheep",torso:[-.09,.56,.34,.22,.15]},
  "Dall sheep":{file:"dall-sheep",torso:[-.10,.56,.35,.21,.14]},
@@ -72,6 +72,6 @@ export function expansionCandidateModel(asset,scene,name,genes={}){
  const bodyVersion=expansionMammalModels[name]?.revision;
  const shotFrame=bodyVersion?bindShotFrame(root,bone("Spine"),torso):undefined;
  return {root,head,neck,bone,meshes:[mesh],torso,fieldPose,skinZone,collapse:rollRig,bodyVersion,shotFrame,
-  restOnly:!!c.resting,reviewOnly:true,genes,
+  restOnly:!!c.resting,reviewOnly:!bodyVersion,genes,
   dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(body);root.removeFromParent();releaseSkin(mesh);}};
 }

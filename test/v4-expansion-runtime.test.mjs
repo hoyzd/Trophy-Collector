@@ -9,7 +9,7 @@ test("expansion roster maps only genuine existing species and reports missing an
  assert.equal(roster.mapping.Elk,"Elk");
  assert.ok(roster.missing.includes("Bighorn sheep"));
  assert.equal(roster.mapping["Mountain lion"],"Mountain lion");
- assert.ok(roster.unrigged.includes("Mountain lion"));
+ assert.ok(!roster.unrigged.includes("Mountain lion"));
  assert.equal(expansionRoster(7),null);
  for(let slot=8;slot<20;slot++){
   const r=expansionRoster(slot);

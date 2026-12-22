@@ -12,7 +12,7 @@ test("approved mammal definitions are appended without shifting existing saved i
  assert.equal(new Set(species.map(s=>s.name)).size,species.length);
  for(const spec of expansionMammals){
   assert.ok(traits[spec.name]);assert.equal(herdGoal(spec),expansionMammalGroupMax[spec.name]);
-  assert.equal(supported(spec),false); // binary and coat release gate remains closed
+  assert.equal(supported(spec),true); // binary is now local; incomplete regional roster remains locked
   assert.ok(regions.slice(8).every(r=>!r.includes(spec)));
  }
 });

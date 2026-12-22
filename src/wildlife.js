@@ -1,3 +1,4 @@
+import {expansionMammalModels} from "./v4ExpansionMammalModels.js";
 import {builds} from "./buck/antelope.js";
 import {animal} from "./models.js";
 import {loadAsset} from "./assets.js";
@@ -6,6 +7,7 @@ import {loadAsset} from "./assets.js";
 // used on live wildlife. Older saves without a revision keep classic bodies.
 const revisions={Moose:["moose-1"],Ostrich:["ostrich-1"],Giraffe:["giraffe-1"],Elk:["elk-1"],Okapi:["okapi-1"],Wildebeest:["wildebeest-1"],Warthog:["warthog-1"],Cheetah:["cheetah-1"],Lion:["lion-1"],Zebra:["zebra-1"],Whitetail:["buck-1"],Mule:["mule-1"],Hippo:["hippo-1"],Rhino:["rhino-1"],Elephant:["elephant-1"]};
 for(const name of Object.keys(builds))revisions[name]=["antelope-1"];
+for(const [name,model] of Object.entries(expansionMammalModels))revisions[name]=[model.revision];
 const current=spec=>revisions[spec.name]?.at(-1);
 const deer=async high=>(await import("./buck/model.js")).prepare(high);
 const ungulate=file=>async()=>{
@@ -46,6 +48,17 @@ const builders={
   }
 };
 
+// These four local binary assets are integrated on the development branch.
+ // Regional access remains independently gated by a complete, reviewed roster.
+for(const [name,model] of Object.entries(expansionMammalModels)){
+ builders[model.revision]=async()=>{
+  const [{expansionCandidateModel},asset]=await Promise.all([import("./v4ExpansionCandidateRig.js"),loadAsset(model.file)]);
+  return (scene,spec,boss,g)=>{
+   if(spec.name!==name)throw Error("Wrong species for immutable model revision");
+   return expansionCandidateModel(asset,scene,name,g);
+  };
+ };
+}
 export const supported=spec=>!!current(spec);
 export const currentBodyVersion=spec=>spec&&current(spec)||null;
 export async function fieldBuilder(species,{strict=false}={}){
@@ -54,11 +67,11 @@ export async function fieldBuilder(species,{strict=false}={}){
   await Promise.all(species.filter(supported).map(async spec=>{
     const version=current(spec);
     try{ready.set(spec,await builders[version](false))}
-    catch(error){if(strict)throw error;console.warn("Using classic model for "+spec.name,error)}
+    catch(error){if(strict||expansionMammalModels[spec.name])throw error;console.warn("Using classic model for "+spec.name,error)}
   }));
   return (scene,spec,boss,g)=>{
     const build=ready.get(spec);
-    if(!build){if(strict)throw Error("Missing reviewed wildlife renderer");return animal(scene,spec,boss,g);}
+    if(!build){if(strict||expansionMammalModels[spec.name])throw Error("Missing reviewed wildlife renderer");return animal(scene,spec,boss,g);}
     return Object.assign(build(scene,spec,boss,g),{bodyVersion:current(spec)});
   };
 }
