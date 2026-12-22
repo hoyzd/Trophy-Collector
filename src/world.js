@@ -1,10 +1,11 @@
+import {sabalPalmCrown,mangrovePropRoots} from "./v4WetlandTreeGeometry.js";
 import {skylineRidges} from "./v4ExpansionSkyline.js";
 import {expansionSite,expansionHeight,expansionWater,expansionWaterBoundary} from "./v4ExpansionTerrain.js";
 import {fieldView,fieldCoordinate} from "./v4FieldScale.js";
 import {fieldSurface,terrainOccludes} from "./v4TerrainSightline.js";
 import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
-import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps,visitorTerrainCandidate,visitorUnderstory,visitorGrassTufts} from "./v4Habitat.js";
+import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps,visitorTerrainCandidate,visitorUnderstory,visitorForeground,visitorGrassTufts} from "./v4Habitat.js";
 
 export function light(scene) {
   scene.add(new T.HemisphereLight(0xfff5df, 0xb59886, 1.65));
@@ -28,23 +29,6 @@ function needleCrown(layers=10,sides=18){
  const g=new T.BufferGeometry();
  g.setAttribute("position",new T.Float32BufferAttribute(xyz,3));g.computeVertexNormals();
  return g;
-}
-// Palm fronds are slender tapered, drooping leaf fans. Their silhouettes
-// differ from both cypress crowns and the irregular alpine needles.
-function palmCrown(){
- const points=[];
- for(let i=0;i<10;i++){
-  const a=i*Math.PI*.2,c=Math.cos(a),s=Math.sin(a);
-  for(let j=0;j<7;j++){
-   const t0=j/7,t1=(j+1)/7;
-   const point=(t,side)=>{const width=.060*Math.sin(Math.PI*t);
-    return [c*.44*t-s*width*side,.99+Math.sin(Math.PI*t)*.13-t*t*.21,s*.44*t+c*width*side];};
-   points.push(...point(t0,-1),...point(t1,0),...point(t0,0),...point(t0,0),...point(t1,1),...point(t0,1),
-    ...point(t0,-1),...point(t1,-1),...point(t1,0),...point(t0,0),...point(t1,0),...point(t1,1));
-  }
- }
- const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(points,3));geo.computeVertexNormals();
- return geo;
 }
 function distantRidges(scene,profile){
  for(const {rows,band,color} of skylineRidges(profile)){
@@ -233,12 +217,15 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     trees=trees.map(([x,h,z],i)=>i%3===0?[x,Math.min(h*.56,4.2),z,1+(i*7+extra.site)%3]:[x,h,z,4+((i+extra.site)%2)]);
   }
 
+  if(extra?.treeKind==="palm")trees=trees.map(([x,h,z])=>[x,h,z,6]);
+  if(extra?.treeKind==="mangrove")trees=trees.map(([x,h,z])=>[x,h,z,7]);
   const juvenile=card=>card>=1&&card<=3;
-  const cardKey=card=>juvenile(card)?"pine-card-"+card:"mature-pine-"+(card-3);
-  for(const [x,h,z,card] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*(juvenile(card)?.022:.057),tree:true});
+  const cardKey=card=>juvenile(card)?"pine-card-"+card:card===6?"sabal-palm-card":card===7?"red-mangrove-card":"mature-pine-"+(card-3);
+  for(const [x,h,z,card] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*(extra?.treeKind==="mangrove"?.17:juvenile(card)?.022:.057),tree:true});
   const trunks=batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
     let [x, h, z, card] = trees[i];
-    const r=h*(juvenile(card)?.022:card>=4?.035:.056);return [x, h / 2, z, r, h, r, 0x543c28];
+    const coastal=card>=6&&scenery?.[cardKey(card)],trunkH=coastal?h*(card===6?.68:.57):h;
+    const r=h*(juvenile(card)?.022:card===4||card===5?.035:.056);return [x,trunkH/2,z,r,trunkH,r,card===6?0x827663:0x543c28];
   });
   if(!["conifer","alpine","palm"].includes(extra?.treeKind))batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
     let [x, h, z] = trees[i >> 2];
@@ -256,12 +243,12 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   });
   const saplingMaterials=[];
   const textured=extra?trees.filter(([, , ,card])=>card&&scenery?.[cardKey(card)]):[];
-  for(let card=1;card<=5;card++){
+  for(let card=1;card<=7;card++){
     const asset=scenery?.[cardKey(card)],set=textured.filter(t=>t[3]===card);
     if(!asset||!set.length)continue;
     const mesh=new T.InstancedMesh(asset.geometry,asset.material.clone(),set.length);
     set.forEach(([x,h,z],i)=>{
-      dummy.position.set(x,height(x,z)+h*.5,z);dummy.rotation.set(0,Math.atan2(-x,-z),0);
+      dummy.position.set(x,height(x,z)+h*.5,z);dummy.rotation.set(0,Math.atan2(-x,-z)+(card>=6&&(i+extra.site)%2===1?Math.PI:0),0);
       dummy.scale.set(h*asset.width,h,1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
       mesh.setColorAt(i,new T.Color(0xf2f0df));
     });
@@ -270,10 +257,14 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   const modeled=extra?trees.filter(t=>!t[3]||!scenery?.[cardKey(t[3])]):trees;
   const closeTree=extra?modeled.filter(([x,h,z])=>Math.abs(x)<45&&z>-75):modeled;
   const farTree=extra?modeled.filter(([x,h,z])=>Math.abs(x)>=45||z<=-75):[];
+  const rootMeshes=[];
   if(extra?.treeKind==="palm"){
-    batch(palmCrown(),trees.length,i=>{
-      const [x,h,z]=trees[i];return [x,0,z,h*.9,h,h*.9,extra.foliage];
-    },new T.MeshStandardMaterial({side:T.DoubleSide}));
+    for(const [tier,detail] of [[closeTree,16],[farTree,8]])for(const variant of [0,1]){
+      const set=tier.filter((_,i)=>i%2===variant);
+      if(set.length)batch(sabalPalmCrown(variant,detail),set.length,i=>{
+        const [x,h,z]=set[i];return [x,0,z,h*.85,h,h*.85,extra.foliage];
+      },new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true}));
+    }
   }else if(extra?.treeKind==="conifer"||extra?.treeKind==="alpine"){
     for(const [set,layers,sides] of [[closeTree,10,18],[farTree,6,10]])if(set.length)
       batch(needleCrown(layers,sides),set.length,i=>{
@@ -290,10 +281,12 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       return [x+Math.cos(angle)*r,h*(.73+.25*(i%5)/4),z+Math.sin(angle)*r,
         h*(scrub?.15:.19),h*(broad?.17:.12),h*(scrub?.13:.18),tint];
     });
-    if(extra.treeKind==="mangrove")batch(new T.CylinderGeometry(.26,1,1,7),trees.length*5,i=>{
-      const [x,h,z]=trees[Math.floor(i/5)],dir=(i%5-2)*.18;
-      return [x+dir*h*.33,h*.12,z,h*.032,h*.32,h*.032,0x604b38,dir*2.5];
-    });
+    if(extra.treeKind==="mangrove")for(const variant of [0,1]){
+      const set=trees.filter((_,i)=>i%2===variant);
+      if(set.length)rootMeshes.push(batch(mangrovePropRoots(variant),set.length,i=>{
+       const [x,h,z]=set[i];return [x,0,z,h,h,h,0x78614a];
+      },new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})));
+    }
     if(extra.treeKind==="cypress")batch(new T.CylinderGeometry(.45,1,1,9),trees.length,i=>{
       const [x,h,z]=trees[i];return [x,h*.09,z,h*.13,h*.18,h*.13,0x6c5640];
     });
@@ -339,7 +332,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     ];
   },importedGrass?.material?.clone());
   const solid=habitat?visitorLandscapeProps(habitat,c):null;
-  if(solid)solid.push(...visitorUnderstory(habitat,c,solid));
+  if(solid){solid.push(...visitorUnderstory(habitat,c,solid));if(extra)solid.push(...visitorForeground(habitat,c,solid));}
   const rockProps=solid?.filter(o=>o.kind==="rock");
   const importedRock=extra?scenery?.stone:null;
   let rocks;
@@ -517,11 +510,11 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     motes.position.x = Math.sin(t * 0.24) * 2;
     pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
   };
-  return Object.assign(animate,{height,obstacles,habitat,texturedSaplings:textured.filter(t=>juvenile(t[3])).length,texturedMaturePines:textured.filter(t=>!juvenile(t[3])).length,setWeather(sky){if(habitat)skyTarget=sky;},
+  return Object.assign(animate,{height,obstacles,habitat,texturedSaplings:textured.filter(t=>juvenile(t[3])).length,texturedMaturePines:textured.filter(t=>t[3]===4||t[3]===5).length,texturedCoastalTrees:textured.filter(t=>t[3]>=6).length,setWeather(sky){if(habitat)skyTarget=sky;},
     blocked(ray,distance){
       const old=ray.far;
       ray.far=distance;
-      const hit=ray.intersectObjects([trunks,...rockMeshes,...cover],false).length>0;
+      const hit=ray.intersectObjects([trunks,...rootMeshes,...rockMeshes,...cover],false).length>0;
       // Ridges must conceal real animals, not just look like raised scenery.
       // Avoid the expensive ground-mesh raycast unless a bounded height
       // sample suggests an intersection before the target.
