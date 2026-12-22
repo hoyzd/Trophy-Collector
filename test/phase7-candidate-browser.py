@@ -164,4 +164,33 @@ with sync_playwright() as pw:
     data=pronghorn.pop("img")
     (out/"pronghorn-original-review.jpeg").write_bytes(base64.b64decode(data.split(",",1)[1]))
     (out/"pronghorn-original-review.json").write_text(json.dumps(pronghorn,indent=2))
+    marmot=page.evaluate("""async()=>{
+      const T=await import('/vendor/three.module.min.js'),{GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
+      const {authoredWildlife}=await import('/src/authoredWildlife.js');
+      const asset=await new GLTFLoader().loadAsync('/candidate-output/marmot-review/marmot-original.glb');
+      const scene=new T.Scene(),renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+      scene.background=new T.Color('#39463c');scene.add(new T.HemisphereLight(0xfff2d9,0x7b8d76,2.5));
+      const sun=new T.DirectionalLight(0xffead4,2.3);sun.position.set(2,3,4);scene.add(sun);
+      const genes={reviewOnly:true,unit:1,frame:1,chest:1,sex:'Male',shade:2,coat:'Natural',seed:'bc'.repeat(16),maturity:1};
+      let denied=false;try{authoredWildlife(asset,scene,{name:'Marmot',type:'small'},false,{...genes,reviewOnly:false});}catch{denied=true;}
+      if(!denied)throw Error('Unapproved marmot accepted');
+      const a=authoredWildlife(asset,scene,{name:'Marmot',type:'small'},false,genes);
+      if(!a.reviewOnly||a.crownRoot)throw Error('Unapproved marmot game body assigned');
+      renderer.setSize(420,250,false);const camera=new T.OrthographicCamera(-.45,.45,.28,-.28,.01,5);
+      const sheet=document.createElement('canvas');sheet.width=840;sheet.height=750;const ctx=sheet.getContext('2d'),seen=new Set();let steps=0;
+      for(let i=0;i<6;i++){
+        Object.assign(a,{velocity:i<2?0:i<4?.4:1.1,mode:i<2?'alert':i<4?'walk':'flee',phase:0,hurt:0,impacts:[]});
+        for(let j=0;j<10;j++)a.fieldPose(a,.045,{step(){steps++;}},i*.45+j*.045,()=>0);
+        camera.position.set(i%2?.6:.07,.23,.8);camera.lookAt(-.02,.14,0);
+        renderer.render(scene,camera);renderer.getContext().finish();
+        const x=i%2*420,y=Math.floor(i/2)*250;ctx.drawImage(renderer.domElement,x,y);
+        ctx.fillStyle='#fff';ctx.font='14px sans-serif';ctx.fillText(i<2?'Grounded alert':i<4?'Actual quadruped walk':'Actual run',x+8,y+20);seen.add(renderer.domElement.toDataURL());
+      }
+      const img=sheet.toDataURL('image/jpeg',.94);a.dispose();renderer.dispose();
+      return {reviewOnly:true,liveRegistration:false,restOnly:false,steps,distinctPoses:seen.size,img};
+    }""")
+    assert not errors,errors
+    data=marmot.pop("img")
+    (out/"marmot-original-review.jpeg").write_bytes(base64.b64decode(data.split(",",1)[1]))
+    (out/"marmot-original-review.json").write_text(json.dumps(marmot,indent=2))
     browser.close()

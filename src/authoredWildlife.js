@@ -11,7 +11,8 @@ const configs={
  Buffalo:{center:[-.06,.82,0],radii:[.64,.35,.31],stride:.67,lift:.08,rest:.35,graze:1.23,feedDip:.19},
  Bushpig:{center:[-.12,.69,0],radii:[.55,.29,.24],stride:.57,lift:.08,rest:.29,graze:1.18,feedDip:.16},
  Ostrich:{center:[-.11,1.08,0],radii:[.53,.32,.31],stride:.83,lift:.15,rest:.51,graze:1.15,feedDip:.29},
- Pronghorn:{center:[-.06,.74,0],radii:[.45,.20,.17],stride:.68,lift:.11,rest:.30,graze:1.28,feedDip:.23,reviewOnly:true}
+ Pronghorn:{center:[-.06,.74,0],radii:[.45,.20,.17],stride:.68,lift:.11,rest:.30,graze:1.28,feedDip:.23,reviewOnly:true},
+ Marmot:{center:[-.035,.155,0],radii:[.185,.113,.106],stride:.16,strideTrot:.035,runStride:.075,lift:.024,runLift:.018,rest:.047,graze:.48,feedDip:.037,bodyMotion:.23,gaitScale:2.1,reviewOnly:true}
 };
 export function authoredWildlife(asset,scene,spec,boss,g){
  const cfg=configs[spec.name],bird=spec.name==="Ostrich",buff=spec.name==="Buffalo";
@@ -138,16 +139,16 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   if(disposed)throw Error("Disposed authored rig");
   if(!Number.isFinite(dt)||dt<0||dt>1)throw Error("Invalid field interval");
   const stationary=["watch","drink","feed","rest","alert"].includes(a.mode);
-  const speed=stationary?0:Math.max(0,a.velocity||0)/unit,gait=visitorGait(spec.type,speed,spec.name),run=gait.run,stride=cfg.stride+.13*gait.trot+(bird?.66:.44)*run,stance=gait.stance;
+  const speed=stationary?0:Math.max(0,a.velocity||0)/unit,gait=visitorGait(spec.type,speed*(cfg.gaitScale??1),spec.name),run=gait.run,stride=cfg.stride+(cfg.strideTrot??.13)*gait.trot+(cfg.runStride??(bird?.66:.44))*run,stance=gait.stance;
   movement=damp(movement,speed>0?1:0,9,dt);feeding=damp(feeding,["graze","drink","feed"].includes(a.mode)&&!a.grazeScan?1:0,4,dt);bedding=damp(bedding,a.mode==="rest"?1:0,4,dt);alert=damp(alert,["alert","flee","charge"].includes(a.mode)?1:0,5,dt);
   injury=damp(injury,a.hurt>0?1:0,12,dt);
-  const prior=phase;phase+=speed*dt/Math.max(.22,stride*length);const wave=phase*Math.PI*2,clock=t+(a.phase||0);
-  const dip=movement*.022*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+cfg.feedDip*feeding*(1-.85*movement)+injury*.055;
+  const prior=phase;phase+=speed*dt/Math.max(cfg.gaitScale ? .08 : .22,stride*length);const wave=phase*Math.PI*2,clock=t+(a.phase||0);
+  const dip=movement*.022*(cfg.bodyMotion??1)*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+cfg.feedDip*feeding*(1-.85*movement)+injury*.055*(cfg.bodyMotion??1);
   spine.position.y=rest-dip;
   const contacts=[];
   for(const [i,leg] of legs.entries()){
    const delay=bird?i*.5:importedGaitDelay(i,gait,spec.type);
-   if(movement>.0001||dip>.0001)leg.solve((phase+1-delay)%1,movement,dip,stride,stance,cfg.lift+run*(bird?.12:.06));
+   if(movement>.0001||dip>.0001)leg.solve((phase+1-delay)%1,movement,dip,stride,stance,cfg.lift+run*(cfg.runLift??(bird?.12:.06)));
    else{for(const n of [names[i],names[i]+"Knee",names[i]+"Foot"])joint(n).rotation.set(0,0,0);}
    if(movement>.05&&Math.floor(phase-delay)!==Math.floor(prior-delay)&&trail?.step)contacts.push(leg);
   }
