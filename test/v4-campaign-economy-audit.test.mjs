@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fresh,cost,species} from "../src/game.js";
+import {fresh,cost,species,unlocked} from "../src/game.js";
 import {expansionDraft} from "../src/v4ExpansionDrafts.js";
 import {createExpansionProgression} from "../src/v4ExpansionProgression.js";
 import {commitExpansionReward} from "../src/v4ExpansionReward.js";
@@ -12,7 +12,8 @@ import {regionSlot} from "../src/v4RegionSlots.js";
 import {expansionCatalog} from "../src/v4ExpansionCampaignData.js";
 import {expansionDrafts} from "../src/v4ExpansionDrafts.js";
 import {compileDraft} from "../src/v4ExpansionDraftCompiler.js";
-import {campaignEconomyOrder,campaignClassMilestones,classMilestonePassed,auditGearAtContract,auditCampaignEconomy,proposeEarlierClassMilestones,summarizeCampaignEconomy} from "../planning/v4CampaignEconomyAudit.js";
+import {expansionWeaponModels} from "../src/v4ExpansionRuntimeCatalog.js";
+import {campaignEconomyOrder,campaignClassMilestones,campaignModelMilestones,classMilestonePassed,auditGearAtContract,auditCampaignEconomy,proposeEarlierClassMilestones,summarizeCampaignEconomy} from "../planning/v4CampaignEconomyAudit.js";
 const inspect=(wallet,requiredClass,region,completedGates,modelsByClass)=>auditGearAtContract(wallet,requiredClass,{region,completedGates,modelsByClass});
 
 test("canonical class milestones have no wealth shortcut or same-gate circular unlock",()=>{
@@ -46,7 +47,7 @@ test("purchase witness uses real Free Hunt XP and CR; no campaign account, TC or
  const c=inspect(b.account,"shotgun","ohio",0);
  assert.equal(c.ok,true);assert.equal(c.spent,0); // historical model retained
  assert.equal(auditGearAtContract(b.account,"shotgun",{region:"ohio",completedGates:0,modelMilestones:{[marsh]:["reserve",5]}}).ok,true);
- assert.equal(inspect(a.freeHunt,"lever-action","montana",0).reason,"no-credit-acquisition");
+ if(!expansionWeaponModels()["lever-action"]?.includes(13))assert.equal(inspect(a.freeHunt,"lever-action","montana",0).reason,"no-credit-acquisition");
  b.account.gear[repeater]=[0,0,0,0];
  assert.equal(inspect(b.account,"lever-action","montana",0).spent,0);
 });
@@ -186,4 +187,26 @@ test("real twenty-region authored source uses 900 distinct IDs and reports curre
  assert.equal(summary.reduce((sum,s)=>sum+s.economicallyWitnessedSteps,0),r.economicallyReachablePrefix);
  console.log("Staged correction candidates",JSON.stringify(correction.changes));
  console.log("Economy audit counts",JSON.stringify({assignments:r.assignments,reachablePrefix:r.economicallyReachablePrefix,blockers:r.blockers.length,projection:r.projected}));
+});
+
+test("new independent CR lever acquisition requires exact canonical model and Montana story milestone; collectible ownership persists",()=>{
+ const models=expansionWeaponModels(),a=fresh().freeHunt;
+ a.credits=10000;a.xp=10000;
+ assert.deepEqual(campaignModelMilestones()[13],["montana",0]);
+ if(!models["lever-action"]?.includes(13)){
+  // Older candidate source remains fail-closed; actual newly reconciled class
+  // mapping must be present before this is a gameplay availability witness.
+  assert.equal(inspect(a,"lever-action","montana",0,{"lever-action":[13]}).reason,"unrecognized-class-model");
+  return;
+ }
+ assert.equal(cost(a,13),1950);assert.equal(Number.isFinite(cost(a,repeater)),false);
+ assert.equal(inspect(a,"lever-action","alaska",5).reason,"late-story-unlock");
+ assert.equal(inspect(a,"lever-action","montana",0,{"lever-action":[repeater]}).reason,"no-credit-acquisition");
+ assert.equal(auditGearAtContract(a,"lever-action",{region:"montana",completedGates:0,modelMilestones:{}}).reason,"missing-model-milestone");
+ assert.equal(auditGearAtContract(a,"lever-action",{region:"montana",completedGates:0,modelMilestones:{13:["montana",1]}}).reason,"late-model-unlock");
+ a.xp=649;assert.equal(unlocked(a,13),false);assert.equal(inspect(a,"lever-action","montana",0).reason,"xp-locked");
+ a.xp=650;a.credits=1949;assert.equal(inspect(a,"lever-action","montana",0).reason,"unaffordable");
+ a.credits=1950;const old=JSON.stringify(a),result=inspect(a,"lever-action","montana",0);
+ assert.equal(result.ok,true);assert.equal(result.model,13);assert.equal(result.spent,1950);assert.equal(result.account.credits,0);assert.deepEqual(result.account.gear[13],[0,0,0,0]);assert.equal(JSON.stringify(a),old);
+ a.gear[repeater]=[0,0,0,0];assert.equal(inspect(a,"lever-action","montana",0).spent,0);
 });
