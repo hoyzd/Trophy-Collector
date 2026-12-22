@@ -82,6 +82,9 @@ with sync_playwright() as p:
         ["Walking","walk",.7,"Male",84,"Natural",.15],
         ["Running","flee",3.8,"Male",84,"Natural",.35],
         ["Feeding","graze",0,"Male",84,"Natural",.4],
+        ["Drinking","drink",0,"Male",84,"Natural",.4],
+        ["Alert","alert",0,"Male",84,"Natural",.4],
+        ["Wounded","flee",2,"Male",84,"Natural",.4],
         ["Resting","rest",0,"Male",84,"Natural",.4],
         ["Female / natural","watch",0,"Female",72,"Natural",.55],
         ["Pale","watch",0,"Male",84,"Pale",.55],
@@ -98,7 +101,7 @@ with sync_playwright() as p:
           if(a.crownRoot.children.filter(o=>o.isMesh).length!==formation(spec,g).length)throw Error("Wrong trophy parts");
           if(JSON.stringify(measure(formation(spec,g)))!==JSON.stringify(g.metrics))throw Error("Trophy measurements changed");
         }
-        Object.assign(a,{spec,genes:g,mode,velocity:speed,phase:.3,hurt:0,impacts:[],dir:1});
+        Object.assign(a,{spec,genes:g,mode,velocity:speed,phase:.3,hurt:label==="Wounded"?.21:0,impacts:[],dir:1});
         for(let i=0;i<60;i++)a.fieldPose(a,1/60,{step(){}},i/60,()=>0);
         a.root.updateMatrixWorld(true);
         let low=Infinity;const m=a.meshes[0];m.skeleton.update();
@@ -111,9 +114,15 @@ with sync_playwright() as p:
         if(JSON.stringify(g)!==before)throw Error("Mutation of phenotype");
         view.frame(yaw,.09);
         const card=document.createElement("section"),img=document.createElement("img");img.src=view.canvas.toDataURL();await img.decode();card.append(img,label);main.append(card);
-        rows.push({label,mode,sex,coat,age,vertices:m.geometry.attributes.position.count,low,bodyVersion:a.bodyVersion,score:g.score,metrics:g.metrics??null});
+        const headHeight=a.head.getWorldPosition(new T.Vector3()).y/g.unit;
+        const spineHeight=m.skeleton.bones.find(b=>b.name==="Spine").getWorldPosition(new T.Vector3()).y/g.unit;
+        if(!Number.isFinite(headHeight+spineHeight))throw Error("Nonfinite pose landmarks");
+        rows.push({label,mode,sex,coat,age,headHeight,spineHeight,vertices:m.geometry.attributes.position.count,low,bodyVersion:a.bodyVersion,score:g.score,metrics:g.metrics??null});
         view.dispose();
       }
+      const neutral=rows.find(r=>r.label==="Adult side"),feed=rows.find(r=>r.label==="Feeding"),drink=rows.find(r=>r.label==="Drinking"),rest=rows.find(r=>r.label==="Resting");
+      if(feed.headHeight>=neutral.headHeight-.15||drink.headHeight>=neutral.headHeight-.15)throw Error("No meaningful head reach");
+      if(rest.spineHeight>=neutral.spineHeight-.10)throw Error("No meaningful resting crouch");
       // Multiple animals share immutable geometry, not bone or pigment state.
       const herdScene=new T.Scene(),firstGenes=genetics(spec,"11".repeat(16),0,false,{sex:"Male",months:84}),secondGenes=genetics(spec,"22".repeat(16),0,false,{sex:"Female",months:72});
       firstGenes.coat="Natural";secondGenes.coat="Albino";
