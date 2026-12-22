@@ -1,5 +1,8 @@
 name: Leopard runtime integration review
 on:
+  push:
+    branches: ["v4/leopard-runtime-integration-5e3e750"]
+    paths: ["src/leopard.js", "test/leopard-runtime.py", ".github/workflows/leopard-runtime.yml"]
   pull_request:
     paths: ["src/leopard.js", "src/wildlife.js", "src/assets/leopard-v2.glb", "src/rig.js", "test/leopard-runtime.py", ".github/workflows/leopard-runtime.yml"]
 permissions:
