@@ -259,3 +259,11 @@ export function visitorSocialGoal(position,group,habitat,clear,water){
  }
  return null;
 }
+
+/** Finish purposeful activity, without indefinitely extending a visitor's stay. */
+export function visitorActivityExpiry(expires,baseExpiry,at,choice){
+ if(![expires,baseExpiry,at,choice?.duration].every(Number.isFinite)||choice.duration<=0||expires<=at)return expires;
+ const purposeful=choice.mode==="walk"&&["water","shelter","family"].includes(choice.purpose)||["graze","drink","rest"].includes(choice.mode);
+ if(!purposeful)return expires;
+ return Math.max(expires,Math.min(baseExpiry+60,at+choice.duration+2));
+}

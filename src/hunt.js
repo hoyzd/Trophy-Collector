@@ -135,7 +135,7 @@ export function classify(hit, s) {
   }
   return rate(zone, s);
 }
-import {visitorDecision,visitorVector,visitorArrival} from "./v4WildlifeFoundation.js";
+import {visitorDecision,visitorVector,visitorArrival,visitorActivityExpiry} from "./v4WildlifeFoundation.js";
 import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,socialLeader} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
@@ -1312,6 +1312,8 @@ export function play(el, h, s, done, save, review) {
       const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
         lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky,walkSpeed:a.spec.speed*.113*(a.hurt>0?.32:1)*(1-(a.limp??0))});
       a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;a.roamPurpose=choice.purpose;
+      a.initialExpiry??=a.expires;
+      a.expires=visitorActivityExpiry(a.expires,a.initialExpiry,t,choice);
       if(choice.mode==="walk"&&choice.goal)a.dir=choice.goal.x>=p.x?1:-1;
     }else{delete a.roamGoal;delete a.roamPurpose;}
     if(Math.random()<.1){
