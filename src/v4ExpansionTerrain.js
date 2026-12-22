@@ -881,7 +881,7 @@ export function expansionSite(id,site){
  const atlasBasin=id==="colorado"&&site===0;
  // First atlas benchmark: an asymmetric alpine tarn occupies the right-hand
  // valley floor. Keep the central dry approach and existing viewpoint identity.
- const pool=atlasBasin?{x:21,z:-46,rx:15,rz:12,kind:"lake",bend:0,phase}:water?{x:Math.round(Math.sin(phase)*Math.min(14,view.half*.25)),
+ const pool=atlasBasin?{x:16,z:-29,rx:10,rz:13,kind:"lake",bend:0,phase}:water?{x:Math.round(Math.sin(phase)*Math.min(14,view.half*.25)),
   z:waterZ,rx:channel?channel[0]:dimensions[0]*(shape==="wetland"?1:.75),
   rz:channel?Math.min(channel[1],-waterZ-14):dimensions[1],kind:channel?"channel":marsh?"marsh":"lake",
   bend:channel?.[2]??0,phase}:null;
@@ -894,9 +894,10 @@ export function expansionSite(id,site){
  const foreground=count>=12?[-1,1].map((side,i)=>({
   x:side*(12+i*5+Math.sin(phase)*2),z:-Math.min(38,view.far*.24),r:Math.max(3,treeHeight*.35)
  })).filter(g=>!pool||waterMetric(pool,g.x,g.z)>2.1025):[];
- return {id,site,key,name,shape,ground,sky,horizon,foliage,grass,rock,phase,
+ const atlasGroves=atlasBasin?[{x:-12,z:-19,r:3.2},{x:-24,z:-34,r:6.3},{x:-36,z:-59,r:8},{x:37,z:-46,r:5.5},{x:-46,z:-95,r:9}]:[];
+ return {id,site,key,name,shape,ground:atlasBasin?"#69764e":ground,sky,horizon,foliage,grass,rock,phase,
   ...view,near:12,relief:relief*reliefFactor,treeFactor,treeKind,treeHeight,brushDensity,
-  treeCount:count,water:pool,groves:count>=12?[...foreground,...groves]:[]};
+  treeCount:count,water:pool,groves:count>=12?[...foreground,...groves,...atlasGroves]:[]};
 }
 export function expansionWater(p,x,z){
  const w=p.water;
@@ -932,6 +933,12 @@ export function expansionHeight(p,x,z){
   const sideRelief=p.relief*1.05*flank*approach*shoulder*midBasin;
   const valleyFloor=p.relief*.09*approach*(.65+.35*Math.sin(d*.054+q));
   y=Math.min(p.relief*1.55,y*.66+sideRelief+valleyFloor);
+  // Open the near shore toward the real observer: taper the ground down
+  // along the sight corridor, without flattening the enclosing hills.
+  const targetX=p.water.x*clamp(d/-p.water.z,0,1);
+  const across=Math.abs(x-targetX);
+  const approachCut=(1-smooth((across-6)/9))*(1-smooth((d-33)/18))*smooth((d-5)/7);
+  y*=1-.92*approachCut;
  }
  if(p.water){const r=waterMetric(p.water,x,z);
   y*=clamp((r-1)/.55,0,1);}
