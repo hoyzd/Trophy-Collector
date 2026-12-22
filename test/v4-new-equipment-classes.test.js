@@ -22,3 +22,4 @@ test("Meridian Heritage candidate preserves catalog and save identity",()=>candi
 test("Frontier Compact candidate preserves catalog and save identity",()=>candidate(16,"Frontier Compact","pistol","compact"));
 test("Apex Trail candidate preserves catalog and save identity",()=>candidate(17,"Apex Trail","revolver","wheel"));
 test("Frontier Whisper candidate preserves catalog and save identity",()=>candidate(18,"Frontier Whisper","air-rifle","air"));
+test("Meridian Traverse candidate preserves catalog and save identity",()=>candidate(19,"Meridian Traverse","straight-pull","straight"));

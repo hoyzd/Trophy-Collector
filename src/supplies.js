@@ -64,7 +64,7 @@ const scopeFitsByModel=Object.freeze({
   6:Object.freeze(["scope1","scope2"]),
   7:Object.freeze(["scope2","scope3"]),
   8:Object.freeze(["scope1"]),
-  9:Object.freeze([]),10:Object.freeze([]),11:Object.freeze([]),12:Object.freeze([]),13:Object.freeze(["scope1"]),14:Object.freeze([]),15:Object.freeze([]),16:Object.freeze([]),17:Object.freeze([]),18:Object.freeze([])
+  9:Object.freeze([]),10:Object.freeze([]),11:Object.freeze([]),12:Object.freeze([]),13:Object.freeze(["scope1"]),14:Object.freeze([]),15:Object.freeze([]),16:Object.freeze([]),17:Object.freeze([]),18:Object.freeze([]),19:Object.freeze([])
 });
 export function scopeFits(gun,id){
   return Number.isSafeInteger(gun)&&Object.hasOwn(scopeFitsByModel,gun)&&
