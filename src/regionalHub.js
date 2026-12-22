@@ -157,6 +157,14 @@ export function landscape(c,cls=""){
   return '<span class="atlasLandscape '+cls+'" style="--tile-x:'+(c%4)*100/3+'%;--tile-y:'+(c>=4?100:0)+'%"></span>';
 }
 function animalArt(c,animal,index){
+  const legacy=legacyAnimalArt(c,animal,index);
+  // Keep authored trophy artwork and hidden mission identities intact.
+  if(index!==undefined||!species.some(spec=>spec.name===animal))return legacy;
+  const marker=' data-atlas-species="'+animal+'"';
+  return legacy?legacy.replace(/^(<img|<span)/,"$1"+marker):
+    '<span class="atlasAnimal"'+marker+'>'+icon("Trophies")+'</span>';
+}
+function legacyAnimalArt(c,animal,index){
   if(!animal)return "";
   if(animal==="Giraffe"||(c===ohio&&animal==="Whitetail"&&index!==4))
     return '<img class="atlasAnimal photograph" src="src/ui/'+animal.toLowerCase()+'.webp" alt="">';
