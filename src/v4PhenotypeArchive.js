@@ -22,8 +22,9 @@ export function archivePhenotype(report,spec,rendered){
  // Staged permanent Bighorn geometry cannot silently change its age-linked
  // annuli, measured roots, or path between encounter and restored archive.
  // Future recorded damage will require its own validated additive revision.
- if(report.genes.bighornHornRevision!==undefined){
-  if(spec?.name!=="Bighorn sheep"||report.genes.bighornHornRevision!==1)return null;
+ if(report.genes.bighornHornRevision!==undefined||report.genes.mountainGoatHornRevision!==undefined){
+  const expectedSpecies=report.genes.bighornHornRevision===1?"Bighorn sheep":report.genes.mountainGoatHornRevision===1?"Mountain goat":null;
+  if(spec?.name!==expectedSpecies)return null;
   const expected=capturePhenotype(spec,report.genes,{bodyVersion:rendered.bodyVersion,parts:formation(spec,report.genes)});
   if(!expected||!same(phenotype.parts,expected.parts))return null;
  }
@@ -42,8 +43,9 @@ export function validArchivedPhenotype(report,spec){
  if(!p||!g||p.identity!==g.seed||p.species!==spec?.name||
     (report.bodyVersion!==undefined&&p.bodyVersion!==report.bodyVersion))return false;
  let expected=capturePhenotype(spec,g,{bodyVersion:p.bodyVersion,parts:p.parts,coat:p.surface?.coat,marks:p.marks});
- if(g.bighornHornRevision!==undefined){
-  if(spec.name!=="Bighorn sheep"||g.bighornHornRevision!==1)return false;
+ if(g.bighornHornRevision!==undefined||g.mountainGoatHornRevision!==undefined){
+  const expectedSpecies=g.bighornHornRevision===1?"Bighorn sheep":g.mountainGoatHornRevision===1?"Mountain goat":null;
+  if(spec.name!==expectedSpecies)return false;
   const canonical=capturePhenotype(spec,g,{bodyVersion:p.bodyVersion,parts:formation(spec,g)});
   if(!canonical||!same(canonical.parts,p.parts))return false;
  }

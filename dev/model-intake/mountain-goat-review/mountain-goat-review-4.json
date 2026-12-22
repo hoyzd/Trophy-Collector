@@ -1,0 +1,11 @@
+{
+  "candidateRevision": "mountain-goat-review-4",
+  "baselineSha256": "1c672aae9fc59b5ac8954bbeec392f88d5925ce95b628b75f402cb09e4cb25f6",
+  "sourceSha256": "6975ac68105d95f26ae4307aa9b90a532104c875450bb15018d6bb95156e7462",
+  "localizedForeAnkleVertices": 991,
+  "scope": "actual fore cuff and ankle transitioning knee to rigid hoof",
+  "reviewOnly": true,
+  "visualAcceptance": false,
+  "liveRegistration": false,
+  "sha256": "3b6fb050f691cd1d95c5f2acd61caf83ed26ddf14b0289789368bf3b563b7e73"
+}

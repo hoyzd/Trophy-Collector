@@ -1,3 +1,4 @@
+import {mountainGoatReviewParts,mountainGoatReviewScore} from "./v4MountainGoatReviewHorn.js";
 import {bighornReviewParts,bighornReviewScore,bighornReviewRadius} from "./v4BighornReviewHorn.js";
 import {pronghornSheathPair,pronghornSheathStage} from "./v4ExpansionPronghorn.js";
 import {profiles} from "./profiles.js";
@@ -260,7 +261,7 @@ function whitetail(g,d,side){
 }
 
 export function boneRadius(p,t){
-  if(p.bighornHornRevision===1)return bighornReviewRadius(p,t);
+  if(p.bighornHornRevision===1||p.mountainGoatHornRevision===1)return bighornReviewRadius(p,t);
   const beam=p.kind==="Beam", tip=p.tip??.047;
   const taper=beam?1-.186*t-.814*t**4.9:(1-t)**.63;
   const burr=beam? .327*Math.exp(-(((t-.037)/.027)**2)):.35*Math.exp(-((t/.16)**2));
@@ -326,6 +327,7 @@ function secondBeam(parts,g,side){
 }
 export function formation(spec,g,onlySide){
   if(!g.development)return [];
+  if(spec.name==="Mountain goat"&&g.mountainGoatHornRevision===1)return mountainGoatReviewParts(g,onlySide);
   if(spec.name==="Bighorn sheep"&&g.bighornHornRevision===1)return bighornReviewParts(g,onlySide);
   if(spec.name==="Pronghorn"&&g.sheathRevision===1){
     const roots={[-1]:[-2*g.unit,8*g.unit,-4.8*g.unit*g.chest],[1]:[-2*g.unit,8*g.unit,4.8*g.unit*g.chest]};
@@ -350,6 +352,14 @@ export function measure(parts){
     segments:parts.map((p,i)=>[p.side,p.kind,round(lengths[i]),!!p.broken])};
 }
 export function develop(spec,g,d,reference,quality,condition){
+  if(spec.name==="Mountain goat"&&spec.reviewOnly===true){
+    const female=g.sex==="Female",age=Math.max(0,g.age),growth=Math.min(1.035,(1-Math.exp(-Math.max(0,age-.14)/1.5))/(1-Math.exp(-(4-.14)/1.5)));
+    g.mountainGoatHornRevision=1;g.feature="Horn";g.stage="Permanent";g.form="Permanent";g.branching=0;
+    g.symmetry=.94+.06*d.balance;g.girth=female?.64+.25*d.mass+.08*quality:.85+.4*d.mass+.1*quality;g.curve=(.82+.42*d.curl)*(female?.84:1);
+    g.development=reference*(.73+.37*d.beam+.20*quality)*growth*(female?.985:1);
+    if(g.development>0){const m=measure(formation(spec,g));g.metrics=m;g.length=m.length;g.scale=m.length/reference;g.score=mountainGoatReviewScore(m);}
+    return;
+  }
   if(spec.name==="Bighorn sheep"&&spec.reviewOnly===true){
     // Permanent horns accumulate from birth, not annual shedding. Fixed
     // inherited target and age curve avoid reroll/shrink on season switches.

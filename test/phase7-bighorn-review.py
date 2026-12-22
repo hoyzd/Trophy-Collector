@@ -1,7 +1,7 @@
-"""Exact staged Bighorn rendering: shared rig, real Colorado terrain and horn
-paths, 2 mobile viewports and sampled continuous neutral/male/female/young
-body fixtures. Explicit review dimensions (not inherited production genetics).
-No public launch, weapon, save or region readiness claim.
+"""Exact staged horned wildlife rendering: shared rig, real Colorado terrain,
+actual measured paths, 2 mobile widths and continuous age/sex inherited review
+phenotypes; optional explicit legacy model-review fixtures. Not production genetics
+registration or campaign readiness. No public launch, weapon or live save claim.
 """
 import base64,json,os
 from pathlib import Path
@@ -12,12 +12,13 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={'width':844,'height':390},has_touch=True,is_mobile=True,device_scale_factor=1,service_workers='block')
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(os.environ.get('GAME_URL','http://127.0.0.1:3197/'))
-    rows=page.evaluate('''async({modelPath,viewports,genetic})=>{
+    rows=page.evaluate('''async({modelPath,viewports,genetic,reviewSpecies,reviewSite})=>{
       const T=await import('/vendor/three.module.min.js'),{GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
       const {expansionCandidateModel}=await import('/src/v4ExpansionCandidateRig.js'),{expansionPermanentPair}=await import('/src/v4ExpansionPermanentGeometry.js');
       const {skin}=await import('/src/bone.js'),{measure,formation}=await import('/src/trophy.js');
       const {genetics,validGenes}=await import('/src/genetics.js'),{expansionSpeciesReview}=await import('/src/v4ExpansionSpeciesReview.js');
       const {bighornReviewAxes}=await import('/src/v4BighornReviewHorn.js'),{capturePhenotype}=await import('/src/v4Phenotype.js');
+      const {mountainGoatReviewAxes}=await import('/src/v4MountainGoatReviewHorn.js');
       const {stampRenderedCrown,renderedCrown}=await import('/src/v4RenderedCrown.js');
       const {makeEdgeProbe}=await import('/test/phase7-rig-review.js'),{world}=await import('/src/world.js');
       const {regionSlot}=await import('/src/v4RegionSlots.js'),{loadExpansionScenery}=await import('/src/assets.js');
@@ -29,13 +30,13 @@ with sync_playwright() as pw:
       const asset=await new GLTFLoader().parseAsync(bytes,'/candidate-output/bighorn-review-v2/');
       const roots=asset.parser.json.asset.extras.reviewRootsHeadCm;
       const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}),out=[];
-      const scenery=await loadExpansionScenery(),name='Bighorn sheep',region=regionSlot('colorado');
-      const fixtureSpec=expansionSpeciesReview['Bighorn sheep'];
+      const scenery=await loadExpansionScenery(),name=reviewSpecies,region=regionSlot('colorado');
+      const fixtureSpec=expansionSpeciesReview[name];
       const explicit=[['Adult male',{unit:1,frame:1.02,chest:1.04,seed:'ab'.repeat(16),sex:'Male',maturity:1,coat:'Natural',shade:2},75],['Adult female',{unit:.79,frame:.96,chest:.89,seed:'bc'.repeat(16),sex:'Female',maturity:1,coat:'Natural',shade:2},20],['Juvenile',{unit:.52,frame:.89,chest:.90,seed:'cd'.repeat(16),sex:'Female',maturity:.2,coat:'Natural',shade:2},8]];
       for(const [width,height] of viewports){
        renderer.setSize(width,height,false);
-       const scene=new T.Scene(),terrain=world(scene,region,0,false,scenery,true,{id:'colorado',site:1});
-       terrain.setWeather(visitorWeather(region,'colorado/1',330,6));terrain(.2);
+       const scene=new T.Scene(),terrain=world(scene,region,0,false,scenery,true,{id:'colorado',site:reviewSite});
+       terrain.setWeather(visitorWeather(region,'colorado/'+reviewSite,330,6));terrain(.2);
        const space={bounds:{minX:-terrain.habitat.half,maxX:terrain.habitat.half,minZ:-terrain.habitat.far,maxZ:-2},obstacles:terrain.obstacles,water:terrain.water};
        const eye=new T.Vector3(0,terrain.height(0,0)+1.46,0),ray=new T.Raycaster();
        let q;
@@ -51,8 +52,8 @@ with sync_playwright() as pw:
         const a=expansionCandidateModel(asset,scene,name,genes);
         if(!a.reviewOnly||a.bodyVersion!==undefined)throw Error('Candidate registered');
         const parts=genetic?formation(fixtureSpec,genes):expansionPermanentPair(name,{development:length,symmetry:.95,girth:1,curve:1,width:1},{'-1':roots[0],'1':roots[1]});
-        const horns=new T.Group(),axes=genetic?bighornReviewAxes(genes):[1,1,1];horns.scale.set(...axes.map(v=>.01/v));a.head.add(horns);
-        for(const part of parts)horns.add(new T.Mesh(skin([part],false,false,false),new T.MeshStandardMaterial({color:0xe4cfa8,roughness:.83,vertexColors:true})));
+        const horns=new T.Group(),axes=genetic?(name==='Mountain goat'?mountainGoatReviewAxes(genes):bighornReviewAxes(genes)):[1,1,1];horns.scale.set(...axes.map(v=>.01/v));a.head.add(horns);
+        for(const part of parts)horns.add(new T.Mesh(skin([part],false,false,false),new T.MeshStandardMaterial({color:name==='Mountain goat'?0x322d29:0xe4cfa8,roughness:name==='Mountain goat'?.48:.83,vertexColors:true})));
         if(genetic&&!stampRenderedCrown(horns,fixtureSpec,genes,parts,{source:'fused-sync'}))throw Error('Rendered crown evidence stamp rejected');
         const proof=genetic?renderedCrown(horns,fixtureSpec,genes):null;
         const captured=genetic?capturePhenotype(fixtureSpec,genes,{bodyVersion:meta.candidateRevision??'bighorn-review-2',parts:proof?.parts}):null;
@@ -89,12 +90,12 @@ with sync_playwright() as pw:
           camera.fov=29;camera.updateProjectionMatrix();camera.lookAt(focus);renderer.render(scene,camera);renderer.getContext().finish();
           frames.push({stage:'Close',angle,image:renderer.domElement.toDataURL('image/jpeg',.94)});
         }
-        out.push({fixture:label,width,height,sha,reviewOnly:true,registered:false,site:1,actualTerrain:true,position:q,reviewHornCm:length,geneticReview:genetic,renderedLengths,identity:genetic?genes.seed:null,age:genetic?genes.age:null,sex:genes.sex,pathMetrics:measure(parts),annuli:genetic?parts[0].annuli:[],turns:genetic?parts[0].turns:null,steps,metrics,frames});
+        out.push({fixture:label,width,height,sha,reviewOnly:true,registered:false,site:reviewSite,actualTerrain:true,position:q,reviewHornCm:length,geneticReview:genetic,beardMorph:a.meshes[0].morphTargetDictionary?.shortBeard===undefined?null:a.meshes[0].morphTargetInfluences[a.meshes[0].morphTargetDictionary.shortBeard],renderedLengths,identity:genetic?genes.seed:null,age:genetic?genes.age:null,sex:genes.sex,pathMetrics:measure(parts),annuli:genetic?parts[0].annuli:[],turns:genetic?parts[0].turns:null,steps,metrics,frames});
         horns.removeFromParent();for(const mesh of horns.children){mesh.geometry.dispose();mesh.material.dispose();}a.dispose();camera.position.copy(eye);
        }
       }
       renderer.dispose();return out;
-    }''',{'modelPath':os.environ.get('BIGHORN_CANDIDATE_PATH','/dev/model-intake/bighorn-review/bighorn-review-3'),'viewports':[[844,390],[568,320]],'genetic':os.environ.get('BIGHORN_GENETIC_REVIEW','1')=='1'})
+    }''',{'modelPath':os.environ.get('BIGHORN_CANDIDATE_PATH','/dev/model-intake/bighorn-review/bighorn-review-3'),'viewports':[[844,390],[568,320]],'genetic':os.environ.get('BIGHORN_GENETIC_REVIEW','1')=='1','reviewSpecies':os.environ.get('REVIEW_SPECIES','Bighorn sheep'),'reviewSite':int(os.environ.get('REVIEW_SITE','1'))})
     browser.close()
 assert len(rows)==6 and not errors,errors
 for row in rows:

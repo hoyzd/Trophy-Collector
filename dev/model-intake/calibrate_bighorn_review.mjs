@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs';
 import {genetics} from '../../src/genetics.js';
 import {expansionSpeciesReview} from '../../src/v4ExpansionSpeciesReview.js';
 import {wildlifeRevision} from '../../src/v4WildlifeFoundation.js';
-const spec=expansionSpeciesReview['Bighorn sheep'],samples=65536,output=[];
+const name=process.argv[2]??'Bighorn sheep',spec=expansionSpeciesReview[name],samples=65536,output=[];if(!['Bighorn sheep','Mountain goat'].includes(name))throw Error('Unsupported review species');
 for(const revision of ['legacy','inherited'])for(const sex of ['Male','Female']){
  const histogram={},mature=96;
  for(let i=0;i<samples;i++){
@@ -17,4 +17,4 @@ for(const revision of ['legacy','inherited'])for(const sex of ['Male','Female'])
  output.push({species:spec.name,revision,sex,samples,mature,maximum,cutoffs,counts:cutoffs.map(countAt),histogram});
  console.log(revision,sex,cutoffs,cutoffs.map(countAt));
 }
-writeFileSync(new URL('bighorn-review/rarity-report.json',import.meta.url),JSON.stringify(output,null,2)+'\n');
+writeFileSync(new URL(name==='Mountain goat'?'mountain-goat-review/rarity-report.json':'bighorn-review/rarity-report.json',import.meta.url),JSON.stringify(output,null,2)+'\n');

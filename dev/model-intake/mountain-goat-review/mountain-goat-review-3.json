@@ -1,0 +1,14 @@
+{
+  "candidateRevision": "mountain-goat-review-3",
+  "baselineSha256": "6d1785c2805845003dcbc4344fc3f2e947309a3f05d7adac0a0f43b0005d9dae",
+  "sourceSha256": "6975ac68105d95f26ae4307aa9b90a532104c875450bb15018d6bb95156e7462",
+  "shortBeardMorphVertices": 1506,
+  "tailAndCrownVertices": 320,
+  "maxTailAndCrownMovementM": 0.07303599268198013,
+  "maxBeardShorteningM": 0.16225139796733856,
+  "rootsUnchanged": true,
+  "reviewOnly": true,
+  "visualAcceptance": false,
+  "liveRegistration": false,
+  "sha256": "1c672aae9fc59b5ac8954bbeec392f88d5925ce95b628b75f402cb09e4cb25f6"
+}

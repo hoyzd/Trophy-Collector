@@ -1,0 +1,230 @@
+{
+  "species": "mountain-goat-hornless",
+  "status": "pose-review-required",
+  "edgeStretchP99": 1.234,
+  "lowestVertexM": -0.0,
+  "sourceHeightM": 1.022,
+  "sourceLengthM": 1.365,
+  "locomotionClip": "Walk",
+  "clipMetrics": {
+    "Idle": {
+      "edgeStretchP99": 1.049,
+      "lowestVertexM": -0.0,
+      "requiresRepair": false,
+      "zoneStretchP99": {
+        "hindLimb": 1.0,
+        "foreLimb": 1.0,
+        "head": 1.036,
+        "body": 1.074
+      },
+      "requiresZoneReview": false,
+      "diagnosticEdges": {
+        "hindLimb": {
+          "frame": 0,
+          "midpointM": [
+            -0.446,
+            0.0515,
+            -0.1248
+          ],
+          "restEdgeM": 0.008615,
+          "ratio": 1.0
+        },
+        "foreLimb": {
+          "frame": 0,
+          "midpointM": [
+            0.1782,
+            0.3321,
+            0.1729
+          ],
+          "restEdgeM": 0.01224,
+          "ratio": 1.0
+        },
+        "head": {
+          "frame": 0,
+          "midpointM": [
+            0.3224,
+            0.6164,
+            -0.1128
+          ],
+          "restEdgeM": 0.019476,
+          "ratio": 1.036
+        },
+        "body": {
+          "frame": 1,
+          "midpointM": [
+            0.2789,
+            0.5052,
+            -0.1522
+          ],
+          "restEdgeM": 0.012035,
+          "ratio": 1.074
+        }
+      }
+    },
+    "Walk": {
+      "edgeStretchP99": 1.241,
+      "lowestVertexM": -0.0,
+      "requiresRepair": false,
+      "zoneStretchP99": {
+        "hindLimb": 1.304,
+        "foreLimb": 1.315,
+        "head": 1.036,
+        "body": 1.129
+      },
+      "requiresZoneReview": false,
+      "diagnosticEdges": {
+        "hindLimb": {
+          "frame": 8,
+          "midpointM": [
+            -0.3659,
+            0.384,
+            -0.0006
+          ],
+          "restEdgeM": 0.014062,
+          "ratio": 1.304
+        },
+        "foreLimb": {
+          "frame": 13,
+          "midpointM": [
+            0.0016,
+            0.3771,
+            -0.1262
+          ],
+          "restEdgeM": 0.025016,
+          "ratio": 1.315
+        },
+        "head": {
+          "frame": 0,
+          "midpointM": [
+            0.3224,
+            0.6164,
+            -0.1128
+          ],
+          "restEdgeM": 0.019476,
+          "ratio": 1.036
+        },
+        "body": {
+          "frame": 6,
+          "midpointM": [
+            -0.1998,
+            0.3948,
+            -0.1127
+          ],
+          "restEdgeM": 0.015042,
+          "ratio": 1.129
+        }
+      }
+    },
+    "Run": {
+      "edgeStretchP99": 1.386,
+      "lowestVertexM": -0.0,
+      "requiresRepair": false,
+      "zoneStretchP99": {
+        "hindLimb": 1.536,
+        "foreLimb": 1.596,
+        "head": 1.036,
+        "body": 1.175
+      },
+      "requiresZoneReview": false,
+      "diagnosticEdges": {
+        "hindLimb": {
+          "frame": 18,
+          "midpointM": [
+            -0.4449,
+            0.0976,
+            0.0664
+          ],
+          "restEdgeM": 0.016349,
+          "ratio": 1.536
+        },
+        "foreLimb": {
+          "frame": 11,
+          "midpointM": [
+            0.0512,
+            0.3573,
+            -0.1092
+          ],
+          "restEdgeM": 0.009784,
+          "ratio": 1.596
+        },
+        "head": {
+          "frame": 0,
+          "midpointM": [
+            0.3224,
+            0.6164,
+            -0.1128
+          ],
+          "restEdgeM": 0.019476,
+          "ratio": 1.036
+        },
+        "body": {
+          "frame": 5,
+          "midpointM": [
+            -0.2494,
+            0.3984,
+            -0.1118
+          ],
+          "restEdgeM": 0.017895,
+          "ratio": 1.175
+        }
+      }
+    },
+    "Alert": {
+      "edgeStretchP99": 1.155,
+      "lowestVertexM": -0.0,
+      "requiresRepair": false,
+      "zoneStretchP99": {
+        "hindLimb": 1.0,
+        "foreLimb": 1.0,
+        "head": 1.118,
+        "body": 1.267
+      },
+      "requiresZoneReview": false,
+      "diagnosticEdges": {
+        "hindLimb": {
+          "frame": 0,
+          "midpointM": [
+            -0.446,
+            0.0515,
+            -0.1248
+          ],
+          "restEdgeM": 0.008615,
+          "ratio": 1.0
+        },
+        "foreLimb": {
+          "frame": 0,
+          "midpointM": [
+            0.1782,
+            0.3321,
+            0.1729
+          ],
+          "restEdgeM": 0.01224,
+          "ratio": 1.0
+        },
+        "head": {
+          "frame": 12,
+          "midpointM": [
+            0.3143,
+            0.6833,
+            -0.1176
+          ],
+          "restEdgeM": 0.016812,
+          "ratio": 1.118
+        },
+        "body": {
+          "frame": 12,
+          "midpointM": [
+            0.2899,
+            0.6656,
+            -0.1272
+          ],
+          "restEdgeM": 0.019427,
+          "ratio": 1.267
+        }
+      }
+    }
+  },
+  "sourceReplacementRequired": false,
+  "requiresZoneReview": false,
+  "requiresRepair": false
+}
