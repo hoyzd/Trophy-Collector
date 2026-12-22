@@ -2,6 +2,7 @@ import {expansionShedLocation,acceptsRegionalShed,retainGroundSheds,validGroundS
 import {isVisitorSlot,regionKey} from "./v4RegionSlots.js";
 import {localCalendar} from "./v4RegionalCalendar.js";
 import {expansionResidentAvailable,expansionResidentPartition} from "./v4ExpansionEcology.js";
+import {expansionSpeciesReviewGroups} from "./v4ExpansionSpeciesReview.js";
 import {expansionMammalGroupMax} from "./v4ExpansionMammals.js";
 import {captureHabitat} from "./v4PropertyManagement.js";
 import {archiveRelative,validFarmPedigree,beginFarmYear,recordFarmEvent,validFarmReports,archiveLineage,validLineage} from "./v4FarmEvidence.js";
@@ -18,7 +19,7 @@ import {visitorLearned,visitorPressureValid} from "./v4Habitat.js";
 export const monthSeconds=30, capacity=9;
 export const herdTarget=76;
 // Design targets are ecological maxima, not guaranteed simultaneous rigs.
-const groupTargets={Whitetail:15,Mule:12,Elk:25,Moose:2,Zebra:20,Wildebeest:40,Impala:30,Gazelle:24,Buffalo:25,Elephant:12,Lion:8,Leopard:2,Cheetah:3,Kudu:8,Eland:16,Warthog:6,Giraffe:10,Waterbuck:12,Lechwe:20,Hippo:8,Crocodile:2,Oryx:16,Springbok:30,Ostrich:8,Rhino:2,Bongo:3,Okapi:1,Duiker:1,Bushpig:4,Sitatunga:3,...expansionMammalGroupMax};
+const groupTargets={Whitetail:15,Mule:12,Elk:25,Moose:2,Zebra:20,Wildebeest:40,Impala:30,Gazelle:24,Buffalo:25,Elephant:12,Lion:8,Leopard:2,Cheetah:3,Kudu:8,Eland:16,Warthog:6,Giraffe:10,Waterbuck:12,Lechwe:20,Hippo:8,Crocodile:2,Oryx:16,Springbok:30,Ostrich:8,Rhino:2,Bongo:3,Okapi:1,Duiker:1,Bushpig:4,Sitatunga:3,...expansionMammalGroupMax,...expansionSpeciesReviewGroups};
 export const herdGoal=spec=>groupTargets[typeof spec==="string"?spec:spec?.name]??4;
 export const populationLimit=(c,spec,w)=>+c===ohio?88:w?.visitorCensus?.[c]===1?Math.max(capacity,2*herdGoal(spec)):capacity;
 export const seasonName=month=>["Winter","Spring","Summer","Autumn"][Math.floor(((month+1)%12)/3)];
@@ -347,7 +348,7 @@ export function validWildlife(w,regions){
 
 // Select actual living companions, never manufacture a group or change seen
 // until a physically valid arrival is committed by the field controller.
-const socialTypes=new Set(["lyre","spike","horse","bull","twist","pig","tall","elephant","spear","deer"]);
+const socialTypes=new Set(["lyre","spike","horse","bull","twist","pig","tall","elephant","spear","deer","antelope"]);
 const solitaryNames=new Set(["Duiker","Okapi","Sitatunga","Bongo"]);
 // Adults of many ungulate species form sex-specific groups. Keep known
 // young with their mother, rather than gathering unrelated adult males
@@ -359,7 +360,7 @@ export function socialCompanion(spec,leader,other,tick,month){
  if(related&&(age<24||otherAge<24))return true;
  if(["Mountain lion","Black bear","Red fox"].includes(spec.name))return false;
  if(leader.herd!==other.herd)return false;
- if(spec.type==="deer"){
+ if(spec.type==="deer"||spec.name==="Pronghorn"){
   if(leader.sex==="Male"&&age>=36){
    return !(month>=8&&month<=10)&&other.sex==="Male"&&otherAge>=24;
   }
@@ -371,7 +372,7 @@ export function socialCompanion(spec,leader,other,tick,month){
 }
 export function visitorCompanions(w,c,spec,leader,active,limit=2,random=Math.random,site){
  const group=w.regions[c]?.[spec.name]??[],{tick}=calendar(w),{month}=localCalendar(tick,+c);
- if(!leader||!group.includes(leader)||limit<=0||(+c>=8&&!expansionResidentAvailable(+c,spec,leader,site))||(!socialTypes.has(spec.type)&&!(w.visitorCensus?.[c]===1&&["Lion","Coyote","Mountain lion","Black bear","Red fox"].includes(spec.name)))||solitaryNames.has(spec.name))return [];
+ if(!leader||!group.includes(leader)||limit<=0||(+c>=8&&!expansionResidentAvailable(+c,spec,leader,site))||(!socialTypes.has(spec.type)&&spec.name!=="Marmot"&&!(w.visitorCensus?.[c]===1&&["Lion","Coyote","Mountain lion","Black bear","Red fox"].includes(spec.name)))||solitaryNames.has(spec.name))return [];
  const related=r=>r.parents?.includes(leader.seed)||leader.parents?.includes(r.seed);
  const candidates=group.filter(r=>r!==leader&&r.seen!==tick&&!active.has(r.seed)&&(+c<8||expansionResidentAvailable(+c,spec,r,site))&&socialCompanion(spec,leader,r,tick,month));
  const family=candidates.filter(related),others=candidates.filter(r=>!related(r));

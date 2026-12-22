@@ -1,9 +1,11 @@
 import {candidateYouth} from "./v4ExpansionMammalShape.js";
 import {mammalLegacyLimits,mammalRevisionLimits} from "./v4ExpansionMammalRarity.js";
 import {mammalBodyScore} from "./v4ExpansionMammalScore.js";
+import {expansionSpeciesReviewTraits} from "./v4ExpansionSpeciesReview.js";
 import {expansionMammalTraits} from "./v4ExpansionMammals.js";
 import {exactAgeLabel} from "./v4FieldHandling.js";
-import {develop} from "./trophy.js";
+import {develop,formation,measure} from "./trophy.js";
+import {pronghornSheathStage} from "./v4ExpansionPronghorn.js";
 import {inheritedAxes,wildlifeRevision,validVariationDNA,variationIntent,wildlifeFamily} from "./v4WildlifeFoundation.js";
 import {randomStream,genome,decode,pigment,validDNA} from "./dna.js";
 export {randomStream};
@@ -18,6 +20,7 @@ export const traits = {
   Rhino:[2100,40,60], Bongo:[270,16,76], Okapi:[240,22], Duiker:[19,11,11],
   Bushpig:[85,15,17], Sitatunga:[90,14,68],
   ...expansionMammalTraits,
+  ...expansionSpeciesReviewTraits,
 };
 export const rarities = ["Common","Uncommon","Rare","Epic","Legendary"];
 // Persisted genes and scores stay unchanged. Classify the actual species' score,
@@ -425,7 +428,7 @@ export function trophyTier(entry){
  const g=entry?.g;
  if(!g||!Number.isInteger(g.tier)||g.tier<0||g.tier>4)return -1;
  const name=entry.spec?.name;
- if(g.sex==="Female"&&(cervids.has(name)||g.farmRack))return Math.min(3,g.tier);
+ if(g.sex==="Female"&&(cervids.has(name)||name==="Pronghorn"||g.farmRack))return Math.min(3,g.tier);
  if(entry.boss||entry.r?.legend||entry.r?.side||entry.mode==="Field trial"||!Number.isFinite(g.score))return g.tier;
  // Legacy records without known sex or maturity retain their historical tier;
  // old Ohio records with a measured crown still use their existing inch rules.
@@ -433,6 +436,7 @@ export function trophyTier(entry){
   return g.score>=350?7:g.score>=300?6:g.score>=250?5:g.tier;
  }
  if(g.version!==2||!Number.isFinite(g.maturity)||g.maturity<.95)return g.tier;
+ if(name==="Pronghorn"&&g.stage!=="Hard sheath")return g.tier;
  const cut=trophyScoreCutoffs(entry.spec,g);
  if(!cut||g.farmRack)return g.tier;
  return g.score>=cut[2]?7:g.score>=cut[1]?6:g.score>=cut[0]?5:g.tier;
@@ -484,6 +488,12 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
     maturity,vigor,health,nutrition,month:life.month??9,year:(life.year??0)-((life.month??9)<3?1:0),
     kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
+  if(spec.name==="Pronghorn")g.year=life.year??0;
+  if(spec.name==="Marmot"){
+    // This small adult weighs only a few kg; preserve real individual
+    // body differences instead of collapsing all juveniles to 1kg.
+    g.kg=Math.max(.2,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor*10)/10);
+  }
   if(axes&&!boss)g.generatorVersion=wildlifeRevision;
   if(variation){g.mutationVersion=1;g.variationDNA=variation;g.frame*=frameBoost===1?1:1.04;}
   if(spec.physicalModel===true){
@@ -559,6 +569,21 @@ export function validGenes(g) {
     ![g.health,g.maturity,g.nutrition,g.vigor].every(n=>nonnegative(n)&&n<=1)||
     !Number.isSafeInteger(g.year)||!Number.isInteger(g.month)||g.month<0||g.month>11||
     !Number.isInteger(g.potential)||!rarities[g.potential])return false;
+  if(g.sheathRevision!==undefined){
+    if(g.sheathRevision!==1||g.feature!=="Horn"||g.form!=="Annual sheath"||
+       !["Shed sheath","Growing sheath","Hard sheath","Small sheath"].includes(g.stage)||
+       typeof g.hasSheaths!=="boolean"||![g.sheathLength,g.girth,g.branching,g.symmetry,g.curve,g.development].every(nonnegative)||
+       g.sheathLength>100||g.development>g.sheathLength+1e-6||g.branching>1||g.girth>3||g.symmetry>3||g.curve>3)return false;
+    const stage=pronghornSheathStage(g.month,g.sex);
+    if(!stage||g.stage!==stage.stage||g.sex==="Male"&&!g.hasSheaths||
+       g.sex==="Female"&&g.sheathLength>5||g.sex==="Female"&&g.branching!==0)return false;
+    const expected=g.age>=.5&&g.hasSheaths?g.sheathLength*stage.growth:0;
+    if(Math.abs(g.development-expected)>1e-8)return false;
+    if(!g.development)return g.metrics===undefined&&g.length===undefined;
+    if(!validMetrics(g.metrics,true)||g.metrics.length!==g.length)return false;
+    const reconstructed=measure(formation({name:"Pronghorn"},g));
+    return Object.keys(reconstructed).every(k=>k==="segments"?JSON.stringify(reconstructed[k])===JSON.stringify(g.metrics[k]):reconstructed[k]===g.metrics[k]);
+  }
   if(g.feature===undefined)return [g.stage,g.form,g.development,g.metrics,g.length].every(v=>v===undefined);
   return features.includes(g.feature)&&
     ["Velvet","Hard","Shed","Permanent","Polishing"].includes(g.stage)&&
@@ -568,8 +593,8 @@ export function validGenes(g) {
     (g.development?validMetrics(g.metrics)&&g.metrics.length===g.length:
       g.metrics===undefined&&g.length===undefined);
 }
-export function validMetrics(m){
+export function validMetrics(m,annualSheath=false){
   return m && [m.length,m.total,m.difference,m.spread,m.mass,m.longest,m.points].every(n=>Number.isFinite(n)&&n>=0) &&
     Array.isArray(m.segments)&&m.segments.length>0&&m.segments.length<=100&&m.segments.every(p=>Array.isArray(p)&&[-1,1].includes(p[0])&&
-      ["Horn","Tusk","Ossicone","Beam","Brow","Tine","Drop","Fused","Split","Extra","Kicker","Sticker"].includes(p[1])&&Number.isFinite(p[2]));
+      (["Horn","Tusk","Ossicone","Beam","Brow","Tine","Drop","Fused","Split","Extra","Kicker","Sticker"].includes(p[1])||annualSheath&&p[1]==="Prong")&&Number.isFinite(p[2]));
 }
