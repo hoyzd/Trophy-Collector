@@ -64,7 +64,7 @@ const scopeFitsByModel=Object.freeze({
   6:Object.freeze(["scope1","scope2"]),
   7:Object.freeze(["scope2","scope3"]),
   8:Object.freeze(["scope1"]),
-  9:Object.freeze([]),10:Object.freeze([]),11:Object.freeze([]),12:Object.freeze([]),13:Object.freeze(["scope1"]),14:Object.freeze([]),15:Object.freeze([]),16:Object.freeze([]),17:Object.freeze([]),18:Object.freeze([]),19:Object.freeze([]),20:Object.freeze([]),21:Object.freeze([]),22:Object.freeze([]),23:Object.freeze([]),24:Object.freeze([]),25:Object.freeze([]),26:Object.freeze([]),27:Object.freeze([]),28:Object.freeze([]),29:Object.freeze([])
+  9:Object.freeze([]),10:Object.freeze([]),11:Object.freeze([]),12:Object.freeze([]),13:Object.freeze(["scope1"]),14:Object.freeze([]),15:Object.freeze([]),16:Object.freeze([]),17:Object.freeze([]),18:Object.freeze([]),19:Object.freeze([]),20:Object.freeze([]),21:Object.freeze([]),22:Object.freeze([]),23:Object.freeze([]),24:Object.freeze([]),25:Object.freeze([]),26:Object.freeze([]),27:Object.freeze([]),28:Object.freeze([]),29:Object.freeze([]),30:Object.freeze([]),31:Object.freeze([]),32:Object.freeze([]),33:Object.freeze([]),34:Object.freeze([]),35:Object.freeze([]),36:Object.freeze([]),37:Object.freeze([]),38:Object.freeze([]),39:Object.freeze([]),40:Object.freeze([]),41:Object.freeze([]),42:Object.freeze([]),43:Object.freeze([]),44:Object.freeze([]),45:Object.freeze([]),46:Object.freeze([]),47:Object.freeze([]),48:Object.freeze([]),49:Object.freeze([])
 });
 export function scopeFits(gun,id){
   return Number.isSafeInteger(gun)&&Object.hasOwn(scopeFitsByModel,gun)&&
