@@ -49,3 +49,10 @@ test("malformed balances cannot produce purchase offers or mutate attachment sav
   assert.equal(a.attachments,undefined);
  }
 });
+import {partCompatibility,renderPartWorkspace} from "../src/v4AttachmentWorkspace.js";
+test("shared part compatibility identifies the actual game models",()=>{
+ const a=wallet(13).freeHunt,view=attachmentWorkspace(a,13,"stock","heritage-trail-stock");
+ assert.equal(partCompatibility(view.candidate),"Timber Repeater · Meridian Ranch");
+ assert.ok(renderPartWorkspace(view).includes("Timber Repeater · Meridian Ranch"));
+ assert.equal(partCompatibility(attachmentWorkspace(a,13,"stock","factory").candidate),"Factory configuration");
+});
