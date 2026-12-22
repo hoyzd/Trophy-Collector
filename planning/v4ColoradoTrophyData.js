@@ -15,15 +15,15 @@ import {validEncounterVersion,sameArchivedData} from "../src/v4ExpansionTrophyId
 // opening a named encounter, no manually substituted score/rarity.
 const genes={
   "Mule": {
-    "unit": 1.0464742052287581,
+    "unit": 1.1270857431018813,
     "version": 2,
-    "seed": "362e50c756de8fa98a0a63c61b0d528c",
-    "dna": "04519399ff642620ca6e69fbf9f184eac4eaf7c403e47b04cdb6008562a94eeb3a0cd8495a509a687e2a759afbdc",
+    "seed": "748540314d0d35cc3f57c937c9a2c71d",
+    "dna": "f621fbf66446875b8d7c583c2049fcc758d56a4d42530d84da6397143f774253f39e344e2b99cbdb35eb97eee2d4",
     "sex": "Male",
     "tier": 2,
     "potential": 2,
     "coat": "Natural",
-    "size": 0.9343519689542483,
+    "size": 1.0063265563409654,
     "age": 7,
     "maturity": 1,
     "vigor": 1,
@@ -31,183 +31,42 @@ const genes={
     "nutrition": 0.98,
     "month": 9,
     "year": 0,
-    "kg": 104,
-    "frame": 1.0194117647058825,
-    "chest": 1.0428705882352942,
-    "shade": 2,
+    "kg": 115,
+    "frame": 1.104392156862745,
+    "chest": 0.95616,
+    "shade": 1,
     "generatorVersion": 2,
-    "score": 229,
+    "score": 192,
     "forced": "Non-typical",
     "feature": "Antler",
     "stage": "Hard",
     "form": "Non-typical",
     "branching": 1,
-    "symmetry": 0.9395686274509804,
-    "girth": 1.5773861646035496,
-    "curve": 0.9744117647058824,
-    "development": 83.17141935483414,
-    "length": 87.6,
-    "scale": 1.4129032258064516,
+    "symmetry": 0.7050588235294117,
+    "girth": 1.1236117359499835,
+    "curve": 0.8699019607843138,
+    "development": 72.46412106478066,
+    "length": 66.8,
+    "scale": 1.0774193548387097,
     "metrics": {
-      "length": 87.6,
-      "spread": 125.2,
-      "mass": 73.5,
-      "points": 13,
-      "longest": 56.4,
-      "total": 600.3,
-      "difference": 47.9,
+      "length": 66.8,
+      "spread": 78.5,
+      "mass": 40.1,
+      "points": 17,
+      "longest": 43.8,
+      "total": 547.8,
+      "difference": 125.8,
       "segments": [
         [
           -1,
           "Beam",
-          87.6,
+          66.8,
           false
         ],
         [
           -1,
           "Brow",
-          21,
-          false
-        ],
-        [
-          -1,
-          "Tine",
-          56.4,
-          false
-        ],
-        [
-          -1,
-          "Split",
-          31.4,
-          false
-        ],
-        [
-          -1,
-          "Tine",
-          50.6,
-          false
-        ],
-        [
-          -1,
-          "Split",
-          46.2,
-          false
-        ],
-        [
-          -1,
-          "Drop",
-          30.9,
-          false
-        ],
-        [
-          1,
-          "Beam",
-          82.3,
-          false
-        ],
-        [
-          1,
-          "Brow",
-          19.8,
-          false
-        ],
-        [
-          1,
-          "Tine",
-          47.2,
-          false
-        ],
-        [
-          1,
-          "Split",
-          26.6,
-          false
-        ],
-        [
-          1,
-          "Tine",
-          52.6,
-          false
-        ],
-        [
-          1,
-          "Split",
-          47.7,
-          false
-        ]
-      ]
-    }
-  },
-  "Elk": {
-    "unit": 1.707364991349046,
-    "version": 2,
-    "seed": "382d8da75a543b4bba423beae411e2a6",
-    "dna": "eed63bee22b35ec34666969532ad247db7522930f2fbfbd223f122a0bed527c5621edf458cfccc0927bece53c4eb",
-    "sex": "Male",
-    "tier": 2,
-    "potential": 2,
-    "coat": "Natural",
-    "size": 1.153624994154761,
-    "age": 9,
-    "maturity": 1,
-    "vigor": 1,
-    "health": 1,
-    "nutrition": 0.98,
-    "month": 9,
-    "year": 0,
-    "kg": 491,
-    "frame": 1.0181176470588236,
-    "chest": 0.9763143529411765,
-    "shade": 3,
-    "generatorVersion": 2,
-    "score": 165,
-    "feature": "Antler",
-    "stage": "Hard",
-    "form": "Typical",
-    "branching": 1,
-    "symmetry": 0.8926862745098039,
-    "girth": 1.2329752702654038,
-    "curve": 1.3083333333333336,
-    "development": 143.1173065121516,
-    "length": 213.4,
-    "scale": 1.7072,
-    "metrics": {
-      "length": 213.4,
-      "spread": 131.8,
-      "mass": 67.2,
-      "points": 12,
-      "longest": 58.7,
-      "total": 893.1,
-      "difference": 40.9,
-      "segments": [
-        [
-          -1,
-          "Beam",
-          213.4,
-          false
-        ],
-        [
-          -1,
-          "Brow",
-          39.5,
-          false
-        ],
-        [
-          -1,
-          "Tine",
-          56.7,
-          false
-        ],
-        [
-          -1,
-          "Tine",
-          58.7,
-          false
-        ],
-        [
-          -1,
-          "Tine",
-          57.4,
+          17.5,
           false
         ],
         [
@@ -217,39 +76,228 @@ const genes={
           false
         ],
         [
+          -1,
+          "Split",
+          23.5,
+          false
+        ],
+        [
+          -1,
+          "Tine",
+          40.1,
+          false
+        ],
+        [
+          -1,
+          "Split",
+          36.9,
+          false
+        ],
+        [
+          -1,
+          "Tine",
+          43.8,
+          false
+        ],
+        [
+          -1,
+          "Split",
+          40,
+          false
+        ],
+        [
+          -1,
+          "Drop",
+          26.9,
+          false
+        ],
+        [
           1,
           "Beam",
-          190.5,
+          47.1,
           false
         ],
         [
           1,
           "Brow",
-          34.8,
+          11.3,
           false
         ],
         [
           1,
           "Tine",
-          55.6,
+          32.5,
+          false
+        ],
+        [
+          1,
+          "Split",
+          18.2,
           false
         ],
         [
           1,
           "Tine",
-          51.1,
+          25.7,
+          false
+        ],
+        [
+          1,
+          "Split",
+          23.8,
           false
         ],
         [
           1,
           "Tine",
-          56.6,
+          27.3,
+          false
+        ],
+        [
+          1,
+          "Split",
+          25.1,
+          false
+        ]
+      ]
+    }
+  },
+  "Elk": {
+    "unit": 1.5556810013171611,
+    "version": 2,
+    "seed": "b67344f2f3077e175ac6c5a0a1e2a1d6",
+    "dna": "72eeb778ef6bcb7c4673876d382edaee382887ea5790ce620b97ac40d6a63887fc190f4be443324d0f503ae1ce94",
+    "sex": "Male",
+    "tier": 1,
+    "potential": 1,
+    "coat": "Natural",
+    "size": 1.0511358117007845,
+    "age": 9,
+    "maturity": 1,
+    "vigor": 1,
+    "health": 1,
+    "nutrition": 0.98,
+    "month": 9,
+    "year": 0,
+    "kg": 404,
+    "frame": 1.0207058823529411,
+    "chest": 1.0386522352941177,
+    "shade": 3,
+    "generatorVersion": 2,
+    "score": 147,
+    "feature": "Antler",
+    "stage": "Hard",
+    "form": "Typical",
+    "branching": 0.9920631867272944,
+    "symmetry": 0.9640588235294117,
+    "girth": 1.032983766132257,
+    "curve": 0.9744117647058824,
+    "development": 126.1075233888118,
+    "length": 148.5,
+    "scale": 1.188,
+    "metrics": {
+      "length": 148.5,
+      "spread": 115.2,
+      "mass": 51.4,
+      "points": 16,
+      "longest": 43.7,
+      "total": 794.9,
+      "difference": 38.4,
+      "segments": [
+        [
+          -1,
+          "Beam",
+          148.5,
+          false
+        ],
+        [
+          -1,
+          "Brow",
+          26,
+          false
+        ],
+        [
+          -1,
+          "Tine",
+          41.5,
+          false
+        ],
+        [
+          -1,
+          "Tine",
+          43.7,
+          false
+        ],
+        [
+          -1,
+          "Tine",
+          40.6,
+          false
+        ],
+        [
+          -1,
+          "Tine",
+          42.1,
+          false
+        ],
+        [
+          -1,
+          "Tine",
+          42.4,
+          false
+        ],
+        [
+          -1,
+          "Tine",
+          31.9,
+          false
+        ],
+        [
+          1,
+          "Beam",
+          143.2,
+          false
+        ],
+        [
+          1,
+          "Brow",
+          26,
           false
         ],
         [
           1,
           "Tine",
-          37.5,
+          39.3,
+          false
+        ],
+        [
+          1,
+          "Tine",
+          38,
+          false
+        ],
+        [
+          1,
+          "Tine",
+          35.6,
+          false
+        ],
+        [
+          1,
+          "Tine",
+          33.8,
+          false
+        ],
+        [
+          1,
+          "Tine",
+          35.6,
+          false
+        ],
+        [
+          1,
+          "Tine",
+          26.7,
           false
         ]
       ]
@@ -314,7 +362,7 @@ const slots=[
 const gates=["actual-dedicated-field-and-prior-campaign-receipts","reviewed-site-and-presence","actual-rendered-identification-and-recovery","verified-equipment-availability-and-affordability","reviewed-economy-and-award"];
 const canonical=(registry,name)=>{const rows=registry.filter(s=>s.name===name);return rows.length===1?rows[0]:null;};
 function candidate(slot,bodyVersion){
- return {id:slot.id,region:8,species:slot.species,site:slot.site,revision:"colorado-trophy-candidate-1",
+ return {id:slot.id,region:8,species:slot.species,site:slot.site,revision:slot.bodyVersion?"colorado-trophy-candidate-2":"colorado-trophy-candidate-1",
   bodyVersion,requiredClass:null,permittedModels:[],reward:null,xp:null,
   genes:JSON.parse(JSON.stringify(genes[slot.species]))};
 }
