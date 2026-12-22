@@ -136,7 +136,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector,visitorArrival,visitorActivityExpiry} from "./v4WildlifeFoundation.js";
-import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned} from "./v4Habitat.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned,visitorGrazeStep} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,socialLeader} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
@@ -1312,6 +1312,7 @@ export function play(el, h, s, done, save, review) {
       const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
         lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky,walkSpeed:a.spec.speed*.113*(a.hurt>0?.32:1)*(1-(a.limp??0))});
       a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;a.roamPurpose=choice.purpose;
+      delete a.grazeCycle;delete a.grazeScan;
       a.initialExpiry??=a.expires;
       a.expires=visitorActivityExpiry(a.expires,a.initialExpiry,t,choice);
       if(choice.mode==="walk"&&choice.goal)a.dir=choice.goal.x>=p.x?1:-1;
@@ -1413,6 +1414,12 @@ export function play(el, h, s, done, save, review) {
         const q=a.feedPrey.root.position;
         turn(a.root,Math.atan2(p.z-q.z,q.x-p.x),dt);
       }
+      const grazing=animate.habitat&&a.routine&&a.mode==="graze"&&!a.departing&&!a.stalk&&!a.hurt&&!a.bleed;
+      if(grazing){
+        const pad=Math.min(.7,.22*a.root.scale.x);
+        a.grazeCycle=visitorGrazeStep(a.grazeCycle,{seed:a.genes.seed,step:a.routine.step,at:t,position:p,heading:a.root.rotation.y,habitat:animate.habitat,water:animate.water,obstacles:terrainIndex?terrainIndex.near(p.x,p.z,4):animate.obstacles,padding:pad});
+        a.grazeScan=a.grazeCycle?.phase==="scan";
+      }else{delete a.grazeCycle;delete a.grazeScan;}
       const walking=fast||a.mode==="walk"||a.mode==="trot";
       let speed=walking?a.spec.speed*(fast?.75:a.mode==="trot"?.32:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
       const dist=Math.hypot(p.x,p.z);
@@ -1423,6 +1430,20 @@ export function play(el, h, s, done, save, review) {
         }else{
           speed=0;
           if((a.attack+=dt)>1.65&&!finish)return "Overrun by wildlife";
+        }
+      }else if(grazing){
+        const goal=a.grazeCycle?.goal,gap=goal?Math.hypot(goal.x-p.x,goal.z-p.z):0;
+        if(goal&&gap>.09&&dt>0){
+          const pad=Math.min(.7,.22*a.root.scale.x);
+          const local=terrainIndex?terrainIndex.near(p.x,p.z,4):animate.obstacles;
+          const alignment=turn(a.root,Math.atan2(p.z-goal.z,goal.x-p.x),dt);
+          // Feed at a fraction of normal species pace; never snap to a patch.
+          speed=Math.min(a.spec.speed*.113*.38,gap/dt)*alignment;
+          const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
+          const peers=herd.filter(b=>b!==a&&b.mode!=="down"&&b.root.position.distanceTo(p)<4).map(b=>({x:b.root.position.x,z:b.root.position.z,r:b.root.scale.x*.56}));
+          if(speed>0&&Math.abs(next.x)<=animate.habitat.half&&next.z>=-animate.habitat.far&&next.z<=-10&&!animate.water(next.x,next.z)&&visitorPathClear(p,next,local,pad)&&visitorPathClear(p,next,peers,pad)){
+            p.x=next.x;p.z=next.z;
+          }else speed=0;
         }
       }else if(walking){
         const pursuit=!fast&&a.stalk;
