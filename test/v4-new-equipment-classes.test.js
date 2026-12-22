@@ -24,3 +24,4 @@ test("Apex Trail candidate preserves catalog and save identity",()=>candidate(17
 test("Frontier Whisper candidate preserves catalog and save identity",()=>candidate(18,"Frontier Whisper","air-rifle","air"));
 test("Meridian Traverse candidate preserves catalog and save identity",()=>candidate(19,"Meridian Traverse","straight-pull","straight"));
 test("Meridian Heritage Block candidate preserves catalog and save identity",()=>candidate(20,"Meridian Heritage Block","falling-block","block"));
+test("Apex Field Sport candidate preserves catalog and save identity",()=>candidate(21,"Apex Field Sport","ar","sport"));
