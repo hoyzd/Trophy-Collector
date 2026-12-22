@@ -1,6 +1,7 @@
-import {archeryWeapon,archeryState,archeryStyles,archerySightState} from "./v4Archery.js";
+import {archeryWeapon,archeryState,archeryStyles,archerySightState,drawStyle} from "./v4Archery.js";
 import {archeryModel} from "./v4ArcheryModel.js";
 import {previewBounds,fitPreview} from "./v4WeaponPreview.js";
+import {attachmentGameplay,attachmentLook} from "./v4AttachmentInventory.js";
 import {gameFlight,gameFlightRange} from "./v4ArcheryFlight.js";
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
 import {attachCameraPhoto} from "./v4CameraHistory.js";
@@ -80,26 +81,37 @@ function setup(el,field=false) {
   resize();
   return { scene, camera, resize };
 }
-export function preview(el, g, q, frost=false, finish=null) {
+export function preview(el, g, q, frost=false, finish=null,look={}) {
   let { scene, camera, resize } = setup(el);
   light(scene);
   const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
   const display=new T.OrthographicCamera(-2,2,1,-1,.01,12);
   display.position.z=5;
   const bow=archeryWeapon(g);
-  if(bow)activeArchery=archeryModel(scene,bow.style);
+  if(bow){activeArchery=archeryModel(scene,bow.style);activeArchery.setPartLook(look);}
   let model = bow?activeArchery.root:rifle(scene, g, q),
     angle = 0,
     tilt=-.14, magnify=false, startX, startY, prev, prevY;
-  let bounds=previewBounds(model);
+  let bounds=previewBounds(model),artRig=null;
   const active=renderer;
+  el.setPartPreview=next=>{
+    if(renderer!==active||!el.isConnected)return;
+    look=next??{};
+    if(bow){activeArchery.setPartLook(look);bounds=previewBounds(model);}
+    else if(artRig?.setWorkshopLook){
+      const applied=artRig.setWorkshopLook(look);bounds=previewBounds(model);
+      el.dataset.artOptic=applied.optic;el.dataset.artPalette=String(applied.palette);
+    }
+  };
   if(bow){el.dataset.asset="archery";el.dataset.rifle=g;}
-  else firearm(g,q,true,frost,finish).then(({root})=>{
+  else firearm(g,q,true,frost,finish).then(rig=>{
+    const {root}=rig;
     if(renderer!==active || !el.isConnected)return;
     rimLight(scene);
     scene.remove(model);
-    model=root;
+    model=root;artRig=rig;
     scene.add(model);
+    el.setPartPreview(look);
     bounds=previewBounds(model);
     el.dataset.asset="rifle";
     el.dataset.rifle=g;
@@ -122,7 +134,8 @@ export function preview(el, g, q, frost=false, finish=null) {
   function loop(t) {
     frame = requestAnimationFrame(loop);
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
-    model.rotation.set(tilt, angle + (motion ? 0.14 * Math.sin(t * 0.0007) : 0), 0.045);
+    const showroomRoll=bow&&drawStyle(bow.style)?(camera.aspect>1.6?1.30:.40):.045;
+    model.rotation.set(tilt, angle + (motion ? 0.14 * Math.sin(t * 0.0007) : 0), showroomRoll);
     // Fit the actual visible model silhouette in either orientation. Only
     // deliberate user magnification may crop the preview.
     const fit=fitPreview(bounds,model.quaternion,camera.aspect,magnify);
@@ -163,6 +176,9 @@ export function play(el, h, s, done, save, review) {
   if(equipped===marsh)h.shell=h.hide?"slug":h.trial?h.entry.shell:account.shell??"slug";
   const bow=archeryWeapon(equipped);
   const archery=bow?archeryState(bow.style,12):null;
+  const partsEnabled=!!(h.free&&!h.trial&&!h.regional&&!h.ghost&&!h.hide&&!h.survey);
+  const partProfile=attachmentGameplay(partsEnabled?account:null,equipped);
+  const partArt=partsEnabled?attachmentLook(account,equipped):{};
   let crossbowAim=false;
   const scopeKit=bow?null:equipment("scope");
   const magnifications=bow?[1]:scopePowers(scopeKit,!!h.shell);
@@ -206,7 +222,7 @@ export function play(el, h, s, done, save, review) {
   let hands = new T.Scene(),
     eye = new T.PerspectiveCamera(49, camera.aspect, 0.01, 10);
   light(hands);
-  if(bow)activeArchery=archeryModel(hands,bow.style);
+  if(bow){activeArchery=archeryModel(hands,bow.style);activeArchery.setPartLook(partArt);}
   const bowView=bow?activeArchery:null;
   let weapon = bowView?bowView.root:rifle(hands, equipped, gun.silent);
   weapon.rotation.order = "YXZ";
@@ -221,6 +237,7 @@ export function play(el, h, s, done, save, review) {
     rimLight(hands);
     hands.remove(weapon);
     mounted=rig;
+    rig.setWorkshopLook?.({...partArt,optic:scopeKit?.id??""});
     hands.add(rig.root);
     el.dataset.weapon=equipped;
   }).catch(error=>console.warn("Using original field rifle",error));
@@ -729,7 +746,7 @@ export function play(el, h, s, done, save, review) {
   }
   function aim() {
     let [x, y] = sway(t, h.boss&&!h.regional, gun.accuracy);
-    const stability = (glass && farm ? .28 : zoom && support ? .35 : 1)*(breathEligible()&&breath.read().active?.55:1);
+    const stability = (glass && farm ? .28 : zoom && support ? .35 : 1)*(breathEligible()&&breath.read().active?.55:1)*(glass?1:partProfile.drift);
     camera.rotation.set(pitch + y*stability, yaw + x*stability, 0);
     camera.updateMatrixWorld();
   }
@@ -827,7 +844,7 @@ export function play(el, h, s, done, save, review) {
     if(fireBlocked()||projectile){if(input==="release")archery?.cancel();return;}
     if(archery){
       const phase=archery.snapshot().phase;
-      if(bow.style==="compound"){
+      if(drawStyle(bow.style)){
         if(input==="press"&&phase==="ready"){archery.press();return;}
         if(input==="release"&&phase!=="held"){archery.cancel();return;}
         if(input!=="release"&&phase!=="spent"&&phase!=="empty")return;
@@ -861,7 +878,7 @@ export function play(el, h, s, done, save, review) {
       if(result.error){archery?.cancel();return notify(result.error);}
       tickets=result.tickets;
     }
-    if(archery&&!((bow.style==="compound"?archery.release():archery.press())))return;
+    if(archery&&!((drawStyle(bow.style)?archery.release():archery.press())))return;
     if(archery){crossbowAim=false;delete el.dataset.archerySight;optics();}
     ammo--;
     if(farm)disturb(wildlife,model?.pressure[gun.silent]??(gun.silent?12:58));
@@ -1026,7 +1043,7 @@ export function play(el, h, s, done, save, review) {
   }
   function reloadSeconds(){
     const base=h.regional||h.ghost?(account.stock.belt?1.136:1.42):reloadTime(account,save);
-    return base*(model?.reload??(equipped===repeater?1.42:1));
+    return base*(model?.reload??(equipped===repeater?1.42:1))*partProfile.recovery;
   }
   function lowerScope(){
     zoom=false;
@@ -1037,7 +1054,7 @@ export function play(el, h, s, done, save, review) {
     if(archery){
       if(fireBlocked()||!archery.reload())return;
       crossbowAim=false;delete el.dataset.archerySight;optics();
-      if(archery.snapshot().phase==="reloading")reload=reloadDuration=archeryStyles[bow.style].reload;
+      if(archery.snapshot().phase==="reloading")reload=reloadDuration=archeryStyles[bow.style].reload*partProfile.recovery;
       return;
     }
     if (!paused && !reload && ammo < gun.mag && !finish && !ended && !travelling) {
@@ -1319,7 +1336,7 @@ export function play(el, h, s, done, save, review) {
   }
   if(archery){
     const trigger=$("fire");
-    trigger.setAttribute("aria-label",bow.style==="compound"?"Hold to draw; release to shoot":"Shoot crossbow");
+    trigger.setAttribute("aria-label",drawStyle(bow.style)?"Hold to draw; release to shoot":"Shoot crossbow");
     trigger.onpointerup=e=>{e.preventDefault();fire("release");};
     trigger.onpointercancel=trigger.onlostpointercapture=()=>archery.cancel();
     $("scope").hidden=bow.style!=="crossbow";
@@ -1353,7 +1370,7 @@ export function play(el, h, s, done, save, review) {
   };
   canvas.onpointermove = (e) => {
     if (!drag || paused) return;
-    let f = (s.sensitivity * camera.fov * 0.01745) / el.clientHeight;
+    let f = (s.sensitivity * camera.fov * 0.01745) / el.clientHeight * (glass?1:partProfile.pan);
     yaw -= (e.clientX - drag[0]) * f;
     pitch -= (e.clientY - drag[1]) * f;
     drag = [e.clientX, e.clientY];
@@ -1848,7 +1865,7 @@ export function play(el, h, s, done, save, review) {
       } else if (reason) return end(reason);
     }
     trail.update(t,dt,farm?herd.filter(visible):herd);
-    let f = dt * s.sensitivity * (glass ? 1.04/binocularPower : zoom ? 1/magnifications[powerIndex] : 1.15);
+    let f = dt * s.sensitivity * (glass ? 1.04/binocularPower : zoom ? 1/magnifications[powerIndex] : 1.15) * (glass?1:partProfile.pan);
     yaw = T.MathUtils.clamp(
       yaw -
         f * (joy[0] + ((keys.ArrowRight || 0) - (keys.ArrowLeft || 0)) * 0.42),
@@ -1960,8 +1977,9 @@ export function play(el, h, s, done, save, review) {
     }
     cool = Math.max(0, cool - dt);
     if(archery){
-      const state=archery.tick(dt,!!(glass||travelling||finish||ended));
-      reload=state.phase==="reloading"?Math.max(0,reloadDuration-state.elapsed):0;
+      const reloading=archery.snapshot().phase==="reloading";
+      const state=archery.tick(reloading?dt/partProfile.recovery:dt,!!(glass||travelling||finish||ended));
+      reload=state.phase==="reloading"?Math.max(0,reloadDuration-state.elapsed*partProfile.recovery):0;
       ammo=state.phase==="ready"||state.phase==="drawing"||state.phase==="held"?1:0;
     }else if (reload) {
       reload = Math.max(0, reload - dt);
