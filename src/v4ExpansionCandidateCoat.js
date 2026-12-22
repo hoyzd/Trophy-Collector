@@ -17,7 +17,16 @@ export function candidateCoatShader(material,genes,height,species){
   shader.uniforms.candidatePhase={value:marks.phase};shader.uniforms.candidateOffset={value:marks.offset};
   shader.uniforms.candidateScale={value:marks.scale};shader.uniforms.candidateContrast={value:marks.contrast};
   shader.vertexShader="varying vec3 candidateRest;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\ncandidateRest=position;");
-  shader.fragmentShader="varying vec3 candidateRest; uniform float candidateCoat; uniform float candidateHeight; uniform float candidateBear; uniform float candidatePhase; uniform float candidateOffset; uniform float candidateScale; uniform float candidateContrast;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+  shader.fragmentShader="varying vec3 candidateRest; uniform float candidateCoat; uniform float candidateHeight; uniform float candidateBear; uniform float candidatePhase; uniform float candidateOffset; uniform float candidateScale; uniform float candidateContrast;\n"+`
+    float patchHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+    float patchNoise(vec3 p){
+      vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(mix(patchHash(i),patchHash(i+vec3(1,0,0)),f.x),
+        mix(patchHash(i+vec3(0,1,0)),patchHash(i+vec3(1,1,0)),f.x),f.y),
+        mix(mix(patchHash(i+vec3(0,0,1)),patchHash(i+vec3(1,0,1)),f.x),
+        mix(patchHash(i+vec3(0,1,1)),patchHash(i+vec3(1,1,1)),f.x),f.y),f.z);
+    }
+  `+shader.fragmentShader.replace("#include <map_fragment>",`
     #include <map_fragment>
     float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
     float detail=smoothstep(.012,.11,l);
@@ -32,8 +41,9 @@ export function candidateCoatShader(material,genes,height,species){
     if(candidateCoat==2.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.73,.64)*textureDetail,.89*w);
     if(candidateCoat==3.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.80,.74)*(.85+.15*l),.92*hair);
     if(candidateCoat==4.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*(.17+.11*l),.86*hair);
-    float shape=sin(candidateRest.x*12.*candidateScale+sin(candidateRest.y*13.+candidatePhase)+candidateOffset)+.46*cos(candidateRest.z*17.+candidatePhase);
-    if(candidateCoat==5.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.73,.64)*textureDetail,w*smoothstep(.36,.59,shape));
+    vec3 patchSpace=candidateRest/max(.15,candidateHeight)*2.8*candidateScale+vec3(candidatePhase,candidateOffset,2.7*candidatePhase);
+    float shape=.77*patchNoise(patchSpace)+.23*patchNoise(patchSpace*2.8+vec3(7.3,2.1,9.));
+    if(candidateCoat==5.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.73,.64)*textureDetail,w*smoothstep(.59,.64,shape));
     if(candidateCoat==0.)diffuseColor.rgb*=1.+.045*hair*(candidateContrast-1.)*sin(candidateRest.x*15.+candidateOffset);
   `);
  };
