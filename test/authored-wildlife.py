@@ -192,7 +192,22 @@ with sync_playwright() as p:
       v.dispose();
       for(let i=0;i<100;i++)a.collapse(a,1/60,()=>0);
       if(!a.settled)throw Error("Collapse not settled");
+      a.root.updateMatrixWorld(true);
+      const fallen=a.meshes[0];fallen.skeleton.update();
+      let settledLow=Infinity;
+      for(let i=0;i<fallen.geometry.attributes.position.count;i++){
+        fallen.getVertexPosition(i,point).applyMatrix4(fallen.matrixWorld);
+        settledLow=Math.min(settledLow,point.y);
+      }
+      if(settledLow<-.06||settledLow>.10)throw Error("Settled body has no valid ground contact "+settledLow);
       a.dispose();
+      if(name==="Ostrich"){
+        const legacyBuilder=await savedBuilder(spec,"ostrich-1",true);
+        const legacy=studio(host,spec,g,false,undefined,legacyBuilder);
+        if(!legacy.model.meshes[0]?.isSkinnedMesh||legacy.model.meshes[0].skeleton.bones.length!==13)throw Error("Legacy ostrich revision was replaced");
+        legacy.dispose();
+      }
+      rows.push({label:"Settled body / legacy archive",settledLow});
       return rows;
     }""",name)
     assert not errors,errors
