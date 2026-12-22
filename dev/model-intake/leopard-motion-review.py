@@ -82,12 +82,40 @@ with sync_playwright() as pw:
       const collapsePass=settled.terminal&&settled.settled&&roll>1.4&&Math.abs(a.root.rotation.x-roll)<.0001&&Math.abs(ground)<.01&&settled.weight<1e-5&&stationary;
       await capture("Settled terminal pose",0);
       await capture("Settled terminal pose three quarter",.75);
-      const result={standingHead,drinkingHead,drinkingPass,collapsePass,ground,roll,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
+      // Exercise real game genetics on independent instances and their cloned materials.
+      const {genetics}=await import('/src/genetics.js');
+      const {fauna}=await import('/src/game.js');
+      const spec=fauna.find(x=>x.name==='Leopard');
+      const baseGenes=genetics(spec,false,'9'.repeat(32));
+      const variants=[];
+      const variantScene=new T.Scene();
+      variantScene.background=new T.Color(0x344840);
+      variantScene.add(new T.HemisphereLight(0xffffff,0x887768,3));
+      const variantLight=new T.DirectionalLight(0xffffff,3);variantLight.position.set(3,5,4);variantScene.add(variantLight);
+      for(const coat of ['Natural','Pale','Leucistic','Albino','Melanistic']){
+        const instance=candidateLeopard(asset,variantScene,{...baseGenes,coat});
+        for(let i=0;i<10;i++)instance.pose(1/60,0,'watch');
+        const box=new T.Box3().setFromObject(instance.root,true),center=box.getCenter(new T.Vector3());
+        camera.position.copy(center).add(new T.Vector3(1.3,.45,2.4));camera.lookAt(center);
+        renderer.render(variantScene,camera);
+        const image=renderer.domElement.toDataURL();
+        const card=document.createElement('section'),img=document.createElement('img');
+        img.src=image;await img.decode();card.append(img,'Genetic coat: '+coat);panel.append(card);
+        variants.push({coat,variant:instance.appearance.variant,image,materialIsolated:instance.meshes[0].material!==a.meshes[0].material});
+        instance.dispose();
+      }
+      const large=candidateLeopard(asset,variantScene,{...baseGenes,unit:1,frame:1.1,chest:1.1});
+      const small=candidateLeopard(asset,variantScene,{...baseGenes,unit:.55,frame:.9,chest:.9});
+      const largeSize=new T.Box3().setFromObject(large.root,true).getSize(new T.Vector3()),smallSize=new T.Box3().setFromObject(small.root,true).getSize(new T.Vector3());
+      const appearancePass=variants.every((v,i)=>v.variant===i&&v.materialIsolated)&&new Set(variants.map(v=>v.image)).size===5&&largeSize.x>smallSize.x*1.5&&largeSize.y>smallSize.y*1.5;
+      large.dispose();small.dispose();
+      const result={standingHead,drinkingHead,drinkingPass,collapsePass,appearancePass,coatVariants:variants.map(({image,...v})=>v),largeSize:largeSize.toArray(),smallSize:smallSize.toArray(),ground,roll,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
       a.dispose();b.dispose();renderer.dispose();return result;
     }""")
     assert not errors,errors
     page.locator("main").screenshot(path=str(out/"leopard-motion.jpg"))
     (out/"leopard-report.json").write_text(json.dumps(report,indent=2))
     browser.close()
+    assert report['appearancePass'], 'Leopard genetic appearance or rendering failed'
     assert report['collapsePass'], f"Terminal collapse invalid: {report['ground']} {report['roll']}"
     assert report['drinkingPass'], f"Drinking does not lower head {report['standingHead']} {report['drinkingHead']}"
