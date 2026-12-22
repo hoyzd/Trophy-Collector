@@ -115,18 +115,22 @@ export function authoredWildlife(asset,scene,spec,boss,g){
  }
  // Only vertices influenced by feet or the terminal leg chain need to be
  // sampled during normal locomotion. Reuse indices per immutable geometry.
- let supports=supportCache.get(mesh.geometry);
- if(!supports){
+ let supportData=supportCache.get(mesh.geometry);
+ if(!supportData){
   const indices=mesh.geometry.attributes.skinIndex,weights=mesh.geometry.attributes.skinWeight;
   const feet=new Set(names.map(n=>mesh.skeleton.bones.indexOf(joint(n+"Foot"))));
-  supports=[];
+  const supports=[],lowSupports=[];
+  const contactBones=new Set([head,neck,mid,upper,spine,...names.flatMap(n=>[joint(n),joint(n+"Knee"),joint(n+"Foot")])].filter(Boolean).map(b=>mesh.skeleton.bones.indexOf(b)));
   for(let i=0;i<weights.count;i++){
    let k=0;for(let j=1;j<4;j++)if(weights.getComponent(i,j)>weights.getComponent(i,k))k=j;
-   if(feet.has(indices.getComponent(i,k)))supports.push(i);
+   const bone=indices.getComponent(i,k);
+   if(feet.has(bone))supports.push(i);
+   if(contactBones.has(bone))lowSupports.push(i);
   }
   if(!supports.length)throw Error("Missing planted foot surface");
-  supportCache.set(mesh.geometry,supports);
+  supportData={supports,lowSupports};supportCache.set(mesh.geometry,supportData);
  }
+ const {supports,lowSupports}=supportData;
  const rest=spine.position.y;
  let phase=0,movement=0,feeding=0,bedding=0,alert=0,injury=0,disposed=false;
  function fieldPose(a,dt,trail,t,height){
@@ -169,8 +173,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   // Feeding or bedding can put other body parts near the ground; scan
   // the full body in those modes. For locomotion check the actual soles.
   const lowPose=feeding>.1||bedding>.1;
-  if(lowPose){for(let i=0;i<mesh.geometry.attributes.position.count;i+=8){mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);min=Math.min(min,point.y-height(point.x,point.z));}}
-  else for(const i of supports){mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);min=Math.min(min,point.y-height(point.x,point.z));}
+  for(const i of lowPose?lowSupports:supports){mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);min=Math.min(min,point.y-height(point.x,point.z));}
   if(!Number.isFinite(min))throw Error("Invalid skin grounding");
   root.position.y-=min;root.updateMatrixWorld(true);
   for(const leg of contacts)trail.step(a,leg.foot.getWorldPosition(point),t);
