@@ -1,6 +1,6 @@
 """Render actual authored wildlife field builders and saved trophy rigs."""
 from pathlib import Path
-import json, os
+import hashlib, json, math, os, struct
 from playwright.sync_api import sync_playwright
 out=Path("candidate-review")
 out.mkdir(exist_ok=True)
@@ -13,7 +13,43 @@ import subprocess, shutil
 subprocess.run(["node","--input-type=module","-e",
     "import {generate} from './dev/authoredWildlife.mjs'; import {writeFileSync} from 'node:fs'; const name=process.argv[1]; const result=generate(name); writeFileSync('src/assets/'+name.toLowerCase()+'-v2.glb',result.bytes); console.log(JSON.stringify(result.stats));",
     name],check=True)
-shutil.copyfile("src/assets/"+name.lower()+"-v2.glb",out/(name.lower()+"-refined.glb"))
+candidate=Path("src/assets/"+name.lower()+"-v2.glb")
+data=candidate.read_bytes()
+assert len(data)<1800000, "Candidate exceeds mobile asset budget"
+magic,version,size,json_size,json_type=struct.unpack_from("<4sIIII",data)
+assert (magic,version,size,json_type)==(b"glTF",2,len(data),0x4E4F534A)
+doc=json.loads(data[20:20+json_size])
+bin_size,bin_type=struct.unpack_from("<II",data,20+json_size)
+bin_start=28+json_size
+assert bin_type==0x004E4942 and bin_start+bin_size==len(data)
+assert doc["asset"]["extras"]["species"]==name
+assert doc["asset"]["extras"]["license"]=="Original game asset"
+assert all("uri" not in x for x in doc["buffers"]+doc["images"])
+assert all(v.get("byteOffset",0)+v["byteLength"]<=bin_size for v in doc["bufferViews"])
+p=doc["meshes"][0]["primitives"][0]
+a=doc["accessors"]
+attrs=p["attributes"]
+n=a[attrs["POSITION"]]["count"]
+joint_count=len(doc["skins"][0]["joints"])
+assert joint_count==(14 if name=="Ostrich" else 19)
+assert all(a[attrs[k]]["count"]==n for k in ("NORMAL","COLOR_0","JOINTS_0","WEIGHTS_0"))
+assert 0<n<=65535
+def start(key):
+    v=a[key]
+    return bin_start+doc["bufferViews"][v["bufferView"]].get("byteOffset",0)+v.get("byteOffset",0)
+ix=a[p["indices"]]
+assert ix["componentType"]==5123 and ix["count"]%3==0 and 0<ix["count"]//3<=48000
+assert max(struct.unpack_from("<"+"H"*ix["count"],data,start(p["indices"])))<n
+for i in range(n):
+    w=struct.unpack_from("<4f",data,start(attrs["WEIGHTS_0"])+16*i)
+    j=struct.unpack_from("<4B",data,start(attrs["JOINTS_0"])+4*i)
+    assert all(math.isfinite(x) and 0<=x<=1 for x in w) and abs(sum(w)-1)<1e-5
+    assert all(x<joint_count for x in j)
+    xyz=struct.unpack_from("<3f",data,start(attrs["POSITION"])+12*i)
+    assert all(math.isfinite(x) for x in xyz)
+fingerprint={"species":name,"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data),"triangles":ix["count"]//3,"vertices":n,"joints":joint_count}
+(out/(name.lower()+"-asset.json")).write_text(json.dumps(fingerprint,indent=2))
+shutil.copyfile(candidate,out/(name.lower()+"-refined.glb"))
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--enable-unsafe-swiftshader"])
     page=browser.new_page(viewport={"width":1280,"height":1080},device_scale_factor=1,service_workers="block")
