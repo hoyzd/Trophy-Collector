@@ -46,7 +46,10 @@ const attachmentRows=[
 ,
  define("ranch-field-stock","stock","Ranch field",[13],390,650,{"focus":3,"agility":-2}),
  define("heritage-trail-stock","stock","Heritage trail",[5,13],450,650,{"agility":3,"comfort":-2}),
- define("heritage-lever-grip","grip","Heritage sporting grip",[5,13],260,650,{"comfort":3,"focus":-1})
+ define("heritage-lever-grip","grip","Heritage sporting grip",[5,13],260,650,{"comfort":3,"focus":-1}),
+ define("apex-twin-walnut","stock","Apex walnut",[14],510,1200,{focus:3,agility:-2}),
+ define("apex-twin-slate","stock","Apex slate",[14],430,1200,{agility:3,focus:-2}),
+ define("apex-twin-grip","grip","Apex comfort",[14],310,1200,{comfort:3,focus:-1})
 ,
  define("alder-field-stock","stock","Alder field",[6],260,270,{"focus":2,"agility":-1}),
  define("alder-trail-grip","grip","Alder trail",[6],190,270,{"agility":2,"comfort":-1}),
@@ -155,6 +158,7 @@ const art=Object.freeze({
  "ranch-field-stock":{color:0x695039},
  "heritage-trail-stock":{color:0x6d7560},
  "heritage-lever-grip":{color:0x6c4d38},
+ "apex-twin-walnut":{color:0x8d5a3a},"apex-twin-slate":{color:0x4f5d5e},"apex-twin-grip":{color:0x6a493a},
  "alder-field-stock":{color:0x5a7554},
  "alder-trail-grip":{color:0x4a6351},
  "bastion-field-stock":{color:0x80553c},

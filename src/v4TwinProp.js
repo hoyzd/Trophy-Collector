@@ -1,4 +1,5 @@
 import * as T from "../vendor/three.module.min.js";
+import {workshopPalette} from "./v4WeaponArt.js";
 
 // Original stylized game prop. Coordinates are arbitrary display-space art
 // units only. This is a decorative silhouette, not a functional mechanism.
@@ -36,5 +37,5 @@ export function twinProp(preview=false,custom=null,frost=false){
  root.rotation.order="YXZ";
  const base=timber.color.clone();
  return {root,upper,cycle(open,_pull,_press,reload=0){upper.rotation.z=reload>0?-.52*open:0;},
- setWorkshopLook(look={}){timber.color.copy(base);if(Number.isInteger(look.stock?.color))timber.color.setHex(look.stock.color);return {optic:"",palette:Number.isInteger(look.stock?.color)};}};
+ setWorkshopLook(look={}){timber.color.copy(base);const palette=workshopPalette(look);if(Number.isInteger(palette))timber.color.setHex(palette);return {optic:"",palette:Number.isInteger(palette)};}};
 }
