@@ -10,6 +10,9 @@ from PIL import Image,ImageDraw
 root=Path(sys.argv[1] if len(sys.argv)>1 else 'candidate-output')/'animated-candidates'
 out=root.parent/'pose-review';out.mkdir(exist_ok=True)
 profiles=json.loads((Path(__file__).parent/'expansion-rig-landmarks.json').read_text())
+if '--hornless-goat' in sys.argv[2:]:
+    root=root.parent/'trophy-reconstruction';out=root
+    profiles={'mountain-goat-hornless':profiles['mountain-goat']}
 def load(path):
     data=path.read_bytes();n=struct.unpack_from('<I',data,12)[0]
     return json.loads(data[20:20+n]),data[28+n:]
