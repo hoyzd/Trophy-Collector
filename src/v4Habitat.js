@@ -177,17 +177,23 @@ export function visitorForeground(profile,region,existing=[]){
  const rng=randomStream("regional-foreground/"+profile.key),placed=[];
  const rockHeavy=["ridge","dune"].includes(profile.shape)||["alpine","scrub","eucalypt"].includes(profile.treeKind);
  const wet=profile.shape==="wetland"||["palm","mangrove","cypress","tropical"].includes(profile.treeKind);
- const target=rockHeavy?18:wet?14:16;
+ const atlas=profile.id==="colorado"&&profile.site===0;
+ const target=atlas?26:rockHeavy?18:wet?14:16;
  for(let i=0;i<target;i++){
   const side=i%2?1:-1;
-  const kind=(rockHeavy?i%4!==2:wet?i%5===0:i%3===0)?"rock":"brush";
+  const kind=(atlas?i%3!==1:rockHeavy?i%4!==2:wet?i%5===0:i%3===0)?"rock":"brush";
   for(let attempt=0;attempt<32;attempt++){
    const r=kind==="rock"?.28+.8*rng():.45+.88*rng(),h=kind==="rock"?.18+.75*rng():.45+.85*rng();
    // Broken groups in the two frame edges, never a continuous row.
-   const z=-(7.5+(i%3)*3.8+rng()*4.4),x=side*(5+r+rng()*Math.min(12,profile.half*.22));
+   // Low, scattered rocks frame the actual lake, but stay outside the
+   // sightline opened in the earlier benchmark. Left-hand groups can be
+   // taller; the open right-hand view remains clear of tall brush.
+   const z=atlas&&i>=16?-(20+rng()*15):-(7.5+(i%3)*3.8+rng()*4.4);
+   const x=side*(5+r+rng()*Math.min(atlas?25:12,profile.half*.22));
+   if(atlas&&x>0&&z>-36&&Math.abs(x-profile.water.x*(-z)/(-profile.water.z))<8)continue;
    if(Math.abs(x)+r>=profile.half||expansionWater(profile,x,z)||
       [...existing,...placed].some(o=>Math.hypot(x-o.x,z-o.z)<r+o.r+.25))continue;
-   placed.push({kind,x,z,r,h});break;
+   placed.push({kind,x,z,r,h:atlas&&kind==="rock"?h*.8:h});break;
   }
  }
  return placed;
