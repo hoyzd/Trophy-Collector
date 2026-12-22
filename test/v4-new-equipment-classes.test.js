@@ -20,3 +20,4 @@ function candidate(id,name,kind,style){
 }
 test("Meridian Heritage candidate preserves catalog and save identity",()=>candidate(15,"Meridian Heritage","muzzleloader","heritage"));
 test("Frontier Compact candidate preserves catalog and save identity",()=>candidate(16,"Frontier Compact","pistol","compact"));
+test("Apex Trail candidate preserves catalog and save identity",()=>candidate(17,"Apex Trail","revolver","wheel"));

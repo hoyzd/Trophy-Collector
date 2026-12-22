@@ -41,6 +41,7 @@ export const specialists={
     fixedSlots:[2,3],hint:"Two-shot game class · Distinct reload presentation"
   },
   [15]:{"name":"Meridian Heritage","role":"Muzzleloader","classId":"muzzleloader","prop":"heritage","catalogGroup":"Heritage sporting","price":1750,"xp":550,"power":142,"accuracy":34,"mag":1,"upgradeBand":1,"cycle":0.55,"reload":1.2,"raise":1,"report":"sporting","pressure":[60,60],"fixedSlots":[2,3],"hint":"Single-shot heritage challenge · Reload after each use"},
-  [16]:{"name":"Frontier Compact","role":"Pistol","classId":"pistol","prop":"compact","catalogGroup":"Handguns","price":1450,"xp":600,"power":88,"accuracy":48,"mag":5,"upgradeBand":1,"cycle":0.55,"reload":1.2,"raise":1,"report":"sporting","pressure":[60,60],"fixedSlots":[2,3],"hint":"Compact sporting challenge · Fixed game capacity"}
+  [16]:{"name":"Frontier Compact","role":"Pistol","classId":"pistol","prop":"compact","catalogGroup":"Handguns","price":1450,"xp":600,"power":88,"accuracy":48,"mag":5,"upgradeBand":1,"cycle":0.55,"reload":1.2,"raise":1,"report":"sporting","pressure":[60,60],"fixedSlots":[2,3],"hint":"Compact sporting challenge · Fixed game capacity"},
+  [17]:{"name":"Apex Trail","role":"Revolver","classId":"revolver","prop":"wheel","catalogGroup":"Handguns","price":2400,"xp":1100,"power":115,"accuracy":37,"mag":6,"upgradeBand":1,"cycle":0.55,"reload":1.2,"raise":1,"report":"sporting","pressure":[60,60],"fixedSlots":[2,3],"hint":"Traditional handgun collection · Fixed game capacity"}
 };
 export const fixedSpecialistSlot=(gun,slot)=>specialists[gun]?.fixedSlots?.includes(slot)??false;
