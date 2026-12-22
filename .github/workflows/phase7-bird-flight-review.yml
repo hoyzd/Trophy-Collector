@@ -1,0 +1,36 @@
+name: Phase 7 licensed waterfowl flight model review
+on:
+  pull_request:
+    paths:
+      - 'dev/model-intake/phase7-bird-flight/**'
+      - '.github/workflows/phase7-bird-flight-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install numpy playwright
+          python -m playwright install --with-deps chromium
+      - name: Fetch exact license-attributed fixtures and validate all skeletal streams
+        run: python dev/model-intake/phase7-bird-flight/intake.py phase7-bird-flight-sources --fetch
+      - name: Render actual game-loader flight, walking and feeding poses at landscape mobile sizes
+        run: |
+          python -m http.server 3000 >/tmp/phase7-bird-flight-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
+          python dev/model-intake/phase7-bird-flight/browser_review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7-licensed-waterfowl-flight-evidence
+          path: |
+            phase7-bird-flight-sources/intake-report.json
+            phase7-bird-flight-review/
+          if-no-files-found: warn

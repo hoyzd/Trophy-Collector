@@ -1,0 +1,13 @@
+# Licensed waterfowl flight alternatives (review only)
+The folded wing models in the earlier nonmammal intake cannot fly, and a drake cannot truthfully represent a female mallard. Three distinct adult models were inspected and fetched from the artist's exact published [waterfowl page](https://vinish.dev/free-3d-models/chickens-ducks-and-geese) or [birds page](https://vinish.dev/free-3d-models/birds). Sources are pinned by byte length and SHA-256. These are alternatives, not accepted replacements; no existing runtime species or region changes.
+
+The three original, unmodified GLB fixtures are licensed **CC BY 4.0**, not CC0. Exact embedded credit lines, to retain if ever distributed or adapted:
+- "Female Mallard Duck" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
+- "Mallard Duck" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
+- "Canada Goose" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
+
+License: https://creativecommons.org/licenses/by/4.0/ . The game must display appropriate attribution and mention any modifications before any runtime release; merely crediting this development note would not satisfy the distribution obligation. The original files are currently fetched on demand into disposable review storage; no external source is loaded by the actual game.
+
+Local source inspection passed on all three: 47,488/48,800/47,486 triangles and 53/53/55 articulating joints respectively, multi-material skin streams, embedded images and normalized weights, jaw, bilateral wing/forearm/hand/individual flight feather joints, exact six clips (Idle, Walk, Peck, Call, Fly, Glide); both wing arm joints show changing rotation keys in Fly. No real gameplay flight claim. These alternatives' high triangle counts require distance LOD and frame timing evaluation before crowds/flight deployment. No uncertain domestic duckling/gosling or hen model is used as unrelated juvenile or species.
+
+Reproduce: `python dev/model-intake/phase7-bird-flight/intake.py phase7-bird-flight-sources --fetch`; start a local HTTP server at port 3000, then `python dev/model-intake/phase7-bird-flight/browser_review.py`. The dedicated CI browser uses the actual game's Three and GLTFLoader, verifies actual skinned vertex movement and visible pixels at both mobile landscape sizes, and captures six posed frames per candidate. Actual evidence pending. Source-preview female image was inspected and shows a recognizable mottled hen with anatomically feathered wings, but still noticeably stylized; professional visual approval, accurate folded/extended feathers, juvenile anatomy, navigation and physical-device performance remain outstanding.
