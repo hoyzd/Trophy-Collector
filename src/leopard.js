@@ -38,23 +38,26 @@ function standingPose(root){
   const world=bone.getWorldQuaternion(new T.Quaternion()).premultiply(q);
   bone.quaternion.copy(bone.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(world)).normalize();
  }
- for(const [side,ids] of [["L",[20,21,22,23,33,34,35,36]],["R",[25,26,27,28,37,38,39,40]]]){
+ // The donor's clavicles are children of Neck_09. Set head carriage
+ // FIRST so turning the neck cannot rotate the finished front leg chains.
+ aim("Bip01_Neck_09","Bip01_Neck1_010",[1,-.18,0]);
+ aim("Bip01_Neck1_010","Bip01_Head_011",[1,-.16,0]);
+ aim("Bip01_Head_011","Bip01_HeadNub_012",[1,-.12,0]);
+ for(const [side,ids] of [["L",[20,21,22,23,33,34,35,36,19]],["R",[25,26,27,28,37,38,39,40,24]]]){
   const suffix=i=>"_"+String(i).padStart(3,"0");
   const b=(name,i)=>"Bip01_"+side+"_"+name+suffix(i);
-  const z=side==="L"?1:-1;
+  const z=side==="L"?-1:1;
+  // Recenter shoulders after the parent neck has moved. The left shoulder
+  // is at negative Z in the source asset, not positive Z.
+  aim(b("Clavicle",ids[8]),b("UpperArm",ids[0]),[-.14,-1,z*.32]);
   aim(b("UpperArm",ids[0]),b("Forearm",ids[1]),[-.22,-1,z*.04]);
   aim(b("Forearm",ids[1]),b("Hand",ids[2]),[.12,-1,0]);
-  aim(b("Hand",ids[2]),b("Finger0",ids[3]),[.87,-.30,0]);
+  aim(b("Hand",ids[2]),b("Finger0",ids[3]),[.72,-.69,0]);
   aim(b("Thigh",ids[4]),b("Calf",ids[5]),[.42,-1,z*.05]);
   aim(b("Calf",ids[5]),b("HorseLink",ids[6]),[-.37,-1,0]);
   aim(b("HorseLink",ids[6]),b("Foot",ids[7]),[.16,-1,0]);
  }
- // The exported gallop bind pose carries a low/folded neck. Establish
- // an independent weight-bearing head carriage before recording neutral.
- // These are donor world directions, not assumptions about local axes.
- aim("Bip01_Neck_09","Bip01_Neck1_010",[1,.48,0]);
- aim("Bip01_Neck1_010","Bip01_Head_011",[1,.16,0]);
- aim("Bip01_Head_011","Bip01_HeadNub_012",[1,-.06,0]);
+
  root.updateMatrixWorld(true);
 }
 
@@ -176,7 +179,14 @@ export function candidateLeopard(asset,scene,genes=null,sharedScene=null){
  if(!clip?.tracks.length)throw Error("Missing authored run");
  // Establish neutral pose from actual inverse bind matrices rather than the
  // stretched first frame exported from the run action. Cache independent bones.
- meshes[0].skeleton.pose();root.updateMatrixWorld(true);standingPose(root);
+ meshes[0].skeleton.pose();
+ // The unweighted HeadNub has an identity inverse-bind matrix, so pose()
+ // incorrectly places it at world origin. Recover its real authored local
+ // offset; otherwise orienting the head toward it rotates the face backward.
+ const nub=root.getObjectByName("Bip01_HeadNub_012"),sourceNub=asset.scene.getObjectByName("Bip01_HeadNub_012");
+ if(!nub||!sourceNub||sourceNub.position.lengthSq()<1)throw Error("Missing authored head reference");
+ nub.position.copy(sourceNub.position);nub.quaternion.copy(sourceNub.quaternion);nub.scale.copy(sourceNub.scale);
+ root.updateMatrixWorld(true);standingPose(root);
  const joints=meshes[0].skeleton.bones,neutral=joints.map(b=>({p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
  const neutralBox=new T.Box3().setFromObject(root,true),neutralSize=neutralBox.getSize(new T.Vector3());
  if(!Number.isFinite(neutralSize.length())||neutralSize.length()<=0)throw Error("Invalid leopard bounds");
