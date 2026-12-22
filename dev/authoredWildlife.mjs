@@ -118,10 +118,10 @@ export function generate(name){
    ell([.657,1.950,s*.037],[.013,.006,.006],head,"4e463c",0,.003);
    seg([.714,1.925,s*.023],[.602,1.918,s*.049],.003,.002,head,"6f5849",.002);
    for(let row=0;row<4;row++)for(let i=0;i<14;i++){
-    const f=(i+.22*(row%2))/13.4,x=.25-.64*f,y=1.29-row*.074-.05*f,z=s*(.22+.091*Math.sin(f*Math.PI));
-    const long=row>=2,c=long?["ddd3c1","c4baab","e5dacb","d4c7b4"][i%4]:["373735","252625","44413d","302f2d"][i%4];
-    const reach=(long?.20:.135)+.055*Math.sin(f*Math.PI)+.035*rng(),drop=(long?.16:.105)+.055*rng();
-    blade([x,y,z],[x-.105,y-.07,z+s*.052],[x-reach,y-drop,z+s*(long?.080:.04)],(long?.047:.037)*(.85+.3*rng()),wing,c,.020);
+    const f=(i+.22*(row%2))/13.4,x=.25-.64*f,y=1.29-row*.071-.05*f+.011*(rng()-.5),z=s*(.22+.091*Math.sin(f*Math.PI));
+    const long=row>=2,c=long?["e0d8c9","c4baab","e5dacb","d4c7b4"][i%4]:["373735","292a29","44413d","302f2d"][i%4];
+    const reach=(long?.23:.145)+.055*Math.sin(f*Math.PI)+.045*rng(),drop=(long?.17:.105)+.065*rng();
+    blade([x,y,z],[x-.105,y-.07,z+s*.052],[x-reach,y-drop,z+s*(long?.095:.044)],(long?.050:.039)*(.82+.34*rng()),wing,c,.023);
    }
    for(let i=0;i<18;i++){const t=i/17,z=s*(.029+.23*t),len=.22+.11*Math.sin(t*Math.PI)+.03*rng();blade([-.49,1.23-.05*t,z],[-.62,1.21-.04*t,z+s*.047],[-.49-len,1.12-.15*t-.028*rng(),z+s*.067],.038+.014*rng(),tail,["d3c9b8","e0d6c6","bfb6a9"][i%3],.019)}
    const n="Hind"+side,hip=[-.06,.89,s*.133],knee=[-.155,.48,s*.126],foot=[.005,.065,s*.126];
