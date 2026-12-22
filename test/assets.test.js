@@ -24,6 +24,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     else if(file==="giraffe.glb")assert.ok(bytes.length<1350000,"on-demand giraffe budget");
     else if(file==="elk.glb")assert.ok(bytes.length<1200000,"on-demand elk budget");
     else if(file==="okapi.glb")assert.ok(bytes.length<1050000,"on-demand okapi budget");
+    else if(file==="crocodile-v2.glb")assert.ok(bytes.length<3700000,"on-demand crocodile regional budget");
     else if(file==="leopard-v2.glb")assert.ok(bytes.length<1000000,"on-demand leopard budget");
     else if(file==="elephant.glb")assert.ok(bytes.length<850000,"on-demand elephant budget");
     else total += bytes.length;
@@ -68,6 +69,16 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
       assert.equal(doc.skins[0].joints.length,19);
       assert.equal(doc.images.length,2);
       assert.ok(doc.nodes.some(n=>n.name==="ForeLFoot"));
+      continue;
+    }
+    if(file==="crocodile-v2.glb"){
+      assert.match(doc.asset.extras.license,/CC-BY-4/);
+      assert.match(doc.asset.extras.author,/renceed/);
+      assert.ok(manifest.includes(doc.asset.extras.source));
+      assert.equal(triangles,7752);
+      assert.equal(doc.skins[0].joints.length,19);
+      assert.equal(doc.images.length,9);
+      for(const name of ["Spine","Head","Jaw","ForeLFoot","HindRFoot","TailMid"])assert.ok(doc.nodes.some(n=>n.name===name),name);
       continue;
     }
     if(file==="leopard-v2.glb"){
