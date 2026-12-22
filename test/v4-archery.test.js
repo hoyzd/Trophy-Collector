@@ -130,3 +130,28 @@ test("virtual flight intervals are contiguous, bounded and finish once",()=>{
  const f=gameFlight("compound");f.step(.1);f.cancel();assert.equal(f.step(.1),null);
  assert.throws(()=>gameFlight("rifle"));assert.throws(()=>gameFlight("crossbow").step(-1));
 });
+
+import {archerySightState} from "../src/v4Archery.js";
+import {archeryModel} from "../src/v4ArcheryModel.js";
+import * as T from "../vendor/three.module.min.js";
+test("virtual sight is aligned only at full draw or deliberate crossbow aim",()=>{
+  const bow=archeryState("compound",12);assert.deepEqual(archerySightState(bow.snapshot()),{raise:0,aligned:false});
+  bow.press();bow.tick(.36);assert.ok(Math.abs(archerySightState(bow.snapshot()).raise-.5)<1e-9);
+  bow.tick(.36);assert.equal(archerySightState(bow.snapshot()).aligned,true);
+  assert.equal(archerySightState(bow.snapshot(),false,true).aligned,false);
+  bow.cancel();assert.equal(archerySightState(bow.snapshot()).aligned,false);
+  const cross=archeryState("crossbow",12);assert.equal(archerySightState(cross.snapshot()).aligned,false);
+  assert.equal(archerySightState(cross.snapshot(),true).aligned,true);
+  cross.press();assert.equal(archerySightState(cross.snapshot(),true).aligned,false);
+});
+test("actual rendered sight center projects to game camera center on both weapons",()=>{
+ for(const style of ["compound","crossbow"]){
+   const scene=new T.Scene(),view=archeryModel(scene,style),s=archeryState(style,12);
+   if(style==="compound"){s.press();s.tick(1);}
+   const camera=new T.PerspectiveCamera(49,844/390,.01,10);camera.updateMatrixWorld(true);
+   view.fieldPose(s.snapshot(),archerySightState(s.snapshot(),true));
+   const point=view.sightCenter.getWorldPosition(new T.Vector3()).project(camera);
+   assert.ok(Math.abs(point.x)<1e-6&&Math.abs(point.y)<1e-6);assert.ok(point.z>-1&&point.z<1);
+   view.dispose();assert.equal(scene.children.length,0);
+ }
+});

@@ -1,4 +1,4 @@
-import {archeryWeapon,archeryState,archeryStyles} from "./v4Archery.js";
+import {archeryWeapon,archeryState,archeryStyles,archerySightState} from "./v4Archery.js";
 import {archeryModel} from "./v4ArcheryModel.js";
 import {gameFlight,gameFlightRange} from "./v4ArcheryFlight.js";
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
@@ -160,6 +160,7 @@ export function play(el, h, s, done, save, review) {
   if(equipped===marsh)h.shell=h.hide?"slug":h.trial?h.entry.shell:account.shell??"slug";
   const bow=archeryWeapon(equipped);
   const archery=bow?archeryState(bow.style,12):null;
+  let crossbowAim=false;
   const scopeKit=bow?null:equipment("scope");
   const magnifications=bow?[1]:scopePowers(scopeKit,!!h.shell);
   if(scopeKit?.tier>=3)el.classList.add("fineScope");
@@ -308,7 +309,7 @@ export function play(el, h, s, done, save, review) {
     $("glassBadge").textContent=binocularPower+"×";
     $("scopeBadge").textContent=magnifications[powerIndex]+"×";
     $("binoculars").setAttribute("aria-pressed",String(glass));
-    $("scope").setAttribute("aria-pressed",String(zoom&&!glass));
+    $("scope").setAttribute("aria-pressed",String((bow?crossbowAim:zoom)&&!glass));
     const slider=$("scopeSlider"),power=magnifications[powerIndex];
     $("scopeZoom").hidden=glass||!zoom||magnifications.length<2;
     slider.max=String(magnifications.length-1);
@@ -366,9 +367,14 @@ export function play(el, h, s, done, save, review) {
     sheds.sync();
   }
   let mapping=false,travelling=false,projectile=null;
+  function cancelArcheryView(){
+    if(!archery)return;
+    archery.cancel();crossbowAim=false;delete el.dataset.archerySight;
+    $("scope").setAttribute("aria-pressed","false");
+  }
   function openMap(){
     if(h.ghost||h.regional||paused||ended||travelling||projectile)return;
-    mapping=paused=true;archery?.cancel();releaseBreath();keys={};reset();drag=null;
+    mapping=paused=true;cancelArcheryView();releaseBreath();keys={};reset();drag=null;
     const map=$("farmMap");
     map.hidden=false;
     property(map,wildlife,save,index=>{
@@ -828,7 +834,7 @@ export function play(el, h, s, done, save, review) {
       if(bow.style==="crossbow"&&phase!=="ready")return;
     }
     if(h.survey)return notify("Survey · Use binoculars");
-    if(annual&&!mayFire(farm,farm.site))return notify("Wildlife refuge · Observation and recovery only");
+    if(annual&&!mayFire(farm,farm.site)){cancelArcheryView();return notify("Wildlife refuge · Observation and recovery only");}
     if(channel&&!channel.ashore)return notify("Wait for dry ground");
     if(h.crossing)return notify(h.clearLane?"Hold · Doe crossing":"Hold · Oryx crossing");
     if(h.regional&&!h.confirmed)return notify(h.trial&&!h.scouted?h.entry.cue:"Confirm with binoculars first");
@@ -853,6 +859,7 @@ export function play(el, h, s, done, save, review) {
       tickets=result.tickets;
     }
     if(archery&&!((bow.style==="compound"?archery.release():archery.press())))return;
+    if(archery){crossbowAim=false;delete el.dataset.archerySight;optics();}
     ammo--;
     if(farm)disturb(wildlife,model?.pressure[gun.silent]??(gun.silent?12:58));
     else if(animate.habitat){
@@ -1026,6 +1033,7 @@ export function play(el, h, s, done, save, review) {
   function load() {
     if(archery){
       if(fireBlocked()||!archery.reload())return;
+      crossbowAim=false;delete el.dataset.archerySight;optics();
       if(archery.snapshot().phase==="reloading")reload=reloadDuration=archeryStyles[bow.style].reload;
       return;
     }
@@ -1038,7 +1046,7 @@ export function play(el, h, s, done, save, review) {
   function binoculars() {
     if (paused || finish) return;
     glass = !glass;
-    archery?.cancel();
+    cancelArcheryView();
     channel?.identify(null);
     if(farm)message=0;
     if(!glass)$("collect").hidden=true;
@@ -1269,7 +1277,11 @@ export function play(el, h, s, done, save, review) {
       : (farm && trail.read(camera,t)) || "Center an animal to inspect";
   }
   function scope() {
-    if (bow || glass || paused || ended || finish || travelling || scopeBlocked(equipped,{reload,cool})) return;
+    if(bow){
+      if(bow.style!=="crossbow"||glass||paused||ended||finish||travelling||projectile||archery.snapshot().phase!=="ready")return;
+      crossbowAim=!crossbowAim;optics();return;
+    }
+    if (glass || paused || ended || finish || travelling || scopeBlocked(equipped,{reload,cool})) return;
     zoom = !zoom;
     el.classList.toggle("scoped", zoom);
     optics();
@@ -1277,7 +1289,7 @@ export function play(el, h, s, done, save, review) {
   function pause(value) {
     if(mapping)return;
     paused = value;
-    archery?.cancel();
+    cancelArcheryView();
     releaseBreath();
     keys = {};
     reset();
@@ -1307,7 +1319,8 @@ export function play(el, h, s, done, save, review) {
     trigger.setAttribute("aria-label",bow.style==="compound"?"Hold to draw; release to shoot":"Shoot crossbow");
     trigger.onpointerup=e=>{e.preventDefault();fire("release");};
     trigger.onpointercancel=trigger.onlostpointercapture=()=>archery.cancel();
-    $("scope").hidden=true;
+    $("scope").hidden=bow.style!=="crossbow";
+    if(bow.style==="crossbow")$("scope").setAttribute("aria-label","Toggle crossbow sight");
   }
   // Wait for touch release before restoring the map beneath the dialog.
   $("quit").onclick=()=>end("Hunt abandoned");
@@ -1712,7 +1725,7 @@ export function play(el, h, s, done, save, review) {
     // delta at deployment could replay the same monthly wildlife events.
     let dt = T.MathUtils.clamp((now - last) / 1000,0,.08);
     last = Math.max(now,last);
-    if (paused || innerWidth < innerHeight){archery?.cancel();releaseBreath();return;}
+    if (paused || innerWidth < innerHeight){cancelArcheryView();releaseBreath();return;}
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
     if(farm){
       // Leave optics at native CSS resolution, including after a travel.
@@ -2010,9 +2023,10 @@ export function play(el, h, s, done, save, review) {
       eye.aspect = camera.aspect;
       eye.updateProjectionMatrix();
       if(bowView){
-        bowView.pose(archery.snapshot());
-        weapon.rotation.set(-.06,Math.PI/2,.02);
-        weapon.position.set(.49,-.48,-1.72);
+        const snapshot=archery.snapshot(),view=archerySightState(snapshot,crossbowAim,!!(glass||travelling||finish||ended));
+        bowView.fieldPose(snapshot,view);
+        if(view.aligned)el.dataset.archerySight=bow.style;
+        else delete el.dataset.archerySight;
       }else if(mounted) {
         poseGun(mounted,equipped,t,1-cool/cycleTime,reload/reloadDuration,
           T.MathUtils.smoothstep(shoulder,0,1),eye.aspect,reduced);

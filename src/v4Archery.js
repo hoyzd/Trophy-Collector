@@ -65,3 +65,14 @@ export const archeryCatalog=Object.freeze({
 });
 export const archeryWeapon=id=>Object.hasOwn(archeryCatalog,id)?archeryCatalog[id]:null;
 export const archeryAllowed=(id,region,free,story=false)=>!archeryWeapon(id)||(free&&region===7&&!story);
+
+// Virtual presentation state only: no real equipment specifications.
+export function archerySightState(snapshot,crossbowAim=false,blocked=false){
+  if(blocked||!snapshot)return {raise:0,aligned:false};
+  if(snapshot.style==="compound"){
+    if(snapshot.phase==="held")return {raise:1,aligned:true};
+    if(snapshot.phase==="drawing")return {raise:Math.max(0,Math.min(1,snapshot.progress)),aligned:false};
+  }
+  if(snapshot.style==="crossbow"&&crossbowAim&&snapshot.phase==="ready")return {raise:1,aligned:true};
+  return {raise:0,aligned:false};
+}
