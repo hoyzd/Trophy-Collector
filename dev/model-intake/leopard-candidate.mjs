@@ -49,6 +49,12 @@ function standingPose(root){
   aim(b("Calf",ids[5]),b("HorseLink",ids[6]),[-.37,-1,0]);
   aim(b("HorseLink",ids[6]),b("Foot",ids[7]),[.16,-1,0]);
  }
+ // The exported gallop bind pose carries a low/folded neck. Establish
+ // an independent weight-bearing head carriage before recording neutral.
+ // These are donor world directions, not assumptions about local axes.
+ aim("Bip01_Neck_09","Bip01_Neck1_010",[1,.48,0]);
+ aim("Bip01_Neck1_010","Bip01_Head_011",[1,.16,0]);
+ aim("Bip01_Head_011","Bip01_HeadNub_012",[1,-.06,0]);
  root.updateMatrixWorld(true);
 }
 
