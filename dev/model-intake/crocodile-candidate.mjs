@@ -12,7 +12,9 @@ export function candidateCrocodile(asset,scene,spec,boss,g){
  const length=.53+.47*g.frame,width=.45+.55*g.chest;
  const unit=g.unit;
  if(![length,width,unit].every(v=>Number.isFinite(v)&&v>0))throw Error("Invalid candidate dimensions");
- body.scale.set(length,1,width);root.scale.setScalar(unit);root.add(body);scene.add(root);
+ // The donor root rotates local -Z into game +X. Scale in the game frame,
+ // not the rotated donor frame, so inherited length affects actual nose-to-tail.
+ const proportions=new T.Group();proportions.scale.set(length,1,width);proportions.add(body);root.scale.setScalar(unit);root.add(proportions);scene.add(root);
  const meshes=[];body.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o)});
  if(meshes.length!==3||meshes.some(m=>m.skeleton.bones.length!==19))throw Error("Unexpected crocodile donor revision");
  const joint=n=>body.getObjectByName(n);
@@ -39,10 +41,23 @@ export function candidateCrocodile(asset,scene,spec,boss,g){
    `);
  };
  const motion=crocodileMotion(),point=new T.Vector3();
+ // Measure the visible trunk in game-local coordinates using the vertices
+ // predominantly controlled by the spine. Preserve individual dimensions.
+ root.updateMatrixWorld(true);coat.skeleton.update();
+ const trunk=new T.Box3(),weights=coat.geometry.attributes.skinWeight,indices=coat.geometry.attributes.skinIndex;
+ for(let i=0;i<weights.count;i++){
+  let k=0;for(let j=1;j<4;j++)if(weights.getComponent(i,j)>weights.getComponent(i,k))k=j;
+  if(coat.skeleton.bones[indices.getComponent(i,k)]?.name!=="Spine")continue;
+  coat.getVertexPosition(i,point).applyMatrix4(coat.matrixWorld);trunk.expandByPoint(root.worldToLocal(point));
+ }
+ const torso={position:trunk.getCenter(new T.Vector3()),scale:trunk.getSize(new T.Vector3()).multiplyScalar(.5)};
+ if(!torso.scale.toArray().every(v=>Number.isFinite(v)&&v>.001))throw Error("Invalid crocodile trunk envelope");
  let disposed=false;
  function updatePose(a,dt,trail,t,height){
    const speed=Math.max(0,a.velocity??0)/unit;
-   applyCrocodilePose(body,motion(dt,speed,a.mode));
+   if(!Number.isFinite(dt)||dt<0||dt>1)throw Error("Invalid crocodile field interval");
+   const steps=Math.max(1,Math.ceil(dt/.125));
+   for(let i=0;i<steps;i++)applyCrocodilePose(body,motion(dt/steps,speed,a.mode));
    groundRig(a,height);
    // The multi-mesh donor is low and sprawled; use actual deformed geometry
    // to keep the body on terrain rather than guessing a leg-root offset.
@@ -55,8 +70,8 @@ export function candidateCrocodile(asset,scene,spec,boss,g){
    root.position.y-=min;root.updateMatrixWorld(true);
  }
  root.updateMatrixWorld(true);
- return {root,head,neck,meshes,torso:{position:new T.Vector3(0,.17,0),scale:new T.Vector3(.36*length,.14,.17*width)},
-   fieldPose:updatePose,skinZone(part){return part===head||part===jaw?"Head":part===neck?"Neck":"Body";},
+ return {root,head,neck,meshes,torso,
+   fieldPose:updatePose,skinZone(part,p){return part===head||part===jaw?"Head":part===neck?"Neck":part?.name==="Spine"&&p&&trunk.containsPoint(p)?"Torso":"Body";},
    collapse:rollRig,
    dispose(){if(disposed)return;disposed=true;for(const m of meshes)releaseSkin(m);root.removeFromParent();}
  };
