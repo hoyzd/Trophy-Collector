@@ -69,11 +69,25 @@ with sync_playwright() as pw:
       if(state.weight<.99)throw Error('Gallop failed to engage');
       for(let i=0;i<120;i++)state=clock(1/60,0,'watch');
       if(state.weight>1e-5)throw Error('Gallop failed to disengage');
-      const result={standingHead,drinkingHead,drinkingPass,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
+      for(let i=0;i<30;i++)a.pose(1/60,2,"run");
+      for(let i=0;i<24;i++)a.pose(1/60,0,"down");
+      await capture("Terminal collapse midway",.75);
+      let settled;
+      for(let i=0;i<100;i++)settled=a.pose(1/60,0,"down");
+      const ground=new T.Box3().setFromObject(a.root,true).min.y;
+      const roll=a.root.rotation.x;
+      const finalPose=a.meshes[0].skeleton.bones.map(o=>o.quaternion.clone());
+      for(let i=0;i<60;i++)settled=a.pose(1/60,2,"run");
+      const stationary=a.meshes[0].skeleton.bones.every((o,i)=>o.quaternion.angleTo(finalPose[i])<.003);
+      const collapsePass=settled.terminal&&settled.settled&&roll>1.4&&Math.abs(a.root.rotation.x-roll)<.0001&&Math.abs(ground)<.01&&settled.weight<1e-5&&stationary;
+      await capture("Settled terminal pose",0);
+      await capture("Settled terminal pose three quarter",.75);
+      const result={standingHead,drinkingHead,drinkingPass,collapsePass,ground,roll,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
       a.dispose();b.dispose();renderer.dispose();return result;
     }""")
     assert not errors,errors
     page.locator("main").screenshot(path=str(out/"leopard-motion.jpg"))
     (out/"leopard-report.json").write_text(json.dumps(report,indent=2))
     browser.close()
+    assert report['collapsePass'], f"Terminal collapse invalid: {report['ground']} {report['roll']}"
     assert report['drinkingPass'], f"Drinking does not lower head {report['standingHead']} {report['drinkingHead']}"
