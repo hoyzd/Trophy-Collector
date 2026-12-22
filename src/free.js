@@ -4,6 +4,7 @@ import {validContact} from "./impact.js";
 import {validGenes} from "./genetics.js";
 import {currentBodyVersion} from "./wildlife.js";
 import {expansionGearMatches} from "./v4ExpansionGear.js";
+import {requiredFieldEvidence,validRequiredFieldConditions} from "./v4RequiredFieldEvidence.js";
 import {validRegionalWound} from "./v4RegionalWound.js";
 import {recordQuality} from "./v4PropertyManagement.js";
 import {annualHunt,settleTag} from "./ohioTags.js";
@@ -94,7 +95,7 @@ export function loadoutBrief(account,c,ids){
 }
 export function harvest(account,h,a,distance){
  // Appended regions must use the verified atomic recovery path only.
- if(h?.c>=8)return;
+ if(h?.c>=8||h?.legacyRequired)return;
  return settleHarvest(account,h,a,distance);
 }
 function settleHarvest(account,h,a,distance) {
@@ -153,6 +154,12 @@ export function harvestExpansionVerified(account,h,a,distance,persist){
  const wound=a.record.regionalWound;
  if(wound&&(!validRegionalWound(wound,a.record,h.c,w.seconds,calendar(w).tick)||!account.gear?.[wound.gun]||wound.bodyVersion!==a.bodyVersion||JSON.stringify(wound.genes)!==JSON.stringify(a.genes)||JSON.stringify(wound.impacts)!==JSON.stringify(a.impacts)||wound.distance!==distance))return null;
  if(!wound&&a.bodyVersion!==currentBodyVersion(a.spec))return null;
+ let evidence=null,conditions=null;
+ if(h.requiredExpansionJob&&wound?.originJob===h.requiredExpansionJob){
+  evidence=requiredFieldEvidence(a,{region:h.c,site,jobId:h.requiredExpansionJob,distanceM:distance,observedAtTick:a.record.born+wound.ageMonths});
+  conditions={hour:wound.hour,weather:wound.weather};
+  if(!evidence||!validRequiredFieldConditions(conditions))return null;
+ }
  const id=species.indexOf(a.spec);
  // An exact registered roster is mandatory. Empty or incomplete slots fail
  // closed; subsequent region registration supplies only reviewed species.
@@ -164,7 +171,7 @@ export function harvestExpansionVerified(account,h,a,distance,persist){
  try{
   const result=settleHarvest(account,h,a,distance);
   if(result){
-   report=JSON.parse(JSON.stringify(result));
+   report=JSON.parse(JSON.stringify(evidence?{...result,requiredFieldEvidence:evidence,requiredFieldConditions:conditions}:result));
    account.harvests[length]=report;
    ok=persist(report)===true;
   }

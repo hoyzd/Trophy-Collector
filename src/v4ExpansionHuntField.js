@@ -13,7 +13,7 @@ export function expansionHuntField(h,launch){
  if(trophy){
   if(h.expansionTrophy?.id!==trophy.id||trophy.id!==job.id||trophy.region!==h.c||trophy.site!==field.site||
     !trophy.models.includes(h.gun)||typeof session.recover!=="function")return null;
- }else if(h.expansionTrophy||typeof session.record!=="function")return null;
+ }else if(h.expansionTrophy||h.requiredExpansionJob!==job.id||typeof session.record!=="function")return null;
  const site=field.site,region=h.c,weapon=h.gun;
  const targetNames=new Set(job.objective.requirements.map(r=>r.where.species));
  let closed=false;
@@ -22,7 +22,7 @@ export function expansionHuntField(h,launch){
   requirements:job.objective.requirements,trophy:trophy??null,
   target:spec=>targetNames.has(spec?.name),
   progress:refresh,
-  harvest(actor,report,facts){return !closed&&!trophy&&recordExpansionHarvest(session,actor,report,{...facts,site,region,weapon});},
+  harvest(actor,report,facts){return !closed&&!trophy&&recordExpansionHarvest(session,actor,report,{...facts,site,region,weapon,jobId:job.id});},
   recoverTrophy(actor,facts){return !closed&&!!trophy&&session.recover(actor,{...facts,site,region});},
   finish(){
    if(closed)return null;

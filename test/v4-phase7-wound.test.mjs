@@ -71,3 +71,26 @@ test("recovered saved wound keeps original equipment and exact contacts rather t
   const loaded=restore(JSON.stringify(s));assert.deepEqual(loaded.freeHunt.harvests,[report]);assert.equal(loaded.freeHunt.wildlife.regions[8].Mule.some(a=>a.seed===r.seed),false);
  }finally{regions.pop();}
 });
+test("required expansion recovery records exact original individual, job, age, fractional range and conditions atomically",()=>{
+ const {s,account,w,r,tick,actor,facts}=fixture(0,0);
+ actor.lastDistance=81.51;assert.ok(storeRegionalWound(actor,facts));
+ const h={free:true,c:8,gun:0,kit:[],species:[spec],expansionField:{id:"colorado",site:0},requiredExpansionJob:facts.originJob,started:true};
+ const initial=structuredClone(s);regions.push([spec]);
+ try{
+  assert.equal(harvestExpansionVerified(account,h,actor,82.49,()=>true),null);
+  assert.equal(harvestExpansionVerified(account,h,actor,81.51,()=>false),null);
+  assert.deepEqual(s,initial);assert.equal(actor.paid,undefined);
+  const report=harvestExpansionVerified(account,h,actor,81.51,()=>true);
+  assert.ok(report);assert.equal(report.distance,82);
+  assert.deepEqual(report.requiredFieldEvidence,{version:1,region:8,site:0,animalId:r.seed,born:r.born,ageMonths:tick-r.born,distanceM:81.51,observedAtTick:tick,jobId:facts.originJob});
+  assert.deepEqual(report.requiredFieldConditions,{hour:7,weather:"Rain"});
+  assert.deepEqual(restore(JSON.stringify(s)).freeHunt.harvests[0],report);
+  for(const patch of [{animalId:"f".repeat(32)},{born:r.born+1},{ageMonths:tick-r.born+1},{site:5},{jobId:"texas.fake"},{distanceM:83.01}]){
+   const forged=structuredClone(s);Object.assign(forged.freeHunt.harvests[0].requiredFieldEvidence,patch);
+   assert.throws(()=>restore(JSON.stringify(forged)),/Invalid save/);
+  }
+  const forged=structuredClone(s);forged.freeHunt.harvests[0].requiredFieldConditions.hour=25;
+  assert.throws(()=>restore(JSON.stringify(forged)),/Invalid save/);
+  assert.equal(harvestExpansionVerified(account,h,actor,81.51,()=>true),null);
+ }finally{regions.pop();}
+});

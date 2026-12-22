@@ -38,7 +38,7 @@ export function prepareExpansionHunt(state,launch,ids=[]){
  if(job.objective.requirements.some(r=>r.kind==="evidence"&&![...artifacts,...sceneEvents,...physicalClues].some(a=>a.id===r.where.evidenceId&&a.site===job.site)))return null;
  const kit=expansionFieldKit(account,job.region,roster,ids,launch.equipped,job.site);if(!kit)return null;
  return {free:true,c:job.region,expansionField:{...field},i:job.site,ohio:false,kit,species:roster.slice(),gun:launch.equipped,
- ...(launch.equipped===marsh?{shell:account.shell??"slug"}:{}),minimum:0,time:trophy?.time??300,title:job.title,...(trophy?{expansionTrophy:trophy,boss:true}:{}),
+ ...(launch.equipped===marsh?{shell:account.shell??"slug"}:{}),minimum:0,time:trophy?.time??300,title:job.title,...(trophy?{expansionTrophy:trophy,boss:true}:job.survey?{}:{requiredExpansionJob:job.id}),
  expansionPhysicalClues:physicalClues.slice(),expansionSceneEvents:sceneEvents.slice(),expansionArtifacts:artifacts.map(a=>({...a})),expansionLeads:[...new Set(job.objective.requirements.map(r=>r.where.species))]};
 }
 

@@ -1,3 +1,4 @@
+import {matchingRequiredHarvestEvent} from "./v4RequiredFieldEvidence.js";
 import {isExpansionPhysicalClue,validExpansionPhysicalClueArchive} from "./v4ExpansionPhysicalClue.js";
 // Append-only campaign ordering derives completion from receipt evidence,
 // never from editable aggregate counts. This is an offline game; a fully
@@ -85,7 +86,7 @@ export function expansionRegionAccess(raw,slot,{legacyComplete,readySlots,harves
  const state=readExpansionProgress(raw),index=slots.indexOf(slot);
  if(!state||index<0)return {available:false,reason:"unknown"};
  if(legacyComplete!==true)return {available:false,reason:"legacy"};
- if(state.receipts.some(r=>r.kind==="trophy"||isExpansionPhysicalClue(ordered.get(r.region)?.find(s=>s.id===r.id)?.job)||ordered.get(r.region)?.find(s=>s.id===r.id)?.job?.dependencies?.includes("scripted-interruption"))&&!validateExpansionArchive(state,harvests,species,registry))return {available:false,reason:"archive"};
+ if(state.receipts.some(r=>r.kind==="trophy"||r.proof?.events?.some(e=>e.kind==="harvest")||isExpansionPhysicalClue(ordered.get(r.region)?.find(s=>s.id===r.id)?.job)||ordered.get(r.region)?.find(s=>s.id===r.id)?.job?.dependencies?.includes("scripted-interruption"))&&!validateExpansionArchive(state,harvests,species,registry))return {available:false,reason:"archive"};
  if(!slots.slice(0,index).every(s=>state.completed[s]===45))return {available:false,reason:"previous"};
  if(!Array.isArray(readySlots)||!slots.slice(0,index+1).every(s=>readySlots.includes(s)))return {available:false,reason:"review"};
  return {available:true,reason:null};
@@ -104,6 +105,10 @@ export function validateExpansionArchive(raw,harvests,species,registry){
  for(const receipt of state.receipts){
   const job=ordered.get(receipt.region)?.find(s=>s.id===receipt.id)?.job;
   const runtime=registry?.get(receipt.region);
+  if(job)for(const event of receipt.proof.events.filter(e=>e.kind==="harvest")){
+   const matches=harvests.filter(report=>matchingRequiredHarvestEvent(report,job,event,species));
+   if(matches.length!==1)return false;
+  }
   if(isExpansionPhysicalClue(job)&&receipt.proof.events.some(e=>e.kind==="evidence"&&!validExpansionPhysicalClueArchive(job,e,runtime)))return false;
   if(!job?.dependencies?.includes("scripted-interruption"))continue;
   for(const e of receipt.proof.events.filter(e=>e.kind==="evidence")){

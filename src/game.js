@@ -19,6 +19,7 @@ import {validWildlife} from "./population.js";
 import { value, validGenes, traits } from "./genetics.js";
 import {registeredExpansionRosters} from "./v4ExpansionRoster.js";
 import {expansionBuildRegistry} from "./v4ExpansionRegistry.js";
+import {validRequiredFieldEvidence,validRequiredFieldConditions} from "./v4RequiredFieldEvidence.js";
 import {validHarvestRegion} from "./v4ExpansionHarvestRegion.js";
 import { emptyStock, validStock } from "./inventory.js";
 import { canPlay } from "./progression.js";
@@ -276,6 +277,8 @@ function validAccount(s,free=false) {
 }
 
 function validReport(r){
+  if(r?.requiredFieldEvidence!==undefined&&!validRequiredFieldEvidence(r)||
+    r?.requiredFieldConditions!==undefined&&(!r.requiredFieldEvidence||!validRequiredFieldConditions(r.requiredFieldConditions)))return false;
   if(r?.gun===marsh ? !validShell(r.shell) : r?.shell!==undefined)return false;
   if(!r || (r.xp!==undefined&&!nat(r.xp)) || (r.gun!==undefined&&(!nat(r.gun)||!rifles[r.gun])) || r.side!==undefined || (r.nickname!==undefined&&typeof r.nickname!=="string")||
     (r.date!==undefined&&!nat(r.date)))return false;

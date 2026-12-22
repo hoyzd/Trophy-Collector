@@ -53,7 +53,7 @@ with sync_playwright() as p:
       const objective={protect:kind==='sighting'?[spec.name]:[],requirements:[{kind,count:1,distinctBy:'animalId',where:{site:0,species:spec.name}}]};
       const session=createExpansionSessionBook().start({id:'browser-private-'+kind,region:8,sites:[0],objective,assess:s=>evaluateObjective(objective,s)});
       const regionField={id:'colorado',site:0};
-      const hunt={free:true,ohio:false,c:8,i:0,expansionField:regionField,species:[spec],kit:[],gun:0,time:150,minimum:0,title:'Private integrated field test',scenery,
+      const hunt={free:true,ohio:false,c:8,i:0,expansionField:regionField,...(kind==="sighting"?{}:{requiredExpansionJob:"colorado.private-fixture"}),species:[spec],kit:[],gun:0,time:150,minimum:0,title:'Private integrated field test',scenery,
         build:(...args)=>{const actor=build(...args);observed.push(actor);return actor;}};
       const launch={contract:{region:8,site:0,readiness:'reviewed',survey:kind==='sighting',objective,id:'colorado.private-fixture'},field:regionField,session,equipped:0,roster:[spec.name]};
       // Camera/ray assistance aims at an actual rendered actor's torso. The
@@ -151,6 +151,11 @@ with sync_playwright() as p:
         assert result["report"]["c"]==8 and result["report"]["site"]==0 and result["report"]["impacts"]
         assert result["report"]["genes"]["seed"]==prior["wound"]["seed"],result
         assert result["report"]["impacts"]==prior["wound"]["impacts"],result
+        evidence=result["report"]["requiredFieldEvidence"]
+        assert evidence["animalId"]==prior["wound"]["seed"] and evidence["jobId"]==prior["wound"]["originJob"],result
+        assert evidence["distanceM"]==prior["wound"]["distance"] and evidence["ageMonths"]==prior["wound"]["ageMonths"],result
+        assert evidence["observedAtTick"]==evidence["born"]+evidence["ageMonths"],result
+        assert result["report"]["requiredFieldConditions"]=={"hour":prior["wound"]["hour"],"weather":prior["wound"]["weather"]},result
         assert result["report"]["genes"]["seed"] not in result["membership"]
         assert not errors,errors
     except Exception:

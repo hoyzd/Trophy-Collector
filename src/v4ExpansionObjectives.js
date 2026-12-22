@@ -1,3 +1,4 @@
+import {validRequiredFieldEvidence,validRequiredFieldConditions} from "./v4RequiredFieldEvidence.js";
 import {consumeTrackEvidence} from "./tracks.js";
 import {matches as objectiveFactsMatch} from "./v4Objectives.js";
 // Pure objective evaluator for the expansion bridge. Events must be emitted
@@ -150,7 +151,7 @@ export function recordExpansionSighting(session,actor,{site,distanceM,ageMonths,
 
 // Called only after the canonical harvest path has retired the resident,
 // marked it paid and returned its actual saved trophy record.
-export function recordExpansionHarvest(session,actor,report,{site,region,speciesId,weapon,distanceM,ageMonths,weather,hour}={}){
+export function recordExpansionHarvest(session,actor,report,{site,region,speciesId,weapon,distanceM,ageMonths,weather,hour,jobId}={}){
  if(!session||typeof session.record!=="function"||!actor||actor.mode!=="down"||
     actor.paid!==true||!text(actor.record?.seed)||!text(actor.spec?.name)||
     !report||report.genes?.seed!==actor.genes?.seed||report.c!==region||
@@ -159,6 +160,9 @@ export function recordExpansionHarvest(session,actor,report,{site,region,species
     report.distance!==Math.round(distanceM)||!Array.isArray(report.impacts)||
     !report.impacts.length||!Array.isArray(report.zones)||
     report.zones.length!==report.impacts.length||report.impacts.some((hit,i)=>!hit||hit.zone!==report.zones[i]))return false;
+ if(jobId!==undefined&&(!validRequiredFieldEvidence(report,jobId)||!validRequiredFieldConditions(report.requiredFieldConditions)||
+  report.requiredFieldEvidence.born!==actor.record.born||report.requiredFieldEvidence.distanceM!==distanceM||report.requiredFieldEvidence.ageMonths!==ageMonths||
+  report.requiredFieldConditions.hour!==hour||report.requiredFieldConditions.weather!==weather))return false;
  const e={kind:"harvest",animalId:actor.record.seed,species:actor.spec.name,
    site,weapon,distanceM,hits:report.impacts.length,recovered:true};
  if(text(actor.record.sex))e.sex=actor.record.sex;
