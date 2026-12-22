@@ -380,6 +380,7 @@ function render(page = 8) {
  <div class="wallet">${icon("rank")} <span>Rank ${pad(rank)}</span><i></i>${icon("coin")} ${money(wallet.credits)} <button data-action="page5" class="settings" aria-label="Settings">${icon("settings")}</button></div></header>
  <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article class="page${page}"><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; Rank ${pad(rank)}</small><h2>${titles[page]}</h2>${[2,6,7].includes(page)?accountTabs():""}${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation, fieldBook, boardPage][page]()}</article>`}</section>
  ${page === 8 ? "" : `<nav>${navItem([8, "Camp", "logo"])}${navItem([12,"Region","Campaign"])}${navigation.map(navItem).join("")}</nav>`}`;
+  if(page===11)hydrateAtlasAnimals(main);
   if (tab === 9 && region !== 0 && region !== ohio) {
     const strip=main.querySelector(".destinations");
     const card=strip.querySelector("[aria-pressed=true]");
