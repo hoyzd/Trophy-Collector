@@ -48,6 +48,7 @@ export function buildRegionalTagPolicyBook(entries=[]){
  }
  return Object.freeze({get:id=>records.get(id)??null,active:(slot,name)=>active.get(slot+"/"+name)??null});
 }
+function verifyAccess(verify,h){try{return typeof verify==="function"&&verify(h)===true;}catch{return false;}}
 function ordinaryHunt(h){
  return h?.free===true&&h.started===true&&h.c!==7&&!!regionId(h.c)&&!h.ohio&&!h.ghost&&!h.regional&&!h.trial&&!h.survey&&!h.contract&&!h.hide&&!h.boss&&!h.expansionTrophy&&!h.requiredLegacyTrophy&&
   (h.c>=8?h.expansionFree===true:!h.expansionFree);
@@ -93,7 +94,7 @@ export function verifyRegionalTagReport(report,book,speciesTable){
     report.c!==policy.region||!nat(report.id)||speciesTable[report.id]?.name!==r.species||
     (r.site===null?report.site!==undefined&&report.site!==null:report.site!==r.site)||
     !validGenes(report.genes)||report.genes.seed!==r.identity||report.genes.sex!==r.sex||
-    Math.abs(report.genes.age-ageExact(r.ageMonths))>1e-8||!text(report.bodyVersion)||
+    Math.abs(report.genes.age-ageExact(r.ageMonths))>1e-8||report.genes.age<r.observedAge.low||report.genes.age>r.observedAge.high||!text(report.bodyVersion)||
     !Array.isArray(report.impacts)||!report.impacts.length||!Array.isArray(report.zones)||report.zones.length!==report.impacts.length||
     !report.impacts.every((hit,i)=>validContact(hit)&&hit.zone===report.zones[i]))return false;
  return true;
@@ -160,7 +161,7 @@ export function regionalTagBalance(account,book,speciesTable,slot,name){
 }
 function actorBinding(account,h,actor,speciesTable){
  const slot=h?.c,name=actor?.spec?.name,g=actor?.genes,r=actor?.record,group=account?.wildlife?.regions?.[slot]?.[name];
- if(!ordinaryHunt(h)||!Array.isArray(h.species)||!h.species.includes(actor?.spec)||!Array.isArray(speciesTable)||!speciesTable.includes(actor?.spec)||
+ if(!ordinaryHunt(h)||actor?.target!==true||!Array.isArray(h.species)||!h.species.includes(actor?.spec)||!Array.isArray(speciesTable)||!speciesTable.includes(actor?.spec)||
     !Array.isArray(group)||!group.includes(r)||!seed(r?.seed)||r.seed!==g?.seed||r.dna!==g.dna||r.sex!==g.sex||
     !validGenes(g)||!Number.isSafeInteger(r.born)||actor.paid||actor.naturalLoss)return null;
  const site=siteForHunt(h);if(site===undefined)return null;
@@ -169,7 +170,7 @@ function actorBinding(account,h,actor,speciesTable){
 function eligibility({account,h,actor,observation,book,speciesTable,verifyFreeHunt},except=null){
  const policy=book?.active(h?.c,actor?.spec?.name);
  if(!policy)return {status:"not-applicable",reason:"No approved regional tag policy"};
- if(typeof verifyFreeHunt!=="function"||verifyFreeHunt(h)!==true)return {status:"unavailable",reason:"Verified completed-region Free Hunt required"};
+ if(!verifyAccess(verifyFreeHunt,h))return {status:"unavailable",reason:"Verified completed-region Free Hunt required"};
  const bound=actorBinding(account,h,actor,speciesTable);
  const l=ledger(account,book,speciesTable,except);
  if(!bound||!l)return {status:"unavailable",reason:"Regional tag record unavailable"};
@@ -179,10 +180,11 @@ function eligibility({account,h,actor,observation,book,speciesTable,verifyFreeHu
  if(l.harvestCounts.has(bound.r.seed)||l.seen.has(bound.r.seed))return {status:"restricted",reason:"Already harvested or reserved"};
  const ageMonths=l.tick-bound.r.born;
  if(ageMonths<policy.minimumAgeMonths)return {status:"restricted",reason:"Young wildlife protected"};
+ if(Math.abs(bound.g.age-ageExact(ageMonths))>1e-8)return {status:"unconfirmed",reason:"Re-identify animal"};
  if(!observation||observation.live!==true||observation.tick!==l.tick||observation.identity!==bound.r.seed||
     observation.species!==bound.name||observation.sex!==bound.r.sex||!Number.isFinite(observation.seconds)||observation.seconds<1.5)
   return {status:"unconfirmed",reason:"Identify animal"};
- if(!band(observation.ageYears)||observation.ageYears.low<policy.minimumAgeMonths/12)return {status:"unconfirmed",reason:"Study age"};
+ if(!band(observation.ageYears)||observation.ageYears.low<policy.minimumAgeMonths/12||bound.g.age<observation.ageYears.low||bound.g.age>observation.ageYears.high)return {status:"unconfirmed",reason:"Study age"};
  // A tag preflight never reveals hidden age, score or genetics.
  const year=regionalHuntingYear(l.tick,bound.slot),history=localManagementHistory(bound.r,l.tick,bound.slot);
  const manage=policy.species==="Whitetail"&&policy.allowance.management>0&&bound.r.sex==="Male"&&
@@ -234,7 +236,7 @@ export function prepareRegionalTagHold(args,ticket){
 // back. A second invocation against the appended archive necessarily fails.
 export function settleRegionalTag({account,h,actor,report,ticket,observation,book,speciesTable,verifyFreeHunt}={}){
  const b=actorBinding(account,h,actor,speciesTable);
- if(!b||typeof verifyFreeHunt!=="function"||verifyFreeHunt(h)!==true||actor.mode!=="down"||actor.settled!==true||
+ if(!b||!verifyAccess(verifyFreeHunt,h)||actor.mode!=="down"||actor.settled!==true||
     excludedReport(report)||own(report,"regionalTag")||report?.c!==b.slot||speciesTable[report.id]!==actor.spec||
     !same(report.genes,b.g)||report.bodyVersion!==actor.bodyVersion||!same(report.impacts,actor.impacts)||!same(report.zones,actor.zones))return null;
  const held=pendingReceipt(account.wildlife,b.slot,b.name,b.r,book);

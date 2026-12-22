@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {species,regions} from "../src/game.js";
 import {habitat,calendar,express,retire,monthSeconds} from "../src/population.js";
+import {fieldPhenotype} from "../src/v4Phenotype.js";
+import {binocularProfile} from "../src/v4Binoculars.js";
 import {currentBodyVersion} from "../src/wildlife.js";
 import {ohioTagAllowance,tagBalance} from "../src/v4HuntingTags.js";
 import {expansionSiteForSlot} from "../src/v4ExpansionTerrain.js";
@@ -136,4 +138,16 @@ test("legacy archive cannot be harvested again; nonfatal wound never reserves an
  assert.ok(storeRegionalWound(animal,{region:8,site:0,now:e.w.seconds,ageMonths:72,gun:0}));
  assert.equal(prepareRegionalTagHold(e.args,ticket),null);
  assert.equal(regionalTagBalance(e.account,e.book,species,8,spec.name).remaining.trophy,1);
+});
+
+test("canonical binocular age interval actually contains resident age; hidden, stale or forged field band fails closed",()=>{
+ const c=scenario(),a=c.args.actor;
+ const phenotype=fieldPhenotype(a.spec,a.genes,a.bodyVersion);
+ const profile=binocularProfile(phenotype,{identified:true,distanceM:30,seconds:5,optics:1,visibility:1,visible:["age","sex"]});
+ const observation={...profile,identity:a.record.seed,seconds:5,live:true,tick:calendar(c.w).tick};
+ assert.equal(preflightRegionalTag({...c.args,observation}).status,"eligible");
+ assert.equal(preflightRegionalTag({...c.args,observation:{...observation,ageYears:{low:100,high:120}}}).status,"unconfirmed");
+ assert.equal(preflightRegionalTag({...c.args,observation:{...observation,sex:undefined}}).status,"unconfirmed");
+ assert.equal(preflightRegionalTag({...c.args,verifyFreeHunt:()=>{throw Error("stale handle")}}).status,"unavailable");
+ assert.equal(preflightRegionalTag({...c.args,actor:{...a,target:false}}).status,"unavailable");
 });
