@@ -128,15 +128,16 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   supportCache.set(mesh.geometry,supports);
  }
  const rest=spine.position.y;
- let phase=0,movement=0,feeding=0,bedding=0,alert=0,disposed=false;
+ let phase=0,movement=0,feeding=0,bedding=0,alert=0,injury=0,disposed=false;
  function fieldPose(a,dt,trail,t,height){
   if(disposed)throw Error("Disposed authored rig");
   if(!Number.isFinite(dt)||dt<0||dt>1)throw Error("Invalid field interval");
   const stationary=["watch","graze","drink","feed","rest","alert"].includes(a.mode);
   const speed=stationary?0:Math.max(0,a.velocity||0)/unit,run=smoothstep(speed,.7,2.4),stride=cfg.stride+(bird?.66:.44)*run,stance=.64-.22*run;
   movement=damp(movement,speed>0?1:0,9,dt);feeding=damp(feeding,["graze","drink","feed"].includes(a.mode)?1:0,4,dt);bedding=damp(bedding,a.mode==="rest"?1:0,4,dt);alert=damp(alert,["alert","flee","charge"].includes(a.mode)?1:0,5,dt);
+  injury=damp(injury,a.hurt>0?1:0,12,dt);
   const prior=phase;phase+=speed*dt/Math.max(.22,stride*length);const wave=phase*Math.PI*2,clock=t+(a.phase||0);
-  const dip=movement*.022*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+cfg.feedDip*feeding;
+  const dip=movement*.022*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+cfg.feedDip*feeding+injury*.055;
   spine.position.y=rest-dip;
   const contacts=[];
   for(const [i,leg] of legs.entries()){
@@ -145,14 +146,14 @@ export function authoredWildlife(asset,scene,spec,boss,g){
    else{for(const n of [names[i],names[i]+"Knee",names[i]+"Foot"])joint(n).rotation.set(0,0,0);}
    if(movement>.05&&Math.floor(phase-delay)!==Math.floor(prior-delay)&&trail?.step)contacts.push(leg);
   }
-  neck.rotation.z=.014*Math.sin(clock*1.5)-cfg.graze*feeding-.07*bedding+.05*alert;
+  neck.rotation.z=.014*Math.sin(clock*1.5)-cfg.graze*feeding-.07*bedding+.16*alert-.14*injury;
   head.rotation.z=(bird?.41:.13)*feeding+.016*Math.cos(clock*2)-.04*alert;
-  head.rotation.y=.15*Math.sin(clock*.86)*(1-movement)*(1-feeding);
+  head.rotation.y=(.15+.12*alert)*Math.sin(clock*(.86+.55*alert))*(1-movement)*(1-feeding);
   if(bird){
    // A running bird leans its neck into travel without curling its head
    // like a feeding bird. Distribute bend over the articulated neck.
    const running=run*movement*(1-feeding)*(1-bedding);
-   neck.rotation.z=-1.65*feeding-.36*running-.12*bedding+.05*alert+.014*Math.sin(clock*1.5);
+   neck.rotation.z=-1.65*feeding-.36*running-.12*bedding+.13*alert-.10*injury+.014*Math.sin(clock*1.5);
    mid.rotation.z=-1.00*feeding-.15*running+.045*Math.sin(clock*1.1)*(1-running);
    upper.rotation.z=-.43*feeding+.19*running+.035*Math.cos(clock*.8);
    head.rotation.z=.80*feeding+.24*running+.025*Math.cos(clock*1.9);
