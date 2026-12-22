@@ -34,5 +34,41 @@
     "bytes": 1107176,
     "status": "review-only",
     "releaseReady": false
+  },
+  {
+    "id": "black-caiman",
+    "species": "Melanosuchus niger",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/black-caiman.glb",
+    "source": "https://mint.gg/free-3d-models/black-caiman",
+    "sourceSha256": "0db3f4850bff62d17d33a427ad69921657b8282e1bd00e1f54013d18f5b88a29",
+    "license": "CC0-1.0",
+    "sha256": "b424849f122938fc9432c3f0cb724552cfb8b1508cb604913fcea398692e1d68",
+    "bytes": 1687768,
+    "status": "review-only",
+    "releaseReady": false
+  },
+  {
+    "id": "canada-goose",
+    "species": "Branta canadensis",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/canada-goose.glb",
+    "source": "https://mint.gg/free-3d-models/canada-goose",
+    "sourceSha256": "fcc412c6f89c6ad4145db5a8b4fdda01ea8c3a2190757302a02e12aebf61bae5",
+    "license": "CC0-1.0",
+    "sha256": "53994bab1d27129a9257c1028437f92de22385b27b161a40a4512712dd734dc9",
+    "bytes": 1008260,
+    "status": "review-only",
+    "releaseReady": false
+  },
+  {
+    "id": "wild-turkey",
+    "species": "Meleagris gallopavo",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/wild-turkey.glb",
+    "source": "https://mint.gg/free-3d-models/wild-turkey",
+    "sourceSha256": "d9292d36adbb14083f86908a7ecac1e4f2bd8dcd582a1d0476caf932b9a1b55c",
+    "license": "CC0-1.0",
+    "sha256": "3042ab22c8c1992301de6a22f5e707aab59d04c602f4a653bf241b1b8215b5cd",
+    "bytes": 1454292,
+    "status": "review-only",
+    "releaseReady": false
   }
 ]

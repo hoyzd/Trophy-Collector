@@ -30,6 +30,7 @@ class RigTests(unittest.TestCase):
                     return [struct.unpack_from(fmt,binary,v.get('byteOffset',0)+a.get('byteOffset',0)+j*v.get('byteStride',struct.calcsize(fmt))) for j in range(a['count'])]
                 joints=doc['skins'][0]['joints'];self.assertEqual(len(joints),len(set(joints)))
                 wanted={'Spine','Neck','Head'}
+                if 'fan' in cfg:wanted.add('Fan')
                 prefixes=['Fore','Hind'] if 'tail' in cfg else ['Leg']
                 for prefix in prefixes:
                     for side in ('L','R'):
@@ -45,7 +46,7 @@ class RigTests(unittest.TestCase):
                     self.assertTrue(all(0<=i<len(joints) for i in ids))
                     weighted.update(i for i,w in zip(ids,row) if w>.01)
                 self.assertGreaterEqual(len(weighted),len(joints)-2)
-                self.assertEqual({c['name'] for c in doc['animations']},{'Idle','Walk','Swim','Alert'})
+                self.assertEqual({c['name'] for c in doc['animations']},{'Idle','Walk','Display' if 'fan' in cfg else 'Swim','Alert'})
                 for c in doc['animations']:
                     targets=set()
                     for channel in c['channels']:

@@ -60,6 +60,7 @@ def maker(cfg):
         def bone(name,p,parent=None):
             anchors[name]=p;parents[name]=parent;joint(name,world(p),parent)
         bone('Spine',cfg['spine']);bone('Neck',cfg['neck'],'Spine');bone('Head',cfg['head'],'Neck')
+        if 'fan' in cfg:bone('Fan',cfg['fan'],'Spine')
         legs=['Fore','Hind'] if 'fore' in cfg else ['Leg']
         for side,sign in [('L',1),('R',-1)]:
             for label in legs:
@@ -97,6 +98,8 @@ def maker(cfg):
                         w['Tail'+str(j+1)]=strength*(1-u)
                         w['Tail'+str(k+1)]=w.get('Tail'+str(k+1),0)+strength*u
             if not tail:
+                if 'fan' in cfg:
+                    blend(w,'Fan',(1-smooth(x,-.43,-.30))*smooth(y,-.08,.10))
                 for label in legs:
                     key=label+sgn;hip=anchors[key];foot=anchors[key+'Foot'];knee=anchors[key+'Knee']
                     center=(hip[0]+knee[0]+foot[0])/3
@@ -144,7 +147,8 @@ def bake(path,cfg):
         return tuple(math.sin(angle/2) if i==axis else 0 for i in range(3))+(math.cos(angle/2),)
     clips=[]
     reptile='tail' in cfg
-    for clip,seconds in [('Idle',2.7),('Walk',1.65 if reptile else .94),('Swim',1.85 if reptile else 1.35),('Alert',2.3)]:
+    extra='Display' if 'fan' in cfg else 'Swim'
+    for clip,seconds in [('Idle',2.7),('Walk',1.65 if reptile else .94),(extra,1.85 if reptile else 1.35),('Alert',2.3)]:
         times=[(seconds*i/24,) for i in range(25)];timeline=put(times,'SCALAR');samplers=[];channels=[]
         phase=[2*math.pi*i/24 for i in range(25)]
         def track(key,angles,axis):
@@ -167,6 +171,7 @@ def bake(path,cfg):
                 track(label+'Knee',[((.055 if walk else .04 if swim else 0)*math.sin(t+p+1.0)) for t in phase],2)
                 track(label+'Foot',[-(.035 if walk else 0)*math.sin(t+p+1.0) for t in phase],2)
         else:
+            if 'fan' in cfg:track('Fan',[(.065 if clip=='Display' else .012)*math.sin(t) for t in phase],2)
             for i,label in enumerate(['LegL','LegR']):
                 p=i*math.pi
                 track(label,[(.16 if walk else .22 if swim else 0)*math.sin(t+p) for t in phase],2)

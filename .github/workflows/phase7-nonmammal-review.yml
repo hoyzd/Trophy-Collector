@@ -22,7 +22,7 @@ jobs:
           import json, hashlib
           from pathlib import Path
           rows=json.loads(Path('dev/model-intake/phase7-nonmammal/manifest.json').read_text())
-          assert len({r['id'] for r in rows})==len(rows)==3
+          assert len({r['id'] for r in rows})==len(rows)==6
           assert len({r['sha256'] for r in rows})==len(rows)
           for r in rows:
               assert r['releaseReady'] is False and r['status']=='review-only'
@@ -41,11 +41,11 @@ jobs:
           import json
           from pathlib import Path
           rows=json.loads(Path('dev/model-intake/phase7-nonmammal/candidates/pose-review/pose-report.json').read_text())
-          assert len(rows)==3
+          assert len(rows)==6
           for row in rows:
               assert row['releaseReady'] is False
               assert not row['numericRepairFlag'], row
-              assert set(row['clipMetrics'])=={'Idle','Walk','Swim','Alert'}
+              assert set(row['clipMetrics'])=={'Idle','Walk','Display' if row['species']=='wild-turkey' else 'Swim','Alert'}
           PY
       - uses: actions/upload-artifact@v4
         if: always()

@@ -1,11 +1,14 @@
 # Phase 7 non-mammal candidates (review only)
-These 3 distinct reconstructed model candidates are **not** live wildlife. They remain outside src and the runtime asset manifest. No existing region, species ID, campaign, weapon, or archive changes are made.
+These six distinct reconstructed model candidates are **not** live wildlife. They remain outside src and the runtime asset manifest. No existing region, species ID, campaign, weapon, or archive changes are made.
 
 ## Source provenance
 Each exact source landing page states CC0 1.0 for mesh and included textures:
 - [American alligator](https://mint.gg/free-3d-models/american-alligator) (Alligator mississippiensis)
 - [Green iguana](https://mint.gg/free-3d-models/green-iguana) (Iguana iguana)
 - [Mallard duck](https://mint.gg/free-3d-models/mallard-duck) (Anas platyrhynchos)
+- [Black caiman](https://mint.gg/free-3d-models/black-caiman) (Melanosuchus niger)
+- [Canada goose](https://mint.gg/free-3d-models/canada-goose) (Branta canadensis)
+- [Wild turkey](https://mint.gg/free-3d-models/wild-turkey) (Meleagris gallopavo)
 
 Direct immutable source URLs and exact validated SHA-256 hashes are pinned in sources.json. Rebuild reuses the existing single-mesh skin.py packing implementation. Original transformed texture coordinates remain, normal and base-color maps retained, with reduced texture memory and nonmetallic materials. No paid source, no unrelated species stand-in.
 
@@ -16,13 +19,19 @@ python dev/model-intake/phase7-nonmammal/build_candidates.py /tmp/nonmammal-sour
 python dev/model-intake/phase7-nonmammal/test_candidates.py /tmp/nonmammal-build
 python dev/model-intake/phase7-nonmammal/render_review.py /tmp/nonmammal-build
 ```
-The 27 images rendered from actual CPU-skinned geometry include three views of source-preserving bind and three sampled poses each in looped walk and swim clips. Every one of 25 frames in each of the four motion clips is sampled for edge stretch and ground bounds. `pose-report.json` records the measured results; numerical bounds are evidence only, not visual approval.
+The 54 images rendered from actual CPU-skinned geometry include three views of source-preserving bind and three sampled poses each in looped walk and swim/display clips. Every one of 25 frames in each of the four motion clips is sampled for edge stretch and ground bounds. `pose-report.json` records the measured results; numerical bounds are evidence only, not visual approval.
 
 ### Observed limitations and release blockers
 - Alligator: recognizable broad rounded snout, ridged scutes and distinct source (not the African crocodile). The original curled-tail silhouette uses measured curved bind anchors; animated partial unroll and tail wave are visible from above. Body remains too stocky and walking stride needs authentic foot planting and jaw articulation before professional visual approval.
 - Iguana: recognizably different head, green scales, dewlap, crest, stretched toes and long curved tail. A preliminary straightened vertex warp caused visibly torn tail surfaces; replaced with continuous curved bind and weighted segment unroll. A tip weighting cutoff was found and repaired by inspecting overhead poses. Some severe bending/kinking at the tail and the short/amplitude-limited walk cycle still require repair; not accepted.
 - Mallard: recognizably drake plumage, bill and webbed feet; distinct head and leg animations. The folded source wings are fused to body and **no flight animation is claimed**. Separate extendable wings, female/juvenile plumage and waterline immersion/foot planting required before use in waterfowl gameplay.
-- All three still require species-specific persistent phenotype/mass/sex/age/rarity integration, actual level navigation, observation, X-ray/harvest, mobile rendering and screenshots. No release-ready flag or roster registration.
+- Black caiman: own distinct elongated dark-textured, narrow-snouted source and separately measured tail/limb anchors; the visible curved tail partially unrolls in swimming. Source foot plant and jaw deformation remain limited and stocky silhouette needs further high-quality review. Not reused alligator or African crocodile.
+- Canada goose: distinct long black neck, white cheek patch and large body; head and separate legs rigged. Lightly detailed folded wing source cannot fly, feet need natural planting/paddling and age-specific appearance. No flight claim.
+- Wild turkey: own male spread-fan source, distinct head and long red wattles. Added a separately weighted display-fan bone and Display clip instead of unsupported swimming. Source fan cannot naturally fold, feet/wing posture and sex/age variants need more work. No claim of an Osceola subspecies model; use appropriate regional markings later.
+- All six still require species-specific persistent phenotype/mass/sex/age/rarity integration, actual level navigation, observation, X-ray/harvest, mobile rendering and screenshots. No release-ready flag or roster registration.
 
 ### Artifacts
 Can be regenerated from verified inputs and inspected independently. Staged review-only GLBs and generated-byte hashes in manifest.json. Numeric review passed bound checks for all three; two structural Python tests passed including per-asset weight/joint integrity, provenance, animation quaternions and exact loop endpoints.
+
+### Rejected snake source poses
+Inspected actual textured GLBs [Burmese python](https://mint.gg/free-3d-models/burmese-python) (SHA-256 918bce7460fcfdd6027db91a85cf625864e80298010fd0e88ee76cbb6eced556) and [anaconda](https://mint.gg/free-3d-models/anaconda) (SHA-256 0172ed7c56afad15e6fc2824d47872e0e67da1d234dbd49fdc01060d54a4a46a). They are deeply coiled, compact static geometries with close/overlapping surfaces. No usable uncoiled centerline or independently moving slithering anatomy has been validated. Do not fake motion with the quadruped rig or treat them as ready candidate assets; instead build a continuous anatomically tapering serpent body and validate distinct species coloration, articulation, and locomotion.

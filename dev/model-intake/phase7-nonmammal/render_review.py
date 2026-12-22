@@ -59,12 +59,12 @@ def inspect(name):
             result+=np.einsum('nij,nj->ni',matrices[indices[:,k]],hp)[:,:3]*weights[:,k,None]
         return result
     walk=next((c for c in doc['animations'] if c['name'] in ('Walk','Hop')),None)
-    swim=next(c for c in doc['animations'] if c['name']=='Swim')
+    extra='Display' if 'fan' in profiles[name] else 'Swim'; swim=next(c for c in doc['animations'] if c['name']==extra)
     samples=[('Neutral side',pose(),0,0),('Neutral overhead',pose(),0,-math.pi/2),
              ('Neutral oblique',pose(),.50,-.35),('Walk 0/24',pose(walk,0),0,-.20),
              ('Walk 6/24',pose(walk,6),0,-.20),('Walk 12/24 overhead',pose(walk,12),0,-math.pi/2),
-             ('Swim 0/24 overhead',pose(swim,0),0,-math.pi/2),('Swim 6/24',pose(swim,6),.30,-.35),
-             ('Swim 12/24 overhead',pose(swim,12),0,-math.pi/2)]
+             (extra+' 0/24 overhead',pose(swim,0),0,-math.pi/2),(extra+' 6/24',pose(swim,6),.30,-.35),
+             (extra+' 12/24 overhead',pose(swim,12),0,-math.pi/2)]
     edges=np.concatenate([faces[:,[0,1]],faces[:,[1,2]],faces[:,[2,0]]])
     rest=np.linalg.norm(p[edges[:,0]]-p[edges[:,1]],axis=1)
     keep=rest>max(1e-5,np.ptp(p[:,0])*.0005)
