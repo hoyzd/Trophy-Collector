@@ -175,14 +175,14 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
     a.bankTurn=T.MathUtils.damp(a.bankTurn??0,sip?1:0,5,dt);
     a.root.rotation.y+=T.MathUtils.lerp(tangent,-trip.dir*1.22,a.bankTurn);
   }
-  const eat=trip.ate && q.resting;
+  const eat=trip.ate && (q.resting||!farm&&mode==="graze") && !a.grazeScan;
   if(!mode){
     if(eat)a.mode="feeding";
     if(sip)a.mode="drinking";
     if(alert)a.mode="alert";
   }
   let feed = (trip.rest||trip.rise?0:1-a.watching)*
-    (1 - a.walking) *
+    (1 - a.walking*(eat&&!farm?.25:1)) *
     (eat||sip ? .96+.04*Math.sin(t*3+a.phase) :
       smooth(Math.sin(t*(farm?.36:.95)+a.phase),-.26,.44)*(trip.decision==="graze"||trip.site===0||trip.site===4?1:.3));
   if(mode){

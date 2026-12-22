@@ -77,7 +77,7 @@ export function elephant(asset,scene,spec,boss,g){
     const stride=.86+.22*smoothstep(speed,.52,1.9);
     motion=damp(motion,speed>0?1:0,9,dt);
     warning=damp(warning,["alert","charge","flee"].includes(a.mode)?1:0,4,dt);
-    reach=damp(reach,["graze","drink"].includes(a.mode)?1:0,3,dt);
+    reach=damp(reach,["graze","drink"].includes(a.mode)&&!a.grazeScan?1:0,3,dt);
     const previous=cycle;
     cycle+=dt*speed/(stride*length);
     const wave=cycle*tau;

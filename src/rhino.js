@@ -108,7 +108,7 @@ export function rhino(asset,scene,spec,boss,g){
     walk.setEffectiveWeight(weight);
     neck.quaternion.copy(baseNeck);
     mixer.update(dt);
-    const feeding=a.mode==="graze"||a.mode==="drink";
+    const feeding=a.mode==="graze"&&!a.grazeScan||a.mode==="drink";
     const target=feeding?.28:a.mode==="alert"?-.16:a.mode==="charge"?.12:0;
     bend=T.MathUtils.damp(bend,target,5,dt);
     const nod=bend+.023*Math.sin(t*1.9+a.phase);

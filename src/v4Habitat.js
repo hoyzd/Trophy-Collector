@@ -302,3 +302,29 @@ export function visitorPressureValid(w){
  const value=w.visitorPressure;
  return value===undefined||!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.entries(value).every(([c,v])=>/^[0-6]$/.test(c)&&Object.hasOwn(w.regions,c)&&v&&Number.isFinite(v.value)&&v.value>=0&&v.value<=100&&Number.isFinite(v.at)&&v.at>=0&&v.at<=w.seconds+1e-6);
 }
+
+// A grazing bout is one activity, not a sequence of unrelated AI decisions.
+// Stable per-individual timing and tiny terrain-aware steps alternate with
+// chewing and a short head-up scan. Session-only state never enters saves.
+export function visitorGrazeStep(state,{seed,step=0,at,position,heading=0,habitat,water=()=>false,obstacles=[],padding=.35}){
+ if(!habitat||!Number.isFinite(at))return null;
+ if(!state){
+  const rng=randomStream(seed+"/graze/"+step);
+  state={start:at,period:5.8+2.6*rng(),cycle:-1,phase:"chew",goal:null};
+ }
+ const elapsed=Math.max(0,at-state.start),cycle=Math.floor(elapsed/state.period),u=elapsed/state.period-cycle;
+ const phase=u<.28?"chew":u<.78?"step":"scan";
+ if(state.cycle===cycle&&state.phase===phase)return state;
+ let goal=null;
+ if(phase==="step"&&!water(position.x,position.z)){
+  const rng=randomStream(seed+"/graze/"+step+"/"+cycle),angle=(rng()-.5)*1.25,reach=.65+.75*rng();
+  for(const offset of [angle,angle+.75,angle-.75,angle+1.55,angle-1.55]){
+   const h=heading+offset,x=position.x+Math.cos(h)*reach,z=position.z-Math.sin(h)*reach;
+   if(Math.abs(x)>habitat.half||z<-habitat.far||z>-10)continue;
+   if(!visitorPathClear(position,{x,z},obstacles,padding))continue;
+   if([.25,.5,.75,1].some(f=>water(position.x+(x-position.x)*f,position.z+(z-position.z)*f)))continue;
+   goal={x,z};break;
+  }
+ }
+ return {...state,cycle,phase,goal};
+}
