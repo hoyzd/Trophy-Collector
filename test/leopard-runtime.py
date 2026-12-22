@@ -44,13 +44,13 @@ with sync_playwright() as p:
         row.sum.add(point);row.min=Math.min(row.min,point.y);row.n++;
         groups.set(name,row);
       }
-      const region=name=>{const r=groups.get(name);if(!r?.n)throw Error("Missing skin region "+name);return {center:r.sum.clone().divideScalar(r.n),min:r.min};};
-      const feet=["Bip01_L_Finger0_023","Bip01_R_Finger0_028","Bip01_L_Foot_036","Bip01_R_Foot_040"].map(region);
+      const skinRegion=name=>{const r=groups.get(name);if(!r?.n)throw Error("Missing skin region "+name);return {center:r.sum.clone().divideScalar(r.n),min:r.min};};
+      const feet=["Bip01_L_Finger0_023","Bip01_R_Finger0_028","Bip01_L_Foot_036","Bip01_R_Foot_040"].map(skinRegion);
       const foreOffsets=["Bip01_L_UpperArm_020","Bip01_R_UpperArm_025"].map((name,i)=>{
         const shoulder=b.root.worldToLocal(b.root.getObjectByName(name).getWorldPosition(new T.Vector3()));
         return {x:feet[i].center.x-shoulder.x,y:shoulder.y-feet[i].center.y};
       });
-      const eye=region("BN_Eye_L_01_017").center,mouth=region("BN_Mouth_0_016").center;
+      const eye=skinRegion("BN_Eye_L_01_017").center,mouth=skinRegion("BN_Mouth_0_016").center;
       const stance={soleSpread:Math.max(...feet.map(p=>p.min))-Math.min(...feet.map(p=>p.min)),foreOffsets,eyeAboveMouth:eye.y-mouth.y,mouthForward:mouth.x-eye.x};
       const stancePass=stance.soleSpread<.12&&foreOffsets.every(p=>Math.abs(p.x)<.18&&p.y>.12)&&stance.eyeAboveMouth>.02&&stance.mouthForward>-.06;
       Object.assign(a,{spec,genes:g,mode:"walk",velocity:.7,hurt:0,impacts:[],dir:1,phase:1});
