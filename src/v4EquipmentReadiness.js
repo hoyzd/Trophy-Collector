@@ -1,12 +1,12 @@
 import {rifles,cost,unlocked} from "./game.js";
 import {archeryAllowed,compoundBow,crossbow,recurveBow,longbow} from "./v4Archery.js";
 import {repeater} from "./series.js";
-import {alder,bastion,marsh,ranchLever} from "./specialists.js";
+import {alder,bastion,marsh,ranchLever,twinSporting} from "./specialists.js";
 
 // Canonical game identities, not a region release registry or real equipment guide.
 const classes=Object.freeze({
  rifle:Object.freeze([0,1,2,3,4,repeater,bastion,ranchLever]),
- "lever-action":Object.freeze([repeater,ranchLever]),
+ "lever-action":Object.freeze([repeater,ranchLever]),"double-rifle":Object.freeze([twinSporting]),
  "small-game":Object.freeze([alder]),"heavy-rifle":Object.freeze([bastion]),
  shotgun:Object.freeze([marsh]),bow:Object.freeze([compoundBow,recurveBow,longbow]),
  crossbow:Object.freeze([crossbow])

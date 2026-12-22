@@ -4,7 +4,7 @@ import {fresh,rifles,buy} from "../src/game.js";
 import {equipmentClassModels,equipmentClasses,equipmentClassCatalog} from "../src/v4EquipmentReadiness.js";
 test("explicit class identity covers each registered model without inventing missing classes",()=>{
  assert.deepEqual(equipmentClassModels("lever-action"),[5,13]);assert.deepEqual(equipmentClassModels("bow"),[9,11,12]);
- assert.deepEqual(equipmentClassModels("double-rifle"),[]);assert.deepEqual(equipmentClasses("13"),[]);
+ assert.deepEqual(equipmentClassModels("double-rifle"),[14]);assert.deepEqual(equipmentClasses("13"),[]);
  assert.ok(rifles.every((_,i)=>equipmentClasses(i).length));
  const copy=equipmentClassCatalog();copy.bow.length=0;assert.equal(equipmentClassModels("bow").length,3);
 });
@@ -42,3 +42,5 @@ test("coverage includes every mandatory class without promoting any unreviewed h
  assert.deepEqual(rows.find(x=>x.kind==="muzzleloader").registered,[]);
  assert.equal(rows.find(x=>x.kind==="bow").status,"unreviewed");
 });
+
+test("double-rifle equipment identity is independent of region approval",()=>{const a=fresh().freeHunt;a.xp=4000;a.credits=5000;assert.equal(contractEquipmentStatus(a,"double-rifle",7,[14]).status,"available");assert.equal(contractEquipmentStatus(a,"double-rifle",7,[]).status,"unreviewed");assert.deepEqual(reviewedClassModels("double-rifle",7,[7]),[]);});
