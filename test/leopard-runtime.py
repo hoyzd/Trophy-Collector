@@ -11,7 +11,8 @@ with sync_playwright() as p:
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto("http://127.0.0.1:3000/style.css")
-    report=page.evaluate("""async()=>{
+    try:
+        report=page.evaluate("""async()=>{
       const T=await import('/vendor/three.module.min.js');
       const {species,regions,fresh,restore}=await import('/src/game.js');
       const {genetics}=await import('/src/genetics.js');
@@ -53,6 +54,21 @@ with sync_playwright() as p:
       const eye=skinRegion("BN_Eye_L_01_017").center,mouth=skinRegion("BN_Mouth_0_016").center;
       const stance={soleSpread:Math.max(...feet.map(p=>p.min))-Math.min(...feet.map(p=>p.min)),foreOffsets,eyeAboveMouth:eye.y-mouth.y,mouthForward:mouth.x-eye.x};
       const stancePass=stance.soleSpread<.12&&foreOffsets.every(p=>Math.abs(p.x)<.18&&p.y>.12)&&stance.eyeAboveMouth>.02&&stance.mouthForward>-.06;
+      // Capture the neutral actor before shot/save tests. Even if a later
+      // integration assertion fails, the visual review remains available.
+      const previewHost=document.createElement("div");
+      previewHost.style.cssText="width:920px;height:400px";
+      document.body.replaceChildren(previewHost);
+      const preview=studio(previewHost,spec,g,false,undefined,build);
+      const previewImages=[];
+      for(const yaw of [0,.7,Math.PI/2]){
+        preview.frame(yaw,.08);
+        const image=document.createElement("img");
+        image.src=preview.canvas.toDataURL();await image.decode();previewImages.push(image);
+      }
+      preview.dispose();
+      document.body.replaceChildren(...previewImages);
+      window.stanceReview={stance,stancePass,images:previewImages.map(img=>img.src)};
       Object.assign(a,{spec,genes:g,mode:"walk",velocity:.7,hurt:0,impacts:[],dir:1,phase:1});
       a.root.position.set(2,0,-18);a.root.rotation.y=.45;
       const terrain=(x,z)=>.04*x+.02*z,trail={step(){}};
@@ -91,6 +107,13 @@ with sync_playwright() as p:
       document.body.replaceChildren(side,visual);
       return {stance,stancePass,bodyVersion:saved.bodyVersion,contactZone:impact.zone,contactDepth:path.length,poseAndSizeStable:JSON.stringify(g)===before,assetVertices:view.model.meshes[0].geometry.attributes.position.count};
     }""")
+    finally:
+        import base64
+        review=page.evaluate("window.stanceReview ?? null")
+        if review:
+            (out/"leopard-stance.json").write_text(json.dumps({k:v for k,v in review.items() if k!="images"},indent=2))
+            for i,image in enumerate(review["images"]):
+                (out/f"leopard-stance-{i}.png").write_bytes(base64.b64decode(image.split(",",1)[1]))
     assert not errors,errors
     assert report["poseAndSizeStable"],report
     page.screenshot(path=str(out/"leopard-runtime.jpg"),full_page=True)
