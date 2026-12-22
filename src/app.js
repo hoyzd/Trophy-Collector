@@ -35,7 +35,7 @@ import {examine} from "./examine.js";
 import {rankAt,rankAdvance,oncePerReceipt,celebrate,revealPlaque,flashUpgrade} from "./v4RewardPresentation.js";
 import {trophyRarities,trophyTier,trophyRarity} from "./genetics.js";
 import { plan, localSpecies, loadoutBrief } from "./free.js";
-import { fieldSupplies, matches, selectedScope } from "./supplies.js";
+import { fieldSupplies, matches, selectedScope, scopeFits, selectOwnedScope } from "./supplies.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
 import { supplies, purchase, canPurchase, supplyOffer } from "./inventory.js";
@@ -239,7 +239,7 @@ function preparation() {
   <div id="ammoProfileChoice">${ammoSelector(a,selectedGun)}</div>
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
-    ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,a.gun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
+    ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${slot==="scope"&&!scopeFits(selectedGun,i.id)?"disabled":""} ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,selectedGun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
   <p id="loadoutBrief" role="status" aria-live="polite"></p>
   ${region===ohio?`<div id="farmPlan"></div><div id="farmCalendar" class="choices"></div><details id="herdBook"></details>
   <details id="fieldHelp"><summary>Hunting controls &amp; credits</summary>
@@ -884,15 +884,19 @@ main.onchange = async (e) => {
     return updateAtlasBrief("select");
   }
   if(e.target.matches('.kit[aria-label="scope"]') && tab===9 && region===ohio){
-    const gun=main.querySelector("#weapon").value;
-    (s.freeHunt.mounts??={})[gun]=e.target.value;
-    save();
+    const gun=Number(main.querySelector("#weapon").value);
+    if(selectOwnedScope(s.freeHunt,gun,e.target.value))save();
+    else e.target.value=selectedScope(s.freeHunt,gun);
     refreshLoadoutBrief();return;
   }
   if(e.target.matches(".kit")&&tab===9){refreshLoadoutBrief();return;}
   if(e.target.id==="weapon"){
     const scope=main.querySelector('.kit[aria-label="scope"]');
-    if(scope)scope.value=selectedScope(s.freeHunt,Number(e.target.value));
+    if(scope){
+      const gun=Number(e.target.value);
+      for(const option of scope.options)option.disabled=!scopeFits(gun,option.value);
+      scope.value=selectedScope(s.freeHunt,gun);
+    }
     const choice=main.querySelector("#loadChoice");
     if(choice)choice.hidden=Number(e.target.value)!==marsh;
     const ammoChoice=main.querySelector("#ammoProfileChoice");if(ammoChoice)ammoChoice.innerHTML=ammoSelector(s.freeHunt,Number(e.target.value));
