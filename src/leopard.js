@@ -108,6 +108,12 @@ function createSlowPose(root,outer,donorStride){
    }
   }
   // Solve the legs after neck movement: shoulder attachments follow Neck_09.
+  // At idle the calibrated neutral pose is the source of truth. The IK
+  // pole vector is only needed during movement or a posture transition;
+  // applying it to a planted limb can flip a joint despite zero stride.
+  if(walkWeight<.0001&&resting<.0001&&feeding<.0001&&attention<.0001){
+   outer.updateMatrixWorld(true);return;
+  }
   // Gait follows the fixed neutral skeleton, with separate left/right phases.
   for(const leg of legs){
    const {kind,a,b,c,d,paw,home,first,second,distal,pawQ,delay}=leg;
