@@ -76,19 +76,20 @@ with sync_playwright() as pw:
     structures=page.evaluate("""async()=>{
       const T=await import('./vendor/three.module.min.js');
       const {world}=await import('./src/world.js');
-      const {visitorLandscapeProps}=await import('./src/v4Habitat.js');
+      const {visitorLandscapeProps,visitorUnderstory}=await import('./src/v4Habitat.js');
       const result=[];
       for(let region=0;region<7;region++){
         const scene=new T.Scene(),terrain=world(scene,region,0,false,undefined,true);
         scene.updateMatrixWorld(true);
-        const p=terrain.habitat,props=visitorLandscapeProps(p,region);
+        const p=terrain.habitat,props=visitorLandscapeProps(p,region),understory=visitorUnderstory(p,region,props);
+        if(!understory.every(o=>terrain.obstacles.some(b=>b.x===o.x&&b.z===o.z)))throw Error('Understory missing physical footprints '+region);
         const brush=props.find(o=>o.kind==='brush'&&o.z<-p.far*.66);
         if(!brush||!terrain.obstacles.some(o=>o.x===brush.x&&o.z===brush.z))throw Error('Missing deep brush footprint '+region);
         const ground=terrain.height(brush.x,brush.z);
         const ray=new T.Raycaster(new T.Vector3(brush.x,ground+brush.h+3,brush.z),new T.Vector3(0,-1,0));
         if(!terrain.blocked(ray,brush.h+2.8))throw Error('Deep brush has no real obstruction '+region);
         if(!props.some(o=>o.kind==='rock'&&o.z<-p.far*.66))throw Error('Missing deep rock cover '+region);
-        result.push({region,width:p.half*2,depth:p.far,solid:props.length,footprints:terrain.obstacles.length});
+        result.push({region,width:p.half*2,depth:p.far,solid:props.length,understory:understory.length,footprints:terrain.obstacles.length});
         scene.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose?.()}});
       }
       return result;
