@@ -2,9 +2,9 @@ name: Authored wildlife visual and runtime review
 on:
   push:
     branches: ["main", "v4/authored-buffalo-bushpig-ostrich-8c1f6c4", "v4/authored-anatomy-refinement-71451d2"]
-    paths: ["dev/build-authored-wildlife.mjs", "dev/authoredWildlife.mjs", "src/authoredWildlife.js", "src/wildlife.js", "src/build.js", "sw.js", "src/assets/README.md", "src/assets/*-v2.glb", "test/authored-wildlife.py", "test/assets.test.js", "test/authored-generation.test.js", ".github/workflows/authored-wildlife.yml"]
+    paths: ["dev/build-authored-wildlife.mjs", "dev/authoredWildlife.mjs", "src/authoredWildlife.js", "src/wildlife.js", "src/rig.js", "src/anatomy.js", "src/trophy.js", "src/genetics.js", "dev/build.mjs", "src/build.js", "sw.js", "src/assets/README.md", "src/assets/*-v2.glb", "test/authored-wildlife.py", "test/assets.test.js", "test/wildlife.test.js", "test/authored-generation.test.js", ".github/workflows/authored-wildlife.yml"]
   pull_request:
-    paths: ["dev/build-authored-wildlife.mjs", "dev/authoredWildlife.mjs", "src/authoredWildlife.js", "src/wildlife.js", "src/build.js", "sw.js", "src/assets/README.md", "src/assets/buffalo-v2.glb", "src/assets/bushpig-v2.glb", "src/assets/ostrich-v2.glb", "test/authored-wildlife.py", "test/assets.test.js", "test/authored-generation.test.js", ".github/workflows/authored-wildlife.yml"]
+    paths: ["dev/build-authored-wildlife.mjs", "dev/authoredWildlife.mjs", "src/authoredWildlife.js", "src/wildlife.js", "src/rig.js", "src/anatomy.js", "src/trophy.js", "src/genetics.js", "dev/build.mjs", "src/build.js", "sw.js", "src/assets/README.md", "src/assets/buffalo-v2.glb", "src/assets/bushpig-v2.glb", "src/assets/ostrich-v2.glb", "test/authored-wildlife.py", "test/assets.test.js", "test/wildlife.test.js", "test/authored-generation.test.js", ".github/workflows/authored-wildlife.yml"]
 concurrency:
   group: authored-wildlife-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -52,7 +52,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build all exact candidate assets and offline fingerprints
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: authored-*
+          path: review-evidence
+      - name: Verify all exact candidate assets and offline fingerprints
         run: |
           node dev/build-authored-wildlife.mjs --check --out candidate-release
           npm run test
@@ -67,6 +71,8 @@ jobs:
             const path='src/assets/'+row.file;
             const digest=createHash('sha256').update(readFileSync(path)).digest('hex');
             if(digest!==row.sha256||!worker.includes(JSON.stringify(path)+': '+JSON.stringify(digest)))throw Error('Stale asset fingerprint '+path);
+            const evidence=JSON.parse(readFileSync('review-evidence/authored-'+row.species+'/'+row.species.toLowerCase()+'-asset.json','utf8'));
+            if(evidence.sha256!==digest||evidence.vertices!==row.vertices||evidence.triangles!==row.triangles||evidence.joints!==row.joints)throw Error('Packaged asset differs from browser-reviewed rig '+path);
           }
           for(const [path,expected] of Object.entries(outputs()))if(readFileSync(path,'utf8')!==expected)throw Error('Non-reproducible release '+path);
           JS
