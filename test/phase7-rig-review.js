@@ -6,14 +6,21 @@ export function makeEdgeProbe(mesh){
  const geometry=mesh.geometry,pos=geometry.attributes.position,index=geometry.index;
  if(!pos||!index||index.count%3)throw Error("Missing indexed candidate surface");
  geometry.computeBoundingBox();
- const bounds=geometry.boundingBox,size=bounds.getSize(new T.Vector3()),edges=new Map();
- const a=new T.Vector3(),b=new T.Vector3();
+ const a=new T.Vector3(),b=new T.Vector3(),temp=new T.Vector3();
+ // A real sex/age morph changes the neutral phenotype, not skin deformation.
+ // Preserve the same edge/zone threshold, using actual neutral morphed
+ // geometry when authored mesh morph targets and nonzero weights exist.
+ const morphology=geometry.morphAttributes.position??[],influence=mesh.morphTargetInfluences??[];
+ const restPos=(i,out)=>{out.fromBufferAttribute(pos,i);for(let k=0;k<morphology.length;k++){const v=influence[k]??0;if(!v)continue;temp.fromBufferAttribute(morphology[k],i);if(!geometry.morphTargetsRelative)temp.sub(new T.Vector3().fromBufferAttribute(pos,i));out.addScaledVector(temp,v);}return out;};
+ const bounds=morphology.length&&influence.some(v=>v!==0)?new T.Box3():geometry.boundingBox;
+ if(bounds!==geometry.boundingBox)for(let i=0;i<pos.count;i++)bounds.expandByPoint(restPos(i,a));
+ const size=bounds.getSize(new T.Vector3()),edges=new Map();
  for(let i=0;i<index.count;i+=3){
   const face=[index.getX(i),index.getX(i+1),index.getX(i+2)];
   for(let k=0;k<3;k++){
    const lo=Math.min(face[k],face[(k+1)%3]),hi=Math.max(face[k],face[(k+1)%3]),key=lo+":"+hi;
    if(edges.has(key))continue;
-   a.fromBufferAttribute(pos,lo);b.fromBufferAttribute(pos,hi);
+   restPos(lo,a);restPos(hi,b);
    const rest=a.distanceTo(b);if(rest<=Math.max(1e-5,size.x*.0005))continue;
    const x=((a.x+b.x)*.5-bounds.min.x)/size.x,y=((a.y+b.y)*.5-bounds.min.y)/size.y;
    const zone=y<.42?(x<.46?"hindLimb":"foreLimb"):x>.72&&y>.48?"head":"body";

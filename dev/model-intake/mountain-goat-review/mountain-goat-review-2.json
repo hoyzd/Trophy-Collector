@@ -1,0 +1,33 @@
+{
+  "candidateRevision": "mountain-goat-review-2",
+  "sourceSha256": "6975ac68105d95f26ae4307aa9b90a532104c875450bb15018d6bb95156e7462",
+  "previousBaselineSha256": "5395f28fcfeab5439277f2fed19e39d6d9692f6390ccd89e30cbf48f531b6e44",
+  "baselineSha256": "118deb8f70fb3269c2eda4a67046aafae3705a8ca31731f5934df40c14b01526",
+  "foreJointCells": [
+    [
+      30.5,
+      13
+    ],
+    [
+      29.4,
+      18
+    ],
+    [
+      30.5,
+      23
+    ]
+  ],
+  "gaitScale": 0.88,
+  "localSocketFaces": 504,
+  "correctedDarkTexels": 1492,
+  "oldPixelsOutsideSocketMaskUnchanged": true,
+  "nearbyDonorWhiteColor": [
+    205.0,
+    208.0,
+    208.0
+  ],
+  "reviewOnly": true,
+  "visualAcceptance": false,
+  "liveRegistration": false,
+  "sha256": "6d1785c2805845003dcbc4344fc3f2e947309a3f05d7adac0a0f43b0005d9dae"
+}

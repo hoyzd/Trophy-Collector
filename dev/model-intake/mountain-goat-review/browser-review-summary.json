@@ -1,0 +1,1374 @@
+[
+  {
+    "kind": "v2-source-rig-and-actual-inherited-horns",
+    "samples": [
+      {
+        "fixture": "Adult male",
+        "width": 844,
+        "height": 390,
+        "sha": "6d1785c2805845003dcbc4344fc3f2e947309a3f05d7adac0a0f43b0005d9dae",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "abababababababababababababababab",
+        "age": 8,
+        "sex": "Male",
+        "beardMorph": null,
+        "pathMetrics": {
+          "length": 25.2,
+          "spread": 11.8,
+          "mass": 17,
+          "points": 0,
+          "longest": 0,
+          "total": 49.3,
+          "difference": 1.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              25.2,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              24.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          25.220297201232565,
+          24.039393873457215
+        ],
+        "turns": null,
+        "annuli": [
+          0.14947421450675794,
+          0.2063055517171547,
+          0.2818006212170264,
+          0.37271744749956315,
+          0.4771459639657798,
+          0.5937799502379294,
+          0.721650389114877
+        ],
+        "steps": 17,
+        "violations": 0,
+        "worstZone": 1.5896650851161553,
+        "frames": 90,
+        "flags": []
+      },
+      {
+        "fixture": "Adult female",
+        "width": 844,
+        "height": 390,
+        "sha": "6d1785c2805845003dcbc4344fc3f2e947309a3f05d7adac0a0f43b0005d9dae",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+        "age": 5,
+        "sex": "Female",
+        "beardMorph": null,
+        "pathMetrics": {
+          "length": 23.1,
+          "spread": 11,
+          "mass": 13.2,
+          "points": 0,
+          "longest": 0,
+          "total": 45.3,
+          "difference": 0.9,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              23.1,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              22.2,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          23.109879402645113,
+          22.223547557320146
+        ],
+        "turns": null,
+        "annuli": [
+          0.18107004120335152,
+          0.2988235475532739,
+          0.45524797080465346,
+          0.6436259961420012
+        ],
+        "steps": 20,
+        "violations": 0,
+        "worstZone": 1.5826925640690397,
+        "frames": 90,
+        "flags": []
+      },
+      {
+        "fixture": "Juvenile",
+        "width": 844,
+        "height": 390,
+        "sha": "6d1785c2805845003dcbc4344fc3f2e947309a3f05d7adac0a0f43b0005d9dae",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "age": 0.5,
+        "sex": "Male",
+        "beardMorph": null,
+        "pathMetrics": {
+          "length": 5.3,
+          "spread": 6.9,
+          "mass": 4.1,
+          "points": 0,
+          "longest": 0,
+          "total": 10.3,
+          "difference": 0.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              5.3,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              5.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          5.259012734995553,
+          5.049889640356914
+        ],
+        "turns": null,
+        "annuli": [],
+        "steps": 23,
+        "violations": 0,
+        "worstZone": 1.5737835250195835,
+        "frames": 90,
+        "flags": []
+      },
+      {
+        "fixture": "Adult male",
+        "width": 568,
+        "height": 320,
+        "sha": "6d1785c2805845003dcbc4344fc3f2e947309a3f05d7adac0a0f43b0005d9dae",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "abababababababababababababababab",
+        "age": 8,
+        "sex": "Male",
+        "beardMorph": null,
+        "pathMetrics": {
+          "length": 25.2,
+          "spread": 11.8,
+          "mass": 17,
+          "points": 0,
+          "longest": 0,
+          "total": 49.3,
+          "difference": 1.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              25.2,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              24.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          25.220297201232565,
+          24.039393873457215
+        ],
+        "turns": null,
+        "annuli": [
+          0.14947421450675794,
+          0.2063055517171547,
+          0.2818006212170264,
+          0.37271744749956315,
+          0.4771459639657798,
+          0.5937799502379294,
+          0.721650389114877
+        ],
+        "steps": 17,
+        "violations": 0,
+        "worstZone": 1.5896650851161553,
+        "frames": 90,
+        "flags": []
+      },
+      {
+        "fixture": "Adult female",
+        "width": 568,
+        "height": 320,
+        "sha": "6d1785c2805845003dcbc4344fc3f2e947309a3f05d7adac0a0f43b0005d9dae",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+        "age": 5,
+        "sex": "Female",
+        "beardMorph": null,
+        "pathMetrics": {
+          "length": 23.1,
+          "spread": 11,
+          "mass": 13.2,
+          "points": 0,
+          "longest": 0,
+          "total": 45.3,
+          "difference": 0.9,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              23.1,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              22.2,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          23.109879402645113,
+          22.223547557320146
+        ],
+        "turns": null,
+        "annuli": [
+          0.18107004120335152,
+          0.2988235475532739,
+          0.45524797080465346,
+          0.6436259961420012
+        ],
+        "steps": 20,
+        "violations": 0,
+        "worstZone": 1.5826925640690397,
+        "frames": 90,
+        "flags": []
+      },
+      {
+        "fixture": "Juvenile",
+        "width": 568,
+        "height": 320,
+        "sha": "6d1785c2805845003dcbc4344fc3f2e947309a3f05d7adac0a0f43b0005d9dae",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "age": 0.5,
+        "sex": "Male",
+        "beardMorph": null,
+        "pathMetrics": {
+          "length": 5.3,
+          "spread": 6.9,
+          "mass": 4.1,
+          "points": 0,
+          "longest": 0,
+          "total": 10.3,
+          "difference": 0.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              5.3,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              5.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          5.259012734995553,
+          5.049889640356914
+        ],
+        "turns": null,
+        "annuli": [],
+        "steps": 23,
+        "violations": 0,
+        "worstZone": 1.5737835250195835,
+        "frames": 90,
+        "flags": []
+      }
+    ],
+    "frames": 540,
+    "violations": 0,
+    "technicalMotionGate": true,
+    "visualAcceptance": false,
+    "actualHardware": "software WebGL Chrome headless touch/landscape emulation"
+  },
+  {
+    "kind": "v3-actual-tail-and-sex-age-beard-morph",
+    "samples": [
+      {
+        "fixture": "Adult male",
+        "width": 844,
+        "height": 390,
+        "sha": "1c672aae9fc59b5ac8954bbeec392f88d5925ce95b628b75f402cb09e4cb25f6",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "abababababababababababababababab",
+        "age": 8,
+        "sex": "Male",
+        "beardMorph": 0,
+        "pathMetrics": {
+          "length": 25.2,
+          "spread": 11.8,
+          "mass": 17,
+          "points": 0,
+          "longest": 0,
+          "total": 49.3,
+          "difference": 1.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              25.2,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              24.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          25.220297201232565,
+          24.039393873457215
+        ],
+        "turns": null,
+        "annuli": [
+          0.14947421450675794,
+          0.2063055517171547,
+          0.2818006212170264,
+          0.37271744749956315,
+          0.4771459639657798,
+          0.5937799502379294,
+          0.721650389114877
+        ],
+        "steps": 17,
+        "violations": 1,
+        "worstZone": 1.6421214634357075,
+        "frames": 90,
+        "flags": [
+          {
+            "stage": "Run",
+            "frame": 19,
+            "edgeStretchP99": 1.3221093583722954,
+            "zoneStretchP99": {
+              "hindLimb": 1.305537274861974,
+              "foreLimb": 1.6421214634357075,
+              "head": 1.0370293675070488,
+              "body": 1.0529618394849483
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          }
+        ]
+      },
+      {
+        "fixture": "Adult female",
+        "width": 844,
+        "height": 390,
+        "sha": "1c672aae9fc59b5ac8954bbeec392f88d5925ce95b628b75f402cb09e4cb25f6",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+        "age": 5,
+        "sex": "Female",
+        "beardMorph": 0.47,
+        "pathMetrics": {
+          "length": 23.1,
+          "spread": 11,
+          "mass": 13.2,
+          "points": 0,
+          "longest": 0,
+          "total": 45.3,
+          "difference": 0.9,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              23.1,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              22.2,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          23.109879402645113,
+          22.223547557320146
+        ],
+        "turns": null,
+        "annuli": [
+          0.18107004120335152,
+          0.2988235475532739,
+          0.45524797080465346,
+          0.6436259961420012
+        ],
+        "steps": 20,
+        "violations": 0,
+        "worstZone": 1.586994668656617,
+        "frames": 90,
+        "flags": []
+      },
+      {
+        "fixture": "Juvenile",
+        "width": 844,
+        "height": 390,
+        "sha": "1c672aae9fc59b5ac8954bbeec392f88d5925ce95b628b75f402cb09e4cb25f6",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "age": 0.5,
+        "sex": "Male",
+        "beardMorph": 0.8859279141104295,
+        "pathMetrics": {
+          "length": 5.3,
+          "spread": 6.9,
+          "mass": 4.1,
+          "points": 0,
+          "longest": 0,
+          "total": 10.3,
+          "difference": 0.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              5.3,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              5.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          5.259012734995553,
+          5.049889640356914
+        ],
+        "turns": null,
+        "annuli": [],
+        "steps": 23,
+        "violations": 0,
+        "worstZone": 1.5741359399144352,
+        "frames": 90,
+        "flags": []
+      },
+      {
+        "fixture": "Adult male",
+        "width": 568,
+        "height": 320,
+        "sha": "1c672aae9fc59b5ac8954bbeec392f88d5925ce95b628b75f402cb09e4cb25f6",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "abababababababababababababababab",
+        "age": 8,
+        "sex": "Male",
+        "beardMorph": 0,
+        "pathMetrics": {
+          "length": 25.2,
+          "spread": 11.8,
+          "mass": 17,
+          "points": 0,
+          "longest": 0,
+          "total": 49.3,
+          "difference": 1.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              25.2,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              24.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          25.220297201232565,
+          24.039393873457215
+        ],
+        "turns": null,
+        "annuli": [
+          0.14947421450675794,
+          0.2063055517171547,
+          0.2818006212170264,
+          0.37271744749956315,
+          0.4771459639657798,
+          0.5937799502379294,
+          0.721650389114877
+        ],
+        "steps": 17,
+        "violations": 1,
+        "worstZone": 1.6421214634357075,
+        "frames": 90,
+        "flags": [
+          {
+            "stage": "Run",
+            "frame": 19,
+            "edgeStretchP99": 1.3221093583722954,
+            "zoneStretchP99": {
+              "hindLimb": 1.305537274861974,
+              "foreLimb": 1.6421214634357075,
+              "head": 1.0370293675070488,
+              "body": 1.0529618394849483
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          }
+        ]
+      },
+      {
+        "fixture": "Adult female",
+        "width": 568,
+        "height": 320,
+        "sha": "1c672aae9fc59b5ac8954bbeec392f88d5925ce95b628b75f402cb09e4cb25f6",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+        "age": 5,
+        "sex": "Female",
+        "beardMorph": 0.47,
+        "pathMetrics": {
+          "length": 23.1,
+          "spread": 11,
+          "mass": 13.2,
+          "points": 0,
+          "longest": 0,
+          "total": 45.3,
+          "difference": 0.9,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              23.1,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              22.2,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          23.109879402645113,
+          22.223547557320146
+        ],
+        "turns": null,
+        "annuli": [
+          0.18107004120335152,
+          0.2988235475532739,
+          0.45524797080465346,
+          0.6436259961420012
+        ],
+        "steps": 20,
+        "violations": 0,
+        "worstZone": 1.586994668656617,
+        "frames": 90,
+        "flags": []
+      },
+      {
+        "fixture": "Juvenile",
+        "width": 568,
+        "height": 320,
+        "sha": "1c672aae9fc59b5ac8954bbeec392f88d5925ce95b628b75f402cb09e4cb25f6",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "age": 0.5,
+        "sex": "Male",
+        "beardMorph": 0.8859279141104295,
+        "pathMetrics": {
+          "length": 5.3,
+          "spread": 6.9,
+          "mass": 4.1,
+          "points": 0,
+          "longest": 0,
+          "total": 10.3,
+          "difference": 0.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              5.3,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              5.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          5.259012734995553,
+          5.049889640356914
+        ],
+        "turns": null,
+        "annuli": [],
+        "steps": 23,
+        "violations": 0,
+        "worstZone": 1.5741359399144352,
+        "frames": 90,
+        "flags": []
+      }
+    ],
+    "frames": 540,
+    "violations": 2,
+    "technicalMotionGate": false,
+    "visualAcceptance": false,
+    "actualHardware": "software WebGL Chrome headless touch/landscape emulation"
+  },
+  {
+    "kind": "rejected-v4-fore-ankle-experiment",
+    "samples": [
+      {
+        "fixture": "Adult male",
+        "width": 844,
+        "height": 390,
+        "sha": "3b6fb050f691cd1d95c5f2acd61caf83ed26ddf14b0289789368bf3b563b7e73",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "abababababababababababababababab",
+        "age": 8,
+        "sex": "Male",
+        "beardMorph": 0,
+        "pathMetrics": {
+          "length": 25.2,
+          "spread": 11.8,
+          "mass": 17,
+          "points": 0,
+          "longest": 0,
+          "total": 49.3,
+          "difference": 1.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              25.2,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              24.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          25.220297201232565,
+          24.039393873457215
+        ],
+        "turns": null,
+        "annuli": [
+          0.14947421450675794,
+          0.2063055517171547,
+          0.2818006212170264,
+          0.37271744749956315,
+          0.4771459639657798,
+          0.5937799502379294,
+          0.721650389114877
+        ],
+        "steps": 17,
+        "violations": 4,
+        "worstZone": 1.6421214634357075,
+        "frames": 90,
+        "flags": [
+          {
+            "stage": "Run",
+            "frame": 9,
+            "edgeStretchP99": 1.345532204145054,
+            "zoneStretchP99": {
+              "hindLimb": 1.2897836953223196,
+              "foreLimb": 1.634375277103117,
+              "head": 1.0410527721769267,
+              "body": 1.0551938826892588
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 14,
+            "edgeStretchP99": 1.3414429746609788,
+            "zoneStretchP99": {
+              "hindLimb": 1.2892878455572718,
+              "foreLimb": 1.602720597873946,
+              "head": 1.0349656042543975,
+              "body": 1.0729982518772287
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 19,
+            "edgeStretchP99": 1.3421951958069849,
+            "zoneStretchP99": {
+              "hindLimb": 1.305537274861974,
+              "foreLimb": 1.6421214634357075,
+              "head": 1.0370293675070488,
+              "body": 1.0529618394849483
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 25,
+            "edgeStretchP99": 1.3378054731572118,
+            "zoneStretchP99": {
+              "hindLimb": 1.2937297301137762,
+              "foreLimb": 1.621627547671373,
+              "head": 1.0368297429604694,
+              "body": 1.078012194791692
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          }
+        ]
+      },
+      {
+        "fixture": "Adult female",
+        "width": 844,
+        "height": 390,
+        "sha": "3b6fb050f691cd1d95c5f2acd61caf83ed26ddf14b0289789368bf3b563b7e73",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+        "age": 5,
+        "sex": "Female",
+        "beardMorph": 0.47,
+        "pathMetrics": {
+          "length": 23.1,
+          "spread": 11,
+          "mass": 13.2,
+          "points": 0,
+          "longest": 0,
+          "total": 45.3,
+          "difference": 0.9,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              23.1,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              22.2,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          23.109879402645113,
+          22.223547557320146
+        ],
+        "turns": null,
+        "annuli": [
+          0.18107004120335152,
+          0.2988235475532739,
+          0.45524797080465346,
+          0.6436259961420012
+        ],
+        "steps": 20,
+        "violations": 5,
+        "worstZone": 1.66873866948013,
+        "frames": 90,
+        "flags": [
+          {
+            "stage": "Run",
+            "frame": 3,
+            "edgeStretchP99": 1.3397349509488505,
+            "zoneStretchP99": {
+              "hindLimb": 1.2966098204673404,
+              "foreLimb": 1.6644381378840627,
+              "head": 1.0225552670321651,
+              "body": 1.064119085589696
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 8,
+            "edgeStretchP99": 1.3388023965820524,
+            "zoneStretchP99": {
+              "hindLimb": 1.3233425946773008,
+              "foreLimb": 1.610561771392369,
+              "head": 1.0238154144880396,
+              "body": 1.0604189765953362
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 13,
+            "edgeStretchP99": 1.3351226587015201,
+            "zoneStretchP99": {
+              "hindLimb": 1.3503095567646046,
+              "foreLimb": 1.6163837814362325,
+              "head": 1.0253095632082647,
+              "body": 1.0699860070439755
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 17,
+            "edgeStretchP99": 1.3271793493647581,
+            "zoneStretchP99": {
+              "hindLimb": 1.3105000051930653,
+              "foreLimb": 1.6420870948797732,
+              "head": 1.0206121231275918,
+              "body": 1.0565864793125348
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 22,
+            "edgeStretchP99": 1.334534033344196,
+            "zoneStretchP99": {
+              "hindLimb": 1.2858942922590284,
+              "foreLimb": 1.66873866948013,
+              "head": 1.0235681135723287,
+              "body": 1.0641935872828905
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          }
+        ]
+      },
+      {
+        "fixture": "Juvenile",
+        "width": 844,
+        "height": 390,
+        "sha": "3b6fb050f691cd1d95c5f2acd61caf83ed26ddf14b0289789368bf3b563b7e73",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "age": 0.5,
+        "sex": "Male",
+        "beardMorph": 0.8859279141104295,
+        "pathMetrics": {
+          "length": 5.3,
+          "spread": 6.9,
+          "mass": 4.1,
+          "points": 0,
+          "longest": 0,
+          "total": 10.3,
+          "difference": 0.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              5.3,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              5.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          5.259012734995553,
+          5.049889640356914
+        ],
+        "turns": null,
+        "annuli": [],
+        "steps": 23,
+        "violations": 3,
+        "worstZone": 1.662059728742703,
+        "frames": 90,
+        "flags": [
+          {
+            "stage": "Run",
+            "frame": 11,
+            "edgeStretchP99": 1.3701467764133315,
+            "zoneStretchP99": {
+              "hindLimb": 1.3499532213721506,
+              "foreLimb": 1.616075429487094,
+              "head": 1.1888659389754783,
+              "body": 1.31953711142457
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 19,
+            "edgeStretchP99": 1.3775079971558322,
+            "zoneStretchP99": {
+              "hindLimb": 1.3491460181193224,
+              "foreLimb": 1.6368207913200252,
+              "head": 1.188864977986236,
+              "body": 1.3156340791327792
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 27,
+            "edgeStretchP99": 1.3856017881756442,
+            "zoneStretchP99": {
+              "hindLimb": 1.3479248027847988,
+              "foreLimb": 1.662059728742703,
+              "head": 1.188864805819514,
+              "body": 1.3106194314517348
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          }
+        ]
+      },
+      {
+        "fixture": "Adult male",
+        "width": 568,
+        "height": 320,
+        "sha": "3b6fb050f691cd1d95c5f2acd61caf83ed26ddf14b0289789368bf3b563b7e73",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "abababababababababababababababab",
+        "age": 8,
+        "sex": "Male",
+        "beardMorph": 0,
+        "pathMetrics": {
+          "length": 25.2,
+          "spread": 11.8,
+          "mass": 17,
+          "points": 0,
+          "longest": 0,
+          "total": 49.3,
+          "difference": 1.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              25.2,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              24.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          25.220297201232565,
+          24.039393873457215
+        ],
+        "turns": null,
+        "annuli": [
+          0.14947421450675794,
+          0.2063055517171547,
+          0.2818006212170264,
+          0.37271744749956315,
+          0.4771459639657798,
+          0.5937799502379294,
+          0.721650389114877
+        ],
+        "steps": 17,
+        "violations": 4,
+        "worstZone": 1.6421214634357075,
+        "frames": 90,
+        "flags": [
+          {
+            "stage": "Run",
+            "frame": 9,
+            "edgeStretchP99": 1.345532204145054,
+            "zoneStretchP99": {
+              "hindLimb": 1.2897836953223196,
+              "foreLimb": 1.634375277103117,
+              "head": 1.0410527721769267,
+              "body": 1.0551938826892588
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 14,
+            "edgeStretchP99": 1.3414429746609788,
+            "zoneStretchP99": {
+              "hindLimb": 1.2892878455572718,
+              "foreLimb": 1.602720597873946,
+              "head": 1.0349656042543975,
+              "body": 1.0729982518772287
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 19,
+            "edgeStretchP99": 1.3421951958069849,
+            "zoneStretchP99": {
+              "hindLimb": 1.305537274861974,
+              "foreLimb": 1.6421214634357075,
+              "head": 1.0370293675070488,
+              "body": 1.0529618394849483
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 25,
+            "edgeStretchP99": 1.3378054731572118,
+            "zoneStretchP99": {
+              "hindLimb": 1.2937297301137762,
+              "foreLimb": 1.621627547671373,
+              "head": 1.0368297429604694,
+              "body": 1.078012194791692
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          }
+        ]
+      },
+      {
+        "fixture": "Adult female",
+        "width": 568,
+        "height": 320,
+        "sha": "3b6fb050f691cd1d95c5f2acd61caf83ed26ddf14b0289789368bf3b563b7e73",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+        "age": 5,
+        "sex": "Female",
+        "beardMorph": 0.47,
+        "pathMetrics": {
+          "length": 23.1,
+          "spread": 11,
+          "mass": 13.2,
+          "points": 0,
+          "longest": 0,
+          "total": 45.3,
+          "difference": 0.9,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              23.1,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              22.2,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          23.109879402645113,
+          22.223547557320146
+        ],
+        "turns": null,
+        "annuli": [
+          0.18107004120335152,
+          0.2988235475532739,
+          0.45524797080465346,
+          0.6436259961420012
+        ],
+        "steps": 20,
+        "violations": 5,
+        "worstZone": 1.66873866948013,
+        "frames": 90,
+        "flags": [
+          {
+            "stage": "Run",
+            "frame": 3,
+            "edgeStretchP99": 1.3397349509488505,
+            "zoneStretchP99": {
+              "hindLimb": 1.2966098204673404,
+              "foreLimb": 1.6644381378840627,
+              "head": 1.0225552670321651,
+              "body": 1.064119085589696
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 8,
+            "edgeStretchP99": 1.3388023965820524,
+            "zoneStretchP99": {
+              "hindLimb": 1.3233425946773008,
+              "foreLimb": 1.610561771392369,
+              "head": 1.0238154144880396,
+              "body": 1.0604189765953362
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 13,
+            "edgeStretchP99": 1.3351226587015201,
+            "zoneStretchP99": {
+              "hindLimb": 1.3503095567646046,
+              "foreLimb": 1.6163837814362325,
+              "head": 1.0253095632082647,
+              "body": 1.0699860070439755
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 17,
+            "edgeStretchP99": 1.3271793493647581,
+            "zoneStretchP99": {
+              "hindLimb": 1.3105000051930653,
+              "foreLimb": 1.6420870948797732,
+              "head": 1.0206121231275918,
+              "body": 1.0565864793125348
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 22,
+            "edgeStretchP99": 1.334534033344196,
+            "zoneStretchP99": {
+              "hindLimb": 1.2858942922590284,
+              "foreLimb": 1.66873866948013,
+              "head": 1.0235681135723287,
+              "body": 1.0641935872828905
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          }
+        ]
+      },
+      {
+        "fixture": "Juvenile",
+        "width": 568,
+        "height": 320,
+        "sha": "3b6fb050f691cd1d95c5f2acd61caf83ed26ddf14b0289789368bf3b563b7e73",
+        "site": 5,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "age": 0.5,
+        "sex": "Male",
+        "beardMorph": 0.8859279141104295,
+        "pathMetrics": {
+          "length": 5.3,
+          "spread": 6.9,
+          "mass": 4.1,
+          "points": 0,
+          "longest": 0,
+          "total": 10.3,
+          "difference": 0.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              5.3,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              5.1,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          5.259012734995553,
+          5.049889640356914
+        ],
+        "turns": null,
+        "annuli": [],
+        "steps": 23,
+        "violations": 3,
+        "worstZone": 1.662059728742703,
+        "frames": 90,
+        "flags": [
+          {
+            "stage": "Run",
+            "frame": 11,
+            "edgeStretchP99": 1.3701467764133315,
+            "zoneStretchP99": {
+              "hindLimb": 1.3499532213721506,
+              "foreLimb": 1.616075429487094,
+              "head": 1.1888659389754783,
+              "body": 1.31953711142457
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 19,
+            "edgeStretchP99": 1.3775079971558322,
+            "zoneStretchP99": {
+              "hindLimb": 1.3491460181193224,
+              "foreLimb": 1.6368207913200252,
+              "head": 1.188864977986236,
+              "body": 1.3156340791327792
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          },
+          {
+            "stage": "Run",
+            "frame": 27,
+            "edgeStretchP99": 1.3856017881756442,
+            "zoneStretchP99": {
+              "hindLimb": 1.3479248027847988,
+              "foreLimb": 1.662059728742703,
+              "head": 1.188864805819514,
+              "body": 1.3106194314517348
+            },
+            "edges": 32391,
+            "requiresRepair": true
+          }
+        ]
+      }
+    ],
+    "frames": 540,
+    "violations": 24,
+    "technicalMotionGate": false,
+    "visualAcceptance": false,
+    "actualHardware": "software WebGL Chrome headless touch/landscape emulation"
+  }
+]

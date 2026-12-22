@@ -2,13 +2,12 @@
 // horn-free Bighorn scalp revision, never a resized deer/boar horn.
 // NPS Jewel Cave and Yellowstone describe permanent, heavily ridged ram
 // horns and much smaller ewes; CPW identifies ewe horns as spike-like.
-import {candidateMammalShape} from './v4ExpansionMammalShape.js';
+import {permanentReviewHornAxes} from './v4ExpansionMammalShape.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const roots=Object.freeze({[-1]:Object.freeze([-4.015215787844884,11.91377592086792,-6.159296631813049]),[1]:Object.freeze([-4.111048135714757,11.90088939666748,6.042580679059029])});
 const arc=path=>path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(...p.map((x,j)=>x-path[i][j])),0);
 export function bighornReviewAxes(g){
- const shape=candidateMammalShape('Bighorn sheep',g);
- return [shape.unit*shape.frame*shape.head[0],shape.unit*shape.head[1],shape.unit*shape.chest*shape.head[2]];
+ return permanentReviewHornAxes('Bighorn sheep',g);
 }
 export function bighornReviewParts(g,onlySide){
  if(g?.bighornHornRevision!==1||!['Male','Female'].includes(g.sex)||![g.age,g.development,g.girth,g.curve,g.symmetry].every(Number.isFinite)||g.development<=0)return [];
@@ -50,6 +49,10 @@ export function bighornReviewRadius(p,t){
 // Additive path metadata for actual keratin ring geometry. Old path archives
 // retain their exact existing shape and serialization.
 export function bighornPartMetadata(p){
+ if(p?.mountainGoatHornRevision!==undefined){
+  if(p.mountainGoatHornRevision!==1||p.bighornHornRevision!==undefined||p.kind!=='Horn'||p.turns!==undefined||!Array.isArray(p.annuli)||p.annuli.length>12||!p.annuli.every((v,i)=>Number.isFinite(v)&&v>0&&v<1&&(i===0||v>p.annuli[i-1])))return null;
+  return {mountainGoatHornRevision:1,annuli:[...p.annuli]};
+ }
  if(p?.bighornHornRevision===undefined)return p?.annuli===undefined&&p?.turns===undefined?{}:null;
  if(p.bighornHornRevision!==1||p.kind!=='Horn'||!Array.isArray(p.annuli)||p.annuli.length>12||
     !p.annuli.every((v,i)=>Number.isFinite(v)&&v>0&&v<1&&(i===0||v>p.annuli[i-1]))||

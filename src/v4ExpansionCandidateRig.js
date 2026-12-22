@@ -1,4 +1,4 @@
-import {candidateMammalShape} from "./v4ExpansionMammalShape.js";
+import {candidateMammalShape,candidateYouth} from "./v4ExpansionMammalShape.js";
 import {bindShotFrame} from "./v4ShotPose.js";
 import {expansionMammalModels} from "./v4ExpansionMammalModels.js";
 import {candidateCoatShader} from "./v4ExpansionCandidateCoat.js";
@@ -46,6 +46,10 @@ export function expansionCandidateModel(asset,scene,name,genes={},reviewRevision
  // socket geometry stays anchored in the physical reference frame.
  if(name==="Bighorn sheep"&&shape.neckWidth){neck.scale.z=shape.neckWidth;head.scale.set(shape.head[0],shape.head[1],shape.head[2]/shape.neckWidth);}
  else head.scale.set(...shape.head);
+ if(name==="Mountain goat"&&mesh.morphTargetDictionary?.shortBeard!==undefined){
+  const youth=candidateYouth(genes),short=genes.sex==="Female"?.47:0;
+  mesh.morphTargetInfluences[mesh.morphTargetDictionary.shortBeard]=Math.min(1,short+(1-short)*youth);
+ }
  for(const suffix of ["L","R"]){const ear=bone("Ear"+suffix);if(ear)ear.scale.setScalar(shape.ear);}
  mesh.castShadow=true;mesh.receiveShadow=true;
  // Real inherited coat variants share the source texture. Require separate

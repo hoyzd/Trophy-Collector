@@ -20,3 +20,7 @@ export function candidateMammalShape(name,genes){
 export function candidateCubSpots(name,genes){
  return name==="Mountain lion"&&genes?.coat!=="Albino"?candidateYouth(genes):0;
 }
+
+// Physical reference axes for the shared measured review horn paths. The
+// renderer inverse-scales the path before attaching to the shaped head.
+export function permanentReviewHornAxes(name,genes){const shape=candidateMammalShape(name,genes);return [shape.unit*shape.frame*shape.head[0],shape.unit*shape.head[1],shape.unit*shape.chest*shape.head[2]];}
