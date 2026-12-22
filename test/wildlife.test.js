@@ -215,7 +215,9 @@ test("protected cat and hoofed sightings preview the same individual as the dedi
 
 test("new leopard harvests retain their body revision without rewriting legacy trophies",()=>{
  const save=fresh(),spec=species.find(s=>s.name==="Leopard");
- const h=plan(save,0,[],0);
+ const region=regions.findIndex(pool=>pool.includes(spec));
+ assert.ok(region>=0);
+ const h=plan(save,region,[],0);
  assert.ok(deploy(save.freeHunt,h));
  assert.ok(h.species.includes(spec));
  for(const [seed,bodyVersion] of [["c1".repeat(16),undefined],["d2".repeat(16),"leopard-2"]]){
