@@ -77,8 +77,15 @@ with sync_playwright() as p:
         ["Adult front","watch",0,"Male",84,"Natural",Math.PI/2],
         ["Mature high-quality front","watch",0,"Male",name==="Buffalo"?132:120,"Natural",Math.PI/2],
         ["Walking","walk",.7,"Male",84,"Natural",.15],
+        ["Running","flee",3.8,"Male",84,"Natural",.35],
         ["Feeding","graze",0,"Male",84,"Natural",.4],
-        ["Female / pale","watch",0,"Female",72,"Pale",.55],
+        ["Resting","rest",0,"Male",84,"Natural",.4],
+        ["Female / natural","watch",0,"Female",72,"Natural",.55],
+        ["Pale","watch",0,"Male",84,"Pale",.55],
+        ["Leucistic","watch",0,"Male",84,"Leucistic",.55],
+        ["Albino","watch",0,"Male",84,"Albino",.55],
+        ["Melanistic","watch",0,"Male",84,"Melanistic",.55],
+        ["Piebald","watch",0,"Male",84,"Piebald",.55],
         ["Juvenile","watch",0,"Male",15,"Natural",.2]
       ]){
         const g=label.startsWith("Mature high-quality")?Array.from({length:32},(_,i)=>genetics(spec,i.toString(16).padStart(32,"0"),0,false,{sex,months:age})).sort((a,b)=>b.score-a.score)[0]:genetics(spec,"ab".repeat(16),0,false,{sex,months:age});g.coat=coat;
@@ -101,7 +108,7 @@ with sync_playwright() as p:
         if(JSON.stringify(g)!==before)throw Error("Mutation of phenotype");
         view.frame(yaw,.09);
         const card=document.createElement("section"),img=document.createElement("img");img.src=view.canvas.toDataURL();await img.decode();card.append(img,label);main.append(card);
-        rows.push({label,vertices:m.geometry.attributes.position.count,low,bodyVersion:a.bodyVersion,score:g.score,metrics:g.metrics??null});
+        rows.push({label,mode,sex,coat,age,vertices:m.geometry.attributes.position.count,low,bodyVersion:a.bodyVersion,score:g.score,metrics:g.metrics??null});
         view.dispose();
       }
       const g=genetics(spec,"cd".repeat(16),0,false,{sex:"Male",months:84}),scene=new T.Scene(),a=build(scene,spec,false,g);
