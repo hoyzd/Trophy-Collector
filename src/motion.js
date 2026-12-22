@@ -183,3 +183,28 @@ export function turn(root,target,dt){
   root.rotation.y+=clamp(delta,-dt*4.2,dt*4.2);
   return Math.max(0,Math.cos(delta));
 }
+
+// Individualized visual reactions use the actual recorded contact and a
+// stable identity. No changes to damage, organs, harvests or recovery.
+export function woundStyle(seed,zone){
+ let hash=0;
+ for(const c of String(seed??""))hash=(Math.imul(hash,31)+c.charCodeAt(0))>>>0;
+ const variation=(hash%101)/100;
+ return {kind:zone==="Abdomen"?"stumble":zone==="Heart"||zone==="Lungs"?"burst":zone==="Neck"||zone==="Head"?"buckle":hash%2?"stumble":"flinch",
+  duration:1.1+variation*.65,variation};
+}
+export function woundPace(style,elapsed){
+ if(!style||!Number.isFinite(elapsed)||elapsed<0||elapsed>=style.duration)return 1;
+ const u=elapsed/style.duration;
+ if(style.kind==="burst")return .64+.36*Math.sin(Math.PI*u*.5);
+ if(style.kind==="buckle")return .38+.62*u;
+ if(style.kind==="stumble")return .64+.36*u-.23*Math.sin(Math.PI*u*2)**2*(1-u);
+ return .72+.28*u;
+}
+export function collapseStyle(a){
+ const zone=a.impacts?.at(-1)?.zone,style=woundStyle(a.genes?.seed,zone);
+ const natural=a.naturalLoss===true;
+ return {duration: natural?1.19:style.kind==="buckle"?.78+style.variation*.18:style.kind==="stumble"?1.21+style.variation*.19:1.02+style.variation*.23,
+  pitch:style.kind==="stumble"?-.22:style.kind==="buckle"?.17:.06,
+  drift:natural?.75:style.kind==="buckle"?.46:style.kind==="burst"?1.38:.95};
+}

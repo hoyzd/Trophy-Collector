@@ -23,7 +23,7 @@ import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {captureShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
 import {stalking,openLane,pursuitRole} from "./predators.js";
-import {pose,turn,collapse} from "./motion.js";
+import {pose,turn,collapse,woundStyle,woundPace} from "./motion.js";
 import {decode} from "./dna.js";
 import {habitat,visitor,advance,calendar,observe,express,monthSeconds,biology,ohioRate} from "./population.js";
 import {shedField} from "./sheds.js";
@@ -872,6 +872,7 @@ export function play(el, h, s, done, save, review) {
     a.lastDistance=distance;
     a.bleed=Math.min(16,a.bleed+bleed);
     a.limp=Math.min(.58,a.limp+severity*.23);
+    if(animate.habitat&&!farm&&a.hp>0)a.woundMotion={at:t,style:woundStyle(a.genes.seed,z)};
     if(farm && a.hp>0){
       a.struckAt=t;
       a.reflex=z==="Abdomen"?2:(parseInt(a.genes.seed.slice(-2),16)+a.impacts.length)%3;
@@ -1439,6 +1440,11 @@ export function play(el, h, s, done, save, review) {
       }else{delete a.grazeCycle;delete a.grazeScan;}
       const walking=fast||a.mode==="walk"||a.mode==="trot";
       let speed=walking?a.spec.speed*(fast?.75:a.mode==="trot"?.32:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
+      if(a.woundMotion){
+        const elapsed=t-a.woundMotion.at;
+        speed*=woundPace(a.woundMotion.style,elapsed);
+        if(elapsed>=a.woundMotion.style.duration)delete a.woundMotion;
+      }
       const dist=Math.hypot(p.x,p.z);
       if(a.mode==="charge"){
         speed*=turn(a.root,Math.atan2(p.z,-p.x),dt);
@@ -1545,7 +1551,8 @@ export function play(el, h, s, done, save, review) {
       const focusAngle=Math.abs(Math.atan2(-p.x,-p.z)-yaw);
       const focused=(glass||zoom)&&focusAngle<.20;
       const urgent=a.hurt>0||a.bleed>0||a.mode==="charge"||a.mode==="flee";
-      const interval=animate.habitat?visitorPoseInterval({distance:dist,scale:a.root.scale.x,focused,urgent,slow:slowFrames>=10}):(glass||zoom||dist<13*a.root.scale.x?0:.06);
+      const peripheral=animate.habitat&&visitorOutsideView(p,{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,fov:camera.fov,aspect:camera.aspect},Math.max(1.7,a.root.scale.x));
+      const interval=animate.habitat?visitorPoseInterval({distance:dist,scale:a.root.scale.x,focused,urgent,slow:slowFrames>=10,peripheral}):(glass||zoom||dist<13*a.root.scale.x?0:.06);
       a.detailLevel?.(interval===0);
       a.elapsed+=dt;
       if(a.elapsed>=interval){

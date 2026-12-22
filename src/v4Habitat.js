@@ -311,8 +311,9 @@ export function visitorCapacityStep(state,{dt,count,pressure=0,limited=false,foc
  if(stable>=qualification&&ceiling<40)return {ceiling:ceiling+4,stable:0};
  return {ceiling,stable:Math.min(qualification,stable)};
 }
-export function visitorPoseInterval({distance,scale=1,focused=false,urgent=false,slow=false}){
+export function visitorPoseInterval({distance,scale=1,focused=false,urgent=false,slow=false,peripheral=false}){
  if(focused||urgent||distance<14*Math.max(.7,scale))return 0;
+ if(peripheral)return slow?.36:.24;
  if(distance<28)return slow?.12:.065;
  return slow?.24:.125;
 }
