@@ -13,6 +13,9 @@ profiles=json.loads((Path(__file__).parent/'expansion-rig-landmarks.json').read_
 if '--hornless-goat' in sys.argv[2:]:
     root=root.parent/'trophy-reconstruction';out=root
     profiles={'mountain-goat-hornless':profiles['mountain-goat'],'wild-boar-tuskless':profiles['wild-boar'],'dall-sheep-hornless':profiles['dall-sheep'],'bighorn-sheep-hornless':profiles['bighorn-sheep']}
+closeup='--socket-closeup' in sys.argv[2:]
+if closeup:
+    out=out/'socket-closeups';out.mkdir(exist_ok=True)
 def load(path):
     data=path.read_bytes();n=struct.unpack_from('<I',data,12)[0]
     return json.loads(data[20:20+n]),data[28+n:]
@@ -85,6 +88,9 @@ def inspect(name):
     extent=max(np.ptp(p[:,0]),np.ptp(p[:,1]))*1.28
     scale=(width-30)/extent
     scale=min(scale,(height-45)/(np.ptp(p[:,1])*1.35))
+    if closeup:
+        roots=np.array(doc['asset']['extras']['reviewRootsMeters']);focus=roots.mean(axis=0)
+        focus[1]-=.035;scale=(height-45)/.30
     for i,(label,verts,angle) in enumerate(samples):
         ratio=np.linalg.norm(verts[edges[:,0]]-verts[edges[:,1]],axis=1)[keep]/rest[keep]
         worst=max(worst,float(np.percentile(np.maximum(ratio,1/np.maximum(ratio,1e-9)),99)))
@@ -93,15 +99,26 @@ def inspect(name):
         c,s=math.cos(angle),math.sin(angle)
         xx=verts[:,0]*c+verts[:,2]*s;zz=-verts[:,0]*s+verts[:,2]*c
         floor=y0+height-25
-        coords=np.column_stack((x0+width/2+xx*scale,floor-verts[:,1]*scale))
-        d.line((x0+10,floor,x0+width-10,floor),fill=(92,105,102))
+        if closeup:
+            focus_x=focus[0]*c+focus[2]*s
+            coords=np.column_stack((x0+width/2+(xx-focus_x)*scale,y0+height/2-(verts[:,1]-focus[1])*scale))
+        else:
+            coords=np.column_stack((x0+width/2+xx*scale,floor-verts[:,1]*scale))
+            d.line((x0+10,floor,x0+width-10,floor),fill=(92,105,102))
         v=verts[faces];norm=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0])
         norm/=np.maximum(np.linalg.norm(norm,axis=1)[:,None],1e-12)
         light=.56+.44*np.abs(norm@np.array([.28,.83,.48]))
         shaded=np.clip(colors*light[:,None],0,255).astype(int)
-        for f in np.argsort(zz[faces].mean(axis=1)):
-            pts=[tuple(coords[j]) for j in faces[f]]
-            d.polygon(pts,fill=tuple(shaded[f]))
+        if closeup:
+            tile=Image.new('RGB',(width,height),(25,31,32));td=ImageDraw.Draw(tile)
+            for f in np.argsort(zz[faces].mean(axis=1)):
+                pts=[tuple(coords[j]-np.array([x0,y0])) for j in faces[f]]
+                td.polygon(pts,fill=tuple(shaded[f]))
+            sheet.paste(tile,(x0,y0))
+        else:
+            for f in np.argsort(zz[faces].mean(axis=1)):
+                pts=[tuple(coords[j]) for j in faces[f]]
+                d.polygon(pts,fill=tuple(shaded[f]))
         d.text((x0+10,y0+5),label,fill=(230,235,230))
     sheet.save(out/(name+'.png'))
     return {'species':name,'status':'pose-review-required','edgeStretchP99':round(worst,3),'lowestVertexM':round(ground,4),'sourceHeightM':round(float(np.ptp(p[:,1])),3),'sourceLengthM':round(float(np.ptp(p[:,0])),3),'locomotionClip':walk['name'] if walk else None,'clipMetrics':clip_metrics,

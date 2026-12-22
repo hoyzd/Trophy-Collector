@@ -86,6 +86,55 @@ def dall_horn_mask(doc,buf,read,mesh,p,f):
     for g in body[1:]:
         assert len(g)<10;mask[g]=True
     return mask[inv]
+def socket_surface_attributes(doc,buf,read,mesh,p,body,cap,cap_faces,roots,species):
+    # Each cap receives its own UV seam and smooth cap normal. Reuse only
+    # source fur from the immediate surrounding skull/jaw, never the horn UV.
+    a=mesh['attributes'];uv=read(a['TEXCOORD_0'])
+    tex=doc['materials'][mesh.get('material',0)]['pbrMetallicRoughness']['baseColorTexture']['index']
+    v=doc['bufferViews'][doc['images'][doc['textures'][tex]['source']]['bufferView']]
+    start=v.get('byteOffset',0);img=np.asarray(Image.open(io.BytesIO(buf[start:start+v['byteLength']])).convert('RGB')).astype(float)
+    color=img[np.clip((uv[:,1]*img.shape[0]).astype(int),0,img.shape[0]-1),np.clip((uv[:,0]*img.shape[1]).astype(int),0,img.shape[1]-1)]
+    R,G,B=color.T
+    if species=="mountain-goat":fur=(G>140)&(B>120)&(R-B<60);radius=.048
+    elif species=="dall-sheep":fur=(G>145)&(B>135)&(R-B<30);radius=.092
+    elif species=="wild-boar":fur=(G<125)&(R<160);radius=.073
+    else:fur=(G<128)&(R<173)&(R>55);radius=.10
+    surfaces={k:np.concatenate((read(i)[body],read(i)[cap]),axis=0) for k,i in a.items()}
+    coords=surfaces['POSITION'];new_uv=surfaces['TEXCOORD_0']
+    changed=0
+    for root in roots:
+        root=np.array(root);distance=np.linalg.norm(p-root,axis=1)
+        # Use original retained skin of this same cheek or temple. Require
+        # several good nearby donors, excluding any disconnected cap seam.
+        eligible=body[fur[body]&(distance[body]<radius*1.85)&(np.sign(p[body,2])==np.sign(root[2]))]
+        assert len(eligible)>=12,("No nearby authentic source fur",species,len(eligible))
+        cap_patch=np.flatnonzero(np.sign(p[cap,2])==np.sign(root[2]))+len(body)
+        # Choose a coherent source-fur atlas patch for the whole cap.
+        # Independent nearest UVs could span unrelated atlas islands and
+        # create striped wedges. A uniform local patch with tiny world-
+        # derived UV variation avoids crossing those invisible seams.
+        def quality(i):
+            x=int(np.clip(uv[i,0]*img.shape[1],4,img.shape[1]-5))
+            y=int(np.clip(uv[i,1]*img.shape[0],4,img.shape[0]-5))
+            q=img[y-4:y+5,x-4:x+5];contrast=float(q.std(axis=(0,1)).mean())
+            return contrast+float(np.linalg.norm(p[i]-root))*90
+        donor=min(eligible,key=quality)
+        basis=coords[cap_patch]-root
+        _,_,axes=np.linalg.svd(basis,full_matrices=False)
+        projected=basis@axes[:2].T
+        projected/=max(np.max(abs(projected)),1e-6)
+        uv_radius=np.array([2.5/img.shape[1],2.5/img.shape[0]])
+        new_uv[cap_patch]=np.clip(uv[donor]+projected*uv_radius,.001,.999)
+        changed+=len(cap_patch)
+    # Smooth normal at the cap only; body source normals remain untouched.
+    cap_norm=np.zeros((len(cap),3))
+    a0,b0,c0=coords[cap_faces[:,0]],coords[cap_faces[:,1]],coords[cap_faces[:,2]]
+    normals=np.cross(b0-a0,c0-a0)
+    for j in range(3):np.add.at(cap_norm,cap_faces[:,j]-len(body),normals)
+    norm=np.linalg.norm(cap_norm,axis=1)
+    assert np.all(norm>1e-12)
+    surfaces['NORMAL'][len(body):]=cap_norm/norm[:,None]
+    return surfaces,changed
 def build(source,dest,species="mountain-goat"):
     doc,buf,read=read_glb(source)
     extra=doc['asset']['extras']
@@ -134,9 +183,18 @@ def build(source,dest,species="mountain-goat"):
     full=np.concatenate((keep,new),axis=0)
     assert all(n==2 for n in edge_counts(inv[full]).values()),'Scalp seam is not closed'
     assert len(f)-len(keep)==expected_faces and len(full)>len(f)*(.71 if species=="bighorn-sheep" else .77 if species=="dall-sheep" else .96)
-    # Compact away unused donor-horn vertices as well as their faces.
-    # Preserve the source UV, normals and weights of every retained vertex.
-    used,remap=np.unique(full,return_inverse=True);full=remap.reshape(-1,3)
+    # Compact away unused donor-horn vertices. Duplicate the actual cap
+    # boundary vertices to give the reconstructed scalp its own UV seam
+    # and smooth anatomical normals. The welded physical seam stays closed.
+    body,body_index=np.unique(keep,return_inverse=True)
+    cap,cap_index=np.unique(new,return_inverse=True)
+    cap_faces=cap_index.reshape(-1,3)+len(body)
+    full=np.concatenate((body_index.reshape(-1,3),cap_faces),axis=0)
+    actual=np.concatenate((p[body],p[cap]))
+    _,weld=np.unique(np.round(actual,5),axis=0,return_inverse=True)
+    assert all(n==2 for n in edge_counts(weld[full]).values())
+    roots=sorted([np.mean(pos[r],axis=0).tolist() for r in rings],key=lambda r:r[2])
+    surfaces,uv_changes=socket_surface_attributes(doc,buf,read,mesh,p,body,cap,cap_faces,roots,species)
     def replace(index,values,target):
         a=doc['accessors'][index];buf.extend(bytes(-len(buf)%4));off=len(buf)
         values=np.ascontiguousarray(values);data=values.tobytes();buf.extend(data)
@@ -144,12 +202,11 @@ def build(source,dest,species="mountain-goat"):
         if 'min'in a:a['min']=values.min(axis=0).tolist()
         if 'max'in a:a['max']=values.max(axis=0).tolist()
         doc['bufferViews'].append({'buffer':0,'byteOffset':off,'byteLength':len(data),'target':target})
-    for index in mesh['attributes'].values():replace(index,read(index)[used],34962)
+    for key,index in mesh['attributes'].items():replace(index,surfaces[key],34962)
     index=mesh['indices'];dtype=np.dtype({5123:'<u2',5125:'<u4'}[doc['accessors'][index]['componentType']])
     replace(index,full.reshape(-1,1).astype(dtype),34963)
     doc['buffers'][0]['byteLength']=len(buf);buf.extend(bytes(-len(buf)%4))
     extra['review']=species.upper()+' RECONSTRUCTED TROPHY SOCKET / NOT FOR LIVE GAME';extra['reviewOnly']=True
-    roots=sorted([np.mean(pos[r],axis=0).tolist() for r in rings],key=lambda r:r[2])
     extra['reviewRootsMeters']=roots
     nodes=doc['nodes'];parents={child:i for i,n in enumerate(nodes) for child in n.get('children',[])}
     i=next(i for i,n in enumerate(nodes) if n.get('name')=='Head');head=np.zeros(3)
@@ -163,7 +220,7 @@ def build(source,dest,species="mountain-goat"):
     result=struct.pack('<4sIII4s',b'glTF',2,28+len(h)+len(buf),len(h),b'JSON')+h+struct.pack('<I4s',len(buf),b'BIN\0')+buf
     dest.write_bytes(result)
     return {'source':str(source.name),'sha256':hashlib.sha256(result).hexdigest(),'removedDonorFaces':len(f)-len(keep),'socketTriangles':len(new),
-      'closedWeldedEdges':True,'reviewRootsMeters':roots,'reviewRootsHeadCm':head_cm,'visualAcceptance':False}
+      'closedWeldedEdges':True,'socketUvVerticesRemapped':uv_changes,'duplicatedCapBoundaryVertices':len(cap),'reviewRootsMeters':roots,'reviewRootsHeadCm':head_cm,'visualAcceptance':False}
 if __name__=='__main__':
     root=Path(sys.argv[1] if len(sys.argv)>1 else 'candidate-output')
     folder=root/'trophy-reconstruction';folder.mkdir(exist_ok=True)

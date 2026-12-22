@@ -37,6 +37,7 @@ jobs:
           python dev/model-intake/mountain_goat_hornless.py candidate-output
           python dev/model-intake/test_mountain_goat_hornless.py
           python dev/model-intake/render_expansion_pose_review.py candidate-output --hornless-goat
+          python dev/model-intake/render_expansion_pose_review.py candidate-output --hornless-goat --socket-closeup
       - run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
