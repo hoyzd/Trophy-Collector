@@ -19,3 +19,4 @@ function candidate(id,name,kind,style){
  const h=plan(s,"ohio",[],id);assert.ok(h);assert.ok(deploy(a,h));assert.equal(catalogProp(style,true).root.userData.catalogStyle,style);
 }
 test("Meridian Heritage candidate preserves catalog and save identity",()=>candidate(15,"Meridian Heritage","muzzleloader","heritage"));
+test("Frontier Compact candidate preserves catalog and save identity",()=>candidate(16,"Frontier Compact","pistol","compact"));
