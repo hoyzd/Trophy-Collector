@@ -5,15 +5,15 @@ from playwright.sync_api import sync_playwright
 out=Path("candidate-review")
 out.mkdir(exist_ok=True)
 name=os.environ.get("SPECIES","Buffalo")
-# Generate the revised candidate only in the isolated review job; do not
-# replace shipped assets until the rendered mesh has been approved.
+# Regenerate for comparison only. The browser must exercise the committed
+# release asset, not a silently substituted temporary model.
 if name not in {"Buffalo","Bushpig","Ostrich"}:
     raise ValueError("Unsupported authored candidate")
 import subprocess, shutil
 subprocess.run(["node","dev/build-authored-wildlife.mjs","--out",str(out),name],check=True)
 generated=out/(name.lower()+"-v2.glb")
 candidate=Path("src/assets/"+name.lower()+"-v2.glb")
-shutil.copyfile(generated,candidate)
+assert generated.read_bytes()==candidate.read_bytes(), "Committed GLB differs from deterministic source"
 manifest=json.loads((out/"authored-manifest.json").read_text())
 assert len(manifest)==1 and manifest[0]["species"]==name
 data=candidate.read_bytes()
