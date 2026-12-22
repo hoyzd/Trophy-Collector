@@ -1,3 +1,4 @@
+import {prepareOhioRequiredSurvey} from "./v4LegacySurveyField.js";
 import {createLegacyRequiredCampaignVerifier} from "../planning/v4LegacyEvidenceMigration.js";
 import {legacyCampaignDraft} from "../planning/v4LegacyCampaignData.js";
 import {createLegacyClueValidator,consumeLegacyClueWitness,legacyClueField} from "../planning/v4LegacyClueField.js";
@@ -78,12 +79,10 @@ export function validRequiredLegacySave(state,species){
 // reviewed physical site and owned equipment. No function accepts a raw proof
 // from a UI button or opens a draft location. Archived trophy adoption uses
 // the verified prior prefix, not an old board count, and is never rewarded.
-export function createLegacyRequiredController(state,species,persist){
+export function createLegacyRequiredController(state,species,persist,regionRosters=[]){
  const verifier=canonicalLegacyVerifier(species);if(!verifier||typeof persist!=="function"||!state?.freeHunt)return null;
  let active=null;
- return Object.freeze({
-  next:()=>verifier.next(state),owns:handle=>active===handle,
-  openContract(slot,id,gun,readSite){
+ function openContract(slot,id,gun,readSite,hunt=null){
    const step=verifier.next(state),source=legacyCampaignDraft(slot,compileDraft)?.jobs.find(j=>j.id===id),view=reviewedSite(slot,source?.site);
    if(active||!source||!view||!reviewedContract(source)||step?.region!==slot||step.kind!=="contract"||step.id!==id||
       typeof readSite!=="function"||readSite()!==source.site||!requiredLegacyWeaponClass(state,gun)||
@@ -97,10 +96,19 @@ export function createLegacyRequiredController(state,species,persist){
     const proof=session.finish();if(!proof)return false;
     return commitLegacyReceipt(state,verifier,{region:slot,id,kind:"contract",proof},persist);
    };
-   const handle=Object.freeze({job,view,gun,session,
+   const handle=Object.freeze({job,view,gun,session,hunt,
     clueField:(scene,terrain)=>legacyClueField({job,view,scene,terrain,readView:()=>reviewedSite(slot,readSite())}),
     settle:()=>close(true),abandon:()=>close(false)});
    active=handle;return handle;
+ }
+ return Object.freeze({
+  next:()=>verifier.next(state),owns:handle=>active===handle,
+  openContract:(slot,id,gun,readSite)=>openContract(slot,id,gun,readSite),
+  openSurvey(slot,id,gun,ids=[]){
+   const source=legacyCampaignDraft(slot,compileDraft)?.jobs.find(j=>j.id===id),view=reviewedSite(slot,source?.site);
+   if(!source||!view||!reviewedContract(source))return null;
+   const setup=prepareOhioRequiredSurvey(state,{...source,readiness:"reviewed"},view,gun,ids,regionRosters[slot]);
+   return setup?openContract(slot,id,gun,setup.readSite,setup.hunt):null;
   },
   adoptArchivedTrophy(){
    if(active)return false;const candidate=verifier.proposeArchivedTrophy(state);if(!candidate)return false;

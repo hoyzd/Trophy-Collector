@@ -15,7 +15,8 @@ import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
 import {createExpansionController} from "./v4ExpansionController.js";
 import {expansionBuildRegistry} from "./v4ExpansionRegistry.js";
-import {canonicalLegacyVerifier} from "./v4LegacyRequiredRuntime.js";
+import {legacySurveyField} from "./v4LegacySurveyField.js";
+import {createLegacyRequiredController,canonicalLegacyVerifier} from "./v4LegacyRequiredRuntime.js";
 import {legacyExpansionComplete} from "./v4ExpansionLegacyGate.js";
 import {expansionAtlasRows,expansionSurveyMenu} from "./v4ExpansionSurveyMenu.js";
 import {expansionSurveyField} from "./v4ExpansionSurveyField.js";
@@ -45,7 +46,7 @@ import {catalogue,records} from "./records.js";
 import {examine} from "./examine.js";
 import {rankAt,rankAdvance,oncePerReceipt,celebrate,revealPlaque,flashUpgrade} from "./v4RewardPresentation.js";
 import {trophyRarities,trophyTier,trophyRarity} from "./genetics.js";
-import { plan, localSpecies, loadoutBrief } from "./free.js";
+import { plan, localSpecies, loadoutBrief, deployVerified } from "./free.js";
 import { fieldSupplies, matches, selectedScope, scopeFits, selectOwnedScope } from "./supplies.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
@@ -281,7 +282,11 @@ try {
   if(remembered!==null && order.includes(Number(remembered)))atlasRegion=Number(remembered);
 } catch {}
 let lastRegion=atlasRegion, atlasActivity, atlasMission, atlasGear;
-let expansionState,expansionController,expansionSlot,activeExpansion,expansionSelection={};
+let expansionState,expansionController,expansionSlot,activeExpansion,expansionSelection={},legacyState,legacyController,activeLegacy;
+function campaignLegacy(){
+  if(legacyState!==s){legacyState=s;legacyController=createLegacyRequiredController(s,allSpecies,()=>save(),regions);}
+  return legacyController;
+}
 function campaignExpansion(){
   if(expansionState!==s){
     expansionState=s;
@@ -369,6 +374,7 @@ function accountTabs(){
 }
 function render(page = 8) {
   if(activeExpansion){activeExpansion.abandon();activeExpansion=null;}
+  if(activeLegacy){activeLegacy.abandon();activeLegacy=null;}
   if(page===15&&!expansionAtlasRows(campaignExpansion()).some(row=>row.slot===expansionSlot))page=13;
   stop();
   if(protectedSave){
@@ -755,19 +761,22 @@ function finishTrial(h,error,hit){
   }
 }
 
-async function start(h,expansion=null) {
+async function start(h,expansion=null,legacy=null) {
   const fieldLaunch=expansion?.kind==="free"?{free:true,region:h?.c,site:h?.expansionField?.site,equipped:h?.gun}:expansion?.launch;
-  if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length))return;
+  if (!h || (h.free||h.regional) && !freeMode&&!legacy || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length))return;
+  if(h.legacyRequired||legacy){
+    if(expansion||!legacy||legacy.hunt!==h||!campaignLegacy()?.owns(legacy)||!legacySurveyField(h,legacy)){legacy?.abandon();return;}
+  }
   if(h.expansionField||expansion){
     if(!expansion||expansion.hunt!==h||!campaignExpansion()?.owns(expansion)||(!expansionSurveyField(h,fieldLaunch)&&!expansionHuntField(h,fieldLaunch)&&!expansionFreeField(h,fieldLaunch))){
       expansion?.abandon();return;
     }
   }else if(!order.includes(h.c))return;
   if(!archeryAllowed(h.free||h.regional?h.gun:s.gun,h.c,!!h.free,!!(h.regional||h.ghost||h.trial||h.hide||h.survey))){expansion?.abandon();alert("Archery is currently available in Ohio Free Hunt only. Choose a firearm for this mission.");return;}
-  activeExpansion=expansion;
+  activeExpansion=expansion;activeLegacy=legacy;
   if(!expansion)rememberRegion(h.c);
   document.body.className = "playing";
-  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${expansion?"Regional campaign":h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${expansion?h.title:h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${expansion||legacy?"Regional campaign":h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${expansion||legacy?h.title:h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="lessPower" aria-label="Reduce magnification" hidden>−</button>':""}
  ${h.ohio||h.free?'<button id="power" aria-label="Change binocular magnification" hidden></button>':""}
  <button id="breathHold" hidden aria-pressed="false" aria-label="Hold for in-game stability" title="Hold to steady · H">${icon("breath")}<span id="breathCharge">100%</span></button>
@@ -790,7 +799,7 @@ async function start(h,expansion=null) {
       const {prepare}=await import("./buck/model.js");
       const {loadOhio}=await import("./assets.js");
       [h.build,h.scenery,h.plate]=await Promise.all([h.hide?null:prepare(false),loadOhio(),h.hide||h.survey&&h.entry.rig?stakeoutArt(h):null]);
-      if(!host.isConnected)return;
+      if(!host.isConnected){legacy?.abandon();activeLegacy=null;return;}
     }else if(expansion||regions[h.c].some(supported)){
       const host=document.querySelector("#field");
       host.querySelector("#notice").textContent="Loading wildlife…";
@@ -817,7 +826,9 @@ async function start(h,expansion=null) {
       if(expansion&&h.expansionArtifacts?.length){h.expansionEvidenceTextures=await loadExpansionEvidence(h.expansionArtifacts);
         if(!host.isConnected){for(const texture of h.expansionEvidenceTextures.values())texture.dispose();expansion.abandon();activeExpansion=null;return;}}
     }
+    if(legacy&&!deployVerified(s.freeHunt,h,()=>save())){legacy.abandon();activeLegacy=null;toast="Assignment setup could not be saved";return render(13);}
     play(document.querySelector("#field"), h, s, (error, kills) => {
+      if(legacy){const complete=!error&&legacy.settle();if(!complete)legacy.abandon();activeLegacy=null;toast=complete?"Regional assignment complete":error||"Assignment could not be saved";return render(13);}
       if(expansion){const free=expansion.kind==="free",completed=(free||!error)&&expansion.settle();if(!completed)expansion.abandon();activeExpansion=null;toast=free?"Free Hunt ended":completed?"Regional assignment complete":error||"Assignment could not be saved";return render(15);}
       if(h.trial)return finishTrial(h,error,kills[0]);
       if(h.regional){
@@ -897,12 +908,12 @@ async function start(h,expansion=null) {
     }, (r,record)=>{
       const fresh=savedCelebrations.has(r)&&freshReceipt(r);
       return openTrophy({r,g:r.genes,spec:allSpecies[r.id],mode:"Free Hunt",score:r.genes.score},save,h.build,{record,fresh,rank:fresh?savedCelebrations.get(r):null});
-    },fieldLaunch??null);
+    },fieldLaunch??null,legacy);
   } catch (err) {
-    expansion?.abandon();activeExpansion=null;
+    expansion?.abandon();activeExpansion=null;legacy?.abandon();activeLegacy=null;
     for(const texture of h?.expansionEvidenceTextures?.values()??[])texture.dispose();
     stop();
-    render(expansion?15:8);
+    render(legacy?13:expansion?15:8);
     alert("Could not start WebGL. " + err.message);
   }
 }
@@ -1026,6 +1037,16 @@ async function handleAction(a,e) {
   if(a==="verifySave"){if(prepareRelease())alert("Save validated and verified in this browser.");return;}
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
+  if(a.startsWith("atlasRequiredLegacy")){
+    // No required campaign button is rendered until its actual site and
+    // region review is approved. Forged routes cannot bypass the controller.
+    if(a!=="atlasRequiredLegacyStart"||tab!==13||!main.querySelector("[data-required-legacy-reviewed]"))return;
+    const controller=campaignLegacy(),step=controller?.next(),gun=Number(main.querySelector("#legacyRequiredWeapon")?.value);
+    if(step?.kind!=="contract"||!Number.isSafeInteger(gun))return;
+    const kit=[...main.querySelectorAll(".legacyRequiredKit")].map(el=>el.value).filter(Boolean);
+    const handle=controller.openSurvey(step.region,step.id,gun,kit);
+    return handle?start(handle.hunt,null,handle):undefined;
+  }
   if(a.startsWith("legacy")&&(tab===3||tab===4)){
     const entries=catalogue(s),goals=legacyGoals(entries);let changed=false;
     if(a==="legacyWalk"&&tab===3){try{return lodgeScene(s,entries,entry=>handleAction("inspect"+entry.key,{target:main.querySelector("button")}))}catch(error){console.warn(error);alert("3D lodge unavailable on this device. Your display assignments are saved.");return;}}

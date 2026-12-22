@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'src/v4Expansion*.js'
+      - 'src/v4Legacy*.js'
+      - 'planning/v4Legacy*.js'
+      - 'test/phase7-legacy-survey-session.py'
       - 'src/v4RegionSlots.js'
       - 'src/game.js'
       - 'src/app.js'
@@ -36,6 +39,7 @@ jobs:
           done
           PHASE7_ROUTE_SHOTS=phase7-route-review python test/phase7-route-guard.py
           PHASE7_FIELD_SHOTS=phase7-field-review python test/phase7-field-session.py
+          PHASE7_LEGACY_SHOTS=phase7-legacy-survey-review python test/phase7-legacy-survey-session.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -43,4 +47,5 @@ jobs:
           path: |
             phase7-route-review/
             phase7-field-review/
+            phase7-legacy-survey-review/
           if-no-files-found: warn

@@ -36,3 +36,20 @@ test("canonical runtime controller rejects direct draft legacy field and archive
  assert.equal(controller.adoptArchivedTrophy(),false);
  assert.equal(state.v4RequiredLegacy,undefined);
 });
+
+import {prepareOhioRequiredSurvey,legacySurveyField} from "../src/v4LegacySurveyField.js";
+import {legacyExistingDraft} from "../planning/v4LegacyCampaignData.js";
+import {regions} from "../src/game.js";
+import {createLegacyFieldProofSession} from "../planning/v4LegacyFieldProof.js";
+import {evaluateObjective} from "../src/v4Objectives.js";
+test("Ohio staged survey bridge uses current physical property site and actual roster; copied launch cannot enter",()=>{
+ const state=fresh(),job={...legacyExistingDraft(7).jobs[0],readiness:"reviewed"};
+ const view={region:7,site:0,reviewed:true,routeKind:"ohio-property"}; // private adapter fixture, not actual release registry
+ assert.equal(prepareOhioRequiredSurvey(state,job,{...view,reviewed:false},0,[],regions[7]),null);
+ assert.equal(prepareOhioRequiredSurvey(state,{...job,survey:false},view,0,[],regions[7]),null);
+ assert.equal(prepareOhioRequiredSurvey(state,job,{...view,site:1},0,[],regions[7]),null);
+ const setup=prepareOhioRequiredSurvey(state,job,view,0,[],regions[7]);assert.ok(setup);
+ const session=createLegacyFieldProofSession({state,job,id:"private-legacy-survey",species,readSite:setup.readSite,evaluateObjective,validateArtifact:()=>false});
+ const handle={job,gun:0,hunt:setup.hunt,session};assert.ok(legacySurveyField(setup.hunt,handle));
+ assert.equal(legacySurveyField({...setup.hunt},handle),null);assert.equal(legacySurveyField(setup.hunt,null),null);
+});

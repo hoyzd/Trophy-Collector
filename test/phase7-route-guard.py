@@ -35,6 +35,7 @@ with sync_playwright() as p:
         for route in ["atlasRegion", "atlasExpansionRegion", "classic", "board", "region", "visit"]:
             forged_action(route+str(n))
         expect(page.locator(".atlasDestination")).to_have_count(8)
+    forged_action("atlasRequiredLegacyStart")
     forged_action("atlasExpansionStart")
     forged_action("atlasExpansionFree")
     forged_action("page15")
