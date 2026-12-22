@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fresh,buy,restore,rifles,unlocked,cost,stats,species} from "../src/game.js";
+import {ranchLever,specialists} from "../src/specialists.js";
+import {repeater,series,remainingTargets} from "../src/series.js";
+import {scopeFits} from "../src/supplies.js";
+import {plan,deploy} from "../src/free.js";
+test("credit lever appends a stable ID and preserves the collectible",()=>{
+ const s=fresh(),a=s.freeHunt;a.credits=5000;
+ const original=structuredClone(s.gear);
+ assert.equal(ranchLever,13);assert.equal(rifles[5],"Timber Repeater");
+ assert.equal(rifles[11],"Willow Recurve");assert.equal(rifles[12],"Heritage Longbow");
+ assert.equal(rifles[13],"Meridian Ranch");
+ assert.equal(buy(s,ranchLever),false);assert.equal(unlocked(a,ranchLever),false);
+ a.xp=specialists[ranchLever].xp;assert.equal(cost(a,ranchLever),1950);
+ const previous=series(s,species);
+ assert.ok(buy(a,ranchLever));assert.equal(a.credits,3050);assert.equal(a.gun,ranchLever);
+ assert.equal(a.gear[repeater],null);assert.equal(stats(a,ranchLever).mag,6);
+ assert.deepEqual(remainingTargets(a,species,ranchLever),[]);
+ assert.deepEqual(series(s,species),previous);
+ assert.deepEqual(s.gear,original);assert.deepEqual(restore(JSON.stringify(s)),s);
+ assert.equal(scopeFits(ranchLever,"scope1"),true);
+ const h=plan(s,"ohio",[],ranchLever);assert.ok(h);assert.ok(deploy(a,h));
+});
