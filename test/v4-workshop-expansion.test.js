@@ -13,3 +13,4 @@ function exercise(gun,id,slot,other){
  if(gun!==5)assert.deepEqual(restore(JSON.stringify(s)),s);
 }
 test("Expedition workshop",()=>exercise(2,"expedition-field-stock","stock",3));
+test("Phantom workshop",()=>exercise(3,"phantom-trail-stock","stock",2));

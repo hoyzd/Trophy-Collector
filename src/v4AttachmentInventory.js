@@ -35,6 +35,10 @@ export const gameAttachments=Object.freeze(Object.fromEntries([
  define("expedition-field-stock","stock","Expedition field",[2],430,1200,{"focus":3,"agility":-2}),
  define("expedition-trail-stock","stock","Expedition trail",[2],380,1200,{"focus":-2,"agility":3}),
  define("expedition-grip","grip","Expedition comfort",[2],270,1200,{"comfort":3,"focus":-1})
+,
+ define("phantom-field-stock","stock","Phantom field",[3],580,2200,{"focus":3,"comfort":-2}),
+ define("phantom-trail-stock","stock","Phantom trail",[3],470,2200,{"agility":3,"focus":-2}),
+ define("phantom-grip","grip","Phantom comfort",[3],350,2200,{"comfort":3,"agility":-2})
 ].map(item=>[item.id,item])));
 const keys=Object.freeze(["focus","agility","comfort"]);
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
@@ -125,6 +129,9 @@ const art=Object.freeze({
  "expedition-field-stock":{color:0x735a48},
  "expedition-trail-stock":{color:0x576864},
  "expedition-grip":{color:0x4a5148},
+ "phantom-field-stock":{color:0x45545c},
+ "phantom-trail-stock":{color:0x4e635c},
+ "phantom-grip":{color:0x3a4145},
  "field-grip":{color:0x48514a},
  "scout-field-stock":{color:0x76523d},"scout-travel-stock":{color:0x4f5e5e},
  "meridian-field-stock":{color:0x68533c},"meridian-trail-stock":{color:0x536154}
