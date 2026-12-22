@@ -108,7 +108,7 @@ export function createExpansionSessionBook(){
      // Session identity comes from the launch, not from a mutable payload.
      const e={sessionId:id,region,kind:payload.kind};
      for(const key of ["site","species","animalId","evidenceId","mode","sex","age",
-       "distanceM","hour","weather","hits","weapon","recovered","protected"]){
+       "distanceM","hour","weather","hits","weapon","recovered","protected","sceneKind","sceneRevision"]){
       const value=payload[key];
       if(["string","number","boolean"].includes(typeof value))e[key]=value;
      }

@@ -8,6 +8,7 @@ import {canonicalExpansionSpecies} from "./v4ExpansionRoster.js";
 import {evaluateObjective} from "./v4ExpansionObjectives.js";
 import {validContact} from "./impact.js";
 import {validGenes} from "./genetics.js";
+import {bindSceneEvent} from "./v4ExpansionSceneEvents.js";
 import {validEncounterVersion,validEquipmentClass,matchingTrophyIdentity,sameArchivedData} from "./v4ExpansionTrophyIdentity.js";
 
 const slots=Object.freeze(Array.from({length:12},(_,i)=>i+8));
@@ -30,6 +31,7 @@ function contractProof(job,proof){
  if(!plain(proof)||!text(proof.id)||proof.region!==job.region||
     !Array.isArray(proof.events)||!proof.events.length||proof.events.length>128||
     proof.events.some(e=>!plain(e)||e.sessionId!==proof.id||e.region!==job.region||e.site!==job.site))return false;
+ if(job.dependencies?.includes("scripted-interruption")&&proof.events.some(e=>e.kind==="evidence"&&(e.sceneKind!=="protected-scene"||!validEncounterVersion(e.sceneRevision))))return false;
  const objective={protect:job.objective.protect.map(canonicalExpansionSpecies),
   requirements:job.objective.requirements.map(r=>({...r,where:{...r.where,species:canonicalExpansionSpecies(r.where.species)}}))};
  const result=evaluateObjective(objective,proof);
@@ -80,7 +82,7 @@ export function expansionRegionAccess(raw,slot,{legacyComplete,readySlots,harves
  const state=readExpansionProgress(raw),index=slots.indexOf(slot);
  if(!state||index<0)return {available:false,reason:"unknown"};
  if(legacyComplete!==true)return {available:false,reason:"legacy"};
- if(state.receipts.some(r=>r.kind==="trophy")&&!validateExpansionArchive(state,harvests,species,registry))return {available:false,reason:"archive"};
+ if(state.receipts.some(r=>r.kind==="trophy"||ordered.get(r.region)?.find(s=>s.id===r.id)?.job?.dependencies?.includes("scripted-interruption"))&&!validateExpansionArchive(state,harvests,species,registry))return {available:false,reason:"archive"};
  if(!slots.slice(0,index).every(s=>state.completed[s]===45))return {available:false,reason:"previous"};
  if(!Array.isArray(readySlots)||!slots.slice(0,index+1).every(s=>readySlots.includes(s)))return {available:false,reason:"review"};
  return {available:true,reason:null};
@@ -96,6 +98,17 @@ export function canLaunchExpansion(raw,slot,kind,id,access){
 export function validateExpansionArchive(raw,harvests,species,registry){
  const state=readExpansionProgress(raw);
  if(!state||!Array.isArray(harvests)||!Array.isArray(species))return false;
+ for(const receipt of state.receipts){
+  const job=ordered.get(receipt.region)?.find(s=>s.id===receipt.id)?.job;
+  if(!job?.dependencies?.includes("scripted-interruption"))continue;
+  const runtime=registry?.get(receipt.region);
+  for(const e of receipt.proof.events.filter(e=>e.kind==="evidence")){
+   const where=job.objective.requirements.find(r=>r.kind==="evidence"&&r.where.evidenceId===e.evidenceId)?.where;
+   if(!where||!runtime)return false;
+   const profile=bindSceneEvent(runtime.sceneEvents?.[e.evidenceId],{...where,species:canonicalExpansionSpecies(where.species)},receipt.region,Object.values(runtime.species??{}));
+   if(!profile||profile.revision!==e.sceneRevision)return false;
+  }
+ }
  const trophies=state.receipts.filter(r=>r.kind==="trophy");
  const archived=harvests.filter(r=>r?.expansionTrophy!==undefined);
  if(archived.length!==trophies.length||new Set(trophies.map(r=>r.proof.genes.seed)).size!==trophies.length)return false;

@@ -61,11 +61,11 @@ test("receipt and reward commit are atomic and one-use",()=>{
  const book=createExpansionSessionBook(),session=book.start({id:"fixture",region:8,sites:[job.site],assess:s=>evaluateObjective(objective,s),objective});
  for(const r of objective.requirements)for(let i=0;i<r.count;i++)session.record({kind:r.kind,site:job.site,species:r.where.species,animalId:"animal"+i,distanceM:90});
  assert.equal(session.finish().complete,true);
- const p=createExpansionProgression({read:()=>a.expansionProgress,access:()=>({legacyComplete:true,readySlots:[8],harvests:a.harvests,species}),commit:(next,before)=>commitExpansionReward(a,next,before,100,20,()=>{writes++;return saved;},null,species)});
+ const p=createExpansionProgression({read:()=>a.expansionProgress,access:()=>({legacyComplete:true,readySlots:[8],harvests:a.harvests,species}),commit:(next,before)=>commitExpansionReward(a,next,before,job.reward,job.xp,()=>{writes++;return saved;},null,species)});
  assert.equal(p.begin(8,"contract",job.id,session.completedResult).settle(),false);
  assert.deepEqual(a,{credits:100,xp:10,harvests:[]});
  saved=true;assert.equal(p.begin(8,"contract",job.id,session.completedResult).settle(),true);
- assert.equal(a.credits,200);assert.equal(a.xp,30);assert.equal(a.expansionProgress.completed[8],1);
+ assert.equal(a.credits,100+job.reward);assert.equal(a.xp,10+job.xp);assert.equal(a.expansionProgress.completed[8],1);
  assert.equal(p.begin(8,"contract",job.id,session.completedResult),null);
  assert.equal(writes,2);
 });

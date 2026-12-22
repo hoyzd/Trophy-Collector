@@ -1,3 +1,4 @@
+import {bindSceneEvent} from "./v4ExpansionSceneEvents.js";
 import {bindEvidenceArtifact} from "./v4ExpansionEvidenceData.js";
 // Integration candidate: translate a reviewed draft into canonical runtime
 // contract data. No synthetic evidence, no save writes, no publishing.
@@ -21,7 +22,7 @@ export function bindReviewedContract(job, runtime, engine) {
   if(startingSite===null)return null;
   const protect=(job.objective.protect??[]).map(species);
   if(protect.some(s=>s===null))return null;
-  const requirements=[],artifacts=[];
+  const requirements=[],artifacts=[],sceneEvents=[];
   for(const r of job.objective.requirements){
     if(!runtime.proofs.includes(r.kind))return null;
     const where={...r.where};
@@ -38,9 +39,14 @@ export function bindReviewedContract(job, runtime, engine) {
       if(where.sites.some(s=>s===null))return null;
     }
     if(r.kind==="evidence"){
-      if(!text(where.evidenceId)||!runtime.evidenceIds?.includes(where.evidenceId)||job.dependencies?.includes("scripted-interruption"))return null;
-      const artifact=bindEvidenceArtifact(runtime.evidenceArtifacts?.[where.evidenceId],where,runtime.region);
-      if(!artifact)return null;artifacts.push(artifact);
+      if(!text(where.evidenceId)||!runtime.evidenceIds?.includes(where.evidenceId))return null;
+      if(job.dependencies?.includes("scripted-interruption")){
+        const event=bindSceneEvent(runtime.sceneEvents?.[where.evidenceId],where,runtime.region,Object.values(runtime.species));
+        if(!event||!job.survey||event.actors.some(a=>!protect.includes(a.species)))return null;sceneEvents.push(event);
+      }else{
+        const artifact=bindEvidenceArtifact(runtime.evidenceArtifacts?.[where.evidenceId],where,runtime.region);
+        if(!artifact)return null;artifacts.push(artifact);
+      }
     }
     requirements.push({...r,where});
   }
@@ -72,5 +78,5 @@ export function bindReviewedContract(job, runtime, engine) {
     return {...result,failed:result.failed||wrongClass||forbidden,
       complete:result.complete&&!wrongClass&&!forbidden,wrongClass,forbidden};
   }
-  return {contract:{...job,region:runtime.region,site:startingSite,objective,artifacts,readiness:"reviewed"},loadoutAllowed,assess};
+  return {contract:{...job,region:runtime.region,site:startingSite,objective,artifacts,sceneEvents,readiness:"reviewed"},loadoutAllowed,assess};
 }
