@@ -5,13 +5,38 @@ const point=new Vector3();
 const TAU=Math.PI*2;
 // Ordinary Free Hunt visitors: continuous, speed-driven gait selection.
 // Heavy mammals retain longer support phases instead of deer-like bounds.
-export function visitorGait(type,speed){
-  const v=Number.isFinite(speed)?Math.max(0,speed):0;
-  const heavy=["elephant","hippo","rhino","croc"].includes(type);
-  const trot=MathUtils.smoothstep(v,.85,1.8);
-  const run=MathUtils.smoothstep(v,2.1,4.2)*(heavy?.18:1);
-  return {trot,run,stance:.64-(heavy?.10:.18)*trot-(heavy?.08:.22)*run,
-    stride:1.02+.28*trot+(heavy?.20:.56)*run,lift:.13+.035*trot+.08*run};
+// Species-scale normalized travel speed; the animation consumes actual
+// movement distance rather than treating alert labels as a running gait.
+const gaitProfiles={
+ deer:[.85,1.8,2.1,4.2,1,.64,.18,.22,1.02,.28,.56,.13,.035,.08],
+ antelope:[.8,1.65,1.95,3.8,1,.63,.17,.24,1.05,.32,.62,.14,.04,.10],
+ horse:[1.05,1.9,2.3,4.5,1,.65,.17,.20,1.08,.30,.64,.12,.04,.08],
+ tall:[1.2,2.15,2.4,4.8,.85,.69,.08,.20,1.14,.23,.78,.10,.025,.06],
+ bull:[.95,1.9,2.4,4.4,.8,.69,.12,.18,1.04,.24,.48,.11,.025,.06],
+ pig:[.75,1.55,1.8,3.5,1,.65,.16,.18,1.00,.30,.43,.12,.04,.07],
+ cat:[.65,1.65,1.9,3.9,1,.70,.20,.26,1.03,.22,.83,.12,.03,.10],
+ bird:[.85,1.8,1.9,3.7,1,.64,.12,.18,1.08,.30,.90,.15,.04,.13],
+ elephant:[1.0,2.1,2.8,5.0,.12,.78,.11,.04,1.03,.20,.28,.065,.02,.02],
+ rhino:[1.1,2.0,2.4,4.5,.55,.73,.13,.13,1.02,.23,.43,.09,.025,.05],
+ hippo:[.8,1.8,2.3,4.5,.25,.74,.12,.07,1.00,.20,.29,.08,.02,.03],
+ croc:[.6,1.35,1.8,3.6,.18,.76,.11,.06,1.00,.18,.25,.07,.025,.025]
+};
+const gaitKey=type=>["lyre","twist","spike","spear"].includes(type)?"antelope":type==="mane"?"cat":type;
+export function visitorGait(type,speed,name){
+ const key=gaitKey(type),profile=gaitProfiles[key]??gaitProfiles.deer;
+ const [a,b,c,d,runScale,base,ts,rs,stride0,st,sr,lift0,lt,lr]=profile;
+ const v=Number.isFinite(speed)?Math.max(0,speed):0,trot=MathUtils.smoothstep(v,a,b),run=MathUtils.smoothstep(v,c,d)*runScale;
+ const pace=key==="tall"?trot*(1-run):0;
+ return {trot,run,pace,stance:base-ts*trot-rs*run,stride:stride0+st*trot+sr*run,lift:lift0+lt*trot+lr*run,
+  gait:v<.025?"still":run>.6?"run":trot>.6?"trot":"walk"};
+}
+// Native leg order for imported rigs is rear-left, front-left,
+// rear-right, front-right; procedural rigs retain their own order.
+export function importedGaitDelay(i,gait,type){
+ const walk=i/4;
+ const trot=[0,.5,.5,0][i],pace=[0,0,.5,.5][i];
+ const gallop=gaitKey(type)==="cat"?[0,.42,.10,.52][i]:[0,.29,.14,.43][i];
+ return lerp(lerp(lerp(walk,trot,gait.trot),pace,gait.pace),gallop,gait.run);
 }
 export function visitorFoot(phase,stance){
   const u=MathUtils.euclideanModulo(phase,1);
@@ -25,7 +50,7 @@ export function visitorFoot(phase,stance){
 export function pose(a,dt,speed=0,height=flat,contact){
   const {root,body,neck,head,legs,mode,spec,y,h}=a;
   const scale=root.scale.x,local=speed/scale;
-  const gait=a.routine?visitorGait(spec.type,local):null;
+  const gait=a.routine?visitorGait(spec.type,local,spec.name):null;
   const stride=y*(gait?.stride??(local>2?1.56:1.02)),blend=1-Math.exp(-6*dt);
   const activity=mode==="graze"&&!a.grazeScan||mode==="drink"||mode==="feed";
   a.phase=(a.phase||0)+dt*(1.7+.36/scale);
@@ -50,7 +75,7 @@ export function pose(a,dt,speed=0,height=flat,contact){
   root.updateMatrixWorld(true);
   legs.forEach((l,i)=>{
     const phase=gait&&legs.length===4?
-      lerp(lerp([0,.25,.5,.75][i],[0,.5,.5,0][i],gait.trot),[.46,0,.55,.09][i],gait.run):
+      lerp(lerp(lerp([0,.25,.5,.75][i],[0,.5,.5,0][i],gait.trot),[0,0,.5,.5][i],gait.pace),[.46,0,.55,.09][i],gait.run):
       [0,.52,.5,.02][i]+(local>2&&i>=2?.16:0);
     const foot=gait?visitorFoot(a.gait+phase,gait.stance):null;
     const u=foot?.u??(a.gait+phase)%1;

@@ -1,3 +1,4 @@
+import {visitorGait,importedGaitDelay} from "./motion.js";
 // CC BY 4.0 adaptation of hendrikReyneke's Zebra, Warthog and Wildebeest. See assets/README.md.
 import * as T from "../vendor/three.module.min.js";
 import {groundRig,rollRig,rigInstance,releaseSkin,limb} from "./rig.js";
@@ -142,8 +143,8 @@ export function hoofed(asset,scene,spec,boss,g){
   const rest=spine.position.y,point=new T.Vector3();
   let cycle=0,motion=0,feeding=0,alert=0,drinking=0;
   function fieldPose(a,dt,trail,t,height){
-    const speed=a.velocity/g.unit,run=smoothstep(speed,.89,2.3);
-    const stride=moose?.76+.49*run:giraffe?.72+.64*run:elk?.68+.54*run:okapi?.65+.48*run:hog?.64+.45*run:bull?.71+.53*run:.76+.55*run,stance=.62-.22*run;
+    const speed=Math.max(0,a.velocity||0)/g.unit,gait=visitorGait(spec.type,speed,spec.name),run=gait.run;
+    const stride=moose?.76+.49*run:giraffe?.72+.64*run:elk?.68+.54*run:okapi?.65+.48*run:hog?.64+.45*run:bull?.71+.53*run:.76+.55*run,stance=gait.stance;
     motion=damp(motion,speed>0?1:0,10,dt);
     feeding=damp(feeding,a.mode==="graze"&&!a.grazeScan||a.mode==="drink"?1:0,4,dt);
     drinking=damp(drinking,a.mode==="drink"?1:0,4,dt);
@@ -154,8 +155,8 @@ export function hoofed(asset,scene,spec,boss,g){
     const dip=motion*(.037-.009*Math.cos(wave*2)+.031*run*Math.sin(wave))+.012*feeding;
     spine.position.y=rest-dip;
     for(const [i,leg] of legs.entries()){
-      const delay=lerp(i/4,[0,.29,.14,.44][i],run);
-      leg.solve((cycle+1-delay)%1,motion,dip,stride,stance,.083+.065*run);
+      const delay=importedGaitDelay(i,gait,spec.type);
+      leg.solve((cycle+1-delay)%1,motion,dip,stride,stance,.083+.035*gait.trot+.065*run);
       if(Math.floor(cycle-delay)!==Math.floor(prior-delay))trail.step(a,leg.foot.getWorldPosition(point),t);
     }
     if(giraffe){

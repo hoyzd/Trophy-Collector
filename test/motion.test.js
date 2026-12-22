@@ -4,7 +4,7 @@ import {Scene,Vector3} from "../vendor/three.module.min.js";
 import {species} from "../src/game.js";
 import {animal} from "../src/models.js";
 import {genetics} from "../src/genetics.js";
-import {pose,collapse,visitorGait,visitorFoot} from "../src/motion.js";
+import {pose,collapse,visitorGait,visitorFoot,importedGaitDelay} from "../src/motion.js";
 test("articulated poses, sloped ground, collapse contact and sleep across species",()=>{
   const ctx=new Proxy({},{get:()=>()=>{}});
   globalThis.document={createElement:()=>({getContext:()=>ctx})};
@@ -97,4 +97,21 @@ test("procedural visitors retain finite articulated poses during variable-speed 
    a.dispose();
   }
  }finally{delete globalThis.document;}
+});
+
+test("species families retain distinct support, stride and gait timing at the same travel speed",()=>{
+ const deer=visitorGait("deer",4.5),elephant=visitorGait("elephant",4.5),bird=visitorGait("bird",4.5),cat=visitorGait("cat",4.5),bull=visitorGait("bull",4.5);
+ assert.ok(elephant.stance>.5&&elephant.run<.2);
+ assert.ok(bird.stride>deer.stride&&bird.lift>deer.lift);
+ assert.ok(bull.stance>cat.stance);
+ assert.ok(cat.stride>bull.stride);
+ assert.ok(visitorGait("tall",2.2).pace>.5);
+ assert.equal(visitorGait("lyre",5).run,1);
+ for(const spec of species){
+  for(let i=0;i<=60;i++){
+   const g=visitorGait(spec.type,i/10,spec.name);
+   assert.ok(g.stance>.2&&g.stance<.9&&g.stride>=1&&Number.isFinite(g.lift));
+   for(let j=0;j<4;j++)assert.ok(Number.isFinite(importedGaitDelay(j,g,spec.type)));
+  }
+ }
 });
