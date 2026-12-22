@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {regions,species,fresh} from "../src/game.js";
-import {habitat,expandVisitorCensus,visitor,express,advance,calendar,validWildlife,visitorCompanions,claimCompanion,socialCompanion} from "../src/population.js";
+import {habitat,expandVisitorCensus,visitor,express,advance,calendar,validWildlife,visitorCompanions,claimCompanion,socialCompanion,collectVerified,retireUnrecovered} from "../src/population.js";
 import {disturbVisitor,visitorPressure,visitorPressureValid} from "../src/v4Habitat.js";
 import {regionSlot} from "../src/v4RegionSlots.js";
 import {expansionSiteWildlifeWeight,expansionResidentAvailable,expansionResidentPartition,expansionEncounterOrder,expansionPreferredSites} from "../src/v4ExpansionEcology.js";
@@ -69,4 +69,29 @@ test("solitary adult carnivores only accompany real juveniles, coyotes can group
  assert.equal(socialCompanion(bear,dam,adult,72,6),false);
  assert.equal(socialCompanion(bear,dam,cub,72,6),true);
  assert.equal(socialCompanion(coyote,dam,adult,72,6),true);
+});
+
+test("regional shed collection restores the exact ground object on a failed save",()=>{
+ const item={c:8,site:0,genes:{seed:"abc"},season:3,side:-1},w={ground:[item],sheds:[]};
+ assert.equal(collectVerified(w,item,()=>false,123),false);
+ assert.equal(w.ground[0],item);assert.equal(w.sheds.length,0);
+ assert.equal(collectVerified(w,item,()=>{throw Error("save failure")},123),false);
+ assert.equal(w.ground[0],item);assert.equal(w.sheds.length,0);
+ assert.equal(collectVerified(w,item,()=>true,123),"Shed collected");
+ assert.equal(w.ground.length,0);assert.equal(w.sheds.length,1);
+ assert.equal(collectVerified(w,item,()=>true,124),false);
+});
+
+test("unrecovered expansion residents retire once without harvest or cloned identity",()=>{
+ const slot=regionSlot("colorado"),elk=species.find(s=>s.name==="Elk");
+ const w=habitat({},slot,[elk],"e".repeat(32),false,true);
+ assert.ok(expandVisitorCensus(w,slot,[elk]));
+ const group=w.regions[slot].Elk,record=group[0],before=group.length;
+ assert.equal(retireUnrecovered(w,slot,elk,{...record}),false);
+ assert.equal(retireUnrecovered(w,0,elk,record),false);
+ assert.equal(retireUnrecovered(w,slot,elk,record),true);
+ assert.equal(group.length,before-1);
+ assert.equal(retireUnrecovered(w,slot,elk,record),false);
+ const candidateRegions=[...regions];candidateRegions[slot]=[elk];
+ assert.equal(validWildlife(w,candidateRegions),true);
 });

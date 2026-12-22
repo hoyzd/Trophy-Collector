@@ -7,6 +7,7 @@ on:
       - 'dev/model-intake/neutral_foreleg.py'
       - 'dev/model-intake/*expansion*'
       - '.github/workflows/phase7-model-candidates.yml'
+      - 'test/phase7-candidate-browser.py'
 permissions:
   contents: read
 jobs:
@@ -25,13 +26,22 @@ jobs:
           python dev/model-intake/inspect_expansion_sources.py candidate-output
           python dev/model-intake/inspect_expansion_landmarks.py candidate-output > candidate-output/landmarks.txt
           python dev/model-intake/test_expansion_gait.py
-          python dev/model-intake/test_expansion_proportions.py
           PYTHONPATH=dev python dev/model-intake/test_neutral_foreleg.py
           python dev/model-intake/rig_expansion_candidates.py candidate-output
           python dev/model-intake/animate_expansion_candidates.py candidate-output
           python dev/model-intake/validate_expansion_candidates.py candidate-output
+          python dev/model-intake/test_expansion_proportions.py
           python dev/model-intake/render_expansion_pose_review.py candidate-output
           python dev/model-intake/audit_trophy_reconstruction.py candidate-output
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3092 > /tmp/phase7-candidate-browser.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3092/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python test/phase7-candidate-browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -43,4 +53,5 @@ jobs:
             candidate-output/animated-candidates/
             candidate-output/pose-review/
             candidate-output/trophy-reconstruction/
+            candidate-output/browser-review/
           retention-days: 14

@@ -175,6 +175,14 @@ export function retire(w,c,spec,seed){
   if(c===ohio && w.farm.watch===seed)watch(w,null);
   return true;
 }
+// An unrecovered downed expansion resident is not a paid trophy.
+export function retireUnrecovered(w,c,spec,record){
+  if(!Number.isInteger(+c)||+c<8||!isVisitorSlot(c)||!spec||!record)return false;
+  const group=w.regions?.[c]?.[spec.name],i=group?.indexOf(record)??-1;
+  if(i<0)return false;
+  if(w.geneticsRevision===wildlifeRevision&&!archiveLineage(w,spec.name,record,"departed",calendar(w).tick))return false;
+  group.splice(i,1);return true;
+}
 // Natural predation is a separate population event, never a player harvest.
 export function retirePredated(w,c,spec,record){
   if(!isVisitorSlot(c)||!record)return false;
@@ -206,6 +214,17 @@ export function collect(w,item,date=Date.now()){
 }
 // Advance all discovered regions only at month boundaries. Active visitors
 // finish their current encounter before mortality and migration can remove them.
+// Collect actual scene evidence once. A failed persistence attempt must
+// restore the same ground item and not award an uncommitted collection.
+export function collectVerified(w,item,persist,date=Date.now()){
+ if(typeof persist!=="function")return false;
+ const index=w.ground.indexOf(item),length=w.sheds.length;
+ if(index<0)return false;
+ const result=collect(w,item,date);if(!result)return false;
+ let ok=false;try{ok=persist()===true;}catch{}
+ if(ok)return result;
+ w.sheds.splice(length);w.ground.splice(index,0,item);return false;
+}
 export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
   const start=w.seconds,end=start+seconds,from=biology(w),until=from+seconds*rate;
   const tracked=rate!==1 || w.bioSeconds!==undefined;

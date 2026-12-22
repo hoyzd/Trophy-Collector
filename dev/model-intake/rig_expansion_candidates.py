@@ -50,6 +50,15 @@ def factory(row,cfg):
                 original_x[new_x]=x
                 adjusted.append(((new_x,y,z),torso_normal(normal,derivative)))
             points,normals=map(list,zip(*adjusted))
+        if cfg.get('removeDegenerateTriangles'):
+            kept=[]
+            for a,b,c in zip(tris[::3],tris[1::3],tris[2::3]):
+                p,q,r=(points[i[0]] for i in (a,b,c))
+                u=[q[i]-p[i] for i in range(3)];v=[r[i]-p[i] for i in range(3)]
+                cross=(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])
+                if sum(x*x for x in cross)>1e-16:kept.extend((a,b,c))
+            assert len(kept)>=len(tris)*.99,'Unexpected geometry loss during degenerate removal'
+            tris=kept
         anchors={}
         parents={}
         def pos(cell,side=0):

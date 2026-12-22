@@ -16,7 +16,11 @@ const config=Object.freeze({
  "Red fox":{file:"red-fox",torso:[.025,.24,.15,.096,.067]},
  "Wild boar":{file:"wild-boar",torso:[-.08,.48,.41,.25,.20]},
  "Snowshoe hare":{file:"snowshoe-hare",torso:[-.025,.13,.10,.09,.07],hop:true},
- "Marmot":{file:"yellow-bellied-marmot",torso:[-.025,.20,.15,.15,.10],resting:true}
+ "Marmot":{file:"yellow-bellied-marmot",torso:[-.025,.20,.15,.15,.10],resting:true},
+ "Gray wolf":{file:"gray-wolf",torso:[.02,.48,.32,.19,.14]},
+ "Bobcat":{file:"bobcat",torso:[.01,.35,.21,.15,.12]},
+ "Raccoon":{file:"raccoon",torso:[.03,.25,.16,.10,.105]},
+ "Canada lynx":{file:"canada-lynx",torso:[.025,.39,.24,.17,.105]}
 });
 export const expansionCandidateNames=Object.freeze(Object.keys(config));
 export const expansionCandidateFile=name=>config[name]?.file??null;
@@ -53,7 +57,7 @@ export function expansionCandidateModel(asset,scene,name,genes={},reviewRevision
  function fieldPose(a,dt,trail,t,height){
   if(disposed)return;
   const speed=Math.max(0,a.velocity??0)/unit;
-  const mode=c.resting?"Idle":a.mode==="alert"||a.mode==="watch"?"Alert":speed>.08&&c.hop?"Hop":speed>1.8?"Run":speed>.08?"Walk":"Idle";
+  const mode=c.resting?(a.mode==="alert"||a.mode==="watch"?"Alert":"Idle"):a.mode==="alert"||a.mode==="watch"?"Alert":speed>.08&&c.hop?"Hop":speed>1.8?"Run":speed>.08?"Walk":"Idle";
   setMode(mode);active.timeScale=mode==="Walk"?T.MathUtils.clamp(speed/.9,.5,1.65):mode==="Run"?T.MathUtils.clamp(speed/2.6,.6,1.65):mode==="Hop"?T.MathUtils.clamp(speed/1.6,.65,1.5):1;
   mixer.update(Math.max(0,Math.min(dt,.15)));
   groundRig(a,height);

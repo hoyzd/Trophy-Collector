@@ -11,8 +11,12 @@ for row in rows:
     try:
         expected='https://cdn.mint.gg/owned-artifacts/'+row['artifact']
         assert row['url']==expected and len(row['artifact'])==64
-        with urllib.request.urlopen(urllib.request.Request(expected,headers={'User-Agent':'TrophyCollectorAssetIntake/1.0'}),timeout=35) as response:
-            data=response.read(16*1024*1024+1)
+        cached=out/(row['slug']+'.glb')
+        if cached.is_file() and row.get('sha256') and hashlib.sha256(cached.read_bytes()).hexdigest()==row['sha256']:
+            data=cached.read_bytes()
+        else:
+            with urllib.request.urlopen(urllib.request.Request(expected,headers={'User-Agent':'TrophyCollectorAssetIntake/1.0'}),timeout=50) as response:
+                data=response.read(16*1024*1024+1)
         assert 20<=len(data)<=16*1024*1024, 'Unexpected asset size'
         magic,version,total=struct.unpack_from('<4sII',data)
         assert magic==b'glTF' and version==2 and total==len(data),'Invalid GLB'

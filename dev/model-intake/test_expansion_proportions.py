@@ -1,5 +1,5 @@
 """Check the anatomical warp and the actual regenerated GLB dimensions."""
-import json,math,struct,sys,unittest
+import json,math,os,struct,sys,unittest
 from pathlib import Path
 from expansion_proportions import torso_warp,torso_normal,combined_warp
 class Proportions(unittest.TestCase):
@@ -20,7 +20,7 @@ class Proportions(unittest.TestCase):
         self.assertGreater(warp(.52)[1],1.)
         self.assertAlmostEqual(warp(-.9)[1],1.)
     def test_actual_glb_proportions(self):
-        root=Path('candidate-output')
+        root=Path(os.environ.get('PHASE7_CANDIDATE_ROOT','candidate-output'))
         profiles=json.loads((Path(__file__).parent/'expansion-rig-landmarks.json').read_text())
         def bounds(path):
             data=path.read_bytes();doc=json.loads(data[20:20+struct.unpack_from('<I',data,12)[0]])
