@@ -27,6 +27,32 @@ with sync_playwright() as p:
       const a=build(scene,spec,false,g),b=build(scene,spec,false,{...g,coat:"Melanistic"});
       if(a.bodyVersion!=="leopard-2"||b.bodyVersion!==a.bodyVersion)throw Error("Registry fell back");
       if(a.meshes[0].geometry!==b.meshes[0].geometry||a.meshes[0].skeleton===b.meshes[0].skeleton||a.meshes[0].material===b.meshes[0].material)throw Error("Bad resource ownership");
+      // Check the actual deformed visible skin in a settled standing pose.
+      // Bone orientation alone missed the curled paws and tilted face.
+      Object.assign(b,{spec,genes:g,mode:"watch",velocity:0,hurt:0});
+      b.fieldPose(b,0,null,0,()=>0);
+      const skin=b.meshes[0],positions=skin.geometry.attributes.position,weights=skin.geometry.attributes.skinWeight,indices=skin.geometry.attributes.skinIndex;
+      const groups=new Map(),point=new T.Vector3();
+      skin.skeleton.update();
+      for(let i=0;i<positions.count;i++){
+        let k=0;
+        for(let j=1;j<4;j++)if(weights.getComponent(i,j)>weights.getComponent(i,k))k=j;
+        const name=skin.skeleton.bones[indices.getComponent(i,k)].name;
+        skin.getVertexPosition(i,point).applyMatrix4(skin.matrixWorld);
+        b.root.worldToLocal(point);
+        const row=groups.get(name)??{sum:new T.Vector3(),min:Infinity,n:0};
+        row.sum.add(point);row.min=Math.min(row.min,point.y);row.n++;
+        groups.set(name,row);
+      }
+      const region=name=>{const r=groups.get(name);if(!r?.n)throw Error("Missing skin region "+name);return {center:r.sum.clone().divideScalar(r.n),min:r.min};};
+      const feet=["Bip01_L_Finger0_023","Bip01_R_Finger0_028","Bip01_L_Foot_036","Bip01_R_Foot_040"].map(region);
+      const foreOffsets=["Bip01_L_UpperArm_020","Bip01_R_UpperArm_025"].map((name,i)=>{
+        const shoulder=b.root.worldToLocal(b.root.getObjectByName(name).getWorldPosition(new T.Vector3()));
+        return {x:feet[i].center.x-shoulder.x,y:shoulder.y-feet[i].center.y};
+      });
+      const eye=region("BN_Eye_L_01_017").center,mouth=region("BN_Mouth_0_016").center;
+      const stance={soleSpread:Math.max(...feet.map(p=>p.min))-Math.min(...feet.map(p=>p.min)),foreOffsets,eyeAboveMouth:eye.y-mouth.y,mouthForward:mouth.x-eye.x};
+      const stancePass=stance.soleSpread<.12&&foreOffsets.every(p=>Math.abs(p.x)<.18&&p.y>.12)&&stance.eyeAboveMouth>.02&&stance.mouthForward>-.06;
       Object.assign(a,{spec,genes:g,mode:"walk",velocity:.7,hurt:0,impacts:[],dir:1,phase:1});
       a.root.position.set(2,0,-18);a.root.rotation.y=.45;
       const terrain=(x,z)=>.04*x+.02*z,trail={step(){}};
@@ -54,17 +80,20 @@ with sync_playwright() as p:
       const view=studio(host,spec,saved.genes,false,undefined,archived);
       const anchor=impact.path.reduce((node,i)=>node?.children[i],view.model.root);
       if(!anchor?.isBone||anchor.name!==result.part.name)throw Error("Saved contact path changed");
+      view.frame(0,.08);
+      const side=document.createElement("img");side.src=view.canvas.toDataURL();await side.decode();
       view.frame(.7,.16);
       const image=view.canvas.toDataURL(),visual=document.createElement('img');visual.src=image;await visual.decode();
       view.dispose();
       a.dispose();
       if(!b.meshes[0].geometry.attributes.position.count)throw Error("Shared geometry lost");
       b.dispose();
-      document.body.replaceChildren(visual);
-      return {bodyVersion:saved.bodyVersion,contactZone:impact.zone,contactDepth:path.length,poseAndSizeStable:JSON.stringify(g)===before,assetVertices:view.model.meshes[0].geometry.attributes.position.count};
+      document.body.replaceChildren(side,visual);
+      return {stance,stancePass,bodyVersion:saved.bodyVersion,contactZone:impact.zone,contactDepth:path.length,poseAndSizeStable:JSON.stringify(g)===before,assetVertices:view.model.meshes[0].geometry.attributes.position.count};
     }""")
     assert not errors,errors
     assert report["poseAndSizeStable"],report
-    page.screenshot(path=str(out/"leopard-runtime.jpg"))
+    page.screenshot(path=str(out/"leopard-runtime.jpg"),full_page=True)
     (out/"leopard-runtime.json").write_text(json.dumps(report,indent=2))
+    assert report["stancePass"],report["stance"]
     browser.close()
