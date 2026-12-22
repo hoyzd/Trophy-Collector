@@ -1,0 +1,562 @@
+// Original staged environmental clues for the existing African contracts.
+// A clue is a physical rendered artifact associated with authored field notes;
+// it does NOT claim a scripted animal encounter or a photographic identification.
+// No launch routes or rewards are granted here. Actual six-site runtime review
+// is mandatory before any descriptor becomes a playable field.
+import * as T from "../vendor/three.module.min.js";
+const rows=[["serengeti.chipped-hoof",0,0,"Gazelle","chipped-hoof",0.3,-10.5],["serengeti.clay-grooves",0,1,"Warthog","silt-grooves",1.2,-11.2],["serengeti.red-strap",0,2,"Wildebeest","red-strap",-1,-10.7],["serengeti.lightning-mark",0,3,"Zebra","striped-fiber",1.5,-12],["serengeti.bell-buckle",0,4,"Lion","bell-buckle",-1.4,-11.5],["rift-valley.acrobatic-clue",1,0,"Impala","paired-hooves",-0.8,-11.1],["rift-valley.spiral-bark",1,1,"Kudu","spiral-bark",1.4,-12.2],["rift-valley.salt-clue",1,2,"Eland","salt-crystals",-1.5,-12],["rift-valley.branch-clue",1,3,"Leopard","branch-claw",1.1,-10.3],["rift-valley.toll-clue",1,4,"Buffalo","broken-rail",-1.3,-13.4],["okavango.dry-island",2,4,"Lechwe","landing-marker",1.7,-9.3],["okavango.rope-hair",2,0,"Waterbuck","rope-fiber",-1,-10.5],["okavango.ferry-wake",2,3,"Crocodile","wake-trace",1.5,-11.1],["okavango.damaged-hull",2,0,"Hippo","damaged-hull",2.1,-12.3],["okavango.old-migration",2,5,"Elephant","large-tracks",-1.1,-12.2],["kalahari.salt-lines",3,0,"Oryx","salt-lines",0.6,-11],["kalahari.fence-gap",3,2,"Springbok","fence-crossing",-1.2,-13.1],["kalahari.grille-feather",3,3,"Ostrich","feather",1,-9.8],["kalahari.released-collar",3,4,"Cheetah","released-collar",-1.7,-10.2],["kalahari.polished-stump",3,2,"Rhino","polished-stump",1.4,-13.4],["west-congo.fallen-fruit",4,0,"Duiker","fallen-fruit",0.5,-9.9],["west-congo.silt-grooves",4,1,"Bongo","silt-grooves",-0.8,-10.7],["west-congo.blocked-fork",4,2,"Okapi","striped-fiber",1.7,-12.1],["west-congo.root-crate",4,3,"Bushpig","root-crate",-1.4,-11.3],["west-congo.canopy-clue",4,4,"Leopard","canopy-fork",1.2,-12.6],["east-congo.reed-marker",5,0,"Sitatunga","splayed-hoof",-1,-10.1],["east-congo.lantern-mark",5,1,"Bushpig","chewed-root",1.4,-11.2],["east-congo.paired-bark",5,2,"Bongo","paired-bark",-1.3,-12.2],["east-congo.wire-fragment",5,5,"Bongo","wire-fragment",1.4,-9.5],["east-congo.rail-marks",5,3,"Buffalo","broken-rail",-1.4,-12.4],["east-congo.split-post",5,4,"Buffalo","split-post",1.7,-10.5],["east-congo.memory-turn",5,5,"Elephant","large-tracks",-1.5,-12.3]];
+const originalDescriptions=Object.freeze(rows.map(([jobId,region,site,species,style,x,z])=>
+ Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"legacy-clue-1"})));
+// Exact authored Serengeti physical review: three positions improved
+// beyond one clear ray to whole-prop sightlines. All five source art
+// revisions remain immutable and previous placement records archive-only.
+const previousOffsets=new Map([
+ ["serengeti.red-strap",{x:-2,z:-10.5}],
+ ["serengeti.bell-buckle",{x:-2,z:-11}]
+]);
+const currentOffsets=new Map([
+ ["serengeti.chipped-hoof",{x:0,z:-10.5}],
+ ["serengeti.red-strap",{x:-2.5,z:-10.5}],
+ ["serengeti.bell-buckle",{x:-.5,z:-11.5}]
+]);
+const otherReviewedOffsets=new Map([
+ ["okavango.rope-hair",{x:0,z:-10}],
+ ["okavango.damaged-hull",{x:.5,z:-12}]
+]);
+const legacyHistory=Object.freeze([
+ ...originalDescriptions.filter(d=>d.region===0||otherReviewedOffsets.has(d.jobId)),
+ ...originalDescriptions.filter(d=>previousOffsets.has(d.jobId)).map(d=>Object.freeze({...d,...previousOffsets.get(d.jobId),revision:"legacy-clue-2"}))
+]);
+const descriptions=Object.freeze(originalDescriptions.map(d=>d.region===0?
+ Object.freeze({...d,...(currentOffsets.get(d.jobId)??{}),revision:previousOffsets.has(d.jobId)?"legacy-clue-3":"legacy-clue-2"}):otherReviewedOffsets.has(d.jobId)?Object.freeze({...d,...otherReviewedOffsets.get(d.jobId),revision:"legacy-clue-2"}):d));
+// Colorado physical record props reuse the same live ray/dwell witness.
+// Coordinates are staged dry-ground candidates, not a reviewed runtime site.
+const coloradoRows=[
+ ["colorado.carved-tree",8,0,"Mule","aspen-carving",1.6,-20],
+ ["colorado.late-call",8,1,"Elk","field-recorder",-1.7,-18.8],
+ ["colorado.chipped-curl",8,1,"Bighorn sheep","horn-fragment",2.1,-22.3],
+ ["colorado.coal-clue",8,3,"Black bear","berry-field-book",-1.2,-19.1],
+ ["colorado.lookout-clue",8,4,"Mountain lion","lookout-sign",1.2,-21.4]
+];
+const coloradoDescriptions=Object.freeze(coloradoRows.map(([jobId,region,site,species,style,x,z])=>
+ Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"colorado-clue-2"})));
+export const coloradoClueDescriptors=()=>coloradoDescriptions.map(d=>({...d}));
+const canonicalClueSpecies=(desc,label)=>desc.region===8&&label==="Mule deer"?"Mule":label;
+// Six distinct required Florida physical clue props; two separate drainage
+// clues support the fourth chapter. Static marks never stand in for a live
+// animal identity, camera image or scripted introduction.
+const floridaRows=[
+ ["florida.crest-clue",9,0,"Green iguana","canal-crest-record",1.4,-18],
+ ["florida.seedling-clue",9,3,"Feral hog","uprooted-seedling",-1.5,-19],
+ ["florida.fan-clue",9,3,"Osceola turkey","fan-field-record",2.3,-19],
+ ["florida.skin-mark",9,5,"Burmese python","shed-skin-record",-1.4,-17],
+ ["florida.drainpipe-clue",9,5,"Burmese python","drainage-remnant",2,-24],
+ ["florida.scar-clue",9,4,"American alligator","wetland-scar-record",-1.2,-18]
+];
+const floridaDescriptions=Object.freeze(floridaRows.map(([jobId,region,site,species,style,x,z])=>
+ Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"florida-clue-1"})));
+export const expansionClueDescriptors=region=>[...coloradoDescriptions,...floridaDescriptions].filter(d=>d.region===region).map(d=>({...d}));
+const byJob=new Map([...descriptions,...coloradoDescriptions,...floridaDescriptions].map(d=>[d.jobId,d]));
+// Earlier artwork revisions are archive-only. They can validate an exact
+// historic shipped review but never spawn an obsolete prop in live gameplay.
+const coloradoHistory=Object.freeze(coloradoDescriptions.map(d=>Object.freeze({...d,revision:"colorado-clue-1"})));
+const descriptorRevisions=new Map([...descriptions,...legacyHistory,...coloradoDescriptions,...coloradoHistory,...floridaDescriptions].map(d=>[d.jobId+"/"+d.revision,d]));
+export const archivedClueDescriptor=(jobId,revision)=>{const d=descriptorRevisions.get(jobId+"/"+revision);return d?{...d}:null;};
+const witnesses=new WeakMap();
+const finite=n=>typeof n==="number"&&Number.isFinite(n);
+const rev=s=>typeof s==="string"&&/^[a-z0-9.-]{1,80}$/.test(s);
+function requirement(job,revision){
+ const desc=revision===undefined?byJob.get(job?.id):descriptorRevisions.get(job?.id+"/"+revision);
+ if(!desc||job.region!==desc.region||job.site!==desc.site||job.survey!==true||job.readiness!=="reviewed")return null;
+ const matches=job.objective?.requirements?.filter(r=>r.kind==="evidence"&&r.count===1&&r.distinctBy==="evidenceId"&&
+   r.where?.evidenceId===desc.id&&canonicalClueSpecies(desc,r.where.species)===desc.species&&r.where.site===desc.site);
+ return matches?.length===1?desc:null;
+}
+const inBounds=(view,x,z)=>finite(x)&&finite(z)&&Math.abs(x)<=view.half-2&&z<=-2&&z>=-view.far+2;
+const point=p=>finite(p?.x)&&finite(p?.z);
+function observerFrame(view){
+ if(view.pose!==undefined){
+  const pose=view.pose;
+  if(!point(pose)||!finite(pose.yaw)||pose.checkedSightline!==true||!rev(pose.id))return null;
+  const fx=-Math.sin(pose.yaw),fz=-Math.cos(pose.yaw);
+  return {anchor:{x:pose.x,z:pose.z},focus:{x:pose.x+fx*10,z:pose.z+fz*10}};
+ }
+ return point(view.anchor)&&point(view.focus)?{anchor:view.anchor,focus:view.focus}:null;
+}
+// Transform an authored observer-local offset against a fixed physical
+// viewpoint pose. This creates a candidate, not a review or a launch grant.
+// Camera lateral movement/aim must not move the artifact.
+export function cluePlacementCandidate(desc,view,terrain){
+ if(!desc||descriptorRevisions.get(desc.jobId+"/"+desc.revision)?.id!==desc.id||view?.region!==desc.region||view.site!==desc.site||
+    !rev(view.revision)||!rev(view.poseRevision)||!observerFrame(view)||
+    !finite(view.half)||!finite(view.far)||typeof terrain?.water!=="function"||typeof terrain?.height!=="function")return null;
+ const canonical=descriptorRevisions.get(desc.jobId+"/"+desc.revision);
+ if(["id","jobId","region","site","species","style","x","z","revision"].some(k=>desc[k]!==canonical[k]))return null;
+ const {anchor,focus}=observerFrame(view),dx=focus.x-anchor.x,dz=focus.z-anchor.z,n=Math.hypot(dx,dz);
+ if(n<1)return null;
+ const fx=dx/n,fz=dz/n;
+ const x=anchor.x-fz*desc.x-fx*desc.z,z=anchor.z+fx*desc.x-fz*desc.z;
+ if(!inBounds(view,x,z)||terrain.water(x,z)||!finite(terrain.height(x,z)))return null;
+ return Object.freeze({id:desc.id,region:desc.region,site:desc.site,localX:desc.x,localZ:desc.z,x,z,
+   poseRevision:view.poseRevision,viewRevision:view.revision,clueRevision:desc.revision,reviewed:false});
+}
+function cluePosition(view,desc){
+ if(view?.reviewed!==true||view.region!==desc.region||view.site!==desc.site||!rev(view.revision)||
+   !finite(view.half)||view.half<=2||!finite(view.far)||view.far<8)return null;
+ // Backward-compatible origin-frame reviewed views are only for existing
+ // exact fixed-position registries. Any alternate pose requires an explicitly
+ // reviewed immutable placement entry from the same physical site registry.
+ const poseAware=view.pose!==undefined||view.anchor!==undefined||view.focus!==undefined||view.poseRevision!==undefined||view.cluePlacements!==undefined;
+ if(!poseAware)return inBounds(view,desc.x,desc.z)&&desc.z<=-5?{x:desc.x,z:desc.z}:null;
+ const entry=view.cluePlacements?.[desc.id];
+ if(!entry||!point(entry)||entry.reviewed!==true||!rev(entry.placementRevision)||entry.viewRevision!==view.revision||
+    entry.poseRevision!==view.poseRevision||entry.clueRevision!==desc.revision||
+    entry.id!==desc.id||entry.region!==desc.region||entry.site!==desc.site||
+    entry.localX!==desc.x||entry.localZ!==desc.z)return null;
+ // Recompute geometry against the immutable registered pose. A changed
+ // placement cannot be made authoritative by copying the old review flag.
+ const c=cluePlacementCandidate(desc,view,{water:()=>false,height:()=>0});
+ if(!c||Math.abs(c.x-entry.x)>1e-7||Math.abs(c.z-entry.z)>1e-7)return null;
+ return {x:entry.x,z:entry.z,placementRevision:entry.placementRevision,poseRevision:view.poseRevision,localX:desc.x,localZ:desc.z};
+}
+const approvedView=(view,desc)=>!!cluePosition(view,desc);
+export const legacyClueDescriptors=()=>descriptions.map(d=>({...d}));
+
+// Small authored meshes instead of generic pins/placeholder text. Colors and
+// silhouettes distinguish actual sign, damaged objects, and route markers.
+// They stay static and cannot serve as proof of a dynamic scene.
+function buildClue(style,region){
+ const g=new T.Group(),mats=new Map();
+ const material=(color,roughness=.92,metalness=0)=>{
+  const key=[color,roughness,metalness].join("/");
+  if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness,metalness}));
+  return mats.get(key);
+ };
+ const mesh=(geo,color,x,y,z,rx=0,ry=0,rz=0,roughness=.92,metalness=0)=>{
+  const m=new T.Mesh(geo,material(color,roughness,metalness));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);g.add(m);return m;
+ };
+ const wood=0x76513a,old=0x4e382a,dark=0x32291e,soil=0x99754b,clay=0xa35c39,steel=0x777775;
+ const box=(x,y,z,w,h,d,color=wood,rx=0,ry=0,rz=0)=>mesh(new T.BoxGeometry(w,h,d),color,x,y,z,rx,ry,rz);
+ const cylinder=(x,y,z,r1,r2,h,color=wood,rx=0,ry=0,rz=0,segments=10)=>mesh(new T.CylinderGeometry(r1,r2,h,segments),color,x,y,z,rx,ry,rz);
+ const ball=(x,y,z,w,h,d,color)=>{const m=mesh(new T.SphereGeometry(1,12,8),color,x,y,z);m.scale.set(w,h,d);return m;};
+ const ring=(x,y,z,r,t,color=steel,rx=0,ry=0,rz=0)=>mesh(new T.TorusGeometry(r,t,8,20),color,x,y,z,rx,ry,rz,.7,.6);
+ const rod=(a,b,r,color=wood)=>{
+  const from=new T.Vector3(...a),to=new T.Vector3(...b),v=new T.Vector3().subVectors(to,from);
+  const mid=from.clone().addScaledVector(v,.5),m=cylinder(mid.x,mid.y,mid.z,r,r,v.length(),color);
+  m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return m;
+ };
+ const base=(w=1.1,d=.86,color=soil)=>box(0,.025,0,w,.05,d,color);
+ const organicPatch=(w,d,color)=>{
+  const shape=new T.Shape();
+  for(let i=0;i<30;i++){
+   const a=i*Math.PI/15,r=1+.10*Math.sin(i*1.9)+.08*Math.cos(i*.47);
+   const x=w*.5*Math.cos(a)*r,z=d*.5*Math.sin(a)*r;
+   if(i===0)shape.moveTo(x,z);else shape.lineTo(x,z);
+  }
+  shape.closePath();return mesh(new T.ShapeGeometry(shape),color,0,.023,0,-Math.PI/2);
+ };
+ const ribbon=(color)=>{
+  const vertices=[],indices=[],n=20;
+  for(let i=0;i<=n;i++){
+   const t=i/n,x=-.47+t*.94,y=.055+.025*Math.sin(t*Math.PI*2),z=.045*Math.sin(i*.37);
+   const w=.063*(1-.10*Math.sin(i*2.1))*(i===n?.55:1);
+   vertices.push(x,y,z-w,x,y+.008*Math.sin(i),z+w);
+   if(i<n){let k=2*i;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const strip=mesh(geo,color,0,0,0);strip.material.side=T.DoubleSide;
+  for(let i=0;i<5;i++)rod([.44,.063,-.043+i*.018],[.51+i*.012,.045,-.05+i*.022],.004,0x9b4f39);
+ };
+ const print=(x,z,scale=1,splay=0,color=dark)=>{
+  for(const side of [-1,1]){
+   const m=ball(x+side*.084*scale,.055,z,.066*scale,.014,.13*scale,color);
+   m.rotation.y=side*splay;
+  }
+ };
+ const hoofBed=(large=false,splay=0,chipped=false)=>{
+  base(large?1.3:.95,large?1.25:1.03,soil);
+  if(large){for(const [x,z] of [[-.22,-.19],[.22,.19]])ball(x,.055,z,.2,.018,.22,dark);}
+  else{
+   print(-.19,-.2,1,splay);
+   print(.19,.22,.87,splay);
+   if(chipped)box(-.13,.065,-.29,.033,.013,.06,soil,0,0,.2);
+  }
+ };
+ const bark=(spiral=false)=>{
+  cylinder(0,.31,0,.25,.29,.62,old);
+  for(let i=0;i<7;i++)rod([Math.cos(i*.9)*.24,.05,Math.sin(i*.9)*.24],
+   [Math.cos(i*.9)*.25,.59,Math.sin(i*.9)*.25],.022,wood);
+  if(spiral){let prev;for(let i=0;i<=20;i++){const p=[Math.cos(i*.38)*.257,.1+i*.02,Math.sin(i*.38)*.257];if(prev)rod(prev,p,.016,0xc9ae7b);prev=p;}}
+  else for(const x of [-.09,.09])rod([x,.09,.255],[x+.035,.48,.255],.015,0xb98c5c);
+ };
+ const fiber=(stripe=true)=>{
+  rod([-.45,.05,-.14],[.48,.35,.13],.069,wood);
+  for(let i=0;i<14;i++)rod([-.12+i*.019,.235,-.04],[.13+i*.016,.29+(i%4)*.028,.02+(i%3)*.045],.009,stripe?(i%2?0xe8e2d2:0x262220):0xe5dcc9);
+ };
+ const rail=(split=false)=>{
+  for(const x of [-.33,.35])box(x,.25,0,.12,.5,.12,old,0,0,x<0?.12:-.45);
+  box(-.14,.29,0,.64,.1,.1,wood,0,.1,-.35);
+  box(.28,.13,.1,.32,.08,.08,wood,0,.3,-.28);
+  for(let i=0;i<6;i++)rod([-.02,.29+i*.011,.05],[.16+i*.015,.2+i*.02,.03],.015,0xc8aa77);
+  if(split)rod([.35,.17,.02],[.22,.56,.12],.034,0xb98c5c);
+ };
+ const rope=()=>{
+  for(let i=0;i<18;i++){
+   const a=i*.51,x=-.42+i*.047;
+   ring(x,.075+Math.sin(a)*.018,.08+Math.cos(a)*.028,.042,.015,0xbba27a,0,Math.PI/2,a);
+  }
+  for(let i=0;i<8;i++)rod([.03+i*.02,.105,.1],[.05+i*.02,.23,.11+i*.007],.006,0xe9e1d2);
+ };
+ switch(style){
+  case "chipped-hoof":
+   if(region===0){
+    organicPatch(1.0,1.08,0xb39965);
+    print(-.19,-.2,1,.04,0x66533a);print(.19,.22,.87,.04,0x69543b);
+    box(-.13,.062,-.29,.033,.013,.06,0xb39965,0,0,.2);
+    for(let i=0;i<6;i++)ball(Math.sin(i*2.5)*.44,.026,Math.cos(i*2.5)*.42,.023,.008,.025,0x8b7750);
+   }else hoofBed(false,.0,true);break;
+  case "paired-hooves":hoofBed();break;
+  case "splayed-hoof":hoofBed(false,.25);break;
+  case "large-tracks":hoofBed(true);break;
+  case "salt-lines":hoofBed();for(let i=0;i<10;i++)ball(-.42+i*.085,.06,.36,.038,.012,.03,0xe3dcc5);break;
+  case "silt-grooves":
+   if(region===0){
+    organicPatch(1.18,.87,0xa97047);
+    for(const x of [-.22,.22]){
+     let prior;for(let i=0;i<=11;i++){const p=[x+Math.sin(i*.57)*.023,.036,-.34+i*.061];if(prior)rod(prior,p,.026,0x66442e);prior=p;}
+     for(let i=0;i<7;i++)ball(x+.065,.030,-.26+i*.084,.024,.007,.037,0xb47c53);
+    }
+   }else {base(1.1,.85,clay);for(const x of [-.22,.22])box(x,.052,0,.073,.012,.69,dark,0,.14);}break;
+  case "red-strap":
+   if(region===0){ribbon(0x8b4733);ring(-.47,.071,0,.095,.017,0x81765d,Math.PI/2);}
+   else {for(let i=0;i<7;i++)box(-.34+i*.1,.06+(i%3)*.025,.04*Math.sin(i),.12,.04,.14,0x923f2c,0,i*.025);ring(.37,.08,0,.096,.022,steel,Math.PI/2);}break;
+  case "striped-fiber":
+   fiber(true);
+   if(region===0){rod([-.24,.10,-.14],[-.40,.22,.12],.024,old);rod([.23,.24,.08],[.37,.34,-.08],.027,old);
+    for(let i=0;i<6;i++)rod([-.11+i*.025,.24,.06],[.02+i*.019,.28,.12+i*.008],.004,i%2?0xd7d2c5:0x3c3530);}
+   break;
+  case "bell-buckle":
+   ring(0,.11,0,.22,.029,0x91764a,Math.PI/2);
+   rod([-.18,.13,0],[.18,.13,0],.020,0x7b7662);
+   if(region===0){box(.035,.067,-.13,.17,.025,.12,0x643e2d,0,.25);
+    for(let i=0;i<5;i++)rod([-.04+i*.026,.070,-.18],[.02+i*.014,.055,-.24],.004,0x7f5034);}
+   else box(.04,.09,-.13,.19,.04,.15,0x742c21,0,.25);break;
+  case "spiral-bark":bark(true);break;
+  case "paired-bark":bark(false);break;
+  case "salt-crystals":
+   base(1.1,.8,soil);
+   for(let i=0;i<24;i++)mesh(new T.OctahedronGeometry(.035+(i%4)*.009),0xf2ead9,Math.sin(i*1.84)*.46,.065+(i%3)*.018,Math.cos(i*1.2)*.32,i*.19,.4,.2,.7);
+   break;
+  case "branch-claw":case "canopy-fork":
+   rod([-.41,.025,-.09],[.29,.59,.04],.11,wood);rod([0,.3,0],[-.32,.67,.11],.072,old);
+   for(let i=0;i<4;i++)rod([-.06+i*.047,.31,.108],[-.02+i*.047,.49,.11],.012,0xd3b58c);
+   break;
+  case "broken-rail":rail();break;
+  case "split-post":rail(true);break;
+  case "landing-marker":base(.8,.7,soil);cylinder(.06,.31,0,.038,.05,.59,old);box(.06,.52,0,.22,.06,.08,0xc6a470);print(-.22,.22,1,.25);break;
+  case "rope-fiber":rope();break;
+  case "wake-trace":
+   // Shoreline aftermath only, not a claimed live animal or dynamic wake.
+   base(1.1,.9,0x82795b);
+   for(let i=0;i<13;i++)rod([-.46+i*.077,.05,-.12],[-.41+i*.077,.22,.16+Math.sin(i)*.05],.014,0x70804a);
+   for(let i=0;i<3;i++)box(0,.055,-.32+i*.063,.72-i*.12,.012,.034,0x514b33);
+   break;
+  case "damaged-hull":
+   for(let i=0;i<5;i++)box(-.5+i*.24,.14,.03,.24,.095,.77,0x72583a,0,0,(i-2)*.13);
+   box(.27,.102,.1,.23,.019,.21,dark,.02);for(let i=0;i<5;i++)rod([.16,.15,-.09+i*.04],[.39,.22,.04+i*.04],.012,0xcfb492);
+   break;
+  case "fence-crossing":hoofBed();for(const x of [-.49,.49])box(x,.31,-.26,.065,.61,.07,old);
+   for(const y of [.27,.48])rod([-.49,y,-.26],[.49,y,-.26],.012,steel);break;
+  case "feather":
+   rod([-.38,.055,0],[.42,.095,0],.018,0xc5b99c);
+   for(let i=0;i<15;i++)for(const side of [-1,1])rod([-.29+i*.043,.065,0],[-.39+i*.059,.07,side*Math.sin((i+1)*Math.PI/17)*.23],.009,i%2?0x3c3a35:0xd0c5ac);
+   break;
+  case "released-collar":
+   ring(0,.075,0,.26,.037,0x493b2f,Math.PI/2);box(.25,.095,0,.13,.09,.13,0x55564f);
+   rod([-.12,.08,.23],[-.28,.1,.35],.014,0x898784);break;
+  case "polished-stump":bark(false);cylinder(0,.32,0,.264,.266,.15,0xb99057);break;
+  case "fallen-fruit":
+   base(.78,.66,old);
+   for(let i=0;i<5;i++)ball(-.3+i*.14,.115,Math.sin(i)*.19,.078,.077,.09,i%2?0x8e7731:0xa6562a);break;
+  case "root-crate":
+   base(.79,.63,wood);
+   for(let i=0;i<3;i++){
+    box(-.38+i*.38,.16,-.29,.24,.18,.055,old);box(-.38+i*.38,.16,.29,.24,.18,.055,old);
+   }
+   for(let i=0;i<5;i++)rod([-.31+i*.13,.11,-.2],[-.23+i*.12,.17,.22],.051,0x846040);
+   break;
+  case "chewed-root":
+   base(.82,.76,soil);
+   for(let i=0;i<4;i++)rod([-.34+i*.18,.11,-.29],[-.22+i*.15,.12,.26-(i%2)*.13],.063,0x84613a);
+   for(let i=0;i<7;i++)ball(.02+i*.027,.07,.19,.025,.02,.025,0xe9d5ac);break;
+  case "wire-fragment":
+   rod([-.35,.06,-.08],[0,.32,0],.024,steel);rod([0,.32,0],[.23,.18,.22],.024,steel);rod([.23,.18,.22],[.4,.035,.09],.024,steel);
+   rod([-.43,.035,.22],[.47,.24,-.14],.045,old);break;
+  case "aspen-carving":{
+   // Irregular tapered broken aspen, with pale bark, dark lenticels
+   // and its carved trail motif; the actual specimen is not present.
+   const rings=11,sides=19,vertices=[],indices=[];
+   for(let i=0;i<=rings;i++)for(let j=0;j<sides;j++){
+    const a=j*Math.PI*2/sides,t=i/rings;
+    const radius=(.29-.10*t)*(1+.09*Math.sin(a*3+t*3)+.035*Math.cos(a*7+i))+(i===0?.09:0);
+    vertices.push(Math.cos(a)*radius+.075*t*t,2.15*t-1.075+(i===rings?.09*Math.sin(a*5):0),Math.sin(a)*radius);
+    if(i<rings){const k=i*sides+j,n=i*sides+(j+1)%sides;indices.push(k,k+sides,n,n,k+sides,n+sides);}
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+   mesh(geo,0xd4cbb5,0,1.075,0);
+   cylinder(.075,2.135,0,.175,.19,.055,0x99846c,0,0,0,17);
+   for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    rod([Math.cos(a)*.16,.21,Math.sin(a)*.16],[Math.cos(a)*.47,.045,Math.sin(a)*.47],.065,0xbbad94);
+   }
+   rod([-.13,1.54,.02],[-.43,1.81,.05],.095,0xc2b9a4);ball(-.43,1.81,.05,.088,.085,.088,0x96816a);
+   for(let i=0;i<26;i++){
+    const y=.17+i*.066;
+    const x=Math.sin(i*1.77)*.14,z=Math.sqrt(Math.max(.008,(.27-y*.035)**2-x*x))+.012;
+    rod([x-.022,y,z],[x+.026,y+.009*Math.sin(i),z],.009,i%3?0x62594d:0x81705e);
+   }
+   for(const side of [-1,1]){
+    rod([.01,.87,.267],[side*.12+.01,1.18,.226],.014,0x514433);
+    rod([side*.065+.01,1.03,.255],[side*.16+.01,1.05,.212],.012,0x514433);
+    rod([side*.088+.01,1.10,.244],[side*.145+.01,1.23,.219],.012,0x514433);
+   }
+   break;
+  }
+  case "field-recorder":{
+   // A weathered, placed recorder on a low irregular slate, with notes.
+   const stone=mesh(new T.IcosahedronGeometry(1,1),0x827c70,0,.07,0);stone.scale.set(.46,.10,.34);stone.rotation.y=.34;
+   box(0,.23,0,.32,.25,.17,0x333a35);
+   box(0,.28,.091,.22,.10,.014,0x929c89);
+   box(0,.30,.10,.16,.009,.004,0x566556);
+   for(const x of [-.085,0,.085])ball(x,.17,.094,.023,.019,.012,0xa7a699);
+   rod([-.12,.35,0],[-.19,.66,-.015],.014,0x444b45);
+   box(.26,.14,.04,.15,.026,.25,0xbca47a,0,.24,-.09);
+   for(let i=0;i<4;i++)box(.26,.155,.01+i*.035,.094,.004,.008,0x77664d,0,.2);break;
+  }
+  case "horn-fragment":{
+   // Curved tapered horn-sign fragment with continuous ridge geometry,
+   // sitting among loose talus rather than a perfectly rectangular tray.
+   const points=[],vertices=[],indices=[],rings=29,sides=14;
+   for(let i=0;i<=rings;i++){
+    const t=i/rings,a=.12+t*2.38;
+    points.push(new T.Vector3(Math.cos(a)*.32,.11+Math.sin(a)*.33,Math.sin(t*3.1)*.13));
+   }
+   for(let i=0;i<=rings;i++){
+    const t=i/rings,p=points[i],direction=points[Math.min(i+1,rings)].clone().sub(points[Math.max(i-1,0)]).normalize();
+    const u=new T.Vector3(0,0,1).cross(direction).normalize(),v=direction.clone().cross(u);
+    const radius=(.087*(1-t*.70))*(1+.09*Math.cos(i*1.5));
+    for(let j=0;j<sides;j++){
+     const a=j*Math.PI*2/sides,q=p.clone().addScaledVector(u,Math.cos(a)*radius).addScaledVector(v,Math.sin(a)*radius*.84);
+     vertices.push(q.x,q.y,q.z);
+     if(i<rings){const k=i*sides+j,n=i*sides+(j+1)%sides;indices.push(k,n,k+sides,n,n+sides,k+sides);}
+    }
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+   mesh(geo,0xa48965,0,0,0);
+   for(const [i,r] of [[0,.076],[rings,.023]])ball(points[i].x,points[i].y,points[i].z,r,r,r*.7,0xb6a483);
+   for(let i=0;i<7;i++){const rock=mesh(new T.IcosahedronGeometry(1,0),i%2?0x928b7d:0x827d72,Math.cos(i*2.3)*.4,.04,Math.sin(i*2.3)*.25);rock.scale.set(.065+(i%3)*.037,.045,.06);}
+   break;
+  }
+  case "berry-field-book":{
+   // Weatherproof field page and an organically branched berry plant.
+   cylinder(0,.31,0,.035,.052,.62,old,0,0,.035);
+   box(0,.53,0,.35,.27,.055,0x735138,0,0,.06);
+   box(0,.55,.033,.29,.21,.01,0xe0cda0,0,0,.06);
+   box(0,.65,.046,.10,.039,.015,steel,0,0,.06);
+   for(let i=0;i<5;i++)box(-.035,.61-i*.028,.048,.13,.006,.006,0x625b52,0,0,.06);
+   ball(.08,.535,.049,.046,.037,.008,0xb0a17f);
+   rod([-.35,.015,.02],[-.39,.46,.13],.027,old);
+   for(let i=0;i<7;i++){
+    const y=.16+i*.037,x=-.38+Math.sin(i*2.1)*.15;
+    rod([-.37,y-.04,.08],[x,y,.16],.012,0x7a6851);
+    const leaf=ball(x,y,.16,.070,.012,.039,i%2?0x536842:0x637a4d);leaf.rotation.z=Math.sin(i)*.7;
+    if(i%2===0)for(const off of [-.019,.01,.036])ball(x+off,y-.025,.19,.019,.022,.02,0x733745);
+   }
+   break;
+  }
+  case "lookout-sign":{
+   // Broken lookout marker; irregular organic dust patch contains broad paw
+   // impressions, not an artificial rectangular exhibit base.
+   box(0,.43,-.15,.11,.86,.12,old,0,0,.04);
+   box(0,.77,-.15,.45,.18,.09,wood,0,0,-.06);
+   for(let i=0;i<3;i++)rod([-.13+i*.09,.77,-.09],[-.071+i*.09,.77+.01*(i%2),-.09],.008,0xd5c099);
+   for(let i=0;i<5;i++)rod([-.04,.09+i*.12,-.083],[.01,.17+i*.10,-.08],.009,0x9a7a52);
+   const outline=new T.Shape();
+   for(let i=0;i<28;i++){const a=i*Math.PI/14,r=.38+.035*Math.sin(i*2.17)+.055*Math.cos(i*.8),x=r*Math.cos(a)*1.16,z=r*Math.sin(a);if(i===0)outline.moveTo(x,z);else outline.lineTo(x,z);}
+   outline.closePath();mesh(new T.ShapeGeometry(outline),0x9b805f,0,.025,.03,-Math.PI/2);
+   for(const [x,z] of [[-.19,-.12],[.20,.17]]){
+    ball(x,.038,z,.095,.011,.074,0x5a4732);
+    for(let i=0;i<4;i++)ball(x-.084+i*.055,.037,z+.094+Math.sin(i*Math.PI/3)*.038,.030,.009,.034,0x5a4732);
+   }
+   break;
+  }
+  case "canal-crest-record":{
+   // Weathered restoration survey stake with a hand-authored crest sketch.
+   cylinder(0,.35,0,.042,.055,.7,0x6e6650,0,0,-.04);
+   box(0,.61,0,.37,.25,.05,0x6e6049,0,0,.05);
+   box(0,.625,.031,.30,.19,.009,0xd9d0a4,0,0,.05);
+   box(0,.70,.043,.12,.032,.012,0x68726b,0,0,.05);
+   for(let i=0;i<7;i++){
+    const x=-.12+i*.036,y=.605+Math.sin((i+1)*Math.PI/8)*.045;
+    rod([x,.585,.045],[x+.022,y,.045],.009,i%3?0x6c8047:0xc08b47);
+   }
+   rod([-.12,.585,.043],[.13,.59,.043],.009,0x66724e);
+   break;
+  }
+  case "uprooted-seedling":{
+   organicPatch(1.35,1.05,0x625442);
+   for(let i=0;i<9;i++){const a=i*2.11;ball(Math.cos(a)*.48,.045,Math.sin(a)*.36,.10,.034,.08,i%2?0x76634a:0x504438);}
+   rod([-.29,.047,.04],[.36,.31,-.09],.035,0x8a6846);
+   for(let i=0;i<6;i++){
+    const a=i*1.1;
+    rod([-.27,.08,.04],[-.30+Math.sin(a)*.23,.045,Math.cos(a)*.19],.012,0x7c573d);
+   }
+   for(let i=0;i<8;i++){
+    const x=-.04+i*.052,y=.18+i*.025,z=-.065+Math.sin(i*1.2)*.12;
+    rod([x-.06,y-.03,-.03],[x,y,z],.011,0x5c7041);
+    const leaf=ball(x,y,z,.075,.013,.036,i%2?0x63794b:0x78955b);leaf.rotation.z=.25*Math.sin(i);
+   }
+   break;
+  }
+  case "fan-field-record":{
+   // A restoration worker's pattern sketch, not a fabricated camera photo.
+   box(0,.35,0,.08,.70,.08,0x665744,0,0,.04);
+   box(0,.58,0,.38,.30,.05,0x8b7456,0,0,-.04);
+   box(0,.60,.034,.31,.24,.012,0xd6c89c,0,0,-.04);
+   for(let i=0;i<9;i++){const a=-1.0+i*.25;
+    const x=Math.sin(a)*.125,y=.535+Math.cos(a)*.16;
+    rod([0,.53,.046],[x,y,.046],.011,0x5e4938);
+    ball(x,y,.046,.023,.025,.008,0xa28b71);
+   }
+   box(0,.705,.046,.105,.03,.013,steel);
+   rod([.20,.035,.04],[.45,.085,.12],.009,0xb59b72);
+   for(let i=0;i<7;i++)rod([.21+i*.03,.045,.048],[.24+i*.028,.04,.11],.004,i%2?0x6d5d49:0x9d886b);
+   break;
+  }
+  case "shed-skin-record":{
+   // Dry, torn, translucent folded scale pattern: evidence prop, never a
+   // collected biological shed or substitute for a moving python model.
+   const vertices=[],indices=[],n=34;
+   for(let i=0;i<=n;i++){
+    const t=i/n,x=-.52+1.04*t,y=.045+.042*Math.sin(t*Math.PI*2)+.018*Math.sin(i*.7),z=.155*Math.sin(t*Math.PI*2.2);
+    const w=.052+.021*Math.sin(t*Math.PI);
+    vertices.push(x,y,z-w,x,y+.014*Math.sin(i*.9),z+w);
+    if(i<n){let k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+   const strip=mesh(geo,0xc6bda1,0,0,0,.0,.0,.0,.88);strip.material.side=T.DoubleSide;
+   for(let i=1;i<32;i+=2){
+    const t=i/n,x=-.52+1.04*t,y=.055+.042*Math.sin(t*Math.PI*2)+.018*Math.sin(i*.7),z=.155*Math.sin(t*Math.PI*2.2);
+    rod([x-.016,y,z-.041],[x+.018,y+.006,z],.003,0x9f977e);
+    rod([x+.018,y+.006,z],[x-.012,y,z+.041],.003,0x9f977e);
+   }
+   break;
+  }
+  case "drainage-remnant":{
+   organicPatch(1.4,1.12,0x736b55);
+   const pipe=mesh(new T.CylinderGeometry(.23,.23,.55,16,1,true),0x8b8778,0,.24,-.12,Math.PI/2,0,0,.98);
+   pipe.material.side=T.DoubleSide;
+   ring(0,.24,.16,.23,.037,0x6f6e60);
+   ring(0,.24,-.40,.23,.028,0x918a76);
+   for(let i=0;i<7;i++){
+    const a=i*1.9;ball(Math.cos(a)*.34,.06,Math.sin(a)*.32,.075,.045,.063,0x6f6853);
+   }
+   let prev;for(let i=0;i<=12;i++){const p=[.10+.09*Math.sin(i*.51),.031,.20+i*.046];if(prev)rod(prev,p,.019,0x514c3c);prev=p;}
+   break;
+  }
+  case "wetland-scar-record":{
+   // Protected observation field ledger on a weathered board; marks are
+   // authored notation, not an invented photographic capture.
+   cylinder(0,.39,0,.04,.058,.78,0x635a48,0,0,-.06);
+   box(0,.68,0,.42,.29,.06,0x786c55,0,0,.08);
+   box(0,.69,.035,.34,.23,.012,0xc8c3a4,0,0,.08);
+   for(let i=0;i<4;i++)box(-.075,.76-i*.030,.045,.095,.006,.009,0x626b55,0,0,.08);
+   rod([.01,.63,.047],[.12,.75,.047],.012,0x745d48);
+   for(let i=0;i<4;i++)rod([.014+i*.021,.66+i*.021,.048],[.046+i*.021,.64+i*.021,.048],.005,0x8e795d);
+   box(0,.80,.048,.13,.028,.013,steel);
+   break;
+  }
+  default:return null;
+ }
+ return g;
+}
+
+function proofMatches(proof,job,reviewedSite){
+ const desc=proof&&typeof proof.revision==="string"?requirement(job,proof.revision):null;
+ if(!desc||!proof||proof.kind!==desc.kind||proof.id!==desc.id||proof.jobId!==desc.jobId||
+    proof.region!==desc.region||proof.site!==desc.site||proof.species!==desc.species||proof.style!==desc.style||
+    proof.revision!==desc.revision||
+    !finite(proof.distanceM)||proof.distanceM<=0||!finite(proof.witnessFrom)||proof.witnessFrom<0||
+    !finite(proof.witnessTo)||proof.witnessTo-proof.witnessFrom<.65)return false;
+ const view=reviewedSite(desc.region,desc.site,proof.viewRevision,proof.placementRevision,proof.revision);
+ const placement=cluePosition(view,desc);
+ return !!placement&&proof.viewRevision===view.revision&&Object.entries(placement).every(([key,value])=>proof[key]===value)&&
+  (!placement.placementRevision?proof.placementRevision===undefined&&proof.poseRevision===undefined:true);
+}
+// For stored evidence replay, use the exact shipped reviewed-view registry;
+// never pass a view built from the saved proof itself.
+export function createLegacyClueValidator(reviewedSite){
+ if(typeof reviewedSite!=="function")return null;
+ return (_state,job,proof)=>proofMatches(proof,job,reviewedSite);
+}
+// Live use is stricter: only a witness issued by the rendered ray observer
+// may enter a field session, once. Cloning/pasting a descriptor fails.
+export function consumeLegacyClueWitness(proof,job){
+ const witness=witnesses.get(proof),desc=requirement(job);
+ if(!witness||!desc||witness!==desc)return false;
+ witnesses.delete(proof);return true;
+}
+
+// Spawn under a reviewed physical site, not from an editable objective or
+// save request. The scene owns the mesh; no unseen clue can produce a witness.
+export function legacyClueField({job,view,scene,terrain,readView}={}){
+ const desc=requirement(job),placement=desc?cluePosition(view,desc):null;
+ if(!desc||!placement||!scene?.isScene||typeof readView!=="function"||
+    typeof terrain?.height!=="function"||typeof terrain.water!=="function"||typeof terrain.blocked!=="function"||
+    terrain.water(placement.x,placement.z))return null;
+ const height=terrain.height(placement.x,placement.z),boundViewRevision=view.revision;if(!finite(height))return null;
+ const root=buildClue(desc.style,desc.region);if(!root||!root.children.length)return null;
+ root.position.set(placement.x,height+.015,placement.z);scene.add(root);root.updateMatrixWorld(true);
+ const ray=new T.Raycaster(),screen=new T.Vector2();
+ let since,last,closed=false,witnessed=false;
+ function reset(){since=last=undefined;}
+ function dispose(){
+  closed=true;root.removeFromParent();const materials=new Set();
+  root.traverse(o=>{o.geometry?.dispose();if(o.material)materials.add(o.material);});
+  for(const m of materials)m.dispose();reset();
+ }
+ return Object.freeze({
+  reset,
+  scan(camera,now,{glass=false}={}){
+   const current=readView(),currentPlacement=cluePosition(current,desc);
+   if(closed||witnessed||!currentPlacement||current.revision!==boundViewRevision||JSON.stringify(currentPlacement)!==JSON.stringify(placement)||
+      !glass||!camera?.isCamera||!finite(now)||now<0||root.parent!==scene||!root.visible||
+      root.position.x!==placement.x||root.position.z!==placement.z||Math.abs(root.position.y-height-.015)>.01){reset();return null;}
+   scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+   ray.setFromCamera(screen,camera);
+   const hit=ray.intersectObject(root,true).find(h=>h.object.isMesh&&h.object.visible&&h.distance>0);
+   if(!hit||terrain.blocked(ray,Math.max(0,hit.distance-.01))){reset();return null;}
+   if(since===undefined||now<last||now-last>.45)since=now;
+   last=now;if(now-since<.65)return null;
+   const proof=Object.freeze({...desc,...placement,viewRevision:boundViewRevision,distanceM:hit.distance,witnessFrom:since,witnessTo:now});
+   witnesses.set(proof,desc);witnessed=true;return proof;
+  },
+  dispose
+ });
+}
+
+// Adapter for the existing shared expansion evidence recorder. Runtime must
+// provide the shipped reviewed-view registry and retain the returned proof
+// alongside its evidence event for strict archive replay. A detached receipt
+// cannot be issued by this module; only the live mesh witness can be consumed.
+export function recordExpansionClueWitness({session,proof,job,reviewedSite,recordEvidence}={}){
+ const d=requirement(job);
+ if(!d||d.region<8||typeof reviewedSite!=="function"||typeof recordEvidence!=="function"||
+   !job.objective.requirements.some(r=>r.kind==="evidence"&&r.where.species===d.species&&r.where.evidenceId===d.id)||
+   !proofMatches(proof,job,reviewedSite)||!consumeLegacyClueWitness(proof,job))return null;
+ if(recordEvidence(session,proof,{region:d.region,site:d.site})!==true)return null;
+ return Object.freeze({...proof});
+}
+
+// Existing Colorado callers retain the same narrow compatibility export.
+export function recordColoradoClueWitness(args={}){return args.job?.region===8?recordExpansionClueWitness(args):null;}
