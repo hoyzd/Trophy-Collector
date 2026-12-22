@@ -158,8 +158,9 @@ export function landscape(c,cls=""){
 }
 function animalArt(c,animal,index){
   const legacy=legacyAnimalArt(c,animal,index);
-  // Keep authored trophy artwork and hidden mission identities intact.
-  if(index!==undefined||!species.some(spec=>spec.name===animal))return legacy;
+  // Revealed mission portraits can use the new species art; sealed entries
+  // never supply an animal. Special named variants retain their unique art.
+  if(!species.some(spec=>spec.name===animal))return legacy;
   const marker=' data-atlas-species="'+animal+'"';
   return legacy?legacy.replace(/^(<img|<span)/,"$1"+marker):
     '<span class="atlasAnimal"'+marker+'>'+icon("Trophies")+'</span>';
