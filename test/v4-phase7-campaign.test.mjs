@@ -11,6 +11,25 @@ import {readExpansionProgress,expansionProgressAt,expansionRegionAccess,canLaunc
 import {genetics} from "../src/genetics.js";
 import {species,regions,fresh,restore} from "../src/game.js";
 
+import * as T from "../vendor/three.module.min.js";
+import {coloradoClueDescriptors,cluePlacementCandidate,legacyClueField} from "../planning/v4LegacyClueField.js";
+import {expansionSiteForSlot,expansionHeight,expansionWater} from "../src/v4ExpansionTerrain.js";
+import {isExpansionPhysicalClue} from "../src/v4ExpansionPhysicalClue.js";
+// Private geometry fixtures bind exact candidate descriptors/placement; these
+// are not approved production views or unseeded campaign evidence.
+function clueFixture(job){
+ const desc=coloradoClueDescriptors().find(d=>d.jobId===job.id),site=expansionSiteForSlot(8,job.site),
+   view={region:8,site:job.site,revision:"fixture-view",poseRevision:"fixture-pose",reviewed:true,half:site.half,far:site.far,pose:{id:"fixture-camera",x:0,z:0,yaw:0,checkedSightline:true}};
+ const terrain={height:(x,z)=>expansionHeight(site,x,z),water:(x,z)=>expansionWater(site,x,z),blocked:()=>false};
+ const placement=cluePlacementCandidate(desc,view,terrain);assert.ok(placement);
+ view.cluePlacements={[desc.id]:{...placement,reviewed:true,placementRevision:"fixture-clue"}};
+ const normalized={...job,readiness:"reviewed",objective:{...job.objective,protect:job.objective.protect.map(canonicalExpansionSpecies),requirements:job.objective.requirements.map(r=>({...r,where:{...r.where,species:canonicalExpansionSpecies(r.where.species)}}))}};
+ const scene=new T.Scene(),field=legacyClueField({job:normalized,view,scene,terrain,readView:()=>view});assert.ok(field);
+ const camera=new T.PerspectiveCamera(48,1.5,.05,450);camera.position.set(0,2,0);camera.lookAt(scene.children[0].children[0].getWorldPosition(new T.Vector3()));camera.updateMatrixWorld(true);
+ field.scan(camera,0,{glass:true});field.scan(camera,.35,{glass:true});const proof=field.scan(camera,.7,{glass:true});assert.ok(proof);field.dispose();return {proof,view};
+}
+const clueViews={0:clueFixture(expansionDraft(8).jobs.find(j=>j.id==="colorado.carved-tree")).view};
+const gateRegistry=new Map([[8,{region:8,regionId:"colorado",clueViews}]]);
 const readySlots=Array.from({length:12},(_,i)=>i+8);
 const empty=()=>readExpansionProgress(undefined);
 function unitEvents(job){
@@ -28,6 +47,7 @@ function unitEvents(job){
     if(key.startsWith("min")||e[fact]===undefined)e[fact]=value;
    }else e[key]=value;
   }
+  if(req.kind==="evidence"&&isExpansionPhysicalClue(job))e.artifact=clueFixture(job).proof;
   session.events.push(e);
  }
  return session;
@@ -69,7 +89,7 @@ test("unmodified older saves restore; expansion cannot open from count-only or r
  assert.equal(readExpansionProgress(appendContract(empty(),expansionDraft(9).jobs[0])),null);
 });
 test("seven contracts do not grant a trophy, eight do; wrong region and missing review block launch",()=>{
- const draft=expansionDraft(8),trophy=draft.definition.gates[0].trophy, access={legacyComplete:true,readySlots};
+ const draft=expansionDraft(8),trophy=draft.definition.gates[0].trophy, access={legacyComplete:true,readySlots,harvests:[],species,registry:gateRegistry};
  let state=empty();
  for(let i=0;i<8;i++){
   assert.equal(canLaunchExpansion(state,8,"trophy",trophy,access),false);
@@ -78,10 +98,14 @@ test("seven contracts do not grant a trophy, eight do; wrong region and missing 
   state=appendContract(state,draft.jobs[i]);
  }
  assert.equal(expansionProgressAt(state,8).contracts,8);
+ const staticSubstitute=structuredClone(state);delete staticSubstitute.receipts[7].proof.events[0].artifact;
+ assert.equal(readExpansionProgress(staticSubstitute),null);
+ const moved=structuredClone(state);moved.receipts[7].proof.events[0].artifact.x+=1;
+ assert.equal(expansionRegionAccess(moved,8,access).reason,"archive");
  assert.equal(canLaunchExpansion(state,8,"trophy",trophy,access),true);
  assert.equal(canLaunchExpansion(state,8,"contract",draft.jobs[8].id,access),false);
  assert.equal(expansionRegionAccess(state,8,{legacyComplete:false,readySlots}).reason,"legacy");
- assert.equal(expansionRegionAccess(state,8,{legacyComplete:true,readySlots:[]}).reason,"review");
+ assert.equal(expansionRegionAccess(state,8,{...access,readySlots:[]}).reason,"review");
 });
 test("one-use sessions retain immutable earned proof and plain success booleans cannot pay",()=>{
  let raw,writes=0;
@@ -108,7 +132,7 @@ test("a trophy receipt without the exact matching archived recovery cannot unloc
  state={version:2,receipts:[...state.receipts,{region:8,id:trophy,kind:"trophy",proof:report}],completed:{8:9}};
  assert.ok(readExpansionProgress(state));
  const profile={id:trophy,region:8,site:0,species:spec.name,revision:report.encounterVersion,requiredClass:"rifle",permittedModels:[0],bodyVersion:report.bodyVersion,genes:report.genes,reward:report.reward,xp:report.xp};
- const runtime={region:8,regionId:"colorado",trophyProfiles:{[trophy]:profile}};
+ const runtime={region:8,regionId:"colorado",clueViews,trophyProfiles:{[trophy]:profile}};
  const registry=new Map([[8,runtime]]);
  assert.equal(validateExpansionArchive(state,[report],species),false);
  assert.equal(validateExpansionArchive(state,[],species,registry),false);

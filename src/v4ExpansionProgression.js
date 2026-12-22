@@ -1,3 +1,4 @@
+import {isExpansionPhysicalClue,validExpansionPhysicalClueArchive} from "./v4ExpansionPhysicalClue.js";
 // Append-only campaign ordering derives completion from receipt evidence,
 // never from editable aggregate counts. This is an offline game; a fully
 // forged, internally consistent local profile cannot be cryptographically
@@ -31,6 +32,7 @@ function contractProof(job,proof){
  if(!plain(proof)||!text(proof.id)||proof.region!==job.region||
     !Array.isArray(proof.events)||!proof.events.length||proof.events.length>128||
     proof.events.some(e=>!plain(e)||e.sessionId!==proof.id||e.region!==job.region||e.site!==job.site))return false;
+ if(isExpansionPhysicalClue(job)&&proof.events.some(e=>e.kind==="evidence"&&!plain(e.artifact)))return false;
  if(job.dependencies?.includes("scripted-interruption")&&proof.events.some(e=>e.kind==="evidence"&&(e.sceneKind!=="protected-scene"||!validEncounterVersion(e.sceneRevision))))return false;
  const objective={protect:job.objective.protect.map(canonicalExpansionSpecies),
   requirements:job.objective.requirements.map(r=>({...r,where:{...r.where,species:canonicalExpansionSpecies(r.where.species)}}))};
@@ -82,7 +84,7 @@ export function expansionRegionAccess(raw,slot,{legacyComplete,readySlots,harves
  const state=readExpansionProgress(raw),index=slots.indexOf(slot);
  if(!state||index<0)return {available:false,reason:"unknown"};
  if(legacyComplete!==true)return {available:false,reason:"legacy"};
- if(state.receipts.some(r=>r.kind==="trophy"||ordered.get(r.region)?.find(s=>s.id===r.id)?.job?.dependencies?.includes("scripted-interruption"))&&!validateExpansionArchive(state,harvests,species,registry))return {available:false,reason:"archive"};
+ if(state.receipts.some(r=>r.kind==="trophy"||isExpansionPhysicalClue(ordered.get(r.region)?.find(s=>s.id===r.id)?.job)||ordered.get(r.region)?.find(s=>s.id===r.id)?.job?.dependencies?.includes("scripted-interruption"))&&!validateExpansionArchive(state,harvests,species,registry))return {available:false,reason:"archive"};
  if(!slots.slice(0,index).every(s=>state.completed[s]===45))return {available:false,reason:"previous"};
  if(!Array.isArray(readySlots)||!slots.slice(0,index+1).every(s=>readySlots.includes(s)))return {available:false,reason:"review"};
  return {available:true,reason:null};
@@ -100,8 +102,9 @@ export function validateExpansionArchive(raw,harvests,species,registry){
  if(!state||!Array.isArray(harvests)||!Array.isArray(species))return false;
  for(const receipt of state.receipts){
   const job=ordered.get(receipt.region)?.find(s=>s.id===receipt.id)?.job;
-  if(!job?.dependencies?.includes("scripted-interruption"))continue;
   const runtime=registry?.get(receipt.region);
+  if(isExpansionPhysicalClue(job)&&receipt.proof.events.some(e=>e.kind==="evidence"&&!validExpansionPhysicalClueArchive(job,e,runtime)))return false;
+  if(!job?.dependencies?.includes("scripted-interruption"))continue;
   for(const e of receipt.proof.events.filter(e=>e.kind==="evidence")){
    const where=job.objective.requirements.find(r=>r.kind==="evidence"&&r.where.evidenceId===e.evidenceId)?.where;
    if(!where||!runtime)return false;

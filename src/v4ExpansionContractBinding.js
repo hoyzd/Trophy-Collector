@@ -1,3 +1,4 @@
+import {isExpansionPhysicalClue,bindExpansionPhysicalClue} from "./v4ExpansionPhysicalClue.js";
 import {bindSceneEvent} from "./v4ExpansionSceneEvents.js";
 import {bindEvidenceArtifact} from "./v4ExpansionEvidenceData.js";
 // Integration candidate: translate a reviewed draft into canonical runtime
@@ -22,7 +23,7 @@ export function bindReviewedContract(job, runtime, engine) {
   if(startingSite===null)return null;
   const protect=(job.objective.protect??[]).map(species);
   if(protect.some(s=>s===null))return null;
-  const requirements=[],artifacts=[],sceneEvents=[];
+  const requirements=[],artifacts=[],sceneEvents=[],physicalClues=[];
   for(const r of job.objective.requirements){
     if(!runtime.proofs.includes(r.kind))return null;
     const where={...r.where};
@@ -43,6 +44,8 @@ export function bindReviewedContract(job, runtime, engine) {
       if(job.dependencies?.includes("scripted-interruption")){
         const event=bindSceneEvent(runtime.sceneEvents?.[where.evidenceId],where,runtime.region,Object.values(runtime.species));
         if(!event||!job.survey||event.actors.some(a=>!protect.includes(a.species)))return null;sceneEvents.push(event);
+      }else if(isExpansionPhysicalClue(job)){
+        const clue=bindExpansionPhysicalClue(job,where,runtime);if(!clue)return null;physicalClues.push(clue);
       }else{
         const artifact=bindEvidenceArtifact(runtime.evidenceArtifacts?.[where.evidenceId],where,runtime.region);
         if(!artifact)return null;artifacts.push(artifact);
@@ -78,5 +81,5 @@ export function bindReviewedContract(job, runtime, engine) {
     return {...result,failed:result.failed||wrongClass||forbidden,
       complete:result.complete&&!wrongClass&&!forbidden,wrongClass,forbidden};
   }
-  return {contract:{...job,region:runtime.region,site:startingSite,objective,artifacts,sceneEvents,readiness:"reviewed"},loadoutAllowed,assess};
+  return {contract:{...job,region:runtime.region,site:startingSite,objective,artifacts,sceneEvents,physicalClues,readiness:"reviewed"},loadoutAllowed,assess};
 }

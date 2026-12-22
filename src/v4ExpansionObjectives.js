@@ -103,6 +103,7 @@ export function createExpansionSessionBook(){
       const value=payload[key];
       if(["string","number","boolean"].includes(typeof value))e[key]=value;
      }
+     if(payload.kind==="evidence"&&plain(payload.artifact)){try{const raw=JSON.stringify(payload.artifact);if(raw.length>4096)return false;e.artifact=JSON.parse(raw);}catch{return false;}}
      if((payload.sessionId!==undefined&&payload.sessionId!==id)||
         (payload.region!==undefined&&payload.region!==region)||
         !allowedSites.has(e.site)||!validEvent(e,{id,region})){
@@ -185,5 +186,6 @@ export function recordExpansionShed(session,item,saved,{region,site}={}){
 
 export function recordExpansionEvidence(session,artifact,{region,site}={}){
  if(!session||typeof session.record!=="function"||artifact?.kind!=="field-record"||artifact.region!==region||artifact.site!==site||!natural(region)||!natural(site)||!text(artifact.id)||!text(artifact.species)||!Number.isFinite(artifact.distanceM)||artifact.distanceM<=0)return false;
- return session.record({kind:"evidence",evidenceId:artifact.id,species:artifact.species,site});
+ return session.record({kind:"evidence",evidenceId:artifact.id,species:artifact.species,site,
+  ...(typeof artifact.jobId==="string"&&typeof artifact.viewRevision==="string"?{artifact}: {})});
 }

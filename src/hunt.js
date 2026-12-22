@@ -27,6 +27,7 @@ import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {captureShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
+import {expansionPhysicalClueField} from "./v4ExpansionPhysicalClue.js";
 import {expansionSceneField} from "./v4ExpansionSceneEvents.js";
 import {legacySurveyField} from "./v4LegacySurveyField.js";
 import {expansionSurveyField} from "./v4ExpansionSurveyField.js";
@@ -248,8 +249,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     abandonField=()=>{fieldSession.abandon();const synced=syncFieldWounds();if(discardRecovery()||synced)save();};
   }
   const expansionEvidence=surveyField&&h.expansionArtifacts?.length?expansionEvidenceField(scene,animate,h.expansionArtifacts,h.expansionEvidenceTextures):null;
+  const physicalClue=surveyField&&h.expansionPhysicalClues?.length?expansionPhysicalClueField(scene,animate,expansionLaunch.contract,h.expansionPhysicalClues):null;
+  if(h.expansionPhysicalClues?.length&&!physicalClue)throw Error("Unreviewed physical clue placement");
   const sceneEvents=surveyField&&h.expansionSceneEvents?.length?expansionSceneField(scene,animate,h.expansionSceneEvents,h.build,h.species):null;
-  if(expansionEvidence||sceneEvents){const prior=abandonField;abandonField=()=>{expansionEvidence?.dispose();sceneEvents?.dispose();prior?.();};}
+  if(expansionEvidence||sceneEvents||physicalClue){const prior=abandonField;abandonField=()=>{expansionEvidence?.dispose();sceneEvents?.dispose();physicalClue?.dispose();prior?.();};}
   const legacyClue=legacySurvey?.requirements.some(r=>r.kind==="evidence")?legacySurvey.clueField(scene,animate):null;
   if(legacySurvey?.requirements.some(r=>r.kind==="evidence")&&!legacyClue)throw Error("Unreviewed legacy physical clue");
   if(legacySurvey){const prior=abandonField;abandonField=()=>{legacyClue?.dispose();legacyLaunch.abandon();prior?.();};}
@@ -850,7 +853,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     if(fieldSession){
       if(!reason&&fieldSession.finish()?.complete!==true)reason="Regional objective incomplete";
       else if(reason)fieldSession.abandon();
-      expansionEvidence?.dispose();sceneEvents?.dispose();
+      expansionEvidence?.dispose();sceneEvents?.dispose();physicalClue?.dispose();
       syncFieldWounds();discardRecovery();abandonField=null;
     }
     clearProjectile();
@@ -1237,7 +1240,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   function binoculars() {
     if (paused || finish) return;
     glass = !glass;
-    legacySurvey?.reset();legacyClue?.reset();
+    legacySurvey?.reset();legacyClue?.reset();physicalClue?.reset();
     cancelArcheryView();
     channel?.identify(null);
     if(farm)message=0;
@@ -1289,6 +1292,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     }
     if(surveyField&&!finish){
       const facts={weather:visitorSky?.weather,hour:visitorSky?.hour};
+      const physical=physicalClue?.scan(camera,t,{glass});if(physical)surveyField.physicalEvidence(physical);
       const clue=expansionEvidence?.scan(camera);
       if(clue&&surveyField.evidence(clue))expansionEvidence.acknowledge(clue.id);
       const mark=surveyField.requirements.some(r=>r.kind==="track")?trail.readEvidence(camera,t):null;
@@ -1499,7 +1503,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     optics();
   }
   function pause(value) {
-    legacySurvey?.reset();legacyClue?.reset();
+    legacySurvey?.reset();legacyClue?.reset();physicalClue?.reset();
     if(mapping)return;
     paused = value;
     cancelArcheryView();
