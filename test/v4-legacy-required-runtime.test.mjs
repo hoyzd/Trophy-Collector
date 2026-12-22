@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {fresh,restore,species} from "../src/game.js";
 import {collectCase,validStory} from "../src/story.js";
-import {canonicalLegacyVerifier,validRequiredLegacySave,requiredLegacyWeaponClass} from "../src/v4LegacyRequiredRuntime.js";
+import {canonicalLegacyVerifier,validRequiredLegacySave,requiredLegacyWeaponClass,createLegacyRequiredController} from "../src/v4LegacyRequiredRuntime.js";
 import {legacyExpansionComplete} from "../src/v4ExpansionLegacyGate.js";
 
 test("runtime canonical legacy gate preserves historical Ohio trophy and entitlements, never infers completion",()=>{
@@ -26,4 +26,13 @@ test("canonical save entry rejects fake ordered legacy counts and unreviewed fie
  assert.throws(()=>restore(JSON.stringify(raw)),/Invalid save/);
  raw.v4RequiredLegacy={version:2,receipts:[{region:7,id:"ohio.first-look",kind:"contract",proof:{id:"invented",region:7,events:[]}}],completed:{7:1}};
  assert.throws(()=>restore(JSON.stringify(raw)),/Invalid save/);
+});
+
+test("canonical runtime controller rejects direct draft legacy field and archive adoption",()=>{
+ const state=fresh(),controller=createLegacyRequiredController(state,species,()=>true);
+ const step=controller.next();assert.equal(step.region,7);
+ assert.equal(controller.openContract(step.region,step.id,0,()=>0),null);
+ assert.equal(controller.openContract(6,step.id,0,()=>0),null);
+ assert.equal(controller.adoptArchivedTrophy(),false);
+ assert.equal(state.v4RequiredLegacy,undefined);
 });

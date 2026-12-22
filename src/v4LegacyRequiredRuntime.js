@@ -1,5 +1,8 @@
 import {createLegacyRequiredCampaignVerifier} from "../planning/v4LegacyEvidenceMigration.js";
-import {createLegacyContractEventValidator} from "../planning/v4LegacyFieldProof.js";
+import {legacyCampaignDraft} from "../planning/v4LegacyCampaignData.js";
+import {createLegacyClueValidator,consumeLegacyClueWitness,legacyClueField} from "../planning/v4LegacyClueField.js";
+import {commitLegacyReceipt} from "./v4LegacyRequiredReceipt.js";
+import {createLegacyFieldProofSession,createLegacyContractEventValidator} from "../planning/v4LegacyFieldProof.js";
 import {compileDraft} from "./v4ExpansionDraftCompiler.js";
 import {evaluateObjective} from "./v4Objectives.js";
 import {validStory} from "./story.js";
@@ -29,10 +32,15 @@ function reviewedContract(job){
  const r=reviewedLegacyRegions.get(job?.region),record=r?.contractEvidence?.[job?.id];
  return !!r&&record?.buildId===r.buildId&&record?.passed===true&&!!record.testRef;
 }
-function validatedArtifact(state,job,artifact){
- const region=reviewedLegacyRegions.get(job?.region),descriptor=region?.evidenceArtifacts?.[artifact?.id];
- return reviewedContract(job)&&!!descriptor&&sameArchivedData(descriptor,artifact);
+function reviewedSite(region,site){
+ const r=reviewedLegacyRegions.get(region),view=r?.sites?.[site];
+ return view?.reviewed===true&&view.region===region&&view.site===site?view:null;
 }
+const clueValidator=createLegacyClueValidator(reviewedSite);
+function validatedArtifact(state,job,artifact){
+ return reviewedContract(job)&&clueValidator(state,{...job,readiness:"reviewed"},artifact)===true;
+}
+
 function requiredTrophy(state,step,report,species){
  const region=reviewedLegacyRegions.get(step.region),profile=region?.trophyProfiles?.[step.id];
  const review=region?.trophyEvidence?.[step.id];
@@ -64,4 +72,40 @@ export function validRequiredLegacySave(state,species){
  const archived=state.freeHunt.harvests?.filter(r=>r?.requiredLegacyTrophy!==undefined)??[];
  const trophies=checked.receipts.filter(r=>r.kind==="trophy"&&r.proof.archive==="required-trophy");
  return archived.length===trophies.length&&archived.every(a=>trophies.some(t=>sameArchivedData(t.proof.record,a)));
+}
+
+// The runtime-owned handle binds the one next exact required job to its
+// reviewed physical site and owned equipment. No function accepts a raw proof
+// from a UI button or opens a draft location. Archived trophy adoption uses
+// the verified prior prefix, not an old board count, and is never rewarded.
+export function createLegacyRequiredController(state,species,persist){
+ const verifier=canonicalLegacyVerifier(species);if(!verifier||typeof persist!=="function"||!state?.freeHunt)return null;
+ let active=null;
+ return Object.freeze({
+  next:()=>verifier.next(state),owns:handle=>active===handle,
+  openContract(slot,id,gun,readSite){
+   const step=verifier.next(state),source=legacyCampaignDraft(slot,compileDraft)?.jobs.find(j=>j.id===id),view=reviewedSite(slot,source?.site);
+   if(active||!source||!view||!reviewedContract(source)||step?.region!==slot||step.kind!=="contract"||step.id!==id||
+      typeof readSite!=="function"||readSite()!==source.site||!requiredLegacyWeaponClass(state,gun)||
+      (source.requiredClass&&requiredLegacyWeaponClass(state,gun)!==source.requiredClass))return null;
+   const job={...source,readiness:"reviewed"},sessionId="legacy-"+(globalThis.crypto?.randomUUID?.()??Date.now()+"-"+Math.random());
+   const session=createLegacyFieldProofSession({state,job,id:sessionId,species,readSite,evaluateObjective,validateArtifact:validatedArtifact,consumeArtifactWitness:consumeLegacyClueWitness});
+   if(!session)return null;
+   const close=(settle)=>{
+    if(active!==handle)return false;active=null;
+    if(!settle)return session.abandon();
+    const proof=session.finish();if(!proof)return false;
+    return commitLegacyReceipt(state,verifier,{region:slot,id,kind:"contract",proof},persist);
+   };
+   const handle=Object.freeze({job,view,gun,session,
+    clueField:(scene,terrain)=>legacyClueField({job,view,scene,terrain,readView:()=>reviewedSite(slot,readSite())}),
+    settle:()=>close(true),abandon:()=>close(false)});
+   active=handle;return handle;
+  },
+  adoptArchivedTrophy(){
+   if(active)return false;const candidate=verifier.proposeArchivedTrophy(state);if(!candidate)return false;
+   const {priorReceiptCount,...receipt}=candidate;
+   return commitLegacyReceipt(state,verifier,receipt,persist);
+  }
+ });
 }

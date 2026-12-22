@@ -103,3 +103,23 @@ test("all runtime validator dependencies are mandatory; protected and wrong-equi
  const invalid=structuredClone(s);invalid.v4RequiredLegacy.receipts[4].proof.events[0].recovered=false;
  assert.equal(make({validateContractEvent:()=>true}).inspect(invalid),null);
 });
+
+// Exercise the real chronological receipt transaction against the existing
+// exact old story record and private fixture proof, with no production grant.
+import {commitLegacyReceipt} from "../src/v4LegacyRequiredReceipt.js";
+test("legacy required contract pays authored reward exactly once and rolls back a failed profile write",()=>{
+ const {s}=archive(),v=make(),job=opening[0];
+ const receipt={region:7,id:job.id,kind:"contract",proof:proof(0)};
+ const prior=structuredClone(s);assert.equal(commitLegacyReceipt(s,v,receipt,()=>false),false);assert.deepEqual(s,prior);
+ assert.equal(commitLegacyReceipt(s,v,receipt,()=>true),true);
+ assert.equal(s.freeHunt.credits,prior.freeHunt.credits+job.reward);assert.equal(s.freeHunt.xp,prior.freeHunt.xp+job.xp);
+ assert.equal(commitLegacyReceipt(s,v,receipt,()=>true),false);
+});
+test("legacy old-board adoption is atomic, exact and never pays again",()=>{
+ const {s}=archive(),v=make();progress(s,8);const prior=structuredClone(s);
+ const {priorReceiptCount,...record}=v.proposeArchivedTrophy(s);
+ assert.equal(commitLegacyReceipt(s,v,record,()=>false),false);assert.deepEqual(s,prior);
+ assert.equal(commitLegacyReceipt(s,v,record,()=>true),true);
+ assert.equal(s.freeHunt.credits,prior.freeHunt.credits);assert.equal(s.freeHunt.xp,prior.freeHunt.xp);
+ assert.equal(commitLegacyReceipt(s,v,record,()=>true),false);
+});

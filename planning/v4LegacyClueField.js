@@ -1,0 +1,220 @@
+// Original staged environmental clues for the existing African contracts.
+// A clue is a physical rendered artifact associated with authored field notes;
+// it does NOT claim a scripted animal encounter or a photographic identification.
+// No launch routes or rewards are granted here. Actual six-site runtime review
+// is mandatory before any descriptor becomes a playable field.
+import * as T from "../vendor/three.module.min.js";
+const rows=[["serengeti.chipped-hoof",0,0,"Gazelle","chipped-hoof",0.3,-10.5],["serengeti.clay-grooves",0,1,"Warthog","silt-grooves",1.2,-11.2],["serengeti.red-strap",0,2,"Wildebeest","red-strap",-1,-10.7],["serengeti.lightning-mark",0,3,"Zebra","striped-fiber",1.5,-12],["serengeti.bell-buckle",0,4,"Lion","bell-buckle",-1.4,-11.5],["rift-valley.acrobatic-clue",1,0,"Impala","paired-hooves",-0.8,-11.1],["rift-valley.spiral-bark",1,1,"Kudu","spiral-bark",1.4,-12.2],["rift-valley.salt-clue",1,2,"Eland","salt-crystals",-1.5,-12],["rift-valley.branch-clue",1,3,"Leopard","branch-claw",1.1,-10.3],["rift-valley.toll-clue",1,4,"Buffalo","broken-rail",-1.3,-13.4],["okavango.dry-island",2,4,"Lechwe","landing-marker",1.7,-9.3],["okavango.rope-hair",2,0,"Waterbuck","rope-fiber",-1,-10.5],["okavango.ferry-wake",2,3,"Crocodile","wake-trace",1.5,-11.1],["okavango.damaged-hull",2,0,"Hippo","damaged-hull",2.1,-12.3],["okavango.old-migration",2,5,"Elephant","large-tracks",-1.1,-12.2],["kalahari.salt-lines",3,0,"Oryx","salt-lines",0.6,-11],["kalahari.fence-gap",3,2,"Springbok","fence-crossing",-1.2,-13.1],["kalahari.grille-feather",3,3,"Ostrich","feather",1,-9.8],["kalahari.released-collar",3,4,"Cheetah","released-collar",-1.7,-10.2],["kalahari.polished-stump",3,2,"Rhino","polished-stump",1.4,-13.4],["west-congo.fallen-fruit",4,0,"Duiker","fallen-fruit",0.5,-9.9],["west-congo.silt-grooves",4,1,"Bongo","silt-grooves",-0.8,-10.7],["west-congo.blocked-fork",4,2,"Okapi","striped-fiber",1.7,-12.1],["west-congo.root-crate",4,3,"Bushpig","root-crate",-1.4,-11.3],["west-congo.canopy-clue",4,4,"Leopard","canopy-fork",1.2,-12.6],["east-congo.reed-marker",5,0,"Sitatunga","splayed-hoof",-1,-10.1],["east-congo.lantern-mark",5,1,"Bushpig","chewed-root",1.4,-11.2],["east-congo.paired-bark",5,2,"Bongo","paired-bark",-1.3,-12.2],["east-congo.wire-fragment",5,5,"Bongo","wire-fragment",1.4,-9.5],["east-congo.rail-marks",5,3,"Buffalo","broken-rail",-1.4,-12.4],["east-congo.split-post",5,4,"Buffalo","split-post",1.7,-10.5],["east-congo.memory-turn",5,5,"Elephant","large-tracks",-1.5,-12.3]];
+const descriptions=Object.freeze(rows.map(([jobId,region,site,species,style,x,z])=>
+ Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"legacy-clue-1"})));
+const byJob=new Map(descriptions.map(d=>[d.jobId,d]));
+const witnesses=new WeakMap();
+const finite=n=>typeof n==="number"&&Number.isFinite(n);
+const rev=s=>typeof s==="string"&&/^[a-z0-9.-]{1,80}$/.test(s);
+function requirement(job){
+ const desc=byJob.get(job?.id);
+ if(!desc||job.region!==desc.region||job.site!==desc.site||job.survey!==true||job.readiness!=="reviewed")return null;
+ const matches=job.objective?.requirements?.filter(r=>r.kind==="evidence"&&r.count===1&&r.distinctBy==="evidenceId"&&
+   r.where?.evidenceId===desc.id&&r.where.species===desc.species&&r.where.site===desc.site);
+ return matches?.length===1?desc:null;
+}
+function approvedView(view,desc){
+ return view?.reviewed===true&&view.region===desc.region&&view.site===desc.site&&rev(view.revision)&&
+  finite(view.half)&&view.half>2&&finite(view.far)&&view.far>=8&&
+  Math.abs(desc.x)<=view.half-2&&desc.z<=-5&&desc.z>=-view.far+2;
+}
+export const legacyClueDescriptors=()=>descriptions.map(d=>({...d}));
+
+// Small authored meshes instead of generic pins/placeholder text. Colors and
+// silhouettes distinguish actual sign, damaged objects, and route markers.
+// They stay static and cannot serve as proof of a dynamic scene.
+function buildClue(style){
+ const g=new T.Group(),mats=new Map();
+ const material=(color,roughness=.92,metalness=0)=>{
+  const key=[color,roughness,metalness].join("/");
+  if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness,metalness}));
+  return mats.get(key);
+ };
+ const mesh=(geo,color,x,y,z,rx=0,ry=0,rz=0,roughness=.92,metalness=0)=>{
+  const m=new T.Mesh(geo,material(color,roughness,metalness));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);g.add(m);return m;
+ };
+ const wood=0x76513a,old=0x4e382a,dark=0x32291e,soil=0x99754b,clay=0xa35c39,steel=0x777775;
+ const box=(x,y,z,w,h,d,color=wood,rx=0,ry=0,rz=0)=>mesh(new T.BoxGeometry(w,h,d),color,x,y,z,rx,ry,rz);
+ const cylinder=(x,y,z,r1,r2,h,color=wood,rx=0,ry=0,rz=0,segments=10)=>mesh(new T.CylinderGeometry(r1,r2,h,segments),color,x,y,z,rx,ry,rz);
+ const ball=(x,y,z,w,h,d,color)=>{const m=mesh(new T.SphereGeometry(1,12,8),color,x,y,z);m.scale.set(w,h,d);return m;};
+ const ring=(x,y,z,r,t,color=steel,rx=0,ry=0,rz=0)=>mesh(new T.TorusGeometry(r,t,8,20),color,x,y,z,rx,ry,rz,.7,.6);
+ const rod=(a,b,r,color=wood)=>{
+  const from=new T.Vector3(...a),to=new T.Vector3(...b),v=new T.Vector3().subVectors(to,from);
+  const mid=from.clone().addScaledVector(v,.5),m=cylinder(mid.x,mid.y,mid.z,r,r,v.length(),color);
+  m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return m;
+ };
+ const base=(w=1.1,d=.86,color=soil)=>box(0,.025,0,w,.05,d,color);
+ const print=(x,z,scale=1,splay=0,color=dark)=>{
+  for(const side of [-1,1]){
+   const m=ball(x+side*.084*scale,.055,z,.066*scale,.014,.13*scale,color);
+   m.rotation.y=side*splay;
+  }
+ };
+ const hoofBed=(large=false,splay=0,chipped=false)=>{
+  base(large?1.3:.95,large?1.25:1.03,soil);
+  if(large){for(const [x,z] of [[-.22,-.19],[.22,.19]])ball(x,.055,z,.2,.018,.22,dark);}
+  else{
+   print(-.19,-.2,1,splay);
+   print(.19,.22,.87,splay);
+   if(chipped)box(-.13,.065,-.29,.033,.013,.06,soil,0,0,.2);
+  }
+ };
+ const bark=(spiral=false)=>{
+  cylinder(0,.31,0,.25,.29,.62,old);
+  for(let i=0;i<7;i++)rod([Math.cos(i*.9)*.24,.05,Math.sin(i*.9)*.24],
+   [Math.cos(i*.9)*.25,.59,Math.sin(i*.9)*.25],.022,wood);
+  if(spiral){let prev;for(let i=0;i<=20;i++){const p=[Math.cos(i*.38)*.257,.1+i*.02,Math.sin(i*.38)*.257];if(prev)rod(prev,p,.016,0xc9ae7b);prev=p;}}
+  else for(const x of [-.09,.09])rod([x,.09,.255],[x+.035,.48,.255],.015,0xb98c5c);
+ };
+ const fiber=(stripe=true)=>{
+  rod([-.45,.05,-.14],[.48,.35,.13],.069,wood);
+  for(let i=0;i<14;i++)rod([-.12+i*.019,.235,-.04],[.13+i*.016,.29+(i%4)*.028,.02+(i%3)*.045],.009,stripe?(i%2?0xe8e2d2:0x262220):0xe5dcc9);
+ };
+ const rail=(split=false)=>{
+  for(const x of [-.33,.35])box(x,.25,0,.12,.5,.12,old,0,0,x<0?.12:-.45);
+  box(-.14,.29,0,.64,.1,.1,wood,0,.1,-.35);
+  box(.28,.13,.1,.32,.08,.08,wood,0,.3,-.28);
+  for(let i=0;i<6;i++)rod([-.02,.29+i*.011,.05],[.16+i*.015,.2+i*.02,.03],.015,0xc8aa77);
+  if(split)rod([.35,.17,.02],[.22,.56,.12],.034,0xb98c5c);
+ };
+ const rope=()=>{
+  for(let i=0;i<18;i++){
+   const a=i*.51,x=-.42+i*.047;
+   ring(x,.075+Math.sin(a)*.018,.08+Math.cos(a)*.028,.042,.015,0xbba27a,0,Math.PI/2,a);
+  }
+  for(let i=0;i<8;i++)rod([.03+i*.02,.105,.1],[.05+i*.02,.23,.11+i*.007],.006,0xe9e1d2);
+ };
+ switch(style){
+  case "chipped-hoof":hoofBed(false,.0,true);break;
+  case "paired-hooves":hoofBed();break;
+  case "splayed-hoof":hoofBed(false,.25);break;
+  case "large-tracks":hoofBed(true);break;
+  case "salt-lines":hoofBed();for(let i=0;i<10;i++)ball(-.42+i*.085,.06,.36,.038,.012,.03,0xe3dcc5);break;
+  case "silt-grooves":base(1.1,.85,clay);for(const x of [-.22,.22])box(x,.052,0,.073,.012,.69,dark,0,.14);break;
+  case "red-strap":
+   for(let i=0;i<7;i++)box(-.34+i*.1,.06+(i%3)*.025,.04*Math.sin(i),.12,.04,.14,0x923f2c,0,i*.025);
+   ring(.37,.08,0,.096,.022,steel,Math.PI/2);break;
+  case "striped-fiber":fiber(true);break;
+  case "bell-buckle":ring(0,.12,0,.22,.035,0x997548,Math.PI/2);rod([-.18,.14,0],[.18,.14,0],.027,steel);box(.04,.09,-.13,.19,.04,.15,0x742c21,0,.25);break;
+  case "spiral-bark":bark(true);break;
+  case "paired-bark":bark(false);break;
+  case "salt-crystals":
+   base(1.1,.8,soil);
+   for(let i=0;i<24;i++)mesh(new T.OctahedronGeometry(.035+(i%4)*.009),0xf2ead9,Math.sin(i*1.84)*.46,.065+(i%3)*.018,Math.cos(i*1.2)*.32,i*.19,.4,.2,.7);
+   break;
+  case "branch-claw":case "canopy-fork":
+   rod([-.41,.025,-.09],[.29,.59,.04],.11,wood);rod([0,.3,0],[-.32,.67,.11],.072,old);
+   for(let i=0;i<4;i++)rod([-.06+i*.047,.31,.108],[-.02+i*.047,.49,.11],.012,0xd3b58c);
+   break;
+  case "broken-rail":rail();break;
+  case "split-post":rail(true);break;
+  case "landing-marker":base(.8,.7,soil);cylinder(.06,.31,0,.038,.05,.59,old);box(.06,.52,0,.22,.06,.08,0xc6a470);print(-.22,.22,1,.25);break;
+  case "rope-fiber":rope();break;
+  case "wake-trace":
+   // Shoreline aftermath only, not a claimed live animal or dynamic wake.
+   base(1.1,.9,0x82795b);
+   for(let i=0;i<13;i++)rod([-.46+i*.077,.05,-.12],[-.41+i*.077,.22,.16+Math.sin(i)*.05],.014,0x70804a);
+   for(let i=0;i<3;i++)box(0,.055,-.32+i*.063,.72-i*.12,.012,.034,0x514b33);
+   break;
+  case "damaged-hull":
+   for(let i=0;i<5;i++)box(-.5+i*.24,.14,.03,.24,.095,.77,0x72583a,0,0,(i-2)*.13);
+   box(.27,.102,.1,.23,.019,.21,dark,.02);for(let i=0;i<5;i++)rod([.16,.15,-.09+i*.04],[.39,.22,.04+i*.04],.012,0xcfb492);
+   break;
+  case "fence-crossing":hoofBed();for(const x of [-.49,.49])box(x,.31,-.26,.065,.61,.07,old);
+   for(const y of [.27,.48])rod([-.49,y,-.26],[.49,y,-.26],.012,steel);break;
+  case "feather":
+   rod([-.38,.055,0],[.42,.095,0],.018,0xc5b99c);
+   for(let i=0;i<15;i++)for(const side of [-1,1])rod([-.29+i*.043,.065,0],[-.39+i*.059,.07,side*Math.sin((i+1)*Math.PI/17)*.23],.009,i%2?0x3c3a35:0xd0c5ac);
+   break;
+  case "released-collar":
+   ring(0,.075,0,.26,.037,0x493b2f,Math.PI/2);box(.25,.095,0,.13,.09,.13,0x55564f);
+   rod([-.12,.08,.23],[-.28,.1,.35],.014,0x898784);break;
+  case "polished-stump":bark(false);cylinder(0,.32,0,.264,.266,.15,0xb99057);break;
+  case "fallen-fruit":
+   base(.78,.66,old);
+   for(let i=0;i<5;i++)ball(-.3+i*.14,.115,Math.sin(i)*.19,.078,.077,.09,i%2?0x8e7731:0xa6562a);break;
+  case "root-crate":
+   base(.79,.63,wood);
+   for(let i=0;i<3;i++){
+    box(-.38+i*.38,.16,-.29,.24,.18,.055,old);box(-.38+i*.38,.16,.29,.24,.18,.055,old);
+   }
+   for(let i=0;i<5;i++)rod([-.31+i*.13,.11,-.2],[-.23+i*.12,.17,.22],.051,0x846040);
+   break;
+  case "chewed-root":
+   base(.82,.76,soil);
+   for(let i=0;i<4;i++)rod([-.34+i*.18,.11,-.29],[-.22+i*.15,.12,.26-(i%2)*.13],.063,0x84613a);
+   for(let i=0;i<7;i++)ball(.02+i*.027,.07,.19,.025,.02,.025,0xe9d5ac);break;
+  case "wire-fragment":
+   rod([-.35,.06,-.08],[0,.32,0],.024,steel);rod([0,.32,0],[.23,.18,.22],.024,steel);rod([.23,.18,.22],[.4,.035,.09],.024,steel);
+   rod([-.43,.035,.22],[.47,.24,-.14],.045,old);break;
+  default:return null;
+ }
+ return g;
+}
+
+function proofMatches(proof,job,reviewedSite){
+ const desc=requirement(job);
+ if(!desc||!proof||proof.kind!==desc.kind||proof.id!==desc.id||proof.jobId!==desc.jobId||
+    proof.region!==desc.region||proof.site!==desc.site||proof.species!==desc.species||proof.style!==desc.style||
+    proof.revision!==desc.revision||proof.x!==desc.x||proof.z!==desc.z||
+    !finite(proof.distanceM)||proof.distanceM<=0||!finite(proof.witnessFrom)||proof.witnessFrom<0||
+    !finite(proof.witnessTo)||proof.witnessTo-proof.witnessFrom<.65)return false;
+ const view=reviewedSite(desc.region,desc.site);
+ return approvedView(view,desc)&&proof.viewRevision===view.revision;
+}
+// For stored evidence replay, use the exact shipped reviewed-view registry;
+// never pass a view built from the saved proof itself.
+export function createLegacyClueValidator(reviewedSite){
+ if(typeof reviewedSite!=="function")return null;
+ return (_state,job,proof)=>proofMatches(proof,job,reviewedSite);
+}
+// Live use is stricter: only a witness issued by the rendered ray observer
+// may enter a field session, once. Cloning/pasting a descriptor fails.
+export function consumeLegacyClueWitness(proof,job){
+ const witness=witnesses.get(proof),desc=requirement(job);
+ if(!witness||!desc||witness!==desc)return false;
+ witnesses.delete(proof);return true;
+}
+
+// Spawn under a reviewed physical site, not from an editable objective or
+// save request. The scene owns the mesh; no unseen clue can produce a witness.
+export function legacyClueField({job,view,scene,terrain,readView}={}){
+ const desc=requirement(job);
+ if(!desc||!approvedView(view,desc)||!scene?.isScene||typeof readView!=="function"||
+    typeof terrain?.height!=="function"||typeof terrain.water!=="function"||typeof terrain.blocked!=="function"||
+    terrain.water(desc.x,desc.z))return null;
+ const height=terrain.height(desc.x,desc.z);if(!finite(height))return null;
+ const root=buildClue(desc.style);if(!root||!root.children.length)return null;
+ root.position.set(desc.x,height+.015,desc.z);scene.add(root);root.updateMatrixWorld(true);
+ const ray=new T.Raycaster(),screen=new T.Vector2();
+ let since,last,closed=false,witnessed=false;
+ function reset(){since=last=undefined;}
+ function dispose(){
+  closed=true;root.removeFromParent();const materials=new Set();
+  root.traverse(o=>{o.geometry?.dispose();if(o.material)materials.add(o.material);});
+  for(const m of materials)m.dispose();reset();
+ }
+ return Object.freeze({
+  reset,
+  scan(camera,now,{glass=false}={}){
+   const current=readView();
+   if(closed||witnessed||!approvedView(current,desc)||current.revision!==view.revision||
+      !glass||!camera?.isCamera||!finite(now)||now<0||root.parent!==scene||!root.visible||
+      root.position.x!==desc.x||root.position.z!==desc.z||Math.abs(root.position.y-height-.015)>.01){reset();return null;}
+   scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+   ray.setFromCamera(screen,camera);
+   const hit=ray.intersectObject(root,true).find(h=>h.object.isMesh&&h.object.visible&&h.distance>0);
+   if(!hit||terrain.blocked(ray,Math.max(0,hit.distance-.01))){reset();return null;}
+   if(since===undefined||now<last||now-last>.45)since=now;
+   last=now;if(now-since<.65)return null;
+   const proof=Object.freeze({...desc,viewRevision:view.revision,distanceM:hit.distance,witnessFrom:since,witnessTo:now});
+   witnesses.set(proof,desc);witnessed=true;return proof;
+  },
+  dispose
+ });
+}
