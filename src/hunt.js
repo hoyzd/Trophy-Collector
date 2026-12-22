@@ -1,4 +1,4 @@
-import {archeryWeapon,archeryState,archeryStyles,archerySightState} from "./v4Archery.js";
+import {archeryWeapon,archeryState,archeryStyles,archerySightState,drawStyle} from "./v4Archery.js";
 import {archeryModel} from "./v4ArcheryModel.js";
 import {previewBounds,fitPreview} from "./v4WeaponPreview.js";
 import {gameFlight,gameFlightRange} from "./v4ArcheryFlight.js";
@@ -827,7 +827,7 @@ export function play(el, h, s, done, save, review) {
     if(fireBlocked()||projectile){if(input==="release")archery?.cancel();return;}
     if(archery){
       const phase=archery.snapshot().phase;
-      if(bow.style==="compound"){
+      if(drawStyle(bow.style)){
         if(input==="press"&&phase==="ready"){archery.press();return;}
         if(input==="release"&&phase!=="held"){archery.cancel();return;}
         if(input!=="release"&&phase!=="spent"&&phase!=="empty")return;
@@ -861,7 +861,7 @@ export function play(el, h, s, done, save, review) {
       if(result.error){archery?.cancel();return notify(result.error);}
       tickets=result.tickets;
     }
-    if(archery&&!((bow.style==="compound"?archery.release():archery.press())))return;
+    if(archery&&!((drawStyle(bow.style)?archery.release():archery.press())))return;
     if(archery){crossbowAim=false;delete el.dataset.archerySight;optics();}
     ammo--;
     if(farm)disturb(wildlife,model?.pressure[gun.silent]??(gun.silent?12:58));
@@ -1319,7 +1319,7 @@ export function play(el, h, s, done, save, review) {
   }
   if(archery){
     const trigger=$("fire");
-    trigger.setAttribute("aria-label",bow.style==="compound"?"Hold to draw; release to shoot":"Shoot crossbow");
+    trigger.setAttribute("aria-label",drawStyle(bow.style)?"Hold to draw; release to shoot":"Shoot crossbow");
     trigger.onpointerup=e=>{e.preventDefault();fire("release");};
     trigger.onpointercancel=trigger.onlostpointercapture=()=>archery.cancel();
     $("scope").hidden=bow.style!=="crossbow";

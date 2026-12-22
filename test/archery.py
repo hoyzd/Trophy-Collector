@@ -12,10 +12,10 @@ with sync_playwright() as pw:
     page.goto(os.getenv("GAME_URL", "http://127.0.0.1:3000/"))
     page.evaluate("""async()=>{
       const {fresh,restore,buy}=await import('./src/game.js');
-      const {compoundBow,crossbow}=await import('./src/v4Archery.js');
+      const {compoundBow,crossbow,recurveBow,longbow}=await import('./src/v4Archery.js');
       const s=fresh(),a=s.freeHunt;
       a.credits=10000;a.xp=350;
-      if(!buy(a,compoundBow)||!buy(a,crossbow))throw Error('Archery purchase failed');
+      if(![compoundBow,crossbow,recurveBow,longbow].every(g=>buy(a,g)))throw Error('Archery purchase failed');
       localStorage['trophy.v2']=JSON.stringify(restore(JSON.stringify(s)));
     }""")
     page.reload()
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
         page.tap(".depart")
         hud("Ready · 12")
         assert page.get_attribute("#field", "data-weapon") == str(gun)
-        assert page.locator("#scope").is_hidden() == (gun == 9)
+        assert page.locator("#scope").is_hidden() == (gun != 10)
 
     def leave():
         page.tap("#pause")
@@ -81,6 +81,25 @@ with sync_playwright() as pw:
     page.tap("#reload")
     hud("Ready · 11")
     leave()
+    for gun,style in [(11,"recurve"),(12,"longbow")]:
+        start(gun)
+        page.keyboard.down("Space")
+        hud("Release · 12")
+        sight(style)
+        page.screenshot(path=out/f"{style}-drawn.png",animations="disabled")
+        page.tap("#pause")
+        page.keyboard.up("Space")
+        page.tap("#resume")
+        hud("Ready · 12")
+        aim_away()
+        page.keyboard.down("Space")
+        hud("Release · 12")
+        page.keyboard.up("Space")
+        hud("Reload · 11")
+        page.wait_for_timeout(1500)
+        page.tap("#reload")
+        hud("Ready · 11")
+        leave()
     assert page.evaluate("JSON.parse(localStorage['trophy.v2']).freeHunt.gear[9].length") == 4
     assert not errors, errors
     browser.close()
