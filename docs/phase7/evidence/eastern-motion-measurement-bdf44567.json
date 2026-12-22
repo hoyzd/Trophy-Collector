@@ -1,0 +1,81 @@
+{
+  "sourceCommit": "bdf445676ce683715bda7faf9b98a7cb6d0ff8f2",
+  "maleManifest": {
+    "id": "eastern-wild-turkey",
+    "species": "Meleagris gallopavo",
+    "calibration": "Eastern M. g. silvestris adult male art candidate, source itself unclassified",
+    "path": "dev/model-intake/phase7-eastern-turkey/candidates/eastern-wild-turkey.glb",
+    "source": "https://mint.gg/free-3d-models/wild-turkey",
+    "sourceSha256": "d9292d36adbb14083f86908a7ecac1e4f2bd8dcd582a1d0476caf932b9a1b55c",
+    "sha256": "1fd59cd970b0a6cef6f45666b822cbf4e049a06cbc6a2361835033b4ecff5964",
+    "bytes": 3631148,
+    "status": "review-only",
+    "releaseReady": false,
+    "license": "CC0-1.0",
+    "provenance": "Unclassified same-species CC0 Wild Turkey source body/head/feet; newly authored Eastern adult male art calibration with original feather, beard, spur anatomy and texture atlas; review only, not professional or gameplay approval."
+  },
+  "femaleManifest": {
+    "id": "eastern-turkey-hen",
+    "species": "Meleagris gallopavo",
+    "sex": "Female",
+    "calibration": "Eastern M. g. silvestris adult female original torso/feathered neck/gray head and tail; unclassified same-species CC0 donor lower legs only; review-only",
+    "path": "dev/model-intake/phase7-eastern-turkey/candidates/eastern-turkey-hen.glb",
+    "source": "https://mint.gg/free-3d-models/wild-turkey",
+    "sourceSha256": "d9292d36adbb14083f86908a7ecac1e4f2bd8dcd582a1d0476caf932b9a1b55c",
+    "sha256": "bd5fc3d2a18a9b578cd4ccc4c07373b22ca4503e814f02b193d6d96e8a94625a",
+    "bytes": 3626308,
+    "license": "CC0-1.0",
+    "provenance": "Original authored female body, neck/head, feather surfaces and texture atlas; only appropriately licensed same-species source lower-leg/foot geometry retained, source male spur tips removed; not a resized tom",
+    "status": "review-only",
+    "releaseReady": false
+  },
+  "evidence": {
+    "renderer": "Chrome for Testing 159 / software WebGL; neutral ground proxy; not actual Ohio or physical device",
+    "status": "review-only; fan sequence visually improved; face and wing geometry stylized, not approved",
+    "models": {
+      "eastern-turkey-hen.glb": "bd5fc3d2a18a9b578cd4ccc4c07373b22ca4503e814f02b193d6d96e8a94625a",
+      "eastern-wild-turkey.glb": "1fd59cd970b0a6cef6f45666b822cbf4e049a06cbc6a2361835033b4ecff5964"
+    },
+    "files": {
+      "male-field-walk-568.jpg": "5d17138a397df56f0a86496f751a2c01b62ba4943fd9e83b234a069eb2884d94",
+      "female-near-run-844.jpg": "f0a9b3e7919645de3732f077a77a5882ad3f9d3d9ab8f326466258d6e7422403",
+      "male-near-run-844.jpg": "4cb658923bbc0e63199a45335cb3e507dce2f8ff72adb02dc4ef4be7ca3bf933",
+      "male-near-fan-844.jpg": "594ccd773315c7ab12635a88382cf986050c479f05a4c463a2a9195caef761e1",
+      "hen-cpu.json": "e4cc8f405c06d6ada4b329126b8a3f394e64c7ce60c6804dd45d3d1fb166b997",
+      "tom-cpu.json": "cc8e63313cfedcf0f544bd29362c7066a493f6da54337ade0b22da0d6304b56c",
+      "motion-report.json": "ccbdd3d3c517643512f8fb4d63d9ef3ed4935b5d268931fcde01aafa730ebd3a",
+      "sex-close.jpg": "e01c1f243ca44fed38f6e6591efd826fd0129c2529d26a050d468e740936c966",
+      "sex-report.json": "45f12a4f5fd5407e088ceb073e905f89ac605eade4762eabb7c38e43655a8fba",
+      "tom-close.jpg": "1d974a698e1f9da769da754559ca26c233877316852c83aa57d2457b9a2b9ec3",
+      "measurement-report.json": "9779cc515fa13f88a3d1a1f9a0dfb53768a2cec32155a90935371255be0cdfa4"
+    },
+    "rawScreenshots": {
+      "female-field-run-568.png": "1b6bb37c291a1adc40e136ae597572426e586b4f2a46b38565dd7299db147c95",
+      "female-near-run-568.png": "bbd37237f7357615539cdfd41c9ec0dde267cf75a8fd7e2045dc478fe941e768",
+      "female-field-walk-568.png": "03d34097a9df403ca1202097631465c8a387801f94e4ed2871fca8417bb87a2c",
+      "female-near-walk-568.png": "14ace15c1fe82fadf3c835b4719461402c737267d62220e83a4b33f4d113430c",
+      "female-field-run-844.png": "1d852d4a8b371cc086734482f54a1eefc19d5e658a772da355e998478264de9f",
+      "female-near-run-844.png": "fbed699cd54c9cd0f2c8b30990c2f0f524bbd2b6298c50e495e4ec696ec7c7dd",
+      "female-field-walk-844.png": "c6f135052dc7a8a9eb955edb6e4d0326e3a3b2cb2ecf2f6c05df148c538c07eb",
+      "female-near-walk-844.png": "06eebf27b8bcd01357d19869787fe29315700ec0ab01e794b7f2a51c16334e85",
+      "male-field-fan-568.png": "01c614b381126ba7c6885ea61c6ea7ba8390c4960679debda82643acc08c540c",
+      "male-near-fan-568.png": "0446a0083a3d4b4423766c83e4f00a5da6ff104227cab2eb9056ee4926c47af2",
+      "male-field-run-568.png": "a1dc2daf986c0bf0cf1c3a2faa81b0f823f79d0679eb56eb845610b5d464950c",
+      "male-near-run-568.png": "06da44d305650e18ee59287e34e3144b7cc9da83fa72bb2694055760e68eec06",
+      "male-field-walk-568.png": "15b1d2713a251bb3bbaf067fb620d30736d64e66aa2922c451fd53f6a2141883",
+      "male-near-walk-568.png": "d7288ca61be6ff091fc823bccb5a9b90dbbd59c422bc6ba8e753fbaef354b1ce",
+      "male-field-fan-844.png": "8ac1177bbfc32f507d996ac40018388c42459f690d07eeb6e69280256bc0600b",
+      "male-near-fan-844.png": "db7deeca5c8a2ad950be8e8de35ad8906bd183d57e95aec03950d3fee15ac33e",
+      "male-field-run-844.png": "bb8f9aa8c338f8448c43cc602b9aa50788eecbb26e11e06273d0aad2de368a2e",
+      "male-near-run-844.png": "06a2683fe28e1f175e3667962b20eb3368a740e6d0aa87021db1c9759d5e0a92",
+      "male-field-walk-844.png": "0cc37e0821ef7f5ef8f81b825eebde1d188f9f56f4c873b5a05847d9dc9fd0bc",
+      "male-near-walk-844.png": "8b314487a167bba97e314227cc34e2dbcdc80860aaa92acb666444d2a289a2dd",
+      "eastern-wild-turkey-568.png": "98f6097e9a46f5adb51820356f85ef475c7791e07363f26984c773f9e837ff25",
+      "eastern-wild-turkey-844.png": "57b61505086f2837944a6ed21d09ebde1548fe002bacbe278fa7240e9a5bdc2e",
+      "eastern-sex-568.png": "92d070ca22410c278fc69a020512e567136ce970c1d7bc27b8c70a57282dcb80",
+      "eastern-sex-844.png": "2956ca5ceab7e074d5b9d9b99b0369681c23297fc7da6ac433b4c65e7c35fdee"
+    }
+  },
+  "measurementBytes": "{\n  \"young\": {\n    \"m\": {\n      \"identity\": \"abababababababababababababababab\",\n      \"actualModelLengthsM\": {\n        \"Beard\": 0.218,\n        \"SpurL\": 0.019,\n        \"SpurR\": 0.018\n      },\n      \"reviewOnly\": true,\n      \"trophyScore\": null,\n      \"rarity\": null\n    },\n    \"counts\": {\n      \"Beard\": 7956,\n      \"SpurL\": 156,\n      \"SpurR\": 156\n    },\n    \"attachmentM\": {\n      \"SpurL\": 0.0051,\n      \"SpurR\": 0.005\n    }\n  },\n  \"old\": {\n    \"m\": {\n      \"identity\": \"abababababababababababababababab\",\n      \"actualModelLengthsM\": {\n        \"Beard\": 0.309,\n        \"SpurL\": 0.027,\n        \"SpurR\": 0.027\n      },\n      \"reviewOnly\": true,\n      \"trophyScore\": null,\n      \"rarity\": null\n    },\n    \"counts\": {\n      \"Beard\": 7956,\n      \"SpurL\": 156,\n      \"SpurR\": 156\n    },\n    \"attachmentM\": {\n      \"SpurL\": 0.0051,\n      \"SpurR\": 0.005\n    }\n  }\n}",
+  "sexBytes": "{\n  \"report\": {\n    \"Male\": {\n      \"id\": \"abababababababababababababababab\",\n      \"lengthM\": 1.1649107311290265,\n      \"heightM\": 0.9772812481671276,\n      \"joints\": 34,\n      \"path\": \"dev/model-intake/phase7-eastern-turkey/candidates/eastern-wild-turkey.glb\"\n    },\n    \"Female\": {\n      \"id\": \"abababababababababababababababab\",\n      \"lengthM\": 0.8553115129164367,\n      \"heightM\": 0.722364532785683,\n      \"joints\": 31,\n      \"path\": \"dev/model-intake/phase7-eastern-turkey/candidates/eastern-turkey-hen.glb\"\n    }\n  },\n  \"reviewOnly\": true,\n  \"releaseReady\": false\n}"
+}
