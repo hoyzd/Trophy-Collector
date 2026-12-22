@@ -88,7 +88,7 @@ export function attachmentWorkspace(a,g,slot,selection){
  const selected=cards.find(c=>c.id===selection)??cards.find(c=>c.id===current);
  const installed=cards.find(c=>c.id===current),totals=attachmentGameDeltas(a,g);
  const projected=Object.fromEntries(keys.map(k=>[k,totals[k]-(installed.delta[k]??0)+(selected.delta[k]??0)]));
- return {gun:g,slot,current:installed,candidate:selected,cards,totals,projected};
+ return {gun:g,slot,current:installed,candidate:selected,cards,totals,projected,credits:a.credits,remainingCredits:selected.action==="buy"?a.credits-selected.price:a.credits};
 }
 // Explicit purchase and explicit equip: preview never writes; a purchase never
 // silently equips. Shared purchased items can be reused by compatible models.

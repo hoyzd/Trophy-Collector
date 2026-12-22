@@ -36,3 +36,7 @@ test("combined game prop palette reflects both equipped choices and restores fac
  assert.equal(workshopPalette({stock:{color:0xff0000},grip:{color:0x0000ff}}),0xb80047);
  assert.equal(workshopPalette({stock:{color:-1},grip:{color:0x123456}}),0x123456);
 });
+test("workshop purchase projection uses real credits and never changes the save",()=>{
+ const s=wallet(13),a=s.freeHunt,before=JSON.stringify(a),view=attachmentWorkspace(a,13,"stock","ranch-field-stock");
+ assert.equal(view.remainingCredits,a.credits-view.candidate.price);assert.equal(JSON.stringify(a),before);
+});
