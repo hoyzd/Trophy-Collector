@@ -26,9 +26,10 @@ export function authoredWildlife(asset,scene,spec,boss,g){
  if(!mesh?.isSkinnedMesh||mesh.skeleton.bones.length!==(bird?14:19)||!head||!neck||!spine)throw Error("Authored rig mismatch");
  if(!mesh.geometry.attributes.color)throw Error("Missing original pigment");
  mesh.castShadow=mesh.receiveShadow=true;
- const material=mesh.material,variant=["Natural","Pale","Leucistic","Albino","Melanistic","Piebald"].indexOf(g.coat);
+ const material=mesh.material,detail=cfg.reviewOnly&&g.reviewFurTexture?.isTexture?g.reviewFurTexture:null,variant=["Natural","Pale","Leucistic","Albino","Melanistic","Piebald"].indexOf(g.coat);
  material.color.setScalar(.94+.045*g.shade);
  const mark=new T.Vector4(variant,randomStream(g.seed+"/authored-hide")()*6,bird?1:buff?2:spec.name==="Pronghorn"?4:spec.name==="Marmot"?5:3,g.sex==="Female"?1:0);
+ if(detail)material.customProgramCacheKey=()=>"authored-review-fur-v1";
  material.onBeforeCompile=shader=>{
    shader.uniforms.mark={value:mark};
    shader.vertexShader="varying vec3 authoredRest;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nauthoredRest=position;");
@@ -69,6 +70,26 @@ export function authoredWildlife(asset,scene,spec,boss,g){
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.67,.60,.51)*(.82+.18*value),bodyMask*smoothstep(.36,.56,patches));
      }
    `);
+   if(detail){
+    shader.uniforms.originalFurLuma={value:detail};
+    shader.uniforms.originalFurScale={value:spec.name==="Pronghorn"?1.8:2.5};
+    shader.vertexShader="varying vec3 authoredRestN;\n"+shader.vertexShader.replace("#include <beginnormal_vertex>","#include <beginnormal_vertex>\nauthoredRestN=normal;");
+    shader.fragmentShader=`
+      varying vec3 authoredRestN;uniform sampler2D originalFurLuma;uniform float originalFurScale;
+      float originalHair(vec3 p){
+       vec3 w=pow(abs(normalize(authoredRestN)),vec3(4.));w/=max(.00001,w.x+w.y+w.z);
+       vec3 uv=p*originalFurScale;
+       return texture2D(originalFurLuma,uv.zy).r*w.x+texture2D(originalFurLuma,uv.xz).r*w.y+texture2D(originalFurLuma,uv.xy).r*w.z;
+      }
+    `+shader.fragmentShader.replace("diffuseColor.rgb*=mix(1.,variation*fine,bodyMask);",`
+      float sourceHair=originalHair(p);
+      // Directional photographed-style original grayscale hair detail;
+      // species coat and individual hereditary markings remain canonical.
+      diffuseColor.rgb*=mix(1.,variation*(1.+.82*(sourceHair-.5)),bodyMask);
+    `).replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+      normal=normalize(normal+vec3(dFdx(sourceHair),dFdy(sourceHair),0.)*.15*bodyMask);
+    `);
+   }
  };
  const names=bird?["HindL","HindR"]:["HindL","ForeL","HindR","ForeR"];
  const legs=names.map(n=>limb(joint,n,{bendFromRest:!!cfg.reviewOnly})),ears=["EarL","EarR"].map(joint).filter(Boolean),wings=["WingL","WingR"].map(joint).filter(Boolean),mid=joint("NeckMid"),upper=joint("NeckUpper");

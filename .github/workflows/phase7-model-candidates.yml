@@ -9,10 +9,15 @@ on:
       - 'dev/model-intake/build_pronghorn.mjs'
       - 'dev/model-intake/build_marmot.mjs'
       - 'dev/authoredWildlife.mjs'
+      - 'dev/model-intake/authored-textures/**'
+      - 'dev/model-intake/pack_original_fur.py'
+      - 'src/authoredWildlife.js'
+      - 'src/rig.js'
       - 'dev/model-intake/*expansion*'
       - '.github/workflows/phase7-model-candidates.yml'
       - 'test/phase7-candidate-browser.py'
       - 'test/phase7-rig-review.js'
+      - 'test/phase7-original-phenotype-review.py'
 permissions:
   contents: read
 jobs:
@@ -53,6 +58,7 @@ jobs:
             sleep 1
           done
           python test/phase7-candidate-browser.py
+          python test/phase7-original-phenotype-review.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -67,4 +73,5 @@ jobs:
             candidate-output/browser-review/
             candidate-output/pronghorn-review/
             candidate-output/marmot-review/
+            candidate-output/original-phenotypes/
           retention-days: 14

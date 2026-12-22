@@ -129,7 +129,8 @@ with sync_playwright() as pw:
       const scene=new T.Scene(),renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
       scene.background=new T.Color('#39463c');scene.add(new T.HemisphereLight(0xfff1da,0x798a74,2.4));
       const sun=new T.DirectionalLight(0xffedce,2.3);sun.position.set(3,4,5);scene.add(sun);
-      const genes={reviewOnly:true,unit:1,frame:1,chest:1,sex:'Male',shade:2,coat:'Natural',seed:'ab'.repeat(16),maturity:1};
+      const detail=await new T.TextureLoader().loadAsync('/dev/model-intake/authored-textures/pronghorn-fur.webp');detail.wrapS=detail.wrapT=T.RepeatWrapping;
+      const genes={reviewOnly:true,reviewFurTexture:detail,unit:1,frame:1,chest:1,sex:'Male',shade:2,coat:'Natural',seed:'ab'.repeat(16),maturity:1};
       let denied=false;try{authoredWildlife(asset,scene,{name:'Pronghorn',type:'antelope'},false,{...genes,reviewOnly:false});}catch{denied=true;}
       if(!denied)throw Error('Unapproved original model accepted');
       const a=authoredWildlife(asset,scene,{name:'Pronghorn',type:'antelope'},false,genes);
@@ -176,7 +177,8 @@ with sync_playwright() as pw:
       const scene=new T.Scene(),renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
       scene.background=new T.Color('#39463c');scene.add(new T.HemisphereLight(0xfff2d9,0x7b8d76,2.5));
       const sun=new T.DirectionalLight(0xffead4,2.3);sun.position.set(2,3,4);scene.add(sun);
-      const genes={reviewOnly:true,unit:1,frame:1,chest:1,sex:'Male',shade:2,coat:'Natural',seed:'bc'.repeat(16),maturity:1};
+      const detail=await new T.TextureLoader().loadAsync('/dev/model-intake/authored-textures/marmot-fur.webp');detail.wrapS=detail.wrapT=T.RepeatWrapping;
+      const genes={reviewOnly:true,reviewFurTexture:detail,unit:1,frame:1,chest:1,sex:'Male',shade:2,coat:'Natural',seed:'bc'.repeat(16),maturity:1};
       let denied=false;try{authoredWildlife(asset,scene,{name:'Marmot',type:'small'},false,{...genes,reviewOnly:false});}catch{denied=true;}
       if(!denied)throw Error('Unapproved marmot accepted');
       const a=authoredWildlife(asset,scene,{name:'Marmot',type:'small'},false,genes);
