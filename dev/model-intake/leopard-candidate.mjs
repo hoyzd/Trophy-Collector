@@ -233,7 +233,9 @@ export function candidateLeopard(asset,scene,genes=null){
 // avoids baking the actor's world transform into the cached paw orientations.
 export function candidateLeopardField(asset,scene,genes){
  const stage=new T.Scene(),actor=new T.Group();
- const animal=candidateLeopard(asset,stage,genes);
+ const appearance=leopardAppearance(genes);
+ const animal=candidateLeopard(asset,stage,genes?{...genes,unit:1}:null);
+ actor.scale.setScalar(appearance.unit);
  actor.add(animal.root);scene.add(actor);
  const mesh=animal.meshes[0],point=new T.Vector3();
  const head=animal.root.getObjectByName("Bip01_Head_011"),neck=animal.root.getObjectByName("Bip01_Neck_09");
@@ -245,7 +247,7 @@ export function candidateLeopardField(asset,scene,genes){
   stage.add(animal.root);
   stage.updateMatrixWorld(true);
   let state;
-  try{state=animal.pose(dt,Math.max(0,a.velocity??0),mode,false);}
+  try{state=animal.pose(dt,Math.max(0,a.velocity??0)/appearance.unit,mode,false);}
   finally{actor.add(animal.root);}
   groundRig(a,height);
   mesh.skeleton.update();
@@ -258,7 +260,7 @@ export function candidateLeopardField(asset,scene,genes){
   actor.position.y-=min;actor.updateMatrixWorld(true);
   return state;
  }
- return {root:actor,head,neck,meshes:animal.meshes,appearance:animal.appearance,
+ return {root:actor,head,neck,meshes:animal.meshes,appearance,
   fieldPose(a,dt,trail,t,height){return update(a,dt,height,a.mode);},
   collapse(a,dt,height){const state=update(a,dt,height,"down");a.settled=state.settled;return state;},
   dispose(){if(disposed)return;disposed=true;animal.dispose();actor.removeFromParent();}
