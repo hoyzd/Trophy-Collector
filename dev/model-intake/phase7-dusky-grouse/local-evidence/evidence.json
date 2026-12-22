@@ -1,0 +1,20 @@
+{
+  "assetSha256": {
+    "dusky-grouse-male": "eb08279463e3fb5387a01ede833c53881ce3b6e83aa5a6b0276ebf7148ff4645",
+    "dusky-grouse-female": "e168f6e235d283d7b680856ccbb3be3bb51b4082fd9941465dae45941d5e3c32"
+  },
+  "browser": "Chrome for Testing 159.0.8154.112 headless software WebGL, actual game Three and GLTFLoader",
+  "reportSha256": "aeb9aca3b8ff6edcbace7ae6d249f90340fe37320c2467a247f92ac7f6000076",
+  "rawRenderSha256": {
+    "dusky-grouse-female-568.png": "4d8401b9454e3ba8a8aa2d4f020ebb92d334f8e10b9046a99b95e88c4c6b7ce8",
+    "dusky-grouse-female-844.png": "8511c347b06bff1ab846418a0c1c139441f611b64a0be4abdbf0a51191fb3b1e",
+    "dusky-grouse-male-568.png": "46873d95176604e1d505d2341a4ddcca3100b12208c20bbd82f06d23a58c1924",
+    "dusky-grouse-male-844.png": "15b50be86e77bf0edfdf9e7ad4cc0eebff8481b425a07c62cd99522cf3a5cc1c"
+  },
+  "compactSha256": {
+    "compact-female.jpg": "61a6bec42c4b30243d91dce640a439b559c935ebba1dfbc76170393859ee0af3",
+    "compact-male.jpg": "ce0ce78aabb8bfb156da886b1fa0643d8556bbc2799098581ba2726bc40cf65b"
+  },
+  "review": "Corrected wing/contour winding, folded primary alignment and conforming body contours remove previously dark floating stripes; actual flight spans verified. Head/body, feathers and motion still stylized; no professional/gameplay acceptance.",
+  "releaseReady": false
+}

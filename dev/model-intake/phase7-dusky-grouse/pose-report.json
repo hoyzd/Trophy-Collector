@@ -2,10 +2,10 @@
   {
     "species": "dusky-grouse-male",
     "status": "pose-review-required",
-    "edgeStretchP99": 1.06,
+    "edgeStretchP99": 1.058,
     "lowestVertexM": 0,
     "bindHeightM": 0.331,
-    "bindProjectedLengthM": 0.489,
+    "bindProjectedLengthM": 0.472,
     "locomotionClip": "Walk",
     "clipMetrics": {
       "Idle": {
@@ -19,7 +19,7 @@
         "requiresRepair": false
       },
       "Alert": {
-        "edgeStretchP99": 1.06,
+        "edgeStretchP99": 1.058,
         "lowestVertexM": 0.0,
         "requiresRepair": false
       },
@@ -34,12 +34,12 @@
         "requiresRepair": false
       },
       "Peck": {
-        "edgeStretchP99": 1.134,
+        "edgeStretchP99": 1.131,
         "lowestVertexM": 0.0,
         "requiresRepair": false
       },
       "Display": {
-        "edgeStretchP99": 1.06,
+        "edgeStretchP99": 1.058,
         "lowestVertexM": 0.0,
         "requiresRepair": false
       }
@@ -51,10 +51,10 @@
   {
     "species": "dusky-grouse-female",
     "status": "pose-review-required",
-    "edgeStretchP99": 1.06,
+    "edgeStretchP99": 1.058,
     "lowestVertexM": 0,
     "bindHeightM": 0.278,
-    "bindProjectedLengthM": 0.431,
+    "bindProjectedLengthM": 0.427,
     "locomotionClip": "Walk",
     "clipMetrics": {
       "Idle": {
@@ -68,7 +68,7 @@
         "requiresRepair": false
       },
       "Alert": {
-        "edgeStretchP99": 1.06,
+        "edgeStretchP99": 1.058,
         "lowestVertexM": 0.0,
         "requiresRepair": false
       },
@@ -83,7 +83,7 @@
         "requiresRepair": false
       },
       "Peck": {
-        "edgeStretchP99": 1.134,
+        "edgeStretchP99": 1.131,
         "lowestVertexM": 0.0,
         "requiresRepair": false
       }

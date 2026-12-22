@@ -20,6 +20,10 @@ for name,male in ROWS.items():
     assert np.isfinite(points).all() and np.isfinite(w).all() and np.all(w>=0) and np.max(abs(w.sum(1)-1))<1e-5
     assert j.max()<len(joints) and read(p['indices']).max()<len(points)
     assert set(j[w>.01])==set(joints)-{names['TailPivot'],names['WingHandL'],names['WingHandR']}
+    faces=read(p['indices']).reshape(-1,3);norm=read(a['NORMAL']);v=points[faces];cross=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]);valid=np.linalg.norm(cross,axis=1)>1e-10
+    ids=[names[k] for k in names if k.startswith(('Rectrix','Primary','Wing'))]
+    feather=np.any(np.isin(j,ids)&(w>.99),axis=1)[faces].all(1);aligned=(cross*norm[faces].mean(1)).sum(1)>0
+    assert aligned[valid&feather].mean()>.95
     assert all('bufferView' in im for im in doc['images'])
     clips={c['name']:c for c in doc['animations']};expected={'Idle','Walk','Fly','Glide','Peck','Alert'}|({'Display'} if male else set());assert set(clips)==expected
     for c in clips.values():

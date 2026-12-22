@@ -45,7 +45,7 @@ def texture(male):
         elif k in [1,2]:
             # Tail dark with pale gray terminal band; wing dark gray/brown
             # subtle barred vane matching an actual forest grouse, not turkey.
-            base=np.array([62,64,60] if male else [104,82,63]);c=np.zeros((h,256,3))+base
+            base=np.array([70,73,69] if male else [120,99,76]) if k==1 else np.array([62,64,60] if male else [104,82,63]);c=np.zeros((h,256,3))+base
             bars=np.sin(2*math.pi*(v*13+.16*np.abs(u-.5)))
             c*=1+bars[...,None]*(.085 if male else .22)
             if k==2:
@@ -166,21 +166,32 @@ def make(male):
                 for j in range(cols):
                     k=2*j/(cols-1)-1;p=a+d*t+across*(k*width*shape*.5)+normal*(.005*(1-k*k)*math.sin(math.pi*t)+.004*t*t);vertex(p,normal,uv_patch(zone,(k+1)*.5,t),{bone:1.})
             for i in range(steps-1):
-                for j in range(cols-1):m=s+i*cols+j;n=m+cols;face(m,m+1,n);face(m+1,n+1,n)
+                for j in range(cols-1):m=s+i*cols+j;n=m+cols;face(m,n,m+1);face(m+1,n,n+1)
         rays=[]
         for i in range(TAIL):
             th=math.radians(-85+170*i/(TAIL-1));name='Rectrix%02d'%i
             L=(.148 if male else .133)-.012*abs(math.sin(th));d=np.array([-.037,L*math.cos(th),L*math.sin(th)]);rays.append(d.tolist())
             feather(anchors[name]/size,d,.033,2,name,[-1.,0,0])
-        # Layered contour feathers interrupt the smooth torso silhouette.
-        # Only small genuine feather surfaces; no unrelated source model.
-        for sign in [-1,1]:
-            for rowid,angle in enumerate([.52,1.02,1.52]):
-                for i,x in enumerate(np.linspace(-.10,.105,6)):
-                    cy,ww,hh=profile(x);ny=math.cos(angle);nz=sign*math.sin(angle)
-                    a=np.array([x,cy+hh*ny*.985,ww*nz*.985])
-                    d=np.array([-.044-.006*math.sin(i),-.012*ny,-.008*nz])
-                    feather(a,d,.024,0,'Spine',[0,ny,nz],steps=10,cols=5)
+        # Conforming overlapping contour feather geometry. Each small
+        # raised sheet follows the actual body loft and the same texture UV;
+        # avoids floating streaks/strips on the back in flight.
+        for sgn in [-1,1]:
+            for angle in [.58,1.03,1.52]:
+                for x in np.linspace(-.085,.115,6):
+                    start=len(points);st,cols=11,7
+                    for i in range(st):
+                        t=i/(st-1);xx=x-.043*t;cy,ww,hh=profile(xx)
+                        sh=(.24+.76*smooth(t,0,.25))*math.sqrt(max(.002,1-(max(0,t-.82)/.18)**2))
+                        for j in range(cols):
+                            k=2*j/(cols-1)-1;th=sgn*(angle+k*.15*sh);cs,sn=math.cos(th),math.sin(th);raise_m=.0013*(1-k*k)*math.sin(math.pi*t)+.0007
+                            q=[xx,cy+(hh+raise_m)*cs,(ww+raise_m)*sn]
+                            n=unit([0,cs,sn]);u=(xx-prof[0][0])/(prof[-1][0]-prof[0][0]);v=(th%(2*math.pi))/(2*math.pi)
+                            vertex(q,n,uv_patch(0,u,v),{'Spine':1.})
+                    for i in range(st-1):
+                        for j in range(cols-1):
+                            m=start+i*cols+j;n=m+cols
+                            if sgn>0:face(m,n,m+1);face(m+1,n,n+1)
+                            else:face(m,m+1,n);face(m+1,n+1,n)
         # Independent primary feathers with unequal lengths and divergent
         # tips create anatomically digitated, tapered wing planform rather
         # than moving a rectangular paddle; layered inner secondaries and
@@ -189,7 +200,7 @@ def make(male):
             arm='Wing'+side;hand='WingHand'+side
             for i in range(PRIMARY):
                 k='Primary'+side+'%02d'%i;a=anchors[k]/size
-                L=.113+.105*math.sin(math.pi*(i+.4)/11)
+                L=(.113+.105*math.sin(math.pi*(i+.4)/11))*(.90 if male else .98)
                 d=np.array([-L,-.065+.011*i,.005*sign])
                 feather(a,d,.021+.003*math.sin(math.pi*i/9),1,k,[0,0,sign])
             for i in range(9):
@@ -253,7 +264,8 @@ def bake(path,male):
             else:angle(wing,[.02*math.sin(t) for t in phase]);angle('WingHand'+side,[0.]*count)
             for i in range(PRIMARY):
                 k='Primary'+side+'%02d'%i;spread=(i-(PRIMARY-1)/2)/((PRIMARY-1)/2)
-                angle(k,[(.12*spread+.035*math.sin(t-.4*i)) if clip=='Fly' else .10*spread if clip=='Glide' else -.08*spread for t in phase])
+                L=(.113+.105*math.sin(math.pi*(i+.4)/11))*(.90 if male else .98);bind_theta=math.atan2(-.065+.011*i,-L);fold_theta=math.atan2(-.016,-.18);delta=(fold_theta-bind_theta+math.pi)%(2*math.pi)-math.pi
+                angle(k,[(.12*spread+.035*math.sin(t-.4*i)) if clip=='Fly' else .10*spread if clip=='Glide' else delta for t in phase])
             if male:track('AirSac'+side,[(1.,1.,1.) if clip=='Display' else (.005,.005,.005)]*count,'scale')
         for i,ray in enumerate(rays):
             q=[0,0,0,1] if clip=='Display' else frame_quat(ray,i);track('Rectrix%02d'%i,[q]*count)

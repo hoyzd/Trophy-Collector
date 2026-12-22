@@ -10,9 +10,9 @@
       "https://cpw.state.co.us/species/dusky-grouse",
       "https://www.allaboutbirds.org/guide/Dusky_Grouse/id"
     ],
-    "textureFixtureSha256": "02aa6bc58597a71e7df42d3049a32d7204844378bc205ee51943e2a07cce9181",
-    "sha256": "fec4a512c7d95d69c14b643be0131f226c7d57feadf16deb46e2ab55f7c5a295",
-    "bytes": 2545592,
+    "textureFixtureSha256": "bcfba1a021b7e3be4d5878c65296fd61ed59a1931ccbd6da2f673a418c3a4f03",
+    "sha256": "eb08279463e3fb5387a01ede833c53881ce3b6e83aa5a6b0276ebf7148ff4645",
+    "bytes": 2607840,
     "status": "review-only",
     "releaseReady": false
   },
@@ -27,9 +27,9 @@
       "https://cpw.state.co.us/species/dusky-grouse",
       "https://www.allaboutbirds.org/guide/Dusky_Grouse/id"
     ],
-    "textureFixtureSha256": "a85f2dc12dd6481050c6bed8d3e42589effcfa76db84042e0b180f2c868acfba",
-    "sha256": "5de7c7bce1df54c3d7c0c43ae5ad5f37f96f93747d95b389634b8aa6b8d4ef22",
-    "bytes": 2456784,
+    "textureFixtureSha256": "4308f0d7028c38f057f0d78fbe52f94ebd9ee6af447374ca85363a99d272a3e9",
+    "sha256": "e168f6e235d283d7b680856ccbb3be3bb51b4082fd9941465dae45941d5e3c32",
+    "bytes": 2521824,
     "status": "review-only",
     "releaseReady": false
   }
