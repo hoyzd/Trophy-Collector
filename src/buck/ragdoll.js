@@ -92,6 +92,18 @@ export function trunkContact(p,obstacle,height,margin=.035){
  const normal=d>1e-6?V(dx/d,0,dz/d):V(1,0,0);
  return {normal,depth};
 }
+// Oriented creek stone contact, based on the rendered mesh bounds.
+export function rockContact(p,o,margin=.025){
+ const c=Math.cos(o.yaw??0),s=Math.sin(o.yaw??0),dx=p.x-o.x,dz=p.z-o.z;
+ const x=dx*c-dz*s,y=p.y-o.y,z=dx*s+dz*c;
+ const rx=o.rx+margin,ry=o.ry+margin,rz=o.rz+margin;
+ const q=Math.hypot(x/rx,y/ry,z/rz);
+ if(q>=1||!Number.isFinite(q))return null;
+ if(q<1e-7)return {normal:V(0,1,0),depth:ry};
+ const local=V(x/(rx*rx),y/(ry*ry),z/(rz*rz)).normalize();
+ const normal=V(local.x*c+local.z*s,local.y,-local.x*s+local.z*c);
+ return {normal,depth:Math.min(rx,ry,rz)*(1-q)};
+}
 function props(a,s,height){
  const obstacles=a.ragdollObstacles??[];
  if(!obstacles.length)return;
@@ -101,11 +113,12 @@ function props(a,s,height){
  for(let pass=0;pass<3;pass++){
   let hit=null;
   for(const p of contactPoints(a,s))for(const o of local){
-   const c=trunkContact(p,o,height);
+   const c=o.kind==="rock"?rockContact(p,o):trunkContact(p,o,height);
    if(c&&(!hit||c.depth>hit.depth))hit=c;
   }
   if(!hit)break;
   s.propContacts=(s.propContacts??0)+1;
+  if(hit.normal.y>.4)s.propSupport=s.elapsed+.09;
   s.center.addScaledVector(hit.normal,Math.min(.25,hit.depth+.002));
   s.velocity.copy(terrainImpulse(s.velocity,hit.normal,.45));
   s.angular.multiplyScalar(.82);
@@ -163,9 +176,26 @@ function step(a,s,height){
   updateRoot(a,s);
  }
  props(a,s,height);
+ // Fixed-clock mesh support avoids render-frame-dependent corrections.
+ if(s.steps%4===0){
+  const floor=meshGround(a,s,height,false);
+  if(floor<.014){
+   s.meshSupport=s.elapsed+.06;
+   if(s.velocity.y<0)s.velocity.y=0;
+  }
+ }
  s.angular.x=clamp(s.angular.x,-5,5);s.angular.z=clamp(s.angular.z,-4,4);
+ const supported=!!deepest||(s.meshSupport??0)>s.elapsed||(s.propSupport??0)>s.elapsed;
+ const lying=Math.abs(Math.cos(root.rotation.x)*Math.cos(root.rotation.z))<.48;
+ if(s.elapsed>.55&&supported&&lying&&s.velocity.lengthSq()<1.2){
+  // Dissipate low-energy contact oscillations, not a prescribed pose.
+  s.velocity.multiplyScalar(Math.exp(-12*dt));
+  s.angular.multiplyScalar(Math.exp(-14*dt));
+  for(const j of s.joints)j.v*=Math.exp(-12*dt);
+ }
  const energy=s.velocity.lengthSq()+s.angular.lengthSq()*.12;
- s.quiet=deepest&&energy<.07?s.quiet+dt:0;
+ const jointSpeed=Math.max(...s.joints.map(j=>Math.abs(j.v)));
+ s.quiet=supported&&lying&&energy<.085&&jointSpeed<1.2?s.quiet+dt:0;
 }
 function meshGround(a,s,height,exact){
  const p=V();let bottom=Infinity;
@@ -180,6 +210,7 @@ function meshGround(a,s,height,exact){
  if(Number.isFinite(bottom)&&(bottom<0||exact)){
   s.center.y-=bottom;updateRoot(a,s);
  }
+ return bottom;
 }
 export function deerRagdoll(a,dt,height){
  if(a.settled)return;
@@ -189,7 +220,7 @@ export function deerRagdoll(a,dt,height){
   step(a,s,height);s.accumulator-=H;
  }
  const settled=s.elapsed>=3.2||s.elapsed>.65&&s.quiet>.35;
- meshGround(a,s,height,settled);
+ if(settled)meshGround(a,s,height,(s.propSupport??0)<=s.elapsed);
  a.ground=height(a.root.position.x,a.root.position.z);
  a.settled=settled;
  if(settled){s.velocity.set(0,0,0);s.angular.set(0,0,0);s.accumulator=0;}

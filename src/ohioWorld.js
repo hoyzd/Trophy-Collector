@@ -36,7 +36,7 @@ export function ohioWorld(scene, w, assets = {}) {
     const parent = new T.Group(),
       rng = randomStream("Ohio/" + i),
       batches = new Map(),
-      blocks = [];
+      blocks = [], stones=[];
     const field = isField(i),
       creek = isCreek(i),
       trail = i === 3;
@@ -230,7 +230,17 @@ export function ohioWorld(scene, w, assets = {}) {
         const x=rand(-16,16);
         const z=-creekCenter(x)+pick([-1,1])*(creekWidth(x)+rand(-.3,.4));
         const width=rand(.18,.91),height=rand(.11,.53);
-        if(-z<creekCenter(x))add(assets.stone?"stone":"leaf",0xcfbf99,x,.03,z,width,height,.48,0,n);
+        if(-z<creekCenter(x)){
+          add(assets.stone?"stone":"leaf",0xcfbf99,x,.03,z,width,height,.48,0,n);
+          // Derive an oriented ellipsoid from the same scaled mesh as
+          // the visible stone. No additional placement or RNG draws.
+          const geo=assets.stone?.geometry??shape.leaf;
+          if(!geo.boundingBox)geo.computeBoundingBox();
+          const bounds=geo.boundingBox,center=bounds.getCenter(new T.Vector3()).multiply(new T.Vector3(width,height,.48));
+          center.applyAxisAngle(new T.Vector3(0,1,0),n);
+          const size=bounds.getSize(new T.Vector3()).multiply(new T.Vector3(width,height,.48)).multiplyScalar(.5);
+          stones.push({kind:"rock",x:x+center.x,y:ground(x,z)+.03+center.y,z:z+center.z,rx:Math.max(.035,size.x),ry:Math.max(.035,size.y),rz:Math.max(.035,size.z),r:Math.max(size.x,size.z,.035),yaw:n});
+        }
       }
     }
     for (let n = 0; n < 1750; n++) {
@@ -390,7 +400,7 @@ export function ohioWorld(scene, w, assets = {}) {
       }
       for(const b of shelter)b.active=effect.coverReady;
     }
-    return { parent, blocks, water, ground,season,grow,shelter };
+    return { parent, blocks, stones, water, ground,season,grow,shelter };
   }
   let current;
   function switchTo(i) {
@@ -440,7 +450,7 @@ export function ohioWorld(scene, w, assets = {}) {
     water: (x, z) => isCreek(w.farm.site) && Math.abs(x)<48 && Math.abs(z+creekCenter(x))<creekWidth(x),
     switchTo,
     // Physical trunks from the original plot, never the active camera.
-    ragdollObstacles:site=>plots[site]?.blocks??[],
+    ragdollObstacles:site=>plots[site]?[...plots[site].blocks,...plots[site].stones]:[],
     blocked({ ray }, distance) {
       const { x, y, z } = ray.direction;
       const blockers = current.blocks;

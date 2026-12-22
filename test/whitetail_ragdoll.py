@@ -66,25 +66,29 @@ with sync_playwright() as pw:
         const settled=a.root.matrixWorld.toArray(),steps=a.ragdoll.steps;
         for(let k=0;k<30;k++)fall(a,1/60,height);
         if(steps!==a.ragdoll.steps||settled.some((x,k)=>x!==a.root.matrixWorld.elements[k]))throw Error('settled solver still moving');
-        result.push({unit:genes.unit,roll:a.root.rotation.x,steps,contacts:a.ragdoll.contacts,bottom,maxChange,x:a.root.position.x});
+        result.push({unit:genes.unit,roll:a.root.rotation.x,steps,contacts:a.ragdoll.contacts,bottom,maxChange,x:a.root.position.x,slept:a.ragdoll.quiet>.35});
         capture(a,i,240);
-        a.dispose();
+        a.root.removeFromParent();a.dispose();
       }
       // Compare the exact same rig and initial momentum with and without
       // a solid obstacle placed in the travel path, using real contacts.
       const contactRows=[];
-      for(const blocked of [false,true]){
+      for(const blocked of [false,true,'rock']){
         const genes=genetics(deer[0],'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',0,false,{months:72,farmRack:2});
         const a={...make(scene,deer[0],false,genes),genes,shadow:new T.Group(),ragdollEnabled:true,
           velocity:3.5,phase:0,impacts:[{zone:'Neck',direction:[0,0,1]}]};
         a.pose(.3,.8,.6);a.root.updateMatrixWorld(true);
-        if(blocked)a.ragdollObstacles=[{x:a.torso.scale.x*genes.unit+.48,z:0,r:.24,h:4}];
+        if(blocked===true)a.ragdollObstacles=[{x:a.torso.scale.x*genes.unit+.48,z:0,r:.24,h:4}];
+        if(blocked==='rock'){
+          const foot=a.bone('FrontFootLeft').getWorldPosition(new T.Vector3());
+          a.ragdollObstacles=[{kind:'rock',x:foot.x+.08,y:Math.max(.1,foot.y-.025),z:foot.z,r:.36,rx:.36,ry:.22,rz:.25,yaw:.2}];
+        }
         for(let k=0;k<240&&!a.settled;k++)fall(a,1/60,()=>0);
         if(!a.settled)throw Error('prop case never settled');
         contactRows.push({blocked,x:a.ragdoll.center.x,contacts:a.ragdoll.propContacts??0});
-        a.dispose();
+        a.root.removeFromParent();a.dispose();
       }
-      if(contactRows[1].contacts===0||contactRows[0].contacts!==0)throw Error('solid contact missing '+JSON.stringify(contactRows));
+      if(contactRows[1].contacts===0||contactRows[2].contacts===0||contactRows[0].contacts!==0)throw Error('solid contact missing '+JSON.stringify(contactRows));
       renderer.dispose();ground.geometry.dispose();ground.material.dispose();
       return {rows:result,frames,contactRows};
     }""")
