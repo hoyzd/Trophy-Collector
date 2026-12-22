@@ -1,0 +1,76 @@
+// Explicit authored-site compatibility audit. Numeric mission sites are not
+// the index of the independent Free Hunt viewpoint catalog. No launch grants.
+import {legacyViewpoint,legacyViewpoints} from "./v4LegacyViewpoints.js";
+
+const reserveRows=[
+ ["Fallen timber","reserve.woodland-reserve","deadfall"],
+ ["Hairpin cut","reserve.distant-timber-opening","hairpin"],
+ ["Echo bowl","reserve.meadow-shoulder","bowl"],
+ ["Willow thicket","reserve.woodland-crossing","willow"],
+ ["High pass","reserve.pond-side-lane","pass"],
+ ["Meadow spring","reserve.timber-edge","spring"]
+];
+const reserveSites=Object.freeze(reserveRows.map(([label,viewpointId,feature],site)=>Object.freeze({
+ region:6,regionId:"reserve",site,label,viewpointId,feature,revision:"reserve-authored-landmark-1"
+})));
+export function reserveAuthoredSite(site,label){
+ const value=Number.isInteger(site)&&site>=0&&site<reserveSites.length?reserveSites[site]:null;
+ return value&&value.label===label?value:null;
+}
+// Explicit authored scenes by exact canonical label. Other terrain features
+// require authored geometry or a specific exact generic candidate, never index.
+const serengetiRows=[
+ ["Dry wash","serengeti.grassland-shoulder","dry-wash"],
+ ["Termite flats","serengeti.deep-plain-lookout","termite-flats"],
+ ["Herd crossing","serengeti.western-grove-lane","herd-crossing"],
+ ["River bank","serengeti.acacia-margin","river-bank"],
+ ["Acacia ridge","serengeti.eastern-pan-bank","acacia-ridge"],
+ ["Open savanna","serengeti.open-savanna","original-open"]
+];
+const serengetiSites=Object.freeze(serengetiRows.map(([label,viewpointId,feature],site)=>Object.freeze({
+ region:0,regionId:"serengeti",site,label,viewpointId,feature,revision:"serengeti-authored-landmark-1"
+})));
+export function serengetiAuthoredSite(site,label){
+ const value=Number.isInteger(site)&&site>=0&&site<serengetiSites.length?serengetiSites[site]:null;
+ return value&&value.label===label?value:null;
+}
+const riftRows=[
+ ["Dry pass","rift-valley.rocky-valley","dry-pass"],
+ ["Thorn trees","rift-valley.talus-edge","thorn-trees"],
+ ["Salt truck bend","rift-valley.rocky-shoulder","salt-truck-bend"],
+ ["Lookout grove","rift-valley.western-valley-flank","lookout-grove"],
+ ["Bus road","rift-valley.eastern-gully-view","bus-road"],
+ ["Escarpment","rift-valley.upper-escarpment-lane","escarpment"]
+];
+const riftSites=Object.freeze(riftRows.map(([label,viewpointId,feature],site)=>Object.freeze({
+ region:1,regionId:"rift-valley",site,label,viewpointId,feature,revision:"rift-authored-landmark-1"
+})));
+export function riftAuthoredSite(site,label){
+ const value=Number.isInteger(site)&&site>=0&&site<riftSites.length?riftSites[site]:null;
+ return value?.label===label?value:null;
+}
+const genericCandidates=Object.freeze([
+ Object.freeze({region:2,regionId:"okavango",site:2,label:"Floodplain",viewpointId:"okavango.floodplain"})
+]);
+export function legacyAuthoredSiteCandidate(region,site,label){
+ const row=region===6?reserveAuthoredSite(site,label):region===0?serengetiAuthoredSite(site,label):region===1?riftAuthoredSite(site,label):genericCandidates.find(r=>r.region===region&&r.site===site&&r.label===label);
+ return row&&legacyViewpoint(region,row.viewpointId)?row:null;
+}
+export function auditLegacyAuthoredSites(authoredCatalog){
+ // Exposes blockers to integration tooling; cannot mark any site reviewed.
+ const list=Array.isArray(authoredCatalog)?authoredCatalog:[];
+ const audit=[];
+ for(let region=0;region<7;region++){
+  const regionId=legacyViewpoints(region)[0].regionId;
+  const matches=list.filter(r=>r?.id===regionId);
+  const authored=matches.length===1&&Array.isArray(matches[0].sites)&&matches[0].sites.length===6&&
+    matches[0].sites.every(s=>typeof s==="string"&&s.length>0)&&new Set(matches[0].sites).size===6?matches[0]:null;
+  for(let site=0;site<6;site++){
+   const label=authored?.sites[site]??null,candidate=legacyAuthoredSiteCandidate(region,site,label);
+   audit.push({region,regionId,site,label,viewpointId:candidate?.viewpointId??null,feature:candidate?.feature??null,
+    reviewed:false,available:false,blocker:!authored?"missing-canonical-site-catalog":!candidate?"missing-authored-site-geometry":
+    "requires-rendered-feature-route-and-evidence-validation"});
+  }
+ }
+ return audit;
+}
