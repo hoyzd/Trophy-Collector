@@ -61,5 +61,52 @@ export function auditWildlifeGlb(bytes, {maxBytes=3000000,maxTriangles=25000,max
     }
   }
   require(primitives>0&&usedJoints.size>=2,"no deforming skinned mesh");
-  return {bytes:bytes.length,vertices,triangles,primitives,skins:d.skins.length,weightedJoints:usedJoints.size};
+  const animationStats=auditAuthoredAnimations(d,accessor,reachable);
+  return {bytes:bytes.length,vertices,triangles,primitives,skins:d.skins.length,weightedJoints:usedJoints.size,...animationStats};
+}
+
+/** Validate authored animation channels; procedural-only rigs may have zero clips. */
+export function auditAuthoredAnimations(doc, accessor, reachable) {
+  const require=(ok,msg)=>{if(!ok)throw new Error(msg)};
+  const nat=n=>Number.isSafeInteger(n)&&n>=0;
+  const clips=doc.animations??[];
+  require(Array.isArray(clips),"animation list");
+  let channels=0;
+  for(const clip of clips){
+    require(Array.isArray(clip.samplers)&&clip.samplers.length>0&&Array.isArray(clip.channels)&&clip.channels.length>0,"empty animation");
+    const targets=new Set();
+    for(const channel of clip.channels){
+      const target=channel.target??{}, node=doc.nodes?.[target.node], path=target.path;
+      require(nat(target.node)&&node&&reachable.has(target.node),"animation target node");
+      require(["translation","rotation","scale","weights"].includes(path),"animation target path");
+      require(path==="weights"||node.matrix===undefined,"animated matrix node");
+      const key=target.node+":"+path;
+      require(!targets.has(key),"duplicate animation target");targets.add(key);
+      const sampler=clip.samplers[channel.sampler];
+      require(nat(channel.sampler)&&sampler,"animation sampler reference");
+      const interpolation=sampler.interpolation??"LINEAR";
+      require(["LINEAR","STEP","CUBICSPLINE"].includes(interpolation),"animation interpolation");
+      const input=accessor(sampler.input,"SCALAR",[5126]);
+      require(!input.a.normalized,"animation time encoding");
+      let previous=-Infinity;
+      for(let i=0;i<input.a.count;i++){const t=input.read(i,0);require(Number.isFinite(t)&&t>=0&&t>previous,"animation times not strictly increasing");previous=t;}
+      const cubic=interpolation==="CUBICSPLINE";
+      require(!cubic||input.a.count>=2,"cubic animation requires two keys");
+      let components=1,type=path==="rotation"?"VEC4":path==="weights"?"SCALAR":"VEC3";
+      if(path==="weights"){
+        const primitives=doc.meshes?.[node.mesh]?.primitives;
+        components=primitives?.[0]?.targets?.length??0;
+        require(components>0&&primitives.every(p=>p.targets?.length===components),"animation morph target count");
+      }
+      const output=accessor(sampler.output,type,[5126]);
+      require(!output.a.normalized&&output.a.count===input.a.count*(cubic?3:1)*components,"animation keyframe count");
+      for(let i=0;i<output.a.count;i++){
+        let norm=0;
+        for(let c=0;c<output.n;c++){const x=output.read(i,c);require(Number.isFinite(x),"nonfinite animation value");norm+=x*x;}
+        if(path==="rotation"&&(!cubic||i%3===1))require(Math.abs(norm-1)<=0.002,"animation quaternion not normalized");
+      }
+      channels++;
+    }
+  }
+  return {authoredClips:clips.length,animatedChannels:channels};
 }
