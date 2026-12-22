@@ -86,6 +86,58 @@ function plantVisiblePaws(root,mesh){
  root.updateMatrixWorld(true);mesh.skeleton.update();
 }
 
+// Bring the four visible sole surfaces to the same support plane. Bend
+// the proximal joints to shorten low limbs; never stretch the mesh or
+// alter bone lengths. Preserve paw orientation while changing reach.
+function levelVisiblePaws(root,mesh){
+ const weights=mesh.geometry.attributes.skinWeight,indices=mesh.geometry.attributes.skinIndex,point=new T.Vector3();
+ const legs=[
+  ["Bip01_L_UpperArm_020","Bip01_L_Forearm_021","Bip01_L_Hand_022","Bip01_L_Finger0_023"],
+  ["Bip01_R_UpperArm_025","Bip01_R_Forearm_026","Bip01_R_Hand_027","Bip01_R_Finger0_028"],
+  ["Bip01_L_Thigh_033","Bip01_L_Calf_034","Bip01_L_HorseLink_035","Bip01_L_Foot_036"],
+  ["Bip01_R_Thigh_037","Bip01_R_Calf_038","Bip01_R_HorseLink_039","Bip01_R_Foot_040"]
+ ].map(names=>names.map(n=>root.getObjectByName(n)));
+ const samples=legs.map(()=>[]);
+ for(let i=0;i<weights.count;i++){
+  let k=0;for(let j=1;j<4;j++)if(weights.getComponent(i,j)>weights.getComponent(i,k))k=j;
+  const bone=mesh.skeleton.bones[indices.getComponent(i,k)],leg=legs.findIndex(l=>l[3]===bone);
+  if(leg>=0)samples[leg].push(i);
+ }
+ if(samples.some(s=>!s.length))throw Error("Missing sole surface");
+ const position=b=>b.getWorldPosition(new T.Vector3());
+ const orient=(bone,child,target)=>{
+  root.updateMatrixWorld(true);
+  const from=position(child).sub(position(bone)).normalize(),to=target.clone().sub(position(bone)).normalize();
+  const q=bone.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromUnitVectors(from,to));
+  bone.quaternion.copy(bone.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q)).normalize();
+ };
+ const soles=()=>{
+  root.updateMatrixWorld(true);mesh.skeleton.update();
+  return samples.map(list=>list.reduce((low,i)=>Math.min(low,mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld).y),Infinity));
+ };
+ const initial=soles(),target=Math.max(...initial);
+ for(let pass=0;pass<4;pass++){
+  const levels=soles();
+  for(let i=0;i<legs.length;i++){
+   const [a,b,c]=legs[i],rise=target-levels[i];
+   if(rise<.04)continue;
+   root.updateMatrixWorld(true);
+   const start=position(a),elbow=position(b),end=position(c),first=start.distanceTo(elbow),second=elbow.distanceTo(end),saved=c.getWorldQuaternion(new T.Quaternion());
+   const goal=end.clone().add(new T.Vector3(0,Math.min(rise,4),0)),axis=goal.clone().sub(start),reach=T.MathUtils.clamp(axis.length(),Math.abs(first-second)+.01,first+second-.01);
+   axis.normalize();
+   const along=(first*first+reach*reach-second*second)/(2*reach);
+   const pole=elbow.clone().sub(start);pole.addScaledVector(axis,-pole.dot(axis));
+   if(pole.lengthSq()<1e-5)continue;
+   pole.normalize();
+   const joint=start.clone().addScaledVector(axis,along).addScaledVector(pole,Math.sqrt(Math.max(0,first*first-along*along)));
+   orient(a,b,joint);orient(b,c,start.clone().addScaledVector(axis,reach));
+   root.updateMatrixWorld(true);
+   c.quaternion.copy(c.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(saved)).normalize();
+  }
+ }
+ root.updateMatrixWorld(true);mesh.skeleton.update();
+}
+
 // Slow four-beat gait, with a stance phase and a separate lifted swing.
 // Compute targets in unscaled donor coordinates and solve the actual two
 // proximal limb segments. The third hind segment retains its neutral angle.
@@ -218,7 +270,7 @@ export function candidateLeopard(asset,scene,genes=null,sharedScene=null){
  const nub=root.getObjectByName("Bip01_HeadNub_012"),sourceNub=asset.scene.getObjectByName("Bip01_HeadNub_012");
  if(!nub||!sourceNub||sourceNub.position.lengthSq()<1)throw Error("Missing authored head reference");
  nub.position.copy(sourceNub.position);nub.quaternion.copy(sourceNub.quaternion);nub.scale.copy(sourceNub.scale);
- root.updateMatrixWorld(true);standingPose(root);plantVisiblePaws(root,meshes[0]);
+ root.updateMatrixWorld(true);standingPose(root);plantVisiblePaws(root,meshes[0]);levelVisiblePaws(root,meshes[0]);
  const joints=meshes[0].skeleton.bones,neutral=joints.map(b=>({p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
  const neutralBox=new T.Box3().setFromObject(root,true),neutralSize=neutralBox.getSize(new T.Vector3());
  if(!Number.isFinite(neutralSize.length())||neutralSize.length()<=0)throw Error("Invalid leopard bounds");
