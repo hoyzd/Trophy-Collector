@@ -34,10 +34,15 @@ function reviewedContract(job){
  const r=reviewedLegacyRegions.get(job?.region),record=r?.contractEvidence?.[job?.id];
  return !!r&&record?.buildId===r.buildId&&record?.passed===true&&!!record.testRef;
 }
-function reviewedSite(region,site){
+function reviewedSite(region,site,viewRevision,placementRevision,clueRevision){
  const r=reviewedLegacyRegions.get(region),view=r?.sites?.[site];
- return view?.reviewed===true&&view.region===region&&view.site===site?view:null;
+ const valid=v=>v?.reviewed===true&&v.region===region&&v.site===site;
+ if(viewRevision===undefined)return valid(view)?view:null;
+ const candidates=[view,...(Array.isArray(r?.siteHistory?.[site])?r.siteHistory[site]:[])].filter(v=>valid(v)&&v.revision===viewRevision&&
+   (placementRevision===undefined||Object.values(v.cluePlacements??{}).some(p=>p?.reviewed===true&&p.placementRevision===placementRevision&&p.clueRevision===clueRevision)));
+ return candidates.length===1?candidates[0]:null;
 }
+
 const clueValidator=createLegacyClueValidator(reviewedSite);
 function validatedArtifact(state,job,artifact){
  return reviewedContract(job)&&clueValidator(state,{...job,readiness:"reviewed"},artifact)===true;

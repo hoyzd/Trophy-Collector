@@ -12,10 +12,10 @@ const exactManifest={id:"american-alligator",species:"Alligator mississippiensis
  sourceSha256:hash,license:"CC0-1.0",status:"review-only",releaseReady:false};
 test("exact candidate identity and provenance are checked; approval fields do not promote a runtime model",()=>{
  const r=collectWildlifeReviewCandidates({
-  mammalSources:[{species:"Bighorn sheep",slug:"bighorn-sheep",sha256:hash,license:"CC0-1.0",status:"unreviewed-source"}],
-  stagedMammals:[{species:"Coyote",file:"coyote.glb",sha256:hash,sourceSha256:hash,license:"CC0-1.0",released:true}],
+  mammalSources:[{species:"Bighorn sheep",slug:"bighorn-sheep",sha256:"b".repeat(64),license:"CC0-1.0",status:"unreviewed-source"}],
+  stagedMammals:[{species:"Coyote",file:"coyote.glb",sha256:"c".repeat(64),sourceSha256:hash,license:"CC0-1.0",released:true}],
   nonMammals:[{...exactManifest,releaseReady:true,visualBodyApproved:true},{...exactManifest,species:"Crocodylus niloticus"},{...exactManifest,id:"unknown-animal"}],
-  authoredCandidates:[{species:"Pronghorn",sha256:hash,reviewOnly:true,liveRegistration:false,visualAcceptance:false,provenance:"original fixture",licensing:"original",generator:"build.mjs",sourcePath:"generate.mjs",sourceCommit:"a".repeat(40)}]
+  authoredCandidates:[{species:"Pronghorn",sha256:"d".repeat(64),reviewOnly:true,liveRegistration:false,visualAcceptance:false,provenance:"original fixture",licensing:"original",generator:"build.mjs",sourcePath:"generate.mjs",sourceCommit:"a".repeat(40)}]
  });
  assert.equal(r.candidates.get("Bighorn sheep")[0].status,"source-only");
  assert.equal(r.candidates.get("Coyote")[0].status,"review-only");
@@ -35,11 +35,12 @@ async function authored(t){
   mammalSources:"../dev/model-intake/expansion-batch-01.json",
   stagedMammals:"../src/assets/expansion/manifest.json",
   nonMammals:"../dev/model-intake/phase7-nonmammal/manifest.json",
-  serpents:"../dev/model-intake/phase7-serpents/manifest.json",authoredCandidates:"../dev/model-intake/pronghorn-original-manifest.json"
+  serpents:"../dev/model-intake/phase7-serpents/manifest.json",easternCandidates:"../dev/model-intake/phase7-eastern-turkey/manifest.json",authoredCandidates:["../dev/model-intake/pronghorn-original-manifest.json","../dev/model-intake/marmot-original-manifest.json"]
  };
  for(const [key,path] of Object.entries(paths))if(!Object.hasOwn(manifests,key)){
-  try{const manifest=JSON.parse(await readFile(new URL(path,import.meta.url),"utf8"));manifests[key]=Array.isArray(manifest)?manifest:[manifest];}
-  catch(err){if(err.code!=="ENOENT")throw err;manifests[key]=[];}
+  manifests[key]=[];
+  for(const file of Array.isArray(path)?path:[path])try{const manifest=JSON.parse(await readFile(new URL(file,import.meta.url),"utf8"));manifests[key].push(...(Array.isArray(manifest)?manifest:[manifest]));}
+  catch(err){if(err.code!=="ENOENT")throw err;}
  }
  let legacyViewpointProfiles=JSON.parse(process.env.PHASE7_LEGACY_VIEWPOINT_PROFILES??"[]");
  if(!legacyViewpointProfiles.length)try{const v=await import("../src/v4LegacyViewpoints.js");legacyViewpointProfiles=Array.from({length:7},(_,slot)=>v.legacyViewpoints(slot).map(x=>v.legacyViewpointProfile(slot,x.id))).flat();}catch(err){if(err.code!=="ERR_MODULE_NOT_FOUND")throw err;}
@@ -70,7 +71,8 @@ test("real 20 roster targets and 900 unique assignments, exact model reuse and s
 });
 test("generic candidate donors and unresolved live label variants are not exact releases",async t=>{
  const source=await authored(t);if(!source)return;
- source.manifests.nonMammals=[exactManifest,{...exactManifest,id:"wild-turkey",species:"Meleagris gallopavo"},{...exactManifest,id:"black-caiman",species:"Melanosuchus niger"}];
+ source.manifests.easternCandidates=[];
+ source.manifests.nonMammals=[exactManifest,{...exactManifest,id:"wild-turkey",species:"Meleagris gallopavo",sha256:"5".repeat(64)},{...exactManifest,id:"black-caiman",species:"Melanosuchus niger",sha256:"6".repeat(64)}];
  const a=auditRegionalWildlifeReadiness(source),roster=id=>a.regions.find(r=>r.region===id).roster;
  assert.equal(roster("florida").find(r=>r.label==="American alligator").status,"review-only-candidate");
  assert.equal(roster("florida").find(r=>r.label==="American alligator").modelAvailable,false);
@@ -126,6 +128,8 @@ test("exact model work queue prioritizes required region sequence, repeated dema
  const first=newQueue[0];assert.ok(first.firstRequiredAssignment===null||first.affectedAssignmentIds[0]===first.firstRequiredAssignment);
  const pronghorn=source.manifests.authoredCandidates?.find(p=>p.species==="Pronghorn");
  if(pronghorn){const row=a.regions.find(x=>x.region==="colorado").roster.find(x=>x.label==="Pronghorn");assert.equal(row.status,"review-only-candidate");assert.equal(row.modelAvailable,false);assert.equal(row.candidate.sha256,pronghorn.sha256);}
+ const marmot=source.manifests.authoredCandidates?.find(p=>p.species==="Marmot"&&p.sourceCommit);
+ if(marmot){const row=a.regions.find(x=>x.region==="colorado").roster.find(x=>x.label==="Marmot");assert.equal(row.modelAvailable,false);assert.ok(row.candidateAlternatives.some(m=>m.sha256===marmot.sha256));assert.equal(a.regions.find(x=>x.region==="colorado").roster.filter(x=>x.canonicalName==="Marmot").length,1);}
  assert.ok(queue.every(item=>item.action));
 });
 
@@ -141,4 +145,29 @@ test("staged physical legacy sites preserve exact identities and do not grant ca
  }
  const p=source.legacyViewpointProfiles[0];assert.throws(()=>collectStagedLegacyViewpoints([p,p]),/duplicate staged legacy/);
  assert.throws(()=>collectStagedLegacyViewpoints([{...p,site:{...p.site,regionId:"wrong"}}]),/Invalid or duplicate/);
+ assert.throws(()=>collectStagedLegacyViewpoints([{...p,anchor:{x:p.terrain.half+1,z:0}}]),/Invalid or duplicate/);
+});
+
+test("independent candidate alternatives retain one exact species and conflicting checksum identities are rejected",()=>{
+ const original={species:"Marmot",sha256:"1".repeat(64),reviewOnly:true,liveRegistration:false,visualAcceptance:false,provenance:"original fixture",licensing:"original",generator:"build.mjs",sourcePath:"generate.mjs",sourceCommit:"a".repeat(40)};
+ const donor={species:"Marmot",file:"marmot.glb",sha256:"2".repeat(64),sourceSha256:hash,license:"CC0-1.0"};
+ const good=collectWildlifeReviewCandidates({stagedMammals:[donor],authoredCandidates:[original,original]});
+ assert.equal(good.candidates.size,1);assert.equal(good.candidates.get("Marmot").length,2);
+ const bad=collectWildlifeReviewCandidates({stagedMammals:[donor,{...donor,species:"Snowshoe hare"}],authoredCandidates:[original]});
+ assert.equal(bad.candidates.get("Marmot").length,1);assert.equal(bad.candidates.has("Snowshoe hare"),false);assert.equal(bad.invalid.length,2);
+});
+
+test("Eastern adult-male art candidate is distinguished from the generic source, never an accepted runtime or other turkey variant",async t=>{
+ const source=await authored(t);if(!source)return;
+ const e=source.manifests.easternCandidates?.[0];
+ if(!e){t.skip("Independent Eastern staged variant manifest absent");return;}
+ const index=collectWildlifeReviewCandidates({easternCandidates:[e]});
+ assert.equal(index.candidates.get("Eastern wild turkey")[0].status,"review-only");
+ assert.equal(index.candidates.has("Wild turkey"),false);
+ assert.equal(collectWildlifeReviewCandidates({easternCandidates:[{...e,calibration:"unclassified"}]}).candidates.size,0);
+ assert.equal(collectWildlifeReviewCandidates({nonMammals:[e]}).candidates.size,0);
+ const report=auditRegionalWildlifeReadiness(source),row=report.regions.find(r=>r.region==="ohio").roster.find(r=>r.label==="Eastern wild turkey");
+ assert.equal(row.status,"review-only-candidate");assert.equal(row.modelAvailable,false);assert.equal(row.manualVisualApproved,false);
+ assert.equal(row.candidate.sha256,e.sha256);
+ assert.equal(report.regions.find(r=>r.region==="florida").roster.find(r=>r.label==="Osceola turkey").modelAvailable,false);
 });

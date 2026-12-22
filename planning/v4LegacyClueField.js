@@ -5,8 +5,26 @@
 // is mandatory before any descriptor becomes a playable field.
 import * as T from "../vendor/three.module.min.js";
 const rows=[["serengeti.chipped-hoof",0,0,"Gazelle","chipped-hoof",0.3,-10.5],["serengeti.clay-grooves",0,1,"Warthog","silt-grooves",1.2,-11.2],["serengeti.red-strap",0,2,"Wildebeest","red-strap",-1,-10.7],["serengeti.lightning-mark",0,3,"Zebra","striped-fiber",1.5,-12],["serengeti.bell-buckle",0,4,"Lion","bell-buckle",-1.4,-11.5],["rift-valley.acrobatic-clue",1,0,"Impala","paired-hooves",-0.8,-11.1],["rift-valley.spiral-bark",1,1,"Kudu","spiral-bark",1.4,-12.2],["rift-valley.salt-clue",1,2,"Eland","salt-crystals",-1.5,-12],["rift-valley.branch-clue",1,3,"Leopard","branch-claw",1.1,-10.3],["rift-valley.toll-clue",1,4,"Buffalo","broken-rail",-1.3,-13.4],["okavango.dry-island",2,4,"Lechwe","landing-marker",1.7,-9.3],["okavango.rope-hair",2,0,"Waterbuck","rope-fiber",-1,-10.5],["okavango.ferry-wake",2,3,"Crocodile","wake-trace",1.5,-11.1],["okavango.damaged-hull",2,0,"Hippo","damaged-hull",2.1,-12.3],["okavango.old-migration",2,5,"Elephant","large-tracks",-1.1,-12.2],["kalahari.salt-lines",3,0,"Oryx","salt-lines",0.6,-11],["kalahari.fence-gap",3,2,"Springbok","fence-crossing",-1.2,-13.1],["kalahari.grille-feather",3,3,"Ostrich","feather",1,-9.8],["kalahari.released-collar",3,4,"Cheetah","released-collar",-1.7,-10.2],["kalahari.polished-stump",3,2,"Rhino","polished-stump",1.4,-13.4],["west-congo.fallen-fruit",4,0,"Duiker","fallen-fruit",0.5,-9.9],["west-congo.silt-grooves",4,1,"Bongo","silt-grooves",-0.8,-10.7],["west-congo.blocked-fork",4,2,"Okapi","striped-fiber",1.7,-12.1],["west-congo.root-crate",4,3,"Bushpig","root-crate",-1.4,-11.3],["west-congo.canopy-clue",4,4,"Leopard","canopy-fork",1.2,-12.6],["east-congo.reed-marker",5,0,"Sitatunga","splayed-hoof",-1,-10.1],["east-congo.lantern-mark",5,1,"Bushpig","chewed-root",1.4,-11.2],["east-congo.paired-bark",5,2,"Bongo","paired-bark",-1.3,-12.2],["east-congo.wire-fragment",5,5,"Bongo","wire-fragment",1.4,-9.5],["east-congo.rail-marks",5,3,"Buffalo","broken-rail",-1.4,-12.4],["east-congo.split-post",5,4,"Buffalo","split-post",1.7,-10.5],["east-congo.memory-turn",5,5,"Elephant","large-tracks",-1.5,-12.3]];
-const descriptions=Object.freeze(rows.map(([jobId,region,site,species,style,x,z])=>
+const originalDescriptions=Object.freeze(rows.map(([jobId,region,site,species,style,x,z])=>
  Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"legacy-clue-1"})));
+// Exact authored Serengeti physical review: three positions improved
+// beyond one clear ray to whole-prop sightlines. All five source art
+// revisions remain immutable and previous placement records archive-only.
+const previousOffsets=new Map([
+ ["serengeti.red-strap",{x:-2,z:-10.5}],
+ ["serengeti.bell-buckle",{x:-2,z:-11}]
+]);
+const currentOffsets=new Map([
+ ["serengeti.chipped-hoof",{x:0,z:-10.5}],
+ ["serengeti.red-strap",{x:-2.5,z:-10.5}],
+ ["serengeti.bell-buckle",{x:-.5,z:-11.5}]
+]);
+const legacyHistory=Object.freeze([
+ ...originalDescriptions.filter(d=>d.region===0),
+ ...originalDescriptions.filter(d=>previousOffsets.has(d.jobId)).map(d=>Object.freeze({...d,...previousOffsets.get(d.jobId),revision:"legacy-clue-2"}))
+]);
+const descriptions=Object.freeze(originalDescriptions.map(d=>d.region===0?
+ Object.freeze({...d,...(currentOffsets.get(d.jobId)??{}),revision:previousOffsets.has(d.jobId)?"legacy-clue-3":"legacy-clue-2"}):d));
 // Colorado physical record props reuse the same live ray/dwell witness.
 // Coordinates are staged dry-ground candidates, not a reviewed runtime site.
 const coloradoRows=[
@@ -17,15 +35,20 @@ const coloradoRows=[
  ["colorado.lookout-clue",8,4,"Mountain lion","lookout-sign",1.2,-21.4]
 ];
 const coloradoDescriptions=Object.freeze(coloradoRows.map(([jobId,region,site,species,style,x,z])=>
- Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"colorado-clue-1"})));
+ Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"colorado-clue-2"})));
 export const coloradoClueDescriptors=()=>coloradoDescriptions.map(d=>({...d}));
 const canonicalClueSpecies=(desc,label)=>desc.region===8&&label==="Mule deer"?"Mule":label;
 const byJob=new Map([...descriptions,...coloradoDescriptions].map(d=>[d.jobId,d]));
+// Earlier artwork revisions are archive-only. They can validate an exact
+// historic shipped review but never spawn an obsolete prop in live gameplay.
+const coloradoHistory=Object.freeze(coloradoDescriptions.map(d=>Object.freeze({...d,revision:"colorado-clue-1"})));
+const descriptorRevisions=new Map([...descriptions,...legacyHistory,...coloradoDescriptions,...coloradoHistory].map(d=>[d.jobId+"/"+d.revision,d]));
+export const archivedClueDescriptor=(jobId,revision)=>{const d=descriptorRevisions.get(jobId+"/"+revision);return d?{...d}:null;};
 const witnesses=new WeakMap();
 const finite=n=>typeof n==="number"&&Number.isFinite(n);
 const rev=s=>typeof s==="string"&&/^[a-z0-9.-]{1,80}$/.test(s);
-function requirement(job){
- const desc=byJob.get(job?.id);
+function requirement(job,revision){
+ const desc=revision===undefined?byJob.get(job?.id):descriptorRevisions.get(job?.id+"/"+revision);
  if(!desc||job.region!==desc.region||job.site!==desc.site||job.survey!==true||job.readiness!=="reviewed")return null;
  const matches=job.objective?.requirements?.filter(r=>r.kind==="evidence"&&r.count===1&&r.distinctBy==="evidenceId"&&
    r.where?.evidenceId===desc.id&&canonicalClueSpecies(desc,r.where.species)===desc.species&&r.where.site===desc.site);
@@ -46,10 +69,10 @@ function observerFrame(view){
 // viewpoint pose. This creates a candidate, not a review or a launch grant.
 // Camera lateral movement/aim must not move the artifact.
 export function cluePlacementCandidate(desc,view,terrain){
- if(!desc||byJob.get(desc.jobId)?.id!==desc.id||view?.region!==desc.region||view.site!==desc.site||
+ if(!desc||descriptorRevisions.get(desc.jobId+"/"+desc.revision)?.id!==desc.id||view?.region!==desc.region||view.site!==desc.site||
     !rev(view.revision)||!rev(view.poseRevision)||!observerFrame(view)||
     !finite(view.half)||!finite(view.far)||typeof terrain?.water!=="function"||typeof terrain?.height!=="function")return null;
- const canonical=byJob.get(desc.jobId);
+ const canonical=descriptorRevisions.get(desc.jobId+"/"+desc.revision);
  if(["id","jobId","region","site","species","style","x","z","revision"].some(k=>desc[k]!==canonical[k]))return null;
  const {anchor,focus}=observerFrame(view),dx=focus.x-anchor.x,dz=focus.z-anchor.z,n=Math.hypot(dx,dz);
  if(n<1)return null;
@@ -84,7 +107,7 @@ export const legacyClueDescriptors=()=>descriptions.map(d=>({...d}));
 // Small authored meshes instead of generic pins/placeholder text. Colors and
 // silhouettes distinguish actual sign, damaged objects, and route markers.
 // They stay static and cannot serve as proof of a dynamic scene.
-function buildClue(style){
+function buildClue(style,region){
  const g=new T.Group(),mats=new Map();
  const material=(color,roughness=.92,metalness=0)=>{
   const key=[color,roughness,metalness].join("/");
@@ -105,6 +128,27 @@ function buildClue(style){
   m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return m;
  };
  const base=(w=1.1,d=.86,color=soil)=>box(0,.025,0,w,.05,d,color);
+ const organicPatch=(w,d,color)=>{
+  const shape=new T.Shape();
+  for(let i=0;i<30;i++){
+   const a=i*Math.PI/15,r=1+.10*Math.sin(i*1.9)+.08*Math.cos(i*.47);
+   const x=w*.5*Math.cos(a)*r,z=d*.5*Math.sin(a)*r;
+   if(i===0)shape.moveTo(x,z);else shape.lineTo(x,z);
+  }
+  shape.closePath();return mesh(new T.ShapeGeometry(shape),color,0,.023,0,-Math.PI/2);
+ };
+ const ribbon=(color)=>{
+  const vertices=[],indices=[],n=20;
+  for(let i=0;i<=n;i++){
+   const t=i/n,x=-.47+t*.94,y=.055+.025*Math.sin(t*Math.PI*2),z=.045*Math.sin(i*.37);
+   const w=.063*(1-.10*Math.sin(i*2.1))*(i===n?.55:1);
+   vertices.push(x,y,z-w,x,y+.008*Math.sin(i),z+w);
+   if(i<n){let k=2*i;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const strip=mesh(geo,color,0,0,0);strip.material.side=T.DoubleSide;
+  for(let i=0;i<5;i++)rod([.44,.063,-.043+i*.018],[.51+i*.012,.045,-.05+i*.022],.004,0x9b4f39);
+ };
  const print=(x,z,scale=1,splay=0,color=dark)=>{
   for(const side of [-1,1]){
    const m=ball(x+side*.084*scale,.055,z,.066*scale,.014,.13*scale,color);
@@ -146,17 +190,39 @@ function buildClue(style){
   for(let i=0;i<8;i++)rod([.03+i*.02,.105,.1],[.05+i*.02,.23,.11+i*.007],.006,0xe9e1d2);
  };
  switch(style){
-  case "chipped-hoof":hoofBed(false,.0,true);break;
+  case "chipped-hoof":
+   if(region===0){
+    organicPatch(1.0,1.08,0xb39965);
+    print(-.19,-.2,1,.04,0x66533a);print(.19,.22,.87,.04,0x69543b);
+    box(-.13,.062,-.29,.033,.013,.06,0xb39965,0,0,.2);
+    for(let i=0;i<6;i++)ball(Math.sin(i*2.5)*.44,.026,Math.cos(i*2.5)*.42,.023,.008,.025,0x8b7750);
+   }else hoofBed(false,.0,true);break;
   case "paired-hooves":hoofBed();break;
   case "splayed-hoof":hoofBed(false,.25);break;
   case "large-tracks":hoofBed(true);break;
   case "salt-lines":hoofBed();for(let i=0;i<10;i++)ball(-.42+i*.085,.06,.36,.038,.012,.03,0xe3dcc5);break;
-  case "silt-grooves":base(1.1,.85,clay);for(const x of [-.22,.22])box(x,.052,0,.073,.012,.69,dark,0,.14);break;
+  case "silt-grooves":
+   if(region===0){
+    organicPatch(1.18,.87,0xa97047);
+    for(const x of [-.22,.22]){
+     let prior;for(let i=0;i<=11;i++){const p=[x+Math.sin(i*.57)*.023,.036,-.34+i*.061];if(prior)rod(prior,p,.026,0x66442e);prior=p;}
+     for(let i=0;i<7;i++)ball(x+.065,.030,-.26+i*.084,.024,.007,.037,0xb47c53);
+    }
+   }else {base(1.1,.85,clay);for(const x of [-.22,.22])box(x,.052,0,.073,.012,.69,dark,0,.14);}break;
   case "red-strap":
-   for(let i=0;i<7;i++)box(-.34+i*.1,.06+(i%3)*.025,.04*Math.sin(i),.12,.04,.14,0x923f2c,0,i*.025);
-   ring(.37,.08,0,.096,.022,steel,Math.PI/2);break;
-  case "striped-fiber":fiber(true);break;
-  case "bell-buckle":ring(0,.12,0,.22,.035,0x997548,Math.PI/2);rod([-.18,.14,0],[.18,.14,0],.027,steel);box(.04,.09,-.13,.19,.04,.15,0x742c21,0,.25);break;
+   if(region===0){ribbon(0x8b4733);ring(-.47,.071,0,.095,.017,0x81765d,Math.PI/2);}
+   else {for(let i=0;i<7;i++)box(-.34+i*.1,.06+(i%3)*.025,.04*Math.sin(i),.12,.04,.14,0x923f2c,0,i*.025);ring(.37,.08,0,.096,.022,steel,Math.PI/2);}break;
+  case "striped-fiber":
+   fiber(true);
+   if(region===0){rod([-.24,.10,-.14],[-.40,.22,.12],.024,old);rod([.23,.24,.08],[.37,.34,-.08],.027,old);
+    for(let i=0;i<6;i++)rod([-.11+i*.025,.24,.06],[.02+i*.019,.28,.12+i*.008],.004,i%2?0xd7d2c5:0x3c3530);}
+   break;
+  case "bell-buckle":
+   ring(0,.11,0,.22,.029,0x91764a,Math.PI/2);
+   rod([-.18,.13,0],[.18,.13,0],.020,0x7b7662);
+   if(region===0){box(.035,.067,-.13,.17,.025,.12,0x643e2d,0,.25);
+    for(let i=0;i<5;i++)rod([-.04+i*.026,.070,-.18],[.02+i*.014,.055,-.24],.004,0x7f5034);}
+   else box(.04,.09,-.13,.19,.04,.15,0x742c21,0,.25);break;
   case "spiral-bark":bark(true);break;
   case "paired-bark":bark(false);break;
   case "salt-crystals":
@@ -209,50 +275,100 @@ function buildClue(style){
    rod([-.35,.06,-.08],[0,.32,0],.024,steel);rod([0,.32,0],[.23,.18,.22],.024,steel);rod([.23,.18,.22],[.4,.035,.09],.024,steel);
    rod([-.43,.035,.22],[.47,.24,-.14],.045,old);break;
   case "aspen-carving":{
-   cylinder(0,.84,0,.18,.25,1.68,0xd2cab3,0,0,0,16);
-   for(let i=0;i<13;i++)box(Math.sin(i*.81)*.15,.09+i*.115,.21,.08,.019,.014,0x5f594f,0,0,(i%3-.9)*.3);
-   // A guide's carved antler motif; not an actual confirmed specimen.
+   // Irregular tapered broken aspen, with pale bark, dark lenticels
+   // and its carved trail motif; the actual specimen is not present.
+   const rings=11,sides=19,vertices=[],indices=[];
+   for(let i=0;i<=rings;i++)for(let j=0;j<sides;j++){
+    const a=j*Math.PI*2/sides,t=i/rings;
+    const radius=(.29-.10*t)*(1+.09*Math.sin(a*3+t*3)+.035*Math.cos(a*7+i))+(i===0?.09:0);
+    vertices.push(Math.cos(a)*radius+.075*t*t,2.15*t-1.075+(i===rings?.09*Math.sin(a*5):0),Math.sin(a)*radius);
+    if(i<rings){const k=i*sides+j,n=i*sides+(j+1)%sides;indices.push(k,k+sides,n,n,k+sides,n+sides);}
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+   mesh(geo,0xd4cbb5,0,1.075,0);
+   cylinder(.075,2.135,0,.175,.19,.055,0x99846c,0,0,0,17);
+   for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    rod([Math.cos(a)*.16,.21,Math.sin(a)*.16],[Math.cos(a)*.47,.045,Math.sin(a)*.47],.065,0xbbad94);
+   }
+   rod([-.13,1.54,.02],[-.43,1.81,.05],.095,0xc2b9a4);ball(-.43,1.81,.05,.088,.085,.088,0x96816a);
+   for(let i=0;i<26;i++){
+    const y=.17+i*.066;
+    const x=Math.sin(i*1.77)*.14,z=Math.sqrt(Math.max(.008,(.27-y*.035)**2-x*x))+.012;
+    rod([x-.022,y,z],[x+.026,y+.009*Math.sin(i),z],.009,i%3?0x62594d:0x81705e);
+   }
    for(const side of [-1,1]){
-    rod([0,.65,.229],[side*.12,.93,.215],.015,0x554236);
-    rod([side*.065,.80,.225],[side*.16,.83,.212],.011,0x554236);
-    rod([side*.088,.87,.22],[side*.155,.98,.21],.011,0x554236);
+    rod([.01,.87,.267],[side*.12+.01,1.18,.226],.014,0x514433);
+    rod([side*.065+.01,1.03,.255],[side*.16+.01,1.05,.212],.012,0x514433);
+    rod([side*.088+.01,1.10,.244],[side*.145+.01,1.23,.219],.012,0x514433);
    }
    break;
   }
   case "field-recorder":{
-   // Physical field recorder, no invented audio file or animal identity.
-   base(.75,.6,0x777163);box(0,.17,0,.29,.24,.16,0x343b37);
-   box(0,.21,.087,.19,.095,.012,0x819196);
-   for(const x of [-.06,0,.06])ball(x,.10,.09,.018,.014,.009,0xb1aa96);
-   rod([-.11,.27,0],[-.17,.58,0],.014,0x4e5148);
-   box(.25,.055,.01,.16,.05,.26,0xb79f6d,0,.19);break;
+   // A weathered, placed recorder on a low irregular slate, with notes.
+   const stone=mesh(new T.IcosahedronGeometry(1,1),0x827c70,0,.07,0);stone.scale.set(.46,.10,.34);stone.rotation.y=.34;
+   box(0,.23,0,.32,.25,.17,0x333a35);
+   box(0,.28,.091,.22,.10,.014,0x929c89);
+   box(0,.30,.10,.16,.009,.004,0x566556);
+   for(const x of [-.085,0,.085])ball(x,.17,.094,.023,.019,.012,0xa7a699);
+   rod([-.12,.35,0],[-.19,.66,-.015],.014,0x444b45);
+   box(.26,.14,.04,.15,.026,.25,0xbca47a,0,.24,-.09);
+   for(let i=0;i<4;i++)box(.26,.155,.01+i*.035,.094,.004,.008,0x77664d,0,.2);break;
   }
   case "horn-fragment":{
-   base(.8,.64,0x777068);
-   const pts=[];for(let i=0;i<=20;i++){const a=.2+i*.135;pts.push([Math.cos(a)*.29,.095+Math.sin(a)*.25,Math.sin(i*.16)*.13]);}
-   for(let i=1;i<pts.length;i++){const t=i/pts.length;rod(pts[i-1],pts[i],.054*(1-t*.58),i%2?0x9b805f:0xa38868);}
-   ball(pts.at(-1)[0],pts.at(-1)[1],pts.at(-1)[2],.023,.025,.02,0xd3c3a0);break;
+   // Curved tapered horn-sign fragment with continuous ridge geometry,
+   // sitting among loose talus rather than a perfectly rectangular tray.
+   const points=[],vertices=[],indices=[],rings=29,sides=14;
+   for(let i=0;i<=rings;i++){
+    const t=i/rings,a=.12+t*2.38;
+    points.push(new T.Vector3(Math.cos(a)*.32,.11+Math.sin(a)*.33,Math.sin(t*3.1)*.13));
+   }
+   for(let i=0;i<=rings;i++){
+    const t=i/rings,p=points[i],direction=points[Math.min(i+1,rings)].clone().sub(points[Math.max(i-1,0)]).normalize();
+    const u=new T.Vector3(0,0,1).cross(direction).normalize(),v=direction.clone().cross(u);
+    const radius=(.087*(1-t*.70))*(1+.09*Math.cos(i*1.5));
+    for(let j=0;j<sides;j++){
+     const a=j*Math.PI*2/sides,q=p.clone().addScaledVector(u,Math.cos(a)*radius).addScaledVector(v,Math.sin(a)*radius*.84);
+     vertices.push(q.x,q.y,q.z);
+     if(i<rings){const k=i*sides+j,n=i*sides+(j+1)%sides;indices.push(k,n,k+sides,n,n+sides,k+sides);}
+    }
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+   mesh(geo,0xa48965,0,0,0);
+   for(const [i,r] of [[0,.076],[rings,.023]])ball(points[i].x,points[i].y,points[i].z,r,r,r*.7,0xb6a483);
+   for(let i=0;i<7;i++){const rock=mesh(new T.IcosahedronGeometry(1,0),i%2?0x928b7d:0x827d72,Math.cos(i*2.3)*.4,.04,Math.sin(i*2.3)*.25);rock.scale.set(.065+(i%3)*.037,.045,.06);}
+   break;
   }
   case "berry-field-book":{
-   // An authored observation record on a stake near a berry branch.
-   cylinder(0,.31,0,.035,.045,.62,wood);
-   box(0,.50,0,.32,.25,.07,0x77533a);
-   box(0,.53,.041,.26,.18,.012,0xd8c58c);
-   for(let i=0;i<4;i++)box(-.04,.59-i*.032,.05,.13,.007,.008,0x625b52);
-   ball(.075,.51,.057,.042,.034,.01,0xb0a17f);
-   rod([-.35,.02,.02],[-.37,.39,.13],.035,old);
-   for(let i=0;i<5;i++)ball(-.39+i*.035,.22+i*.029,.155,.035,.035,.034,0x6d3455);
+   // Weatherproof field page and an organically branched berry plant.
+   cylinder(0,.31,0,.035,.052,.62,old,0,0,.035);
+   box(0,.53,0,.35,.27,.055,0x735138,0,0,.06);
+   box(0,.55,.033,.29,.21,.01,0xe0cda0,0,0,.06);
+   box(0,.65,.046,.10,.039,.015,steel,0,0,.06);
+   for(let i=0;i<5;i++)box(-.035,.61-i*.028,.048,.13,.006,.006,0x625b52,0,0,.06);
+   ball(.08,.535,.049,.046,.037,.008,0xb0a17f);
+   rod([-.35,.015,.02],[-.39,.46,.13],.027,old);
+   for(let i=0;i<7;i++){
+    const y=.16+i*.037,x=-.38+Math.sin(i*2.1)*.15;
+    rod([-.37,y-.04,.08],[x,y,.16],.012,0x7a6851);
+    const leaf=ball(x,y,.16,.070,.012,.039,i%2?0x536842:0x637a4d);leaf.rotation.z=Math.sin(i)*.7;
+    if(i%2===0)for(const off of [-.019,.01,.036])ball(x+off,y-.025,.19,.019,.022,.02,0x733745);
+   }
    break;
   }
   case "lookout-sign":{
-   // Weathered lookout route marker and paired broad-paw sign.
-   box(0,.41,-.15,.105,.82,.11,old);
-   box(0,.73,-.15,.42,.18,.09,wood);
-   for(let i=0;i<3;i++)box(-.11+i*.08,.73,-.098,.065,.016,.01,0xd5c099);
-   base(.95,.87,0xa28a65);
-   for(const [x,z] of [[-.22,-.14],[.23,.22]]){
-    ball(x,.057,z,.105,.012,.085,dark);
-    for(let i=0;i<4;i++)ball(x-.098+i*.062,.056,z+.11+Math.sin(i*Math.PI/3)*.04,.034,.011,.039,dark);
+   // Broken lookout marker; irregular organic dust patch contains broad paw
+   // impressions, not an artificial rectangular exhibit base.
+   box(0,.43,-.15,.11,.86,.12,old,0,0,.04);
+   box(0,.77,-.15,.45,.18,.09,wood,0,0,-.06);
+   for(let i=0;i<3;i++)rod([-.13+i*.09,.77,-.09],[-.071+i*.09,.77+.01*(i%2),-.09],.008,0xd5c099);
+   for(let i=0;i<5;i++)rod([-.04,.09+i*.12,-.083],[.01,.17+i*.10,-.08],.009,0x9a7a52);
+   const outline=new T.Shape();
+   for(let i=0;i<28;i++){const a=i*Math.PI/14,r=.38+.035*Math.sin(i*2.17)+.055*Math.cos(i*.8),x=r*Math.cos(a)*1.16,z=r*Math.sin(a);if(i===0)outline.moveTo(x,z);else outline.lineTo(x,z);}
+   outline.closePath();mesh(new T.ShapeGeometry(outline),0x9b805f,0,.025,.03,-Math.PI/2);
+   for(const [x,z] of [[-.19,-.12],[.20,.17]]){
+    ball(x,.038,z,.095,.011,.074,0x5a4732);
+    for(let i=0;i<4;i++)ball(x-.084+i*.055,.037,z+.094+Math.sin(i*Math.PI/3)*.038,.030,.009,.034,0x5a4732);
    }
    break;
   }
@@ -262,13 +378,13 @@ function buildClue(style){
 }
 
 function proofMatches(proof,job,reviewedSite){
- const desc=requirement(job);
+ const desc=proof&&typeof proof.revision==="string"?requirement(job,proof.revision):null;
  if(!desc||!proof||proof.kind!==desc.kind||proof.id!==desc.id||proof.jobId!==desc.jobId||
     proof.region!==desc.region||proof.site!==desc.site||proof.species!==desc.species||proof.style!==desc.style||
     proof.revision!==desc.revision||
     !finite(proof.distanceM)||proof.distanceM<=0||!finite(proof.witnessFrom)||proof.witnessFrom<0||
     !finite(proof.witnessTo)||proof.witnessTo-proof.witnessFrom<.65)return false;
- const view=reviewedSite(desc.region,desc.site);
+ const view=reviewedSite(desc.region,desc.site,proof.viewRevision,proof.placementRevision,proof.revision);
  const placement=cluePosition(view,desc);
  return !!placement&&proof.viewRevision===view.revision&&Object.entries(placement).every(([key,value])=>proof[key]===value)&&
   (!placement.placementRevision?proof.placementRevision===undefined&&proof.poseRevision===undefined:true);
@@ -295,7 +411,7 @@ export function legacyClueField({job,view,scene,terrain,readView}={}){
     typeof terrain?.height!=="function"||typeof terrain.water!=="function"||typeof terrain.blocked!=="function"||
     terrain.water(placement.x,placement.z))return null;
  const height=terrain.height(placement.x,placement.z),boundViewRevision=view.revision;if(!finite(height))return null;
- const root=buildClue(desc.style);if(!root||!root.children.length)return null;
+ const root=buildClue(desc.style,desc.region);if(!root||!root.children.length)return null;
  root.position.set(placement.x,height+.015,placement.z);scene.add(root);root.updateMatrixWorld(true);
  const ray=new T.Raycaster(),screen=new T.Vector2();
  let since,last,closed=false,witnessed=false;

@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";
 import * as T from "../vendor/three.module.min.js";
-import {coloradoClueDescriptors,cluePlacementCandidate,legacyClueField,createLegacyClueValidator,consumeLegacyClueWitness} from "../planning/v4LegacyClueField.js";
+import {coloradoClueDescriptors,archivedClueDescriptor,cluePlacementCandidate,legacyClueField,createLegacyClueValidator,consumeLegacyClueWitness} from "../planning/v4LegacyClueField.js";
 import {expansionSiteForSlot,expansionHeight,expansionWater} from "../src/v4ExpansionTerrain.js";
 const desc=coloradoClueDescriptors()[0],p=expansionSiteForSlot(desc.region,desc.site);
 const terrain={height:(x,z)=>expansionHeight(p,x,z),water:(x,z)=>expansionWater(p,x,z),blocked:()=>false};
@@ -26,7 +26,7 @@ test("observer-local placement uses fixed reviewed pose, exact dry physical poin
 test("rendered clue witness fixes world position and exact placement revision, not live camera motion",()=>{
  let current=reviewed;const scene=new T.Scene(),field=legacyClueField({job,view:reviewed,scene,terrain,readView:()=>current});
  assert.ok(field);const root=scene.children[0];assert.equal(root.position.x,candidate.x);assert.equal(root.position.z,candidate.z);
- const camera=new T.PerspectiveCamera(48,1.5,.05,300);camera.position.set(view.pose.x,terrain.height(view.pose.x,view.pose.z)+1.6,view.pose.z);camera.lookAt(root.children[0].getWorldPosition(new T.Vector3()));
+ const camera=new T.PerspectiveCamera(48,1.5,.05,300);camera.position.set(view.pose.x,terrain.height(view.pose.x,view.pose.z)+1.6,view.pose.z);camera.lookAt(new T.Box3().setFromObject(root.children[0]).getCenter(new T.Vector3()));
  assert.equal(field.scan(camera,0,{glass:true}),null);
  current={...reviewed,pose:{...view.pose,yaw:.43}};
  assert.equal(field.scan(camera,.35,{glass:true}),null);
@@ -42,4 +42,26 @@ test("rendered clue witness fixes world position and exact placement revision, n
  assert.equal(validator({},job,{...proof,localZ:0}),false);
  assert.equal(consumeLegacyClueWitness({...proof},job),false);assert.equal(consumeLegacyClueWitness(proof,job),true);
  field.dispose();
+});
+
+test("historic clue revision can only replay its exact retained reviewed placement; live fields retain newest art",()=>{
+ const prior=archivedClueDescriptor(desc.jobId,"colorado-clue-1");
+ assert.ok(prior);assert.equal(prior.id,desc.id);assert.notEqual(prior.revision,desc.revision);
+ const historicView={...view,revision:"historic-fixture-view",poseRevision:"historic-fixture-pose"};
+ const c=cluePlacementCandidate(prior,historicView,terrain);assert.ok(c);
+ historicView.cluePlacements={[desc.id]:{...c,reviewed:true,placementRevision:"historic-clue-site"}};
+ const proof={...prior,x:c.x,z:c.z,localX:prior.x,localZ:prior.z,viewRevision:historicView.revision,poseRevision:c.poseRevision,
+  placementRevision:"historic-clue-site",distanceM:20,witnessFrom:0,witnessTo:.7};
+ const latestOnly=createLegacyClueValidator(()=>reviewed);
+ assert.equal(latestOnly({},job,proof),false);
+ const archive=createLegacyClueValidator((region,site,viewRevision,placementRevision,clueRevision)=>{
+  assert.equal(region,desc.region);assert.equal(site,desc.site);
+  if(viewRevision===historicView.revision&&placementRevision==="historic-clue-site"&&clueRevision===prior.revision)return historicView;
+  return null;
+ });
+ assert.equal(archive({},job,proof),true);
+ assert.equal(archive({},job,{...proof,revision:"invented"}),false);
+ assert.equal(archive({},job,{...proof,placementRevision:"wrong"}),false);
+ assert.equal(consumeLegacyClueWitness(proof,job),false);
+ assert.equal(legacyClueField({job,view:historicView,scene:new T.Scene(),terrain,readView:()=>historicView}),null);
 });

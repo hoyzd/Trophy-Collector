@@ -20,7 +20,11 @@ function setup(d){
  const camera=new T.PerspectiveCamera(48,1.5,.05,80);camera.position.set(0,1.5,0);
  // Aimed at actual mesh center of bounding box; some sparse props may use
  // a real child mesh center instead. No artificial collider is inserted.
- const first=root.children[0].getWorldPosition(new T.Vector3());camera.lookAt(first);camera.updateMatrixWorld(true);
+ const target=root.children.map(c=>new T.Box3().setFromObject(c).getCenter(new T.Vector3())).find(point=>{
+  camera.lookAt(point);camera.updateMatrixWorld(true);const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(),camera);
+  return ray.intersectObject(root,true).length>0;
+ });
+ assert.ok(target,d.id);camera.lookAt(target);camera.updateMatrixWorld(true);
  return {scene,view,terrain,job,field,root,camera,box,block(v){occluded=v;},change(v){current=v}};
 }
 test("all 32 distinct authored African evidence objectives have exact staged artifact IDs/species/sites",()=>{

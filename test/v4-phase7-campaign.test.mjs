@@ -113,6 +113,11 @@ test("seven contracts do not grant a trophy, eight do; wrong region and missing 
  const moved=structuredClone(state);moved.receipts[7].proof.events[0].artifact.x+=1;
  assert.equal(expansionRegionAccess(moved,8,access).reason,"archive");
  assert.equal(canLaunchExpansion(state,8,"trophy",trophy,access),true);
+ // Exact historical reviewed view remains replayable after a later source
+ // view revision, never reconstructed from the player's receipt.
+ const historicRegistry=new Map([[8,{region:8,regionId:"colorado",clueViews:{},clueHistory:{"colorado.carved-tree.clue":[clueViews[0]]}}]]);
+ assert.equal(canLaunchExpansion(state,8,"trophy",trophy,{...access,registry:historicRegistry}),true);
+ assert.equal(expansionRegionAccess(state,8,{...access,registry:new Map()}).reason,"archive");
  assert.equal(canLaunchExpansion(state,8,"contract",draft.jobs[8].id,access),false);
  assert.equal(expansionRegionAccess(state,8,{legacyComplete:false,readySlots}).reason,"legacy");
  assert.equal(expansionRegionAccess(state,8,{...access,readySlots:[]}).reason,"review");

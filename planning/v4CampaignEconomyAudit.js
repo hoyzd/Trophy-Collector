@@ -25,6 +25,13 @@ const schedule=Object.freeze({
 const regionRank=id=>campaignEconomyOrder.indexOf(id);
 
 export const campaignClassMilestones=()=>clone(schedule);
+// Model 13 is the new independently deployed CR lever option. The old
+// collectible model 5 remains TC-only. Story acquisition is still the
+// existing approved Montana class milestone (never global XP alone).
+// Independent Phase6 model 14 is the CR double rifle, with its existing
+// Serengeti gate4 class milestone; no invented early unlock.
+const reviewedModelSchedule=Object.freeze({13:Object.freeze(["montana",0]),14:Object.freeze(["serengeti",4])});
+export const campaignModelMilestones=()=>clone(reviewedModelSchedule);
 const stableReleasedModelIds=new Set([0,1,2,3,4,5,6,7,8]);
 function milestonePassed(milestone,region,completedGates){
  if(!Array.isArray(milestone)||milestone.length!==2||!natural(milestone[1])||milestone[1]>5||!natural(completedGates)||completedGates>5)return false;
@@ -40,7 +47,7 @@ export function classMilestonePassed(requiredClass,region,completedGates,milesto
 // For a new purchase we require BOTH the story class milestone and game XP,
 // then use canonical CR pricing and buy. Trophy credits, free grants from the
 // 50-region concept and hypothetical unreleased equipment are never credited.
-export function auditGearAtContract(account,requiredClass,{region,completedGates,modelsByClass=expansionWeaponModels(),classMilestones=schedule,modelMilestones={}}={}){
+export function auditGearAtContract(account,requiredClass,{region,completedGates,modelsByClass=expansionWeaponModels(),classMilestones=schedule,modelMilestones=campaignModelMilestones()}={}){
  if(regionRank(region)<0||!natural(completedGates)||completedGates>5)return {ok:false,reason:"invalid-milestone"};
  if(!account||!natural(account.credits)||!natural(account.xp)||!Array.isArray(account.gear)||!Array.isArray(account.harvests))
   return {ok:false,reason:"invalid-account"};
@@ -63,7 +70,11 @@ export function auditGearAtContract(account,requiredClass,{region,completedGates
  const modelEligible=reviewed.filter(id=>!own(modelMilestones,id)||milestonePassed(modelMilestones[id],region,completedGates));
  if(!modelEligible.length)return {ok:false,reason:"late-model-unlock"};
  const prices=modelEligible.map(id=>({id,price:cost(account,id)})).filter(m=>natural(m.price));
- if(!prices.length)return {ok:false,reason:"no-credit-acquisition"};
+ if(!prices.length){
+  if(compatible.some(id=>!reviewed.includes(id)&&natural(cost(account,id))))return {ok:false,reason:"missing-model-milestone"};
+  if(reviewed.some(id=>!modelEligible.includes(id)&&natural(cost(account,id))))return {ok:false,reason:"late-model-unlock"};
+  return {ok:false,reason:"no-credit-acquisition"};
+ }
  const priced=prices.filter(m=>unlocked(account,m.id)).sort((a,b)=>a.price-b.price||a.id-b.id);
  if(!priced.length)return {ok:false,reason:"xp-locked"};
  const cheapest=priced[0];
@@ -72,6 +83,45 @@ export function auditGearAtContract(account,requiredClass,{region,completedGates
  if(!buy(simulated,cheapest.id)||simulated.credits!==account.credits-cheapest.price||!simulated.gear[cheapest.id])
   return {ok:false,reason:"purchase-rejected"};
  return {ok:true,reason:null,account:simulated,model:cheapest.id,spent:cheapest.price};
+}
+
+// A trophy with no authored mandatory class is not a rifle-only or other
+// advisory-class assignment. Its reviewed exact model IDs may span classes,
+// but every model must be present in both the regional and canonical maps.
+function permittedRegionalModel(model,localModels,liveClasses){
+ return natural(model)&&localModels&&typeof localModels==="object"&&!Array.isArray(localModels)&&Object.entries(localModels).some(([name,ids])=>Array.isArray(ids)&&ids.includes(model)&&Array.isArray(liveClasses[name])&&liveClasses[name].includes(model));
+}
+function primaryAcquisitionClass(model,liveClasses){
+ const candidates=Object.entries(liveClasses).filter(([,ids])=>Array.isArray(ids)&&ids.includes(model)).map(([name])=>name);
+ const specialized=candidates.filter(name=>name!=="rifle");
+ return specialized.length===1?specialized[0]:specialized.length>1?null:candidates.length===1?candidates[0]:null;
+}
+export function auditPermittedTrophyGear(account,permitted,{region,completedGates,modelsByClass=expansionWeaponModels(),classMilestones=schedule,modelMilestones=campaignModelMilestones()}={}){
+ if(regionRank(region)<0||!natural(completedGates)||completedGates>5)return {ok:false,reason:"invalid-milestone"};
+ if(!account||!natural(account.credits)||!natural(account.xp)||!Array.isArray(account.gear)||!Array.isArray(account.harvests))return {ok:false,reason:"invalid-account"};
+ const liveClasses=expansionWeaponModels();
+ if(!Array.isArray(permitted)||!permitted.length||new Set(permitted).size!==permitted.length||
+    !permitted.every(id=>permittedRegionalModel(id,modelsByClass,liveClasses)))return {ok:false,reason:"unrecognized-permitted-model"};
+ const compatible=permitted.filter(id=>typeof rifles[id]==="string"&&archeryAllowed(id,regionSlot(region),true,true)).sort((a,b)=>a-b);
+ if(!compatible.length)return {ok:false,reason:"runtime-launch-restricted"};
+ const owned=compatible.find(id=>!!account.gear[id]);
+ if(owned!==undefined)return {ok:true,reason:null,account:clone(account),model:owned,spent:0};
+ const attempts=compatible.map(id=>{
+  const primary=primaryAcquisitionClass(id,liveClasses);
+  if(!primary)return {ok:false,reason:"ambiguous-acquisition-class"};
+  // Acquisition proof only: exact regional compatibility was validated
+  // above. Use the model's specialized canonical class story acquisition,
+  // not the broader rifle alias, to prevent an accidental early purchase.
+  return auditGearAtContract(account,primary,{region,completedGates,modelsByClass:{[primary]:[id]},classMilestones,modelMilestones});
+ });
+ const valid=attempts.filter(a=>a.ok).sort((a,b)=>a.spent-b.spent||a.model-b.model);
+ if(valid.length)return valid[0];
+ const affordableFuture=attempts.filter(a=>a.reason==="unaffordable").sort((a,b)=>a.shortfall-b.shortfall);
+ if(affordableFuture.length)return affordableFuture[0];
+ for(const reason of ["xp-locked","late-model-unlock","late-story-unlock","missing-model-milestone","missing-class-milestone","no-credit-acquisition","ambiguous-acquisition-class","purchase-rejected"]){
+  const result=attempts.find(a=>a.reason===reason);if(result)return result;
+ }
+ return {ok:false,reason:"no-permitted-acquisition"};
 }
 
 function checkedDraft(draft,id,seen){
@@ -100,7 +150,7 @@ function checkedDraft(draft,id,seen){
 // Beyond the first blocker, later rows report a conditional lower-bound
 // projection (regular rewards assuming preceding jobs were resolved; missing
 // trophies contribute zero). These are diagnostics, never progression grants.
-export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByClass=expansionWeaponModels(),modelsByRegion=new Map(),classMilestones=schedule,modelMilestones={}}={}){
+export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByClass=expansionWeaponModels(),modelsByRegion=new Map(),classMilestones=schedule,modelMilestones=campaignModelMilestones()}={}){
  if(!Array.isArray(drafts)||drafts.length!==20||!Array.isArray(catalog)||catalog.length!==20)throw Error("Expected all 20 regions");
  if(!(modelsByRegion instanceof Map)||[...modelsByRegion].some(([id,map])=>regionRank(id)<0||!map||typeof map!=="object"||Array.isArray(map)))throw Error("Invalid reviewed regional class map");
  const byId=new Map(drafts.map(d=>[d?.definition?.id,d])),byCatalog=new Map(catalog.map(r=>[r?.id,r]));
@@ -111,26 +161,32 @@ export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByC
  const rows=[];
  for(const step of steps){
   const localModels=modelsByRegion.get(step.region)??modelsByClass;
-  let requirement=step.requiredClass,reward=step.reward,xp=step.xp,profileMissing=false,stepModels=localModels;
+  let requirement=step.requiredClass,reward=step.reward,xp=step.xp,profileMissing=false,stepModels=localModels,advisoryTrophyModels=null;
   if(step.kind==="trophy"){
    const authored=byCatalog.get(step.region)?.chapters?.[step.gate]?.trophy;
    if(authored?.id!==step.id)throw Error("Mismatched trophy: "+step.id);
    const p=own(trophyProfiles,step.id)?trophyProfiles[step.id]:null;
-   // Do not infer a trophy class from the chapter series or invent payout.
-   requirement=authored.requiredClass??p?.requiredClass??null;
-   const declared=own(localModels,p?.requiredClass)?localModels[p.requiredClass]:null;
-   const liveClasses=expansionWeaponModels(),canonical=own(liveClasses,p?.requiredClass)?liveClasses[p.requiredClass]:null;
+   // Exact owner-authored mandatory class or null. A reviewed trophy
+   // profile cannot turn an advisory series into a mandatory class.
+   requirement=authored.requiredClass??null;
+   const declared=own(localModels,requirement)?localModels[requirement]:null;
+   const liveClasses=expansionWeaponModels(),canonical=own(liveClasses,requirement)?liveClasses[requirement]:null;
    const permitted=p?.permittedModels;
-   const profileOk=p?.id===step.id&&p.region===regionSlot(step.region)&&validText(p.requiredClass)&&
-     (!authored.requiredClass||authored.requiredClass===p.requiredClass)&&natural(p.reward)&&natural(p.xp)&&
+   const profileOk=p?.id===step.id&&p.region===regionSlot(step.region)&&own(p,"requiredClass")&&p.requiredClass===requirement&&
+     (requirement===null||validText(requirement))&&natural(p.reward)&&natural(p.xp)&&
      Array.isArray(permitted)&&permitted.length>0&&new Set(permitted).size===permitted.length&&permitted.every(natural)&&
-     Array.isArray(declared)&&Array.isArray(canonical)&&permitted.every(id=>declared.includes(id)&&canonical.includes(id));
+     (requirement===null?permitted.every(id=>permittedRegionalModel(id,localModels,liveClasses)):
+      Array.isArray(declared)&&Array.isArray(canonical)&&permitted.every(id=>declared.includes(id)&&canonical.includes(id)));
    profileMissing=!profileOk;
-   if(profileOk)stepModels={...localModels,[p.requiredClass]:permitted.slice()};
+   if(profileOk){
+    if(requirement===null)advisoryTrophyModels=permitted.slice();
+    else stepModels={...localModels,[requirement]:permitted.slice()};
+   }
    reward=profileOk?p.reward:0;xp=profileOk?p.xp:0;
   }
   const before={credits:wallet.credits,xp:wallet.xp};
-  const result=auditGearAtContract(wallet,requirement,{region:step.region,completedGates:step.gate,modelsByClass:stepModels,classMilestones,modelMilestones});
+  const context={region:step.region,completedGates:step.gate,modelsByClass:stepModels,classMilestones,modelMilestones};
+  const result=advisoryTrophyModels?auditPermittedTrophyGear(wallet,advisoryTrophyModels,context):auditGearAtContract(wallet,requirement,context);
   const reasons=[...(profileMissing?["unbound-trophy-profile"]:[]),...(!result.ok?[result.reason]:[])];
   const conditional=!open;
   if(reasons.length)open=false;

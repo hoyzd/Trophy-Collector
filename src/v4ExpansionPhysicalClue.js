@@ -1,4 +1,4 @@
-import {coloradoClueDescriptors,cluePlacementCandidate,createLegacyClueValidator,legacyClueField,recordColoradoClueWitness} from "../planning/v4LegacyClueField.js";
+import {coloradoClueDescriptors,archivedClueDescriptor,cluePlacementCandidate,createLegacyClueValidator,legacyClueField,recordColoradoClueWitness} from "../planning/v4LegacyClueField.js";
 import {expansionSiteForSlot,expansionHeight,expansionWater} from "./v4ExpansionTerrain.js";
 import {canonicalExpansionSpecies} from "./v4ExpansionRoster.js";
 import {recordExpansionEvidence} from "./v4ExpansionObjectives.js";
@@ -29,6 +29,15 @@ export function recordExpansionPhysicalClue(session,proof,job,bindings){
 export function validExpansionPhysicalClueArchive(job,event,runtime){
  if(!isExpansionPhysicalClue(job)||event?.kind!=="evidence"||!event.artifact)return false;
  const bound=normalized(job),where=bound.objective.requirements.find(r=>r.kind==="evidence"&&r.where.evidenceId===event.evidenceId)?.where;
- const binding=where&&bindExpansionPhysicalClue(bound,where,runtime);
- return !!binding&&createLegacyClueValidator(()=>binding.view)({},bound,event.artifact)===true;
+ const proof=event.artifact,desc=archivedClueDescriptor(job.id,proof.revision);
+ if(!where||!desc||runtime?.region!==job.region||desc.id!==event.evidenceId||desc.species!==event.species||desc.site!==event.site)return false;
+ // Archive replay uses exact original reviewed view/placement revision, not
+ // regenerated geometry or a player's editable proof as the view source.
+ const candidates=[runtime.clueViews?.[event.site],...(Array.isArray(runtime.clueHistory?.[desc.id])?runtime.clueHistory[desc.id]:[])].filter(v=>{
+  const placement=v?.cluePlacements?.[desc.id];
+  return v?.reviewed===true&&v.region===job.region&&v.site===event.site&&v.revision===proof.viewRevision&&
+   (proof.placementRevision===undefined?!placement:placement?.reviewed===true&&placement.placementRevision===proof.placementRevision&&placement.clueRevision===proof.revision);
+ });
+ if(candidates.length!==1)return false;
+ return createLegacyClueValidator(()=>candidates[0])({},bound,proof)===true;
 }
