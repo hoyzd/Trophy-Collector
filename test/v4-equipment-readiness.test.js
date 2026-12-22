@@ -17,3 +17,10 @@ test("wallet offers distinguish locked, owned, credits purchase and optional col
  a.xp=1000;assert.equal(equipmentOffer(a,13).status,"credits-required");a.credits=1950;
  assert.equal(equipmentOffer(a,13).status,"available");
 });
+import {equipmentFieldEligible,equipmentClassOffers} from "../src/v4EquipmentReadiness.js";
+test("owned bows do not silently clear regional campaign gates",()=>{
+ const a=fresh().freeHunt;a.credits=5000;a.xp=1000;assert.ok(buy(a,9));
+ assert.equal(equipmentFieldEligible(9,7),true);assert.equal(equipmentFieldEligible(9,7,{story:true}),false);
+ assert.equal(equipmentFieldEligible(9,6),false);assert.equal(equipmentFieldEligible(0,-1),false);
+ assert.ok(equipmentClassOffers(a,"bow",7,{story:true}).every(o=>!o.fieldEligible));
+});

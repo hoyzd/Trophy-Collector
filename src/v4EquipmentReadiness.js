@@ -24,3 +24,10 @@ export function equipmentOffer(wallet,id){
  const status=owned?"owned":id===repeater?"collectible":!unlocked(wallet,id)?"xp-required":!Number.isFinite(price)?"unavailable":wallet.credits<price?"credits-required":"available";
  return {id,name:rifles[id],classes:equipmentClasses(id),price:Number.isFinite(price)?price:null,status,owned};
 }
+
+export function equipmentFieldEligible(id,region,{story=false}={}){
+ return validId(id)&&nat(region)&&region<20&&archeryAllowed(id,region,true,story);
+}
+export function equipmentClassOffers(wallet,kind,region,options={}){
+ return equipmentClassModels(kind).map(id=>equipmentOffer(wallet,id)).filter(Boolean).map(offer=>({...offer,fieldEligible:equipmentFieldEligible(offer.id,region,options)}));
+}
