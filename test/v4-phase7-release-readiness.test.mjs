@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {expansionCatalog} from "../src/v4ExpansionCampaignData.js";
+import {expansionDrafts} from "../src/v4ExpansionDrafts.js";
+import {compileDraft} from "../src/v4ExpansionDraftCompiler.js";
+const pins={campaign:"a".repeat(40),legacy:"b".repeat(40),terrain:"c".repeat(40),reptile:"d".repeat(40)};
+const hash="a".repeat(64);
+async function inputs(t){
+ let bundle,economy,wildlife,legacy;
+ try{
+  bundle=await import("../planning/v4Phase7ReleaseReadiness.js");
+  economy=await import("../planning/v4CampaignEconomyAudit.js");
+  wildlife=await import("../planning/v4RegionalWildlifeReadiness.js");
+  legacy=await import("../planning/v4LegacyCampaignData.js");
+ }catch(err){
+  if(err.code==="ERR_MODULE_NOT_FOUND"&&/v4(CampaignEconomyAudit|LegacyCampaignData)\.js/.test(String(err.message))){t.skip("Independent staged audit or legacy authored module absent");return null;}
+  throw err;
+ }
+ const manifests=process.env.PHASE7_READINESS_MANIFESTS?JSON.parse(process.env.PHASE7_READINESS_MANIFESTS):{};
+ const paths={mammalSources:"../dev/model-intake/expansion-batch-01.json",stagedMammals:"../src/assets/expansion/manifest.json",nonMammals:"../dev/model-intake/phase7-nonmammal/manifest.json",serpents:"../dev/model-intake/phase7-serpents/manifest.json"};
+ for(const [key,path] of Object.entries(paths))if(!Object.hasOwn(manifests,key)){
+  try{manifests[key]=JSON.parse(await readFile(new URL(path,import.meta.url),"utf8"));}
+  catch(err){if(err.code!=="ENOENT")throw err;manifests[key]=[];}
+ }
+ return {bundle,economy,wildlife,source:{sourcePins:pins,
+  drafts:[...legacy.legacyCampaignDrafts(compileDraft),...expansionDrafts()],catalog:[...legacy.legacyCampaignCatalog(),...structuredClone(expansionCatalog)],manifests}};
+}
+test("one invocation correlates exact 900 assignments and fails closed on unresolved predecessor, not conditional wealth",async t=>{
+ const c=await inputs(t);if(!c)return;
+ // These pins are test fixtures for formatting and deterministic correlation.
+ // Real pinned source hashes are recorded in the developer checkpoint.
+ const unreviewed={...c.source,registry:new Map()};
+ const a=c.bundle.runPhase7ReadinessBundle(unreviewed);
+ assert.equal(a.assignments.length,900);assert.equal(new Set(a.assignments.map(r=>r.id)).size,900);
+ assert.equal(a.regions.length,20);assert.equal(a.releaseAuthorized,false);
+ assert.equal(a.firstBlockedRegion,"ohio");assert.equal(a.diagnosticRegionPrefix,0);
+ assert.equal(a.regions.filter(r=>r.region!=="ohio").every(r=>r.priorRegionBlocked&&!r.diagnosticPrerequisitesSatisfied),true);
+ assert.ok(a.economy.projection.remainingCredits>0);assert.equal(a.economy.witnessedPrefix<45,true);
+ assert.ok(a.blockedAssignments>=Math.max(a.economy.blocked,a.wildlife.blocked));
+ assert.match(a.scenarioDigest,/^[a-f0-9]{64}$/);
+ assert.equal(a.scenarioDigest,c.bundle.runPhase7ReadinessBundle(unreviewed).scenarioDigest);
+ const changed=c.bundle.runPhase7ReadinessBundle({...unreviewed,sourcePins:{...pins,terrain:"e".repeat(40)}});
+ assert.notEqual(changed.scenarioDigest,a.scenarioDigest);
+ console.log("Combined Phase 7 diagnostics",JSON.stringify({assignments:a.assignments.length,blockedAssignments:a.blockedAssignments,
+  diagnosticRegionPrefix:a.diagnosticRegionPrefix,economyBlocked:a.economy.blocked,wildlifeBlocked:a.wildlife.blocked,scenarioDigest:a.scenarioDigest}));
+});
+test("different source digests, duplicate or reordered assignment identities cannot be stitched together",async t=>{
+ const c=await inputs(t);if(!c)return;
+ const economy=c.economy.auditCampaignEconomy(c.source),wildlife=c.wildlife.auditRegionalWildlifeReadiness(c.source);
+ assert.throws(()=>c.bundle.correlatePhase7Readiness(economy,wildlife,{economyDigest:hash,wildlifeDigest:"b".repeat(64)}),/Mismatched readiness scenario digests/);
+ const mismatch=structuredClone(wildlife);
+ [mismatch.assignments[0],mismatch.assignments[1]]=[mismatch.assignments[1],mismatch.assignments[0]];
+ assert.throws(()=>c.bundle.correlatePhase7Readiness(economy,mismatch,{economyDigest:hash,wildlifeDigest:hash}),/Mismatched audit assignment/);
+ const duplicate=structuredClone(economy),dupeWild=structuredClone(wildlife);
+ duplicate.rows[1].id=duplicate.rows[0].id;dupeWild.assignments[1].id=dupeWild.assignments[0].id;
+ assert.throws(()=>c.bundle.correlatePhase7Readiness(duplicate,dupeWild,{economyDigest:hash,wildlifeDigest:hash}),/Mismatched audit assignment/);
+ assert.throws(()=>c.bundle.runPhase7ReadinessBundle({...c.source,sourcePins:{...pins,legacy:"maybe"}}),/Pin exact/);
+});
+test("trophy reward/class and wildlife site identity come from same reviewed registry, not divergent profile arguments",async t=>{
+ const c=await inputs(t);if(!c)return;
+ const profile={id:"colorado.aspen-split",region:8,requiredClass:"rifle",permittedModels:[0],reward:100,xp:50,species:"Mule",site:0};
+ assert.throws(()=>c.bundle.runPhase7ReadinessBundle({...c.source,registry:new Map(),trophyProfiles:{[profile.id]:profile}}),/Trophy profile source diverges/);
+ const runtime={region:8,regionId:"colorado",modelsByClass:{},trophyProfiles:{}};
+ const guarded=c.bundle.runPhase7ReadinessBundle({...c.source,registry:new Map([[8,runtime]])});
+ const expected=c.source.drafts.find(d=>d.definition.id==="colorado").jobs.find(j=>j.requiredClass==="rifle");
+ assert.ok(guarded.assignments.find(j=>j.id===expected.id).economy.includes("missing-runtime-class"));
+ assert.throws(()=>c.bundle.runPhase7ReadinessBundle({...c.source,registry:new Map([[8,{...runtime,regionId:"florida"}]])}),/Mismatched runtime registry region/);
+});
