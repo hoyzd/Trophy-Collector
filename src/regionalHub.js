@@ -263,7 +263,9 @@ export function selectedMission(state,c,activityId,missionId){
   return activeMission(state,a,missionId);
 }
 
-export function regionalSelection(state,current){
+export function regionalSelection(state,current,expansionRows=[]){
+  const escape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const added=expansionRows.filter(r=>Number.isSafeInteger(r.slot)&&r.slot>=8&&r.slot<20).map(r=>btn('<span class="atlasRegionNumber">'+String(r.slot+1).padStart(2,"0")+'</span><span class="atlasRegionText"><b>'+escape(r.name)+'</b><span>'+r.contracts+'/40 contracts · '+r.trophies+'/5 trophies</span></span>',"atlasExpansionRegion"+r.slot,"atlasDestination",'aria-current="false"')).join("");
   return '<div class="atlasDirectory"><h1>Region selection</h1><div class="atlasRegionGrid">'+order.map(c=>{
     const d=dossier(state,c);
     return btn(landscape(c)+'<span class="atlasRegionNumber">'+chapterNumber(c)+'</span>'+
@@ -271,7 +273,7 @@ export function regionalSelection(state,current){
       '<span>'+regions[c].slice(0,4).map(s=>s.name).join(" · ")+'</span>'+
       (d.locked?'<span class="atlasRegionGate">Classic series locked · '+regionName(c-1)+' finale</span>':"")+
       '<span>'+d.percent+'% complete</span></span>',"atlasRegion"+c,"atlasDestination", 'aria-current="'+(current===c)+'"');
-  }).join("")+'</div></div>';
+  }).join("")+added+'</div></div>';
 }
 
 export function expeditionPage(state){

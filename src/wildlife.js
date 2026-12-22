@@ -53,16 +53,18 @@ const builders={
 };
 
 export const supported=spec=>!!current(spec);
-export async function fieldBuilder(species){
+export const currentBodyVersion=spec=>current(spec)??null;
+export async function fieldBuilder(species,{strict=false}={}){
+  if(strict&&species.some(spec=>!supported(spec)))throw Error("Unreviewed wildlife roster");
   const ready=new Map();
   await Promise.all(species.filter(supported).map(async spec=>{
     const version=current(spec);
     try{ready.set(spec,await builders[version](false))}
-    catch(error){console.warn("Using classic model for "+spec.name,error)}
+    catch(error){if(strict)throw error;console.warn("Using classic model for "+spec.name,error)}
   }));
   return (scene,spec,boss,g)=>{
     const build=ready.get(spec);
-    if(!build)return animal(scene,spec,boss,g);
+    if(!build){if(strict)throw Error("Unreviewed wildlife actor "+spec.name);return animal(scene,spec,boss,g);}
     return Object.assign(build(scene,spec,boss,g),{bodyVersion:current(spec)});
   };
 }

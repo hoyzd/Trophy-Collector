@@ -1,0 +1,37 @@
+name: Phase 7 final five region physical clue render review
+on:
+  push:
+    branches: ["v4/phase7-final-clue-review"]
+permissions:
+  contents: read
+jobs:
+  clue-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [montana-siberia, final-three]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --test test/v4-*-clue-field.test.mjs test/v4-expansion-clue-catalog.test.mjs
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3000 >/tmp/clue-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/test/phase7-clue-fixture.html >/dev/null; then break; fi
+            sleep 1
+          done
+          GAME_URL=http://127.0.0.1:3000/test/phase7-clue-fixture.html python test/phase7-${{ matrix.batch }}-clue-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7-${{ matrix.batch }}-clue-review
+          path: phase7-${{ matrix.batch }}-clue-review/

@@ -1,0 +1,33 @@
+name: Phase 7 Brazil physical clue render review
+on:
+  push:
+    branches: ["v4/phase7-brazil-clue-review"]
+permissions:
+  contents: read
+jobs:
+  clue-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --test test/v4-brazil-clue-field.test.mjs test/v4-florida-clue-field.test.mjs test/v4-colorado-clue-field.test.mjs test/v4-pose-aware-clue-field.test.mjs test/v4-legacy-clue-field.test.mjs
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3000 >/tmp/clue-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/test/phase7-clue-fixture.html >/dev/null; then break; fi
+            sleep 1
+          done
+          GAME_URL=http://127.0.0.1:3000/test/phase7-clue-fixture.html python test/phase7-brazil-clue-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7-brazil-clue-review
+          path: phase7-brazil-clue-review/

@@ -56,6 +56,12 @@ async function prepare(file) {
         geometry,
         material:new T.MeshBasicMaterial({map:source, alphaTest:.32})
       };
+    } else if(/^(?:pine-card-[123]|mature-pine-[12]|sabal-palm-card|red-mangrove-card|bald-cypress-card|amazon-kapok-card)\.webp$/.test(file)){
+      source.colorSpace=T.SRGBColorSpace;
+      const width=source.image.width/source.image.height;
+      asset={width,geometry:new T.PlaneGeometry(1,1),material:new T.MeshBasicMaterial({map:source,alphaTest:.21,side:T.DoubleSide})};
+    } else if(file==="cypress-bark.webp"||file==="kapok-bark.webp"){
+      source.colorSpace=T.SRGBColorSpace;source.wrapS=source.wrapT=T.RepeatWrapping;source.repeat.set(2,3);asset=source;
     } else if(file==="sky.webp" || file==="straw.webp") {
       source.colorSpace=T.SRGBColorSpace;
       source.wrapS=T.RepeatWrapping;
@@ -77,6 +83,12 @@ export function loadOhio() {
     "stone.glb","timber.glb","stump.glb"]);
 }
 
+// Only staged expansion fields request the additional source-derived
+// young/mature trees and terrain textures; legacy Ohio's loading budget is unchanged.
+export function loadExpansionScenery(){
+  return loadScenery(["grass.glb","shrub.glb","stone.glb","fern.glb","timber.glb","litter.jpg",
+     "tree.webp","pine-card-1.webp","pine-card-2.webp","pine-card-3.webp","mature-pine-1.webp","mature-pine-2.webp","sabal-palm-card.webp","red-mangrove-card.webp","bald-cypress-card.webp","amazon-kapok-card.webp","cypress-bark.webp","kapok-bark.webp"]);
+}
 export async function loadScenery(files) {
   const assets = {};
   const jobs = files.map(async file => {

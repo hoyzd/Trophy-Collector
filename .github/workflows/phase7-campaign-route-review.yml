@@ -1,0 +1,54 @@
+name: Phase 7 campaign route review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/v4Expansion*.js'
+      - 'src/v4Legacy*.js'
+      - 'planning/v4Legacy*.js'
+      - 'test/phase7-legacy-survey-session.py'
+      - 'test/phase7-legacy-site-session.py'
+      - 'src/v4RegionSlots.js'
+      - 'src/game.js'
+      - 'src/app.js'
+      - 'test/phase7-route-guard.py'
+      - 'test/phase7-field-session.py'
+      - '.github/workflows/phase7-campaign-route-review.yml'
+permissions:
+  contents: read
+jobs:
+  mobile-route-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 3097 > /tmp/trophy-route-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3097/ >/dev/null; then break; fi
+            sleep 1
+          done
+          PHASE7_ROUTE_SHOTS=phase7-route-review python test/phase7-route-guard.py
+          PHASE7_FIELD_SHOTS=phase7-field-review python test/phase7-field-session.py
+          PHASE7_LEGACY_SHOTS=phase7-legacy-survey-review python test/phase7-legacy-survey-session.py
+          PHASE7_LEGACY_SITE_SHOTS=phase7-legacy-site-review python test/phase7-legacy-site-session.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7-campaign-route-review
+          path: |
+            phase7-route-review/
+            phase7-field-review/
+            phase7-legacy-survey-review/
+            phase7-legacy-site-review/
+          if-no-files-found: warn

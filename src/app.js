@@ -13,11 +13,21 @@ import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmor
 import {readLocalProfile,exportLocalProfile,installLocalProfile,persistLocalProfile,prepareProfileRelease,saveKey} from "./v4LocalProfile.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
+import {createExpansionController} from "./v4ExpansionController.js";
+import {expansionBuildRegistry} from "./v4ExpansionRegistry.js";
+import {legacySurveyField} from "./v4LegacySurveyField.js";
+import {createLegacyRequiredController,canonicalLegacyVerifier} from "./v4LegacyRequiredRuntime.js";
+import {legacyExpansionComplete} from "./v4ExpansionLegacyGate.js";
+import {expansionAtlasRows,expansionSurveyMenu} from "./v4ExpansionSurveyMenu.js";
+import {expansionSurveyField} from "./v4ExpansionSurveyField.js";
+import {expansionHuntField,expansionFreeField} from "./v4ExpansionHuntField.js";
+import {fieldRegionName} from "./v4ExpansionRegionName.js";
+import {loadExpansionEvidence} from "./v4ExpansionEvidenceField.js";
 import {hydrateAtlasAnimals} from "./atlasWildlife.js";
 import {ammoOptions,selectAmmoProfile} from "./v4AmmoProfiles.js";
 import {sightStyle,setSightStyle,sightOptions} from "./v4SightStyle.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
-import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
+import {supported,fieldBuilder,savedBuilder,currentBodyVersion} from "./wildlife.js";
 import {canid,loadCanid} from "./canid.js";
 import {board,boardLink,dialogue} from "./board.js";
 import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order,names} from "./story.js";
@@ -263,7 +273,7 @@ function preparation() {
   ${species.some(s=>s.name==="Lion"||s.name==="Zebra")?'<p><a href="src/assets/README.md" target="_blank" rel="noopener">Lion by daniel.jibi, Lioness by Bromzii and wildlife by hendrikReyneke · CC BY 4.0 adaptations</a></p>':""}
   <p>In binoculars, tap the magnification button to widen your view.${species.some(s=>s.type==="cat"||s.type==="mane")?" Watch for a hunting cat and its quarry to earn 2 TC in Both sides.":""} Ohio advances one month per 15 minutes. Other Free Hunt regions advance the shared calendar one month every 30 seconds. In the reserve, scan the ground with 8× for winter sheds.  Selected bait and scents cost one unit per deployment. Pause to leave. Harvest credits are saved immediately.</p>
   <h2>Harvests · ${a.harvests.length}</h2><div class="grid">${a.harvests.slice(-30).reverse().map(r=>
-    `<div class="card"><small>${chapters[r.c]} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes,{g:r.genes,spec:allSpecies[r.id],r,mode:"Free Hunt"})}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
+    `<div class="card"><small>${fieldRegionName(r.c,chapters)} · ${rifles[r.gun]} · ${r.distance} m</small><h3>${allSpecies[r.id].name} +${r.reward} CR</h3>${describe(r.genes,{g:r.genes,spec:allSpecies[r.id],r,mode:"Free Hunt"})}${inspectButton(r,"f"+a.harvests.indexOf(r))}</div>`).join("")}</div>`;
 }
 const regionPreference="trophy.lastRegion";
 let atlasRegion=hunts[Math.min(s?.next??0,hunts.length-1)].c;
@@ -272,6 +282,19 @@ try {
   if(remembered!==null && order.includes(Number(remembered)))atlasRegion=Number(remembered);
 } catch {}
 let lastRegion=atlasRegion, atlasActivity, atlasMission, atlasGear;
+let expansionState,expansionController,expansionSlot,activeExpansion,expansionSelection={},legacyState,legacyController,activeLegacy;
+function campaignLegacy(){
+  if(legacyState!==s){legacyState=s;legacyController=createLegacyRequiredController(s,allSpecies,()=>save(),regions);}
+  return legacyController;
+}
+function campaignExpansion(){
+  if(expansionState!==s){
+    expansionState=s;
+    expansionController=createExpansionController({state:s,registry:expansionBuildRegistry(),
+      legacyComplete:()=>legacyExpansionComplete(s,canonicalLegacyVerifier(allSpecies)?.verifyRequiredLegacyCampaign),persist:()=>save()});
+  }
+  return expansionController;
+}
 function rememberRegion(c){
   if(!order.includes(c))return;
   lastRegion=c;
@@ -350,6 +373,9 @@ function accountTabs(){
     btn("Campaign","walletCampaign",!freeMode?"gold":"")+btn("Free Hunt","walletField",freeMode?"gold":"")+'</div>';
 }
 function render(page = 8) {
+  if(activeExpansion){activeExpansion.abandon();activeExpansion=null;}
+  if(activeLegacy){activeLegacy.abandon();activeLegacy=null;}
+  if(page===15&&!expansionAtlasRows(campaignExpansion()).some(row=>row.slot===expansionSlot))page=13;
   stop();
   if(protectedSave){
     tab=5;document.body.className="";
@@ -359,7 +385,7 @@ function render(page = 8) {
   if(page===12)rememberRegion(atlasRegion);
   if(page===9)rememberRegion(region);
   if(page===11)rememberRegion(boardId);
-  if (page===9 || page===10 || page===11 || page===12 || page===13 || page===14) freeMode=true;
+  if (page===9 || page===10 || page===11 || page===12 || page===13 || page===14 || page===15) freeMode=true;
   else if (![2,6,7].includes(page)) freeMode=false;
   const wallet=account();
   tab = page;
@@ -369,7 +395,7 @@ function render(page = 8) {
       <strong>${icon("logo")} <span>Trophy Collector</span></strong>
       <div class="wallet atlasWallet">${atlasWallet()}</div></header>
       <section class="atlasScreen">${page===12?regionalHub(s,atlasRegion,atlasActivity,atlasMission,atlasGear):
-        page===13?regionalSelection(s,lastRegion):expeditionPage(s)}</section>`;
+        page===13?regionalSelection(s,lastRegion,expansionAtlasRows(campaignExpansion())):page===15?expansionSurveyMenu(campaignExpansion(),expansionSlot,s.freeHunt,rifles,toast,expansionSelection):expeditionPage(s)}</section>`;
     if(page===12)hydrateAtlasAnimals(main);
     return;
   }
@@ -625,11 +651,11 @@ function legacyLodge(entries){
  const format=({label,value,unit,entry})=>btn(label+" · "+(unit==="cm"||unit==="kg"?displayMeasure(value," "+unit):value+(unit?" "+unit:"")),"inspect"+entry.key);
  const group=(name,rows)=>`<details><summary>${escapeText(name)}</summary><div class="grid">${[...rows.values()].map(format).join("")}</div></details>`;
  const hall=selectedHall(s,entries,hallOfFame(entries)),pins=s.legacy?.pins??[];
- const plaque=e=>`<b>${escapeText(e.r.nickname||e.spec.name)}</b><small>${e.g.seed.slice(0,8)} · Age ${e.g.age??"?"} · ${e.g.score??"?"} ${e.g.farmRack?"in":"pts"} · ${chapters[regionOfRecord(e)]??"Unknown region"}</small>`;
+ const plaque=e=>`<b>${escapeText(e.r.nickname||e.spec.name)}</b><small>${e.g.seed.slice(0,8)} · Age ${e.g.age??"?"} · ${e.g.score??"?"} ${e.g.farmRack?"in":"pts"} · ${fieldRegionName(regionOfRecord(e),chapters)}</small>`;
  const related=relatedTrophies(entries,s.freeHunt.wildlife?.farmPedigree,s.freeHunt.wildlife?.regions?.[7]?.Whitetail);
  const histories=list.filter(e=>e.g.feature==="Antler").map(e=>({e,rows:antlerHistory(e,entries)})).filter(x=>x.rows.length>1);
  return `<div class="legacyPanels"><details><summary>Display gallery · ${lodgeWalls(s).filter(Boolean).length}/${lodgeWalls(s).length}</summary><p>Assign or move real trophy records between display positions. Inspect opens the existing 3D trophy viewer. Enter the room to walk around your assigned displays.</p>${btn("Enter 3D lodge","legacyWalk","gold")}${btn(s.legacy?.extension?"Extension owned":"Expand gallery · "+lodgePrice+" CR","legacyExpand","",s.legacy?.extension||s.freeHunt.credits<lodgePrice)}<div class="legacyWall">${lodgeWalls(s).map((id,i)=>{const e=by.get(id);return `<div class="card"><small>Display ${i+1}</small>${e?plaque(e)+inspectButton(e.r,e.key):"<b>Empty display</b>"}<select data-display-slot="${i}" aria-label="Display ${i+1}"><option value="">Empty</option>${list.map(e=>`<option value="${trophyId(e)}" ${trophyId(e)===id?"selected":""}>${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</option>`).join("")}</select></div>`}).join("")}</div></details>
- <details><summary>Species and regional record books</summary>${[...species].map(([name,rows])=>group(name,rows)).join("")||"<p>No eligible trophies.</p>"}${[...regional].map(([key,rows])=>{const [r,n]=key.split("/");return group((chapters[Number(r)]??r)+" · "+n,rows)}).join("")}<h4>Simulated world reference targets</h4><p>Fictional weight benchmarks, not live records or official scores.</p><div class="grid">${allSpecies.map(spec=>{const b=benchmark(spec,traits[spec.name]),v=species.get(spec.name)?.get("Weight")?.value;if(!b)return "";return `<div class="card"><b>${spec.name}</b><small>Regional ${displayMeasure(b.regionalKg," kg")} · World ${displayMeasure(b.worldKg," kg")}</small><span>${v===undefined?"No personal weight":displayMeasure(v," kg")+(v>=b.worldKg?" · World target met":v>=b.regionalKg?" · Regional target met":"")}</span></div>`}).join("")}</div></details>
+ <details><summary>Species and regional record books</summary>${[...species].map(([name,rows])=>group(name,rows)).join("")||"<p>No eligible trophies.</p>"}${[...regional].map(([key,rows])=>{const [r,n]=key.split("/");return group(fieldRegionName(Number(r),chapters)+" · "+n,rows)}).join("")}<h4>Simulated world reference targets</h4><p>Fictional weight benchmarks, not live records or official scores.</p><div class="grid">${allSpecies.map(spec=>{const b=benchmark(spec,traits[spec.name]),v=species.get(spec.name)?.get("Weight")?.value;if(!b)return "";return `<div class="card"><b>${spec.name}</b><small>Regional ${displayMeasure(b.regionalKg," kg")} · World ${displayMeasure(b.worldKg," kg")}</small><span>${v===undefined?"No personal weight":displayMeasure(v," kg")+(v>=b.worldKg?" · World target met":v>=b.regionalKg?" · Regional target met":"")}</span></div>`}).join("")}</div></details>
  <details><summary>Species collections · ${book.filter(r=>r.harvests).length}/${book.length}</summary><div class="grid">${book.map(r=>`<div class="card"><h4>${r.species}</h4><p>${r.harvests} individuals · ${[...new Set([...r.coats,...r.forms,...r.traits,...r.tiers.map(i=>trophyRarities[i])])].join(" · ")||"Not collected"}</p>${goals.filter(g=>g.id==="collection-"+r.species||g.id==="coats-"+r.species).map(goalButton).join("")}</div>`).join("")}</div></details>
  <details><summary>Hall of Fame · ${hall.length}/10</summary><p>${s.legacy?.pins===undefined?"Automatic selection until you choose your own.":"Your selected individuals."}</p><div class="grid">${hall.map(e=>`<div class="card">${plaque(e)}${inspectButton(e.r,e.key)}</div>`).join("")}</div><label>Choose a trophy <select data-hall-choice><option value="">Select trophy</option>${list.map(e=>`<option value="${trophyId(e)}">${pins.includes(trophyId(e))?"★ ":""}${escapeText(e.r.nickname||e.spec.name)} · ${e.g.seed.slice(0,8)}</option>`).join("")}</select></label>${btn("Pin / unpin selected trophy","legacyPin")}</details>
  <details><summary>Generational displays · ${related.length}</summary>${related.map(({parent,child})=>`<div class="legacyGoal">${btn("Parent · "+parent.g.seed.slice(0,8),"inspect"+parent.key)}${btn("Offspring · "+child.g.seed.slice(0,8),"inspect"+child.key)}</div>`).join("")||"<p>No two related recovered animals have been recorded.</p>"}<small>Actual retained family IDs only.</small></details>
@@ -638,7 +664,7 @@ function legacyLodge(entries){
 function legacyCareer(){
  const entries=catalogue(s),goals=legacyGoals(entries),titles=careerTitles(goals);
  return `<div class="legacyPanels"><details open><summary>Lifetime legacy book · ${goals.filter(g=>g.done).length} milestones earned</summary><p>${s.legacy?.title??"Untitled hunter"} · ${individuals(entries).length} individual trophies · ${new Set(individuals(entries).map(e=>e.spec.name)).size} species</p><div class="choices">${titles.map(t=>btn(t,"legacyTitle:"+t,s.legacy?.title===t?"gold":"")).join("")}</div>${goals.filter(g=>g.kind==="Career").map(goalButton).join("")}<p>Prestige certificate · 50 individual trophies. Future special expeditions require their own playable content.</p>${btn(s.legacy?.permit?"Prestige certificate earned":"Earn prestige certificate","legacyPermit","",s.legacy?.permit||!goals.some(g=>g.id==="harvest-50"&&g.done))}</details>
- <details><summary>Regional mastery badges & credit bonuses</summary>${goals.filter(g=>g.kind==="Region").map(g=>goalButton({...g,label:(g.done?"★ ":"")+chapters[Number(g.id.slice(7))]+" · "+g.label})).join("")}</details>
+ <details><summary>Regional mastery badges & credit bonuses</summary>${goals.filter(g=>g.kind==="Region").map(g=>goalButton({...g,label:(g.done?"★ ":"")+fieldRegionName(Number(g.id.slice(7)),chapters)+" · "+g.label})).join("")}</details>
  <details><summary>Equipment mastery & heritage collection</summary>${goals.filter(g=>g.kind==="Weapon").map(goalButton).join("")}<h4>Heritage sporting collection</h4>${heritage.map(r=>`<div class="legacyGoal"><b>${r.label}</b><span>${s.freeHunt.gear[r.gun]?"Owned":"Not owned"} · ${weaponUse(s.freeHunt,r.gun)}/${r.target} field trophies</span>${weaponUse(s.freeHunt,r.gun)>=r.target?"★ Heritage distinction":""}</div>`).join("")}<small>Collect and master existing sporting models; additional historic weapon classes are not included yet.</small></details></div>`;
 }
 function trophies(){
@@ -736,19 +762,29 @@ function finishTrial(h,error,hit){
   }
 }
 
-async function start(h) {
-  if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
-  if(!archeryAllowed(h.free||h.regional?h.gun:s.gun,h.c,!!h.free,!!(h.regional||h.ghost||h.trial||h.hide||h.survey))){alert("Archery is currently available in Ohio Free Hunt only. Choose a firearm for this mission.");return;}
-  rememberRegion(h.c);
+async function start(h,expansion=null,legacy=null) {
+  const fieldLaunch=expansion?.kind==="free"?{free:true,region:h?.c,site:h?.expansionField?.site,equipped:h?.gun}:expansion?.launch;
+  if (!h || (h.free||h.regional) && !freeMode&&!legacy || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length))return;
+  if(h.legacyRequired||legacy){
+    if(expansion||!legacy||legacy.hunt!==h||!campaignLegacy()?.owns(legacy)||!legacySurveyField(h,legacy)){legacy?.abandon();return;}
+  }
+  if(h.expansionField||expansion){
+    if(!expansion||expansion.hunt!==h||!campaignExpansion()?.owns(expansion)||(!expansionSurveyField(h,fieldLaunch)&&!expansionHuntField(h,fieldLaunch)&&!expansionFreeField(h,fieldLaunch))){
+      expansion?.abandon();return;
+    }
+  }else if(!order.includes(h.c))return;
+  if(!archeryAllowed(h.free||h.regional?h.gun:s.gun,h.c,!!h.free,!!(h.regional||h.ghost||h.trial||h.hide||h.survey))){expansion?.abandon();alert("Archery is currently available in Ohio Free Hunt only. Choose a firearm for this mission.");return;}
+  activeExpansion=expansion;activeLegacy=legacy;
+  if(!expansion)rememberRegion(h.c);
   document.body.className = "playing";
-  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${expansion||legacy?"Regional campaign":h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${expansion||legacy?h.title:h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="lessPower" aria-label="Reduce magnification" hidden>−</button>':""}
  ${h.ohio||h.free?'<button id="power" aria-label="Change binocular magnification" hidden></button>':""}
  <button id="breathHold" hidden aria-pressed="false" aria-label="Hold for in-game stability" title="Hold to steady · H">${icon("breath")}<span id="breathCharge">100%</span></button>
  <div id="scopeZoom" hidden><output id="scopeMin"></output><input id="scopeSlider" type="range" min="0" max="0" step="1" value="0" aria-label="Scope magnification"><output id="scopeMax"></output><output id="scopeValue" aria-hidden="true"></output></div>
- ${h.ohio?`<output id="rangeRead" hidden></output><button id="farmButton" title="Property map" aria-label="Property map">${icon("map")}</button><div id="farmMap" hidden></div>`:""}
- <button hidden id="lure"></button><button hidden id="collect">Collect</button><button id="binoculars" aria-label="Binoculars" aria-pressed="false" title="Binoculars">${icon("optics")}<span id="glassBadge">8×</span></button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free||h.regional?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
- <div id="stick"><i></i></div><button id="scope" aria-label="Scope" aria-pressed="false" title="Scope">${icon("scope")}<span id="scopeBadge">4×</span></button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
+ ${h.ohio||expansion?'<output id="rangeRead" hidden></output>':""}${h.ohio?`<button id="farmButton" title="Property map" aria-label="Property map">${icon("map")}</button><div id="farmMap" hidden></div>`:""}
+ <button hidden id="lure"></button><button hidden id="collect">Collect</button>${expansion&&!expansion.launch?.contract?.survey?'<button hidden id="recoverAnimal" aria-label="Recover identified animal">Recover</button>':""}<button id="binoculars" aria-label="Binoculars" aria-pressed="false" title="Binoculars">${icon("optics")}<span id="glassBadge">8×</span></button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free||h.regional?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
+ <div id="stick"><i></i></div>${expansion?'<div id="fieldShift" hidden aria-label="Reposition in cover"><button data-shift="-1" aria-label="Move left">‹</button><button data-shift="1" aria-label="Move right">›</button></div>':""}<button id="scope" aria-label="Scope" aria-pressed="false" title="Scope">${icon("scope")}<span id="scopeBadge">4×</span></button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
  <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<label>Scope sight picture <select data-sight-style>${sightOptions(s)}</select></label><button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;
   try {
@@ -764,20 +800,36 @@ async function start(h) {
       const {prepare}=await import("./buck/model.js");
       const {loadOhio}=await import("./assets.js");
       [h.build,h.scenery,h.plate]=await Promise.all([h.hide?null:prepare(false),loadOhio(),h.hide||h.survey&&h.entry.rig?stakeoutArt(h):null]);
-      if(!host.isConnected)return;
-    }else if(regions[h.c].some(supported)){
+      if(!host.isConnected){legacy?.abandon();activeLegacy=null;return;}
+    }else if(expansion||regions[h.c].some(supported)){
       const host=document.querySelector("#field");
       host.querySelector("#notice").textContent="Loading wildlife…";
-      const cast=h.free?regions[h.c]:[...new Set([h.animal,...bystanders(h)])];
-      const scenery=h.regional&&h.c===6;
-      const [build,props]=await Promise.all([fieldBuilder(cast),scenery?
-        import("./assets.js").then(({loadScenery})=>loadScenery(["timber.glb","fern.glb","stone.glb"])):
+      const cast=expansion?h.species:h.free?regions[h.c]:[...new Set([h.animal,...bystanders(h)])];
+      const scenery=expansion||h.regional&&h.c===6;
+      const [build,props]=await Promise.all([fieldBuilder(cast,{strict:!!(expansion||legacy)}),scenery?
+        import("./assets.js").then(({loadScenery,loadExpansionScenery})=>expansion?loadExpansionScenery():loadScenery(["timber.glb","fern.glb","stone.glb"])):
         undefined]);
       h.build=build;
       h.scenery=props;
-      if(!host.isConnected)return;
+      if(expansion){
+        // Preload the exact saved body revision for a persistent regional
+        // wound. Never re-render historical contact against a replacement.
+        h.woundBuilders=new Map();
+        const bySpecies=s.freeHunt.wildlife?.regions?.[h.c]??{};
+        for(const spec of cast)for(const record of bySpecies[spec.name]??[]){
+          const wound=record.regionalWound;
+          if(wound?.site!==h.expansionField.site||wound.bodyVersion===currentBodyVersion(spec))continue;
+          if(expansion.kind!=="free"&&(wound.originJob!==fieldLaunch?.contract?.id||wound.gun!==h.gun))continue;
+          h.woundBuilders.set(record.seed,{version:wound.bodyVersion,build:await savedBuilder(spec,wound.bodyVersion,false)});
+        }
+      }
+      if(!host.isConnected){expansion?.abandon();activeExpansion=null;return;}
+      if(expansion&&h.expansionArtifacts?.length){h.expansionEvidenceTextures=await loadExpansionEvidence(h.expansionArtifacts);
+        if(!host.isConnected){for(const texture of h.expansionEvidenceTextures.values())texture.dispose();expansion.abandon();activeExpansion=null;return;}}
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
+      if(legacy){const complete=!error&&legacy.settle();if(!complete)legacy.abandon();activeLegacy=null;toast=complete?"Regional assignment complete":error||"Assignment could not be saved";return render(13);}
+      if(expansion){const free=expansion.kind==="free",completed=(free||!error)&&expansion.settle();if(!completed)expansion.abandon();activeExpansion=null;toast=free?"Free Hunt ended":completed?"Regional assignment complete":error||"Assignment could not be saved";return render(15);}
       if(h.trial)return finishTrial(h,error,kills[0]);
       if(h.regional){
         selected=h.slot;
@@ -856,10 +908,12 @@ async function start(h) {
     }, (r,record)=>{
       const fresh=savedCelebrations.has(r)&&freshReceipt(r);
       return openTrophy({r,g:r.genes,spec:allSpecies[r.id],mode:"Free Hunt",score:r.genes.score},save,h.build,{record,fresh,rank:fresh?savedCelebrations.get(r):null});
-    });
+    },fieldLaunch??null,legacy);
   } catch (err) {
+    expansion?.abandon();activeExpansion=null;legacy?.abandon();activeLegacy=null;
+    for(const texture of h?.expansionEvidenceTextures?.values()??[])texture.dispose();
     stop();
-    render();
+    render(legacy?13:expansion?15:8);
     alert("Could not start WebGL. " + err.message);
   }
 }
@@ -889,6 +943,12 @@ main.onchange = async (e) => {
       save();
     }
     return;
+  }
+  if(tab===15&&["expansionFreeSite","expansionSurveyWeapon"].includes(e.target.id)){
+    expansionSelection={...expansionSelection,kit:[...main.querySelectorAll(".expansionKit")].map(el=>el.value).filter(Boolean)};
+    if(e.target.id==="expansionFreeSite")expansionSelection.site=Number(e.target.value);
+    else expansionSelection.gun=Number(e.target.value);
+    return render(15);
   }
   if(e.target.id==="atlasMission"&&tab===12){
     atlasMission=e.target.value;
@@ -925,7 +985,8 @@ main.onchange = async (e) => {
     return;
   }
   if(e.target.id==="boardRegion"){
-    boardId=Number(e.target.value);selected=undefined;
+    const requested=Number(e.target.value);if(!order.includes(requested)){e.target.value=String(boardId);return;}
+    boardId=requested;selected=undefined;
     return render(11);
   }
   if(e.target.matches("[data-display-slot]")&&tab===3){if(moveDisplay(s,catalogue(s),Number(e.target.dataset.displaySlot),e.target.value||null)){save();render(3);}return;}
@@ -934,7 +995,7 @@ main.onchange = async (e) => {
     limit=24;
     return render(3);
   }
-  if (e.target.id==="region") {region=Number(e.target.value); return render(9);}
+  if (e.target.id==="region") {const requested=Number(e.target.value);if(!order.includes(requested)){e.target.value=String(region);return;}region=requested;return render(9);}
   if (e.target.id==="category") {category=e.target.value; return render(6);}
 
 };
@@ -976,6 +1037,16 @@ async function handleAction(a,e) {
   if(a==="verifySave"){if(prepareRelease())alert("Save validated and verified in this browser.");return;}
   enable();
   let n = Number(a.match(/\d+/)?.[0]);
+  if(a.startsWith("atlasRequiredLegacy")){
+    // No required campaign button is rendered until its actual site and
+    // region review is approved. Forged routes cannot bypass the controller.
+    if(a!=="atlasRequiredLegacyStart"||tab!==13||!main.querySelector("[data-required-legacy-reviewed]"))return;
+    const controller=campaignLegacy(),step=controller?.next(),gun=Number(main.querySelector("#legacyRequiredWeapon")?.value);
+    if(step?.kind!=="contract"||!Number.isSafeInteger(gun))return;
+    const kit=[...main.querySelectorAll(".legacyRequiredKit")].map(el=>el.value).filter(Boolean);
+    const handle=controller.openSurvey(step.region,step.id,gun,kit);
+    return handle?start(handle.hunt,null,handle):undefined;
+  }
   if(a.startsWith("legacy")&&(tab===3||tab===4)){
     const entries=catalogue(s),goals=legacyGoals(entries);let changed=false;
     if(a==="legacyWalk"&&tab===3){try{return lodgeScene(s,entries,entry=>handleAction("inspect"+entry.key,{target:main.querySelector("button")}))}catch(error){console.warn(error);alert("3D lodge unavailable on this device. Your display assignments are saved.");return;}}
@@ -1057,6 +1128,28 @@ async function handleAction(a,e) {
   if(a==="atlasContinue" || a==="page12"){
     return lastRegion===atlasRegion&&atlasActivity!==undefined?render(12):openAtlas(lastRegion);
   }
+  if(a.startsWith("atlasExpansionRegion")){
+    if(tab!==13||!expansionAtlasRows(campaignExpansion()).some(row=>row.slot===n))return;
+    expansionSlot=n;expansionSelection={site:0,gun:s.freeHunt.gun};toast="";return render(15);
+  }
+  if(a==="atlasExpansionFree"){
+    if(tab!==15)return;
+    const controller=campaignExpansion(),site=Number(main.querySelector("#expansionFreeSite")?.value),gun=Number(main.querySelector("#expansionSurveyWeapon")?.value);
+    if(!Number.isSafeInteger(site)||!Number.isSafeInteger(gun))return;
+    const kit=[...main.querySelectorAll(".expansionKit")].map(el=>el.value).filter(Boolean);
+    const handle=controller.openFree(expansionSlot,site,gun,kit);
+    return handle?start(handle.hunt,handle):undefined;
+  }
+  if(a==="atlasExpansionStart"){
+    if(tab!==15)return;
+    const controller=campaignExpansion(),mission=controller.status(expansionSlot)?.mission;
+    if(!mission||!["contract","trophy"].includes(mission.kind))return;
+    const gun=Number(main.querySelector("#expansionSurveyWeapon")?.value);
+    if(!Number.isSafeInteger(gun)||!s.freeHunt.gear[gun])return;
+    const kit=[...main.querySelectorAll(".expansionKit")].map(el=>el.value).filter(Boolean);
+    const handle=mission.kind==="trophy"?controller.openTrophy(expansionSlot,mission.id,gun,kit):controller.openContract(expansionSlot,mission.id,gun,kit);
+    return handle?start(handle.hunt,handle):undefined;
+  }
   if(a.startsWith("atlasRegion"))return openAtlas(n);
   if(a==="atlasPrev"||a==="atlasNext"){
     const offset=a==="atlasPrev"?-1:1;
@@ -1114,10 +1207,12 @@ async function handleAction(a,e) {
       return updateAtlasBrief("gear");
     }
   }
-  if(a.startsWith("classic")&&order.includes(n)){
+  if(a.startsWith("classic")){
+    if(!order.includes(n))return;
     boardId=n;selected="classic";return render(11);
   }
-  if(a.startsWith("board")&&order.includes(n)){
+  if(a.startsWith("board")){
+    if(!order.includes(n))return;
     boardId=n;selected=undefined;
     return render(11);
   }
@@ -1218,7 +1313,8 @@ async function handleAction(a,e) {
     w.farm.site=n;
     return render(9);
   }
-  if(a.startsWith("visit") && (tab===10||tab===11)){
+  if(a.startsWith("visit")){
+    if(![10,11].includes(tab)||!order.includes(n))return;
     region=n;
     return render(9);
   }
@@ -1229,6 +1325,7 @@ async function handleAction(a,e) {
     return render(2);
   }
   if(a.startsWith("region")){
+    if(!order.includes(n))return;
     region=n;
     return render(9);
   }
@@ -1256,6 +1353,7 @@ async function handleAction(a,e) {
       .querySelector("#quit")
       .click();
   if (a.startsWith("page")) {
+    if(!Number.isInteger(n)||n<0||n>14)return;
     g = n===10?s.freeHunt.gun:account().gun;
     return render(n);
   }

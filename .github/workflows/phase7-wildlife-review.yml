@@ -1,0 +1,36 @@
+name: Phase 7 staged wildlife review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/assets/expansion/**'
+      - 'src/v4ExpansionCandidate*.js'
+      - 'src/v4ExpansionMammal*.js'
+      - 'test/phase7-wildlife-review.py'
+      - '.github/workflows/phase7-wildlife-review.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3000 > /tmp/phase7-wildlife.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python test/phase7-wildlife-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7-wildlife-review
+          path: phase7-wildlife-review/
+          if-no-files-found: error

@@ -1,6 +1,6 @@
 import {deer} from "./reserve.js";
 import {crown} from "./anatomy.js";
-import {collect} from "./population.js";
+import {collect,collectVerified} from "./population.js";
 import * as T from "../vendor/three.module.min.js";
 // Each static field shed is a single mesh. Keep the individual parts in
 // the inspector, where the player can focus on any measured point.
@@ -23,7 +23,7 @@ function combine(group){
   group.removeFromParent();
   return mesh;
 }
-export function shedField(scene,w,button,save,notify,height,accept=item=>item.c===undefined){
+export function shedField(scene,w,button,save,notify,height,accept=item=>item.c===undefined,{species=deer,blocked,onCollected,canCollect=()=>true,verified=false}={}){
   const objects=new Map();
   let focused;
   function sync(){
@@ -34,7 +34,8 @@ export function shedField(scene,w,button,save,notify,height,accept=item=>item.c=
     }
     for(const item of w.ground){
       if(!accept(item)||objects.has(item))continue;
-      const spec=deer.find(s=>s.name===item.species);
+      const spec=species.find(s=>s.name===item.species&&s.type==="deer");
+      if(!spec)continue;
       const mesh=combine(crown(scene,spec,item.genes,false,item.side));
       mesh.scale.setScalar(.01);
       mesh.rotation.set(1.36,item.side*.4,0);
@@ -50,18 +51,24 @@ export function shedField(scene,w,button,save,notify,height,accept=item=>item.c=
     focused=null;
     let best=.57;
     if(glass)for(const [item,mesh] of objects){
-      const p=mesh.userData.center.clone().project(camera);
+      const center=mesh.userData.center.clone();
+      if(blocked){const origin=camera.getWorldPosition(new T.Vector3()),delta=center.clone().sub(origin),distance=delta.length();
+        if(distance>0&&blocked(new T.Raycaster(origin,delta.normalize()),Math.max(0,distance-.04)))continue;}
+      const p=center.project(camera);
       const d=Math.hypot(p.x,p.y);
-      if(p.z<1&&d<best){best=d;focused=item}
+      if(p.z<1&&(!verified||p.z>=-1)&&d<best){best=d;focused=item}
     }
     button.hidden=!focused;
     if(focused)button.textContent="Collect · "+focused.species+" "+(focused.side<0?"L":"R");
   }
   button.onpointerdown=e=>{
     e.preventDefault();
-    if(!focused)return;
-    notify(collect(w,focused));
-    sync();save();
+    if(!focused||!canCollect())return;
+    if(!verified){notify(collect(w,focused));sync();save();return;}
+    const item=focused,result=collectVerified(w,item,save);
+    sync();
+    if(!result){notify("Collection could not be saved");return;}
+    notify(result);onCollected?.(item,w.sheds.at(-1));
   };
   sync();
   return {sync,scan};
