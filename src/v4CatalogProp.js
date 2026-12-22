@@ -41,11 +41,39 @@ const designs=Object.freeze({
  crest:{"wood":6903880,"metal":7831168,"accent":12100211,"outline":[[-0.95912,0.049],[-0.54114,0.049],[-0.34074,0.04446],[0.3786,0.01782],[0.54418,-0.02228],[0.35336,-0.05792],[-0.27764,-0.01792],[-0.4528,-0.13365],[-0.92126,-0.16929],[-0.95912,-0.14256]],"overlay":[[-0.22716,0.12029],[1.08684,0.12029],[1.03484,0.05337],[0.30288,0.01337],[0.2413,-0.03119],[-0.22716,-0.03119]],"motion":"sweep","long":true}
 });
 export const catalogPropStyles=Object.freeze(Object.keys(designs));
+// Small deterministic decorative surface maps, shared by preview and field.
+// These are original game-art patterns, not physical part geometry. Neutral
+// luminance preserves the equipped palette instead of painting over it.
+const surfaceMaps=new Map();
+function decorativeMap(style,kind){
+ const key=style+":"+kind;
+ if(surfaceMaps.has(key))return surfaceMaps.get(key);
+ const size=64,pixels=new Uint8Array(size*size*4);
+ let seed=2166136261;
+ for(const c of key)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
+ const offset=(seed%4096)/4096*Math.PI*2;
+ const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=x/size*Math.PI*2,v=y/size*Math.PI*2;
+  const wave=kind==="warm"?Math.sin(v*7+Math.sin(u*2+offset)*1.5+offset)*8:
+    kind==="neutral"?Math.sin(u*8+offset)*2+Math.cos(v*8)*2:Math.sin(v*12+offset)*2;
+  const value=Math.round(Math.max(0,Math.min(255,(kind==="metal"?214:239)+wave+(noise()-.5)*(kind==="warm"?10:14))));
+  const i=(y*size+x)*4;pixels[i]=pixels[i+1]=pixels[i+2]=value;pixels[i+3]=255;
+ }
+ const texture=new T.DataTexture(pixels,size,size);
+ texture.name="catalog-art:"+key;
+ texture.wrapS=texture.wrapT=T.RepeatWrapping;
+ texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;
+ texture.generateMipmaps=true;texture.needsUpdate=true;
+ surfaceMaps.set(key,texture);
+ return texture;
+}
 export function catalogProp(style,preview=false,custom=null,frost=false){
  const d=designs[style];if(!Object.hasOwn(designs,style))throw Error("Unknown game prop style");
  const root=new T.Group(),body=new T.Group(),detail=new T.Group(),fx=new T.Group();root.add(body);body.add(detail,fx);
- const surface=new T.MeshStandardMaterial({color:custom?.stock??(frost?0xaeb9b4:d.wood),roughness:.56});
- const metal=new T.MeshStandardMaterial({color:custom?.metal??d.metal,roughness:.38,metalness:.35});
+ const warm=((d.wood>>16)&255)>((d.wood>>8)&255)+8;
+ const surface=new T.MeshStandardMaterial({color:custom?.stock??(frost?0xaeb9b4:d.wood),roughness:warm?.58:.72,map:decorativeMap(style,warm?"warm":"neutral")});
+ const metal=new T.MeshStandardMaterial({color:custom?.metal??d.metal,roughness:.49,metalness:.35,roughnessMap:decorativeMap(style,"metal")});
  const accent=new T.MeshStandardMaterial({color:d.accent,roughness:.46,metalness:.25});
  const dark=new T.MeshStandardMaterial({color:0x242d2c,roughness:.77});
  function silhouette(group,points,depth,material){
