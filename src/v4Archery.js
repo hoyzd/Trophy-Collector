@@ -55,3 +55,13 @@ export function archeryState(style,available=1){
   }
   return Object.freeze({snapshot,tick,press,release,cancel,reload});
 }
+
+// Permanent catalog IDs append to the established 0–8 weapon range.
+// All numbers below are fictional gameplay balance values.
+export const compoundBow=9,crossbow=10;
+export const archeryCatalog=Object.freeze({
+  [compoundBow]:Object.freeze({name:"Woodland Compound",role:"Compound bow",style:"compound",price:850,xp:0,power:94,accuracy:48,mag:1,hint:"Hold to draw · Release to shoot",upgradeBand:0}),
+  [crossbow]:Object.freeze({name:"Timber Crossbow",role:"Crossbow",style:"crossbow",price:1700,xp:350,power:126,accuracy:54,mag:1,hint:"Tap to shoot · Reload after each shot",upgradeBand:1})
+});
+export const archeryWeapon=id=>Object.hasOwn(archeryCatalog,id)?archeryCatalog[id]:null;
+export const archeryAllowed=(id,region,free,story=false)=>!archeryWeapon(id)||(free&&region===7&&!story);
