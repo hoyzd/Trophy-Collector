@@ -12,6 +12,8 @@ out=root/'pose-review';out.mkdir(exist_ok=True)
 if '--serpents' in sys.argv:
     sys.path.insert(0,str(Path(__file__).parent.parent/'phase7-serpents'))
     from build_serpents import CONFIG as profiles
+elif '--flightless' in sys.argv:
+    profiles={'australian-emu':{}}
 else:
     profiles=json.loads((Path(__file__).parent/'sources.json').read_text())
 def load(path):
@@ -64,7 +66,7 @@ def inspect(name):
             result+=np.einsum('nij,nj->ni',matrices[indices[:,k]],hp)[:,:3]*weights[:,k,None]
         return result
     walk=next((c for c in doc['animations'] if c['name'] in ('Walk','Hop','Slither')),None)
-    extra='Display' if 'fan' in profiles[name] else 'Swim'; swim=next(c for c in doc['animations'] if c['name']==extra)
+    extra='Run' if '--flightless' in sys.argv else 'Display' if 'fan' in profiles[name] else 'Swim'; swim=next(c for c in doc['animations'] if c['name']==extra)
     frames=len(read(walk['samplers'][0]['input']));quarter=(frames-1)//4;half=(frames-1)//2
     move=walk['name']
     samples=[('Neutral side',pose(),0,0),('Neutral overhead',pose(),0,-math.pi/2),

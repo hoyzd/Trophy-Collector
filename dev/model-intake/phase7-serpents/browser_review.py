@@ -1,9 +1,9 @@
 """Actual browser/Three WebGL candidate review, separate from gameplay and live registry."""
-import json,base64,os
+import json,base64,os,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 out=Path(os.getenv('PHASE7_NONMAMMAL_BROWSER_DIR','phase7-nonmammal-browser-review'));out.mkdir(exist_ok=True)
-rows=json.loads(Path('dev/model-intake/phase7-nonmammal/manifest.json').read_text())+json.loads(Path('dev/model-intake/phase7-serpents/manifest.json').read_text())
+rows=json.loads(Path('dev/model-intake/phase7-flightless/manifest.json').read_text()) if '--flightless' in sys.argv else json.loads(Path('dev/model-intake/phase7-nonmammal/manifest.json').read_text())+json.loads(Path('dev/model-intake/phase7-serpents/manifest.json').read_text())
 reports=[]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(args=['--enable-unsafe-swiftshader','--no-sandbox'])
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
           renderer.outputColorSpace=T.SRGBColorSpace;renderer.setPixelRatio(1);
           const camera=new T.OrthographicCamera(-1,1,1,-1,.01,50);
           const mixer=new T.AnimationMixer(model.scene);const motion=model.animations.find(a=>a.name===(isSnake?'Slither':'Walk'));
-          const extra=model.animations.find(a=>a.name===(row.id==='wild-turkey'?'Display':'Swim'));
+          const extra=model.animations.find(a=>a.name===(row.id==='wild-turkey'?'Display':row.id==='australian-emu'?'Run':'Swim'));
           if(!motion||!extra)throw Error('Missing locomotion clips '+row.id);
           const results=[];
           function frame(width,height,focus,span,offset,mustFit){
