@@ -1,0 +1,36 @@
+[
+  {
+    "species": "australian-emu",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.446,
+    "lowestVertexM": -0.0,
+    "bindHeightM": 1.7,
+    "bindProjectedLengthM": 1.309,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.011,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.284,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Run": {
+        "edgeStretchP99": 1.504,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.039,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  }
+]

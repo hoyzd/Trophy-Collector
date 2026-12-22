@@ -1,0 +1,36 @@
+[
+  {
+    "species": "eastern-wild-turkey",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.223,
+    "lowestVertexM": -0.0,
+    "bindHeightM": 0.984,
+    "bindProjectedLengthM": 0.816,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.212,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.224,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Display": {
+        "edgeStretchP99": 1.008,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.214,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  }
+]

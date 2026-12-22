@@ -1,0 +1,206 @@
+[
+  {
+    "species": "american-alligator",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.36,
+    "lowestVertexM": -0.0116,
+    "bindHeightM": 0.684,
+    "bindProjectedLengthM": 2.555,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.029,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.36,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Swim": {
+        "edgeStretchP99": 1.334,
+        "lowestVertexM": -0.0141,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.076,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  },
+  {
+    "species": "green-iguana",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.517,
+    "lowestVertexM": -0.0041,
+    "bindHeightM": 0.53,
+    "bindProjectedLengthM": 1.019,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.026,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.517,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Swim": {
+        "edgeStretchP99": 1.434,
+        "lowestVertexM": -0.0051,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.071,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  },
+  {
+    "species": "mallard-duck",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.327,
+    "lowestVertexM": -0.0124,
+    "bindHeightM": 0.56,
+    "bindProjectedLengthM": 0.59,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.013,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.234,
+        "lowestVertexM": -0.0093,
+        "requiresRepair": false
+      },
+      "Swim": {
+        "edgeStretchP99": 1.327,
+        "lowestVertexM": -0.0124,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.055,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  },
+  {
+    "species": "black-caiman",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.395,
+    "lowestVertexM": -0.0115,
+    "bindHeightM": 0.725,
+    "bindProjectedLengthM": 3.187,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.01,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.395,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Swim": {
+        "edgeStretchP99": 1.162,
+        "lowestVertexM": -0.0139,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.039,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  },
+  {
+    "species": "canada-goose",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.52,
+    "lowestVertexM": -0.0197,
+    "bindHeightM": 0.962,
+    "bindProjectedLengthM": 0.97,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.009,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.378,
+        "lowestVertexM": -0.0154,
+        "requiresRepair": false
+      },
+      "Swim": {
+        "edgeStretchP99": 1.52,
+        "lowestVertexM": -0.0199,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.042,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  },
+  {
+    "species": "wild-turkey",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.364,
+    "lowestVertexM": -0.0096,
+    "bindHeightM": 1.094,
+    "bindProjectedLengthM": 0.9,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.008,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.364,
+        "lowestVertexM": -0.0096,
+        "requiresRepair": false
+      },
+      "Display": {
+        "edgeStretchP99": 1.013,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.032,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  }
+]

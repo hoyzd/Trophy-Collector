@@ -1,0 +1,70 @@
+[
+  {
+    "species": "burmese-python",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.101,
+    "lowestVertexM": -0.0,
+    "bindHeightM": 0.172,
+    "bindProjectedLengthM": 3.8,
+    "locomotionClip": "Slither",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.018,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Slither": {
+        "edgeStretchP99": 1.068,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Swim": {
+        "edgeStretchP99": 1.101,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.104,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  },
+  {
+    "species": "green-anaconda",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.12,
+    "lowestVertexM": -0.0,
+    "bindHeightM": 0.25,
+    "bindProjectedLengthM": 4.6,
+    "locomotionClip": "Slither",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.018,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Slither": {
+        "edgeStretchP99": 1.082,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Swim": {
+        "edgeStretchP99": 1.121,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.103,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  }
+]

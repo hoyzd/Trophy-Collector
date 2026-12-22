@@ -1,0 +1,24 @@
+[
+  {
+    "id": "burmese-python",
+    "species": "Python bivittatus",
+    "path": "dev/model-intake/phase7-serpents/candidates/burmese-python.glb",
+    "provenance": "original authored loft, geometry, skin and procedural textures; external source references not incorporated",
+    "reference": "https://mint.gg/free-3d-models/burmese-python",
+    "sha256": "3b6db8952955cef29b821a9fa32eb1acece82129e7cbecc2bdb281087a75bffc",
+    "bytes": 2258388,
+    "status": "review-only",
+    "releaseReady": false
+  },
+  {
+    "id": "green-anaconda",
+    "species": "Eunectes murinus",
+    "path": "dev/model-intake/phase7-serpents/candidates/green-anaconda.glb",
+    "provenance": "original authored loft, geometry, skin and procedural textures; external source references not incorporated",
+    "reference": "https://mint.gg/free-3d-models/anaconda",
+    "sha256": "60389cd289b5dd338d1a581defad3579e30f0617bb7f8850cf3f84299c48f650",
+    "bytes": 2183188,
+    "status": "review-only",
+    "releaseReady": false
+  }
+]

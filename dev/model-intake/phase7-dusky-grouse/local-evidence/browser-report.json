@@ -1,0 +1,18 @@
+[
+  {
+    "id": "dusky-grouse-male",
+    "identity": "abababababababababababababababab",
+    "wingspan": 0.6911475191451412,
+    "hide": 0.00041359245588483786,
+    "reveal": 0.08269350668997935,
+    "reviewOnly": true
+  },
+  {
+    "id": "dusky-grouse-female",
+    "identity": "abababababababababababababababab",
+    "wingspan": 0.6365695682372958,
+    "hide": null,
+    "reveal": null,
+    "reviewOnly": true
+  }
+]

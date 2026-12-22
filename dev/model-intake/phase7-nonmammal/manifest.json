@@ -1,0 +1,77 @@
+[
+  {
+    "id": "american-alligator",
+    "species": "Alligator mississippiensis",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/american-alligator.glb",
+    "source": "https://mint.gg/free-3d-models/american-alligator",
+    "sourceSha256": "576b414d9911f187b9b80e560ef246f6e5c33516432855881273d2a8df2a4591",
+    "license": "CC0-1.0",
+    "sha256": "c11f9112bb476f498d5a25425154e4bd4dae17e061b565cb063a883aadf04062",
+    "bytes": 1521804,
+    "status": "review-only",
+    "releaseReady": false,
+    "priorReviewSha256": "66520e46dcdbefa450b990ec469d7975e453b751eda781313a0d63d968765b86"
+  },
+  {
+    "id": "green-iguana",
+    "species": "Iguana iguana",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/green-iguana.glb",
+    "source": "https://mint.gg/free-3d-models/green-iguana",
+    "sourceSha256": "86393d4ceaa5d661e0e28a0895f57678ed63dff0f1fb3104769f293980f0f74e",
+    "license": "CC0-1.0",
+    "sha256": "c72220dbfb08d7b2fd62e484402a3768bc27562d5a3902c6ccad0c16a0706747",
+    "bytes": 1633632,
+    "status": "review-only",
+    "releaseReady": false,
+    "priorReviewSha256": "2f03cc473bd1f69ee3711fbec228f5aff4ef292af180f1b210a533c4cf640efb"
+  },
+  {
+    "id": "mallard-duck",
+    "species": "Anas platyrhynchos",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/mallard-duck.glb",
+    "source": "https://mint.gg/free-3d-models/mallard-duck",
+    "sourceSha256": "0415b1a016a9198413c677dcc372fa276d8d12dac2bb37dd7147d0d50acbd989",
+    "license": "CC0-1.0",
+    "sha256": "08b34d324677caa4acf951faf7115d6ee8ce92e13a79b60482749d19efb7bc58",
+    "bytes": 1107176,
+    "status": "review-only",
+    "releaseReady": false
+  },
+  {
+    "id": "black-caiman",
+    "species": "Melanosuchus niger",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/black-caiman.glb",
+    "source": "https://mint.gg/free-3d-models/black-caiman",
+    "sourceSha256": "0db3f4850bff62d17d33a427ad69921657b8282e1bd00e1f54013d18f5b88a29",
+    "license": "CC0-1.0",
+    "sha256": "aff11060e54bc41b76a62ab87e7e8045cb0ea3005a41189b0cd36e1596ee634e",
+    "bytes": 1688288,
+    "status": "review-only",
+    "releaseReady": false,
+    "priorReviewSha256": "b424849f122938fc9432c3f0cb724552cfb8b1508cb604913fcea398692e1d68"
+  },
+  {
+    "id": "canada-goose",
+    "species": "Branta canadensis",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/canada-goose.glb",
+    "source": "https://mint.gg/free-3d-models/canada-goose",
+    "sourceSha256": "fcc412c6f89c6ad4145db5a8b4fdda01ea8c3a2190757302a02e12aebf61bae5",
+    "license": "CC0-1.0",
+    "sha256": "53994bab1d27129a9257c1028437f92de22385b27b161a40a4512712dd734dc9",
+    "bytes": 1008260,
+    "status": "review-only",
+    "releaseReady": false
+  },
+  {
+    "id": "wild-turkey",
+    "species": "Meleagris gallopavo",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/wild-turkey.glb",
+    "source": "https://mint.gg/free-3d-models/wild-turkey",
+    "sourceSha256": "d9292d36adbb14083f86908a7ecac1e4f2bd8dcd582a1d0476caf932b9a1b55c",
+    "license": "CC0-1.0",
+    "sha256": "3042ab22c8c1992301de6a22f5e707aab59d04c602f4a653bf241b1b8215b5cd",
+    "bytes": 1454292,
+    "status": "review-only",
+    "releaseReady": false
+  }
+]

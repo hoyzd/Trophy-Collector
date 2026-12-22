@@ -1,0 +1,55 @@
+name: Phase 7 staged flightless bird model review
+on:
+  pull_request:
+    paths:
+      - 'dev/model-intake/phase7-flightless/**'
+      - 'dev/model-intake/phase7-nonmammal/render_review.py'
+      - 'dev/model-intake/phase7-serpents/browser_review.py'
+      - '.github/workflows/phase7-flightless-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install numpy pillow playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify pinned staged flightless candidate bytes and articulated data
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          row=json.loads(Path('dev/model-intake/phase7-flightless/manifest.json').read_text())[0]
+          p=Path(row['path'])
+          assert p.parts[:3]==('dev','model-intake','phase7-flightless') and not row['releaseReady']
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==row['sha256']
+          PY
+          python dev/model-intake/phase7-flightless/test_emu.py dev/model-intake/phase7-flightless/candidates/australian-emu.glb
+          python dev/model-intake/phase7-nonmammal/render_review.py dev/model-intake/phase7-flightless/candidates --flightless
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('dev/model-intake/phase7-flightless/candidates/pose-review/pose-report.json').read_text())[0]
+          assert not r['releaseReady'] and not r['numericRepairFlag']
+          assert set(r['clipMetrics'])=={'Idle','Walk','Run','Alert'}
+          PY
+      - name: Render emu model in actual Three WebGL mobile-landscape preview
+        run: |
+          python -m http.server 3000 >/tmp/phase7-flightless-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
+          PHASE7_NONMAMMAL_BROWSER_DIR=phase7-flightless-browser-review python dev/model-intake/phase7-serpents/browser_review.py --flightless
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7-flightless-actual-renders
+          path: |
+            dev/model-intake/phase7-flightless/candidates/pose-review/
+            phase7-flightless-browser-review/
+          if-no-files-found: warn

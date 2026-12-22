@@ -1,0 +1,70 @@
+[
+  {
+    "id": "mallard-hen",
+    "triangles": 13296,
+    "joints": 53,
+    "clips": {
+      "Call": 50,
+      "Fly": 31,
+      "Glide": 14,
+      "Idle": 20,
+      "Peck": 15,
+      "Walk": 17
+    },
+    "lod": true,
+    "sha256": "aca01c3659f320da239c95ecf0a4424af3543ee4edf3126be4d8cb3291317b5e",
+    "credit": "\"Female Mallard Duck\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Modified: triangle decimation.",
+    "releaseReady": false
+  },
+  {
+    "id": "mallard-drake",
+    "triangles": 13663,
+    "joints": 53,
+    "clips": {
+      "Call": 50,
+      "Fly": 31,
+      "Glide": 14,
+      "Idle": 20,
+      "Peck": 15,
+      "Walk": 17
+    },
+    "lod": true,
+    "sha256": "e2c112c52129dc25cdcae7a8dad089541846796a1c8d61b66ccad79f6d227a09",
+    "credit": "\"Mallard Duck\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Modified: triangle decimation.",
+    "releaseReady": false
+  },
+  {
+    "id": "canada-goose",
+    "triangles": 13296,
+    "joints": 55,
+    "clips": {
+      "Call": 52,
+      "Fly": 31,
+      "Glide": 14,
+      "Idle": 22,
+      "Peck": 17,
+      "Walk": 19
+    },
+    "lod": true,
+    "sha256": "cdbaced76892d5b0e55f1c934782e329ee582d3b134fa43f4369fa71c3081eb4",
+    "credit": "\"Canada Goose\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Modified: triangle decimation.",
+    "releaseReady": false
+  },
+  {
+    "id": "rock-ptarmigan",
+    "triangles": 12530,
+    "joints": 52,
+    "clips": {
+      "Call": 49,
+      "Fly": 31,
+      "Glide": 14,
+      "Idle": 19,
+      "Peck": 14,
+      "Walk": 16
+    },
+    "lod": true,
+    "sha256": "129127bf42adbbbb8759ae844f89738c0e06f2230c9204e122fdff49d17c634a",
+    "credit": "\"Rock Ptarmigan\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Modified: triangle decimation.",
+    "releaseReady": false
+  }
+]

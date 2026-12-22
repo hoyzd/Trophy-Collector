@@ -1,0 +1,18 @@
+{
+  "renderer": "Local Chrome for Testing 159 software WebGL actual GLTFLoader; studio not gameplay",
+  "models": {
+    "dusky-grouse-female.glb": "1f3d2fb321328f0e62baf837698c0bbea411a3cb04ceda61ce754eb2cc971708",
+    "dusky-grouse-male.glb": "9bd78f9bd9030b9a736d1b081c1b36f94dc2b8ac3dd418d5a688d1ef26449502"
+  },
+  "files": {
+    "cpu-report.json": "4373f69565269622cf09daa0bc4544af4608b6e178a94914d19e184623d6e58e",
+    "compact.jpg": "700f81303ded8088ac1cb1b1c05b26c4bc65d8387c1cf75a5887903ffc2a00ca",
+    "browser-report.json": "4f3385bc3664b171abefbd374503d7a38d8edba82f4fb10de9194dcef1a2c0dd"
+  },
+  "original": {
+    "dusky-grouse-female-568.png": "0d9b7ba9d1035e0886d93a813af6d690366b153ee6a97d38be405cf0eb2e1081",
+    "dusky-grouse-female-844.png": "e2086a85f5983136b2700471fb2f96d0703ef31cd016be041c1bda7fa98decfa",
+    "dusky-grouse-male-568.png": "6c91eb7bdde87052b5010aedb1b00f0ebfc27b3aac15141fe664d5d8096f8fb0",
+    "dusky-grouse-male-844.png": "9f7be15ff26d4746c233dd1815e0d3234e5a3623d9d70ea51e36c89e6cba290e"
+  }
+}

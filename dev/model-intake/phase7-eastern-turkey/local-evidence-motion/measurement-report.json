@@ -1,0 +1,46 @@
+{
+  "young": {
+    "m": {
+      "identity": "abababababababababababababababab",
+      "actualModelLengthsM": {
+        "Beard": 0.218,
+        "SpurL": 0.019,
+        "SpurR": 0.018
+      },
+      "reviewOnly": true,
+      "trophyScore": null,
+      "rarity": null
+    },
+    "counts": {
+      "Beard": 7956,
+      "SpurL": 156,
+      "SpurR": 156
+    },
+    "attachmentM": {
+      "SpurL": 0.0051,
+      "SpurR": 0.005
+    }
+  },
+  "old": {
+    "m": {
+      "identity": "abababababababababababababababab",
+      "actualModelLengthsM": {
+        "Beard": 0.309,
+        "SpurL": 0.027,
+        "SpurR": 0.027
+      },
+      "reviewOnly": true,
+      "trophyScore": null,
+      "rarity": null
+    },
+    "counts": {
+      "Beard": 7956,
+      "SpurL": 156,
+      "SpurR": 156
+    },
+    "attachmentM": {
+      "SpurL": 0.0051,
+      "SpurR": 0.005
+    }
+  }
+}

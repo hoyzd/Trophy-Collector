@@ -1,0 +1,398 @@
+{
+  "american-alligator": {
+    "species": "Alligator mississippiensis",
+    "source": "https://mint.gg/free-3d-models/american-alligator",
+    "download": "https://cdn.mint.gg/owned-artifacts/7035876423ca21f8bf3700b722d9b71fc05acd1cc19d7937339f149861c1bbf8",
+    "license": "CC0-1.0",
+    "sha256": "576b414d9911f187b9b80e560ef246f6e5c33516432855881273d2a8df2a4591",
+    "targetLengthM": 3.25,
+    "tail": [
+      [
+        -0.5,
+        0
+      ],
+      [
+        -0.68,
+        -0.05
+      ],
+      [
+        -0.8,
+        -0.18
+      ],
+      [
+        -0.89,
+        -0.41
+      ],
+      [
+        -0.93,
+        -0.59
+      ],
+      [
+        -0.91,
+        -0.76
+      ]
+    ],
+    "spine": [
+      -0.18,
+      0.05,
+      0
+    ],
+    "neck": [
+      0.24,
+      0.09,
+      0
+    ],
+    "head": [
+      0.44,
+      0.1,
+      0
+    ],
+    "fore": [
+      [
+        0.04,
+        0.0,
+        0.24
+      ],
+      [
+        0.0,
+        -0.14,
+        0.45
+      ],
+      [
+        0.23,
+        -0.23,
+        0.57
+      ]
+    ],
+    "hind": [
+      [
+        -0.47,
+        0.02,
+        0.26
+      ],
+      [
+        -0.57,
+        -0.1,
+        0.39
+      ],
+      [
+        -0.48,
+        -0.23,
+        0.49
+      ]
+    ],
+    "tailStartCutoff": -0.6,
+    "tailMaxDistance": 0.23
+  },
+  "green-iguana": {
+    "species": "Iguana iguana",
+    "source": "https://mint.gg/free-3d-models/green-iguana",
+    "download": "https://cdn.mint.gg/owned-artifacts/809b493b8d66f9e0e6af02d79798d5ceb69cc3e9c764181a10b5024f81dcac17",
+    "license": "CC0-1.0",
+    "sha256": "86393d4ceaa5d661e0e28a0895f57678ed63dff0f1fb3104769f293980f0f74e",
+    "targetLengthM": 1.5,
+    "tail": [
+      [
+        -0.3,
+        0
+      ],
+      [
+        -0.55,
+        -0.13
+      ],
+      [
+        -0.81,
+        -0.34
+      ],
+      [
+        -0.9,
+        -0.52
+      ],
+      [
+        -0.77,
+        -0.7
+      ],
+      [
+        -0.53,
+        -0.72
+      ],
+      [
+        -0.27,
+        -0.67
+      ]
+    ],
+    "spine": [
+      0.15,
+      -0.02,
+      0
+    ],
+    "neck": [
+      0.47,
+      0.18,
+      0
+    ],
+    "head": [
+      0.67,
+      0.35,
+      0
+    ],
+    "fore": [
+      [
+        0.49,
+        -0.02,
+        0.25
+      ],
+      [
+        0.42,
+        -0.3,
+        0.42
+      ],
+      [
+        0.65,
+        -0.42,
+        0.5
+      ]
+    ],
+    "hind": [
+      [
+        -0.12,
+        -0.03,
+        0.25
+      ],
+      [
+        -0.18,
+        -0.27,
+        0.42
+      ],
+      [
+        -0.09,
+        -0.4,
+        0.55
+      ]
+    ],
+    "tailStartCutoff": -0.3,
+    "tailMaxDistance": 0.16,
+    "walkGain": 0.75
+  },
+  "mallard-duck": {
+    "species": "Anas platyrhynchos",
+    "source": "https://mint.gg/free-3d-models/mallard-duck",
+    "download": "https://cdn.mint.gg/owned-artifacts/6daa67ae2daaee499aa7382aa07ba885f2675a23a7c57d7ba099cbff20492f19",
+    "license": "CC0-1.0",
+    "sha256": "0415b1a016a9198413c677dcc372fa276d8d12dac2bb37dd7147d0d50acbd989",
+    "targetLengthM": 0.59,
+    "spine": [
+      -0.08,
+      -0.12,
+      0
+    ],
+    "neck": [
+      0.35,
+      0.26,
+      0
+    ],
+    "head": [
+      0.44,
+      0.57,
+      0
+    ],
+    "feet": [
+      [
+        -0.1,
+        -0.57,
+        0.24
+      ],
+      [
+        -0.13,
+        -0.75,
+        0.24
+      ],
+      [
+        0.03,
+        -0.85,
+        0.24
+      ]
+    ],
+    "blockers": [
+      "folded wing mesh cannot animate flight",
+      "male plumage only; independent female phenotype and waterfowl flight required"
+    ]
+  },
+  "black-caiman": {
+    "species": "Melanosuchus niger",
+    "source": "https://mint.gg/free-3d-models/black-caiman",
+    "download": "https://cdn.mint.gg/owned-artifacts/18a50ea9770c98036ed9dda413a39e12d849ef420c69633c53b78cddfbfc54db",
+    "license": "CC0-1.0",
+    "sha256": "0db3f4850bff62d17d33a427ad69921657b8282e1bd00e1f54013d18f5b88a29",
+    "targetLengthM": 3.5,
+    "tail": [
+      [
+        -0.3,
+        0
+      ],
+      [
+        -0.51,
+        0
+      ],
+      [
+        -0.7,
+        0.04
+      ],
+      [
+        -0.83,
+        0.12
+      ],
+      [
+        -0.92,
+        0.26
+      ],
+      [
+        -0.93,
+        0.37
+      ]
+    ],
+    "spine": [
+      0.02,
+      0.03,
+      0
+    ],
+    "neck": [
+      0.44,
+      0.08,
+      0
+    ],
+    "head": [
+      0.64,
+      0.12,
+      0
+    ],
+    "fore": [
+      [
+        0.3,
+        0.0,
+        0.19
+      ],
+      [
+        0.29,
+        -0.1,
+        0.27
+      ],
+      [
+        0.44,
+        -0.18,
+        0.34
+      ]
+    ],
+    "hind": [
+      [
+        -0.18,
+        0.01,
+        0.2
+      ],
+      [
+        -0.3,
+        -0.11,
+        0.27
+      ],
+      [
+        -0.18,
+        -0.18,
+        0.32
+      ]
+    ],
+    "tailStartCutoff": -0.38,
+    "tailMaxDistance": 0.15
+  },
+  "canada-goose": {
+    "species": "Branta canadensis",
+    "source": "https://mint.gg/free-3d-models/canada-goose",
+    "download": "https://cdn.mint.gg/owned-artifacts/0ab8d77176d2fa4a377df1e3b690adc39c1366e4a61d135279b6a3c364695dbe",
+    "license": "CC0-1.0",
+    "sha256": "fcc412c6f89c6ad4145db5a8b4fdda01ea8c3a2190757302a02e12aebf61bae5",
+    "targetLengthM": 0.97,
+    "spine": [
+      -0.02,
+      -0.2,
+      0
+    ],
+    "neck": [
+      0.47,
+      0.19,
+      0
+    ],
+    "head": [
+      0.63,
+      0.76,
+      0
+    ],
+    "feet": [
+      [
+        0.03,
+        -0.52,
+        0.21
+      ],
+      [
+        0.0,
+        -0.74,
+        0.21
+      ],
+      [
+        0.15,
+        -0.88,
+        0.21
+      ]
+    ],
+    "blockers": [
+      "folded wing mesh cannot animate flight",
+      "juvenile phenotype and swimming waterline required"
+    ]
+  },
+  "wild-turkey": {
+    "species": "Meleagris gallopavo",
+    "source": "https://mint.gg/free-3d-models/wild-turkey",
+    "download": "https://cdn.mint.gg/owned-artifacts/e6b56a95b3b356e4b262d3766c9ee4bd4c3b68d8cefa7ef967c74d7fb414240e",
+    "license": "CC0-1.0",
+    "sha256": "d9292d36adbb14083f86908a7ecac1e4f2bd8dcd582a1d0476caf932b9a1b55c",
+    "targetLengthM": 0.9,
+    "spine": [
+      0.04,
+      -0.1,
+      0
+    ],
+    "neck": [
+      0.5,
+      0.06,
+      0
+    ],
+    "head": [
+      0.6,
+      0.44,
+      0
+    ],
+    "feet": [
+      [
+        0.06,
+        -0.58,
+        0.17
+      ],
+      [
+        0.07,
+        -0.73,
+        0.17
+      ],
+      [
+        0.2,
+        -0.87,
+        0.17
+      ]
+    ],
+    "fan": [
+      -0.45,
+      0.01,
+      0
+    ],
+    "blockers": [
+      "male fan-spread source only; separate foldable feather geometry, female and juvenile models and regional subspecies markings required"
+    ]
+  }
+}
