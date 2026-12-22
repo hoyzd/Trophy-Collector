@@ -64,8 +64,23 @@ export function okavangoAuthoredSite(site,label){
  const value=Number.isInteger(site)&&site>=0&&site<okavangoSites.length?okavangoSites[site]:null;
  return value?.label===label?value:null;
 }
+const kalahariRows=[
+ ["Salt pan","kalahari.dry-scrub","salt-pan"],
+ ["Dune crest","kalahari.sand-shoulder","dune-crest"],
+ ["Thorn fence","kalahari.thorn-margin","thorn-fence"],
+ ["Dry wash","kalahari.dry-pan-edge","dry-wash"],
+ ["Waterhole","kalahari.scrub-saddle","waterhole"],
+ ["Rock outcrop","kalahari.horizon-rise","rock-outcrop"]
+];
+const kalahariSites=Object.freeze(kalahariRows.map(([label,viewpointId,feature],site)=>Object.freeze({
+ region:3,regionId:"kalahari",site,label,viewpointId,feature,revision:"kalahari-authored-landmark-1"
+})));
+export function kalahariAuthoredSite(site,label){
+ const value=Number.isInteger(site)&&site>=0&&site<kalahariSites.length?kalahariSites[site]:null;
+ return value?.label===label?value:null;
+}
 export function legacyAuthoredSiteCandidate(region,site,label){
- const row=region===6?reserveAuthoredSite(site,label):region===0?serengetiAuthoredSite(site,label):region===1?riftAuthoredSite(site,label):region===2?okavangoAuthoredSite(site,label):null;
+ const row=region===6?reserveAuthoredSite(site,label):region===0?serengetiAuthoredSite(site,label):region===1?riftAuthoredSite(site,label):region===2?okavangoAuthoredSite(site,label):region===3?kalahariAuthoredSite(site,label):null;
  return row&&legacyViewpoint(region,row.viewpointId)?row:null;
 }
 export function auditLegacyAuthoredSites(authoredCatalog){
