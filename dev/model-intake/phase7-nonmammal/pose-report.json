@@ -1,0 +1,104 @@
+[
+  {
+    "species": "american-alligator",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.314,
+    "lowestVertexM": -0.0142,
+    "bindHeightM": 0.684,
+    "bindProjectedLengthM": 2.555,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.029,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.197,
+        "lowestVertexM": -0.0169,
+        "requiresRepair": false
+      },
+      "Swim": {
+        "edgeStretchP99": 1.334,
+        "lowestVertexM": -0.0141,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.076,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  },
+  {
+    "species": "green-iguana",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.415,
+    "lowestVertexM": -0.0052,
+    "bindHeightM": 0.53,
+    "bindProjectedLengthM": 1.019,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.026,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.257,
+        "lowestVertexM": -0.0063,
+        "requiresRepair": false
+      },
+      "Swim": {
+        "edgeStretchP99": 1.434,
+        "lowestVertexM": -0.0051,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.071,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  },
+  {
+    "species": "mallard-duck",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.327,
+    "lowestVertexM": -0.0124,
+    "bindHeightM": 0.56,
+    "bindProjectedLengthM": 0.59,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.013,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.234,
+        "lowestVertexM": -0.0093,
+        "requiresRepair": false
+      },
+      "Swim": {
+        "edgeStretchP99": 1.327,
+        "lowestVertexM": -0.0124,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.055,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  }
+]

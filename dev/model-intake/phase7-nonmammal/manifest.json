@@ -1,0 +1,38 @@
+[
+  {
+    "id": "american-alligator",
+    "species": "Alligator mississippiensis",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/american-alligator.glb",
+    "source": "https://mint.gg/free-3d-models/american-alligator",
+    "sourceSha256": "576b414d9911f187b9b80e560ef246f6e5c33516432855881273d2a8df2a4591",
+    "license": "CC0-1.0",
+    "sha256": "66520e46dcdbefa450b990ec469d7975e453b751eda781313a0d63d968765b86",
+    "bytes": 1521284,
+    "status": "review-only",
+    "releaseReady": false
+  },
+  {
+    "id": "green-iguana",
+    "species": "Iguana iguana",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/green-iguana.glb",
+    "source": "https://mint.gg/free-3d-models/green-iguana",
+    "sourceSha256": "86393d4ceaa5d661e0e28a0895f57678ed63dff0f1fb3104769f293980f0f74e",
+    "license": "CC0-1.0",
+    "sha256": "2f03cc473bd1f69ee3711fbec228f5aff4ef292af180f1b210a533c4cf640efb",
+    "bytes": 1633112,
+    "status": "review-only",
+    "releaseReady": false
+  },
+  {
+    "id": "mallard-duck",
+    "species": "Anas platyrhynchos",
+    "path": "dev/model-intake/phase7-nonmammal/candidates/mallard-duck.glb",
+    "source": "https://mint.gg/free-3d-models/mallard-duck",
+    "sourceSha256": "0415b1a016a9198413c677dcc372fa276d8d12dac2bb37dd7147d0d50acbd989",
+    "license": "CC0-1.0",
+    "sha256": "08b34d324677caa4acf951faf7115d6ee8ce92e13a79b60482749d19efb7bc58",
+    "bytes": 1107176,
+    "status": "review-only",
+    "releaseReady": false
+  }
+]
