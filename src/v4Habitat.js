@@ -370,6 +370,15 @@ export function visitorObstacleIndex(obstacles,cell=8){
  }};
 }
 // Track frame pressure even when raster scaling has already bottomed out.
+// A transient loading spike must not permanently reduce herd admission.
+// Recover only after sustained fast unscoped frames. Keep the existing
+// pressure detection and never delete a living animal to recover quality.
+export function visitorQualityStep(state,{dt,pressure=0,focused=false}){
+ if(pressure>=18)return {limited:true,stable:0};
+ if(!state.limited)return {limited:false,stable:0};
+ const stable=pressure===0&&!focused&&dt>0&&dt<=.022?(state.stable??0)+dt:0;
+ return stable>=15?{limited:false,stable:0}:{limited:true,stable};
+}
 export function visitorFramePressure(previous,dt){
  return Math.max(0,Math.min(18,previous+(dt>.042?1:-1)));
 }
