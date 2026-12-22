@@ -1,0 +1,319 @@
+{
+  "reviewOnly": true,
+  "renderer": "Chrome software WebGL",
+  "cases": [
+    {
+      "id": "alaska",
+      "site": 2,
+      "width": 844,
+      "height": 390,
+      "physicalUnchanged": true,
+      "stages": [
+        {
+          "label": "summer",
+          "season": "Summer",
+          "weather": "Cloudy",
+          "groundCover": 0,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 121.19801263326114,
+          "file": "alaska-844-0.jpg"
+        },
+        {
+          "label": "winter",
+          "season": "Winter",
+          "weather": "Cloudy",
+          "groundCover": 0.9399310325155105,
+          "brightFraction": 0.9792899408284024,
+          "neutralFraction": 0.018949891393903077,
+          "meanGroundLum": 200.35562879184386,
+          "file": "alaska-844-1.jpg"
+        },
+        {
+          "label": "return summer",
+          "season": "Summer",
+          "weather": "Cloudy",
+          "groundCover": 6.89624243682908e-05,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 121.20065912665754,
+          "file": "alaska-844-2.jpg"
+        }
+      ]
+    },
+    {
+      "id": "alaska",
+      "site": 2,
+      "width": 568,
+      "height": 320,
+      "physicalUnchanged": true,
+      "stages": [
+        {
+          "label": "summer",
+          "season": "Summer",
+          "weather": "Cloudy",
+          "groundCover": 0,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 121.37522843567221,
+          "file": "alaska-568-0.jpg"
+        },
+        {
+          "label": "winter",
+          "season": "Winter",
+          "weather": "Cloudy",
+          "groundCover": 0.9399310325155105,
+          "brightFraction": 0.9826617324561403,
+          "neutralFraction": 0.01850328947368421,
+          "meanGroundLum": 200.75267269737583,
+          "file": "alaska-568-1.jpg"
+        },
+        {
+          "label": "return summer",
+          "season": "Summer",
+          "weather": "Cloudy",
+          "groundCover": 6.89624243682908e-05,
+          "brightFraction": 6.853070175438596e-05,
+          "neutralFraction": 0,
+          "meanGroundLum": 121.37883771929796,
+          "file": "alaska-568-2.jpg"
+        }
+      ]
+    },
+    {
+      "id": "canada",
+      "site": 3,
+      "width": 844,
+      "height": 390,
+      "physicalUnchanged": true,
+      "stages": [
+        {
+          "label": "summer",
+          "season": "Summer",
+          "weather": "Clear",
+          "groundCover": 0,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 92.87977180236265,
+          "file": "canada-844-0.jpg"
+        },
+        {
+          "label": "winter",
+          "season": "Winter",
+          "weather": "Clear",
+          "groundCover": 0.8999339673020845,
+          "brightFraction": 0.9703018500486855,
+          "neutralFraction": 0.02981050108606097,
+          "meanGroundLum": 209.87404189449208,
+          "file": "canada-844-1.jpg"
+        },
+        {
+          "label": "return summer",
+          "season": "Summer",
+          "weather": "Clear",
+          "groundCover": 6.602785311857624e-05,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 92.88140713554628,
+          "file": "canada-844-2.jpg"
+        }
+      ]
+    },
+    {
+      "id": "florida",
+      "site": 4,
+      "width": 844,
+      "height": 390,
+      "physicalUnchanged": true,
+      "stages": [
+        {
+          "label": "summer",
+          "season": "Wet season",
+          "weather": "Cloudy",
+          "groundCover": 0,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 69.23275410081635,
+          "file": "florida-844-0.jpg"
+        },
+        {
+          "label": "winter",
+          "season": "Dry season",
+          "weather": "Cloudy",
+          "groundCover": 0,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 61.69792524904546,
+          "file": "florida-844-1.jpg"
+        },
+        {
+          "label": "return summer",
+          "season": "Wet season",
+          "weather": "Cloudy",
+          "groundCover": 0,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 69.23305370384239,
+          "file": "florida-844-2.jpg"
+        }
+      ]
+    },
+    {
+      "id": "florida",
+      "site": 4,
+      "width": 568,
+      "height": 320,
+      "physicalUnchanged": true,
+      "stages": [
+        {
+          "label": "summer",
+          "season": "Wet season",
+          "weather": "Cloudy",
+          "groundCover": 0,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 69.47114857456157,
+          "file": "florida-568-0.jpg"
+        },
+        {
+          "label": "winter",
+          "season": "Dry season",
+          "weather": "Cloudy",
+          "groundCover": 0,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 61.86746162280674,
+          "file": "florida-568-1.jpg"
+        },
+        {
+          "label": "return summer",
+          "season": "Wet season",
+          "weather": "Cloudy",
+          "groundCover": 0,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 69.47128563596505,
+          "file": "florida-568-2.jpg"
+        }
+      ]
+    },
+    {
+      "id": "new-zealand",
+      "site": 3,
+      "width": 844,
+      "height": 390,
+      "physicalUnchanged": true,
+      "stages": [
+        {
+          "label": "summer",
+          "season": "Summer",
+          "weather": "Cloudy",
+          "groundCover": 0.18,
+          "brightFraction": 0.001797618155943375,
+          "neutralFraction": 0.004681297281102539,
+          "meanGroundLum": 111.53353057199327,
+          "file": "new-zealand-844-0.jpg"
+        },
+        {
+          "label": "winter",
+          "season": "Winter",
+          "weather": "Cloudy",
+          "groundCover": 0.4799779891006949,
+          "brightFraction": 0.9337502808778368,
+          "neutralFraction": 0.9630364766684143,
+          "meanGroundLum": 189.01439342871257,
+          "file": "new-zealand-844-1.jpg"
+        },
+        {
+          "label": "return summer",
+          "season": "Summer",
+          "weather": "Cloudy",
+          "groundCover": 0.18002200928437284,
+          "brightFraction": 0.001797618155943375,
+          "neutralFraction": 0.004681297281102539,
+          "meanGroundLum": 111.53442938107122,
+          "file": "new-zealand-844-2.jpg"
+        }
+      ]
+    },
+    {
+      "id": "new-zealand",
+      "site": 3,
+      "width": 568,
+      "height": 320,
+      "physicalUnchanged": true,
+      "stages": [
+        {
+          "label": "summer",
+          "season": "Summer",
+          "weather": "Cloudy",
+          "groundCover": 0.18,
+          "brightFraction": 0.0013020833333333333,
+          "neutralFraction": 0.0032209429824561404,
+          "meanGroundLum": 111.93185763888872,
+          "file": "new-zealand-568-0.jpg"
+        },
+        {
+          "label": "winter",
+          "season": "Winter",
+          "weather": "Cloudy",
+          "groundCover": 0.4799779891006949,
+          "brightFraction": 0.9587445175438597,
+          "neutralFraction": 0.9790296052631579,
+          "meanGroundLum": 192.18889345760707,
+          "file": "new-zealand-568-1.jpg"
+        },
+        {
+          "label": "return summer",
+          "season": "Summer",
+          "weather": "Cloudy",
+          "groundCover": 0.18002200928437284,
+          "brightFraction": 0.0013020833333333333,
+          "neutralFraction": 0.0033580043859649123,
+          "meanGroundLum": 111.93443896198829,
+          "file": "new-zealand-568-2.jpg"
+        }
+      ]
+    },
+    {
+      "id": "siberia",
+      "site": 2,
+      "width": 844,
+      "height": 390,
+      "physicalUnchanged": true,
+      "stages": [
+        {
+          "label": "summer",
+          "season": "Summer",
+          "weather": "Rain",
+          "groundCover": 0,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 108.49951314508132,
+          "file": "siberia-844-0.jpg"
+        },
+        {
+          "label": "winter",
+          "season": "Winter",
+          "weather": "Snow",
+          "groundCover": 0.9999266303356495,
+          "brightFraction": 0.9779791775896937,
+          "neutralFraction": 0.012133922552617782,
+          "meanGroundLum": 190.39188075800217,
+          "file": "siberia-844-1.jpg"
+        },
+        {
+          "label": "return summer",
+          "season": "Summer",
+          "weather": "Rain",
+          "groundCover": 7.336428124286253e-05,
+          "brightFraction": 0,
+          "neutralFraction": 0,
+          "meanGroundLum": 108.50022470226794,
+          "file": "siberia-844-2.jpg"
+        }
+      ]
+    }
+  ],
+  "actualRenderedStages": 24
+}
