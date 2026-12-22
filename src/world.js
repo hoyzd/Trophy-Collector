@@ -34,11 +34,12 @@ function needleCrown(layers=10,sides=18){
 }
 function distantRidges(scene,profile){
  for(const {rows,band,color} of skylineRidges(profile)){
-  const positions=[],colors=[],base=new T.Color(color).lerp(new T.Color(profile.sky),.26+band*.15);
+  const atlas=profile.id==="colorado"&&profile.site===0;
+  const positions=[],colors=[],base=new T.Color(atlas?0x74726a:color).lerp(new T.Color(profile.sky),atlas?.12+band*.22:.26+band*.15);
   const snow=new T.Color(0xe0e7ec).lerp(new T.Color(profile.sky),band*.12);
   const add=(p,light)=>{positions.push(p.x,p.y,p.z);const c=base.clone().multiplyScalar(p.shade*light).lerp(snow,p.snow*.79);colors.push(c.r,c.g,c.b);};
   const sunDir=new T.Vector3(-.45,.74,.49).normalize();
-  const triangle=(a,b,c)=>{const n=new T.Vector3(b.x-a.x,b.y-a.y,b.z-a.z).cross(new T.Vector3(c.x-a.x,c.y-a.y,c.z-a.z)).normalize();if(n.y<0)n.negate();const light=.82+.33*Math.max(0,n.dot(sunDir));add(a,light);add(b,light);add(c,light);};
+  const triangle=(a,b,c)=>{const n=new T.Vector3(b.x-a.x,b.y-a.y,b.z-a.z).cross(new T.Vector3(c.x-a.x,c.y-a.y,c.z-a.z)).normalize();if(n.y<0)n.negate();const light=atlas?.62+.61*Math.max(0,n.dot(sunDir)):.82+.33*Math.max(0,n.dot(sunDir));add(a,light);add(b,light);add(c,light);};
   for(let j=0;j<rows.length-1;j++)for(let i=0;i<rows[j].length-1;i++){
    const a=rows[j][i],b=rows[j][i+1],c=rows[j+1][i],d=rows[j+1][i+1];
    triangle(a,c,b);triangle(b,c,d);
@@ -78,6 +79,18 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       )
       .toArray(colors, i * 3);
   }
+  // Reuse the already credited CC0 Poly Haven panorama. Its source is an
+  // upper-hemisphere crop, so map only the upper dome and keep the horizon
+  // blended toward the site's atmospheric color. No external runtime fetch.
+  const atlasClouds=extra?.id==="colorado"&&extra.site===0&&scenery?.sky;
+  if(atlasClouds){
+    const uv=dome.attributes.uv, pos=dome.attributes.position,skyColor=new T.Color(sky);
+    for(let i=0;i<uv.count;i++){
+      uv.setY(i,T.MathUtils.clamp((uv.getY(i)-.5)*2,0,1));
+      const blend=T.MathUtils.smoothstep(pos.getY(i)/fieldView.skyRadius,0,.20);
+      skyColor.clone().lerp(new T.Color(0xffffff),blend).toArray(colors,i*3);
+    }
+  }
   dome.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   scene.add(
     new T.Mesh(
@@ -85,6 +98,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       new T.MeshBasicMaterial({
         side: T.BackSide,
         depthWrite: !extra,
+        map: atlasClouds||null,
         vertexColors: true,
         fog: false,
       }),
