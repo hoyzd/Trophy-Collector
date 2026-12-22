@@ -14,8 +14,10 @@ test("distinct fictional presentation styles produce finite, visible geometry at
   rig.cycle(.5,.5,.5,.5);
   assert.ok(rig.detail.position.toArray().every(Number.isFinite));
   rig.cycle(0,0,0,0);
-  assert.deepEqual(rig.detail.position.toArray(),[0,0,0]);
-  assert.equal(rig.detail.rotation.z,0);
+  // Animation can return IEEE signed zero at rest; both signs are spatially identical.
+  assert.equal(rig.detail.position.lengthSq(),0);
+  assert.equal(Math.abs(rig.detail.rotation.z),0);
+  assert.equal(Math.abs(rig.detail.rotation.x),0);
   assert.equal(rig.setWorkshopLook({stock:{color:0x765432}}).palette,true);
   assert.equal(rig.setWorkshopLook().palette,false);
  }
