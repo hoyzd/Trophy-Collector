@@ -1,0 +1,161 @@
+{
+  "region": "reserve",
+  "source": "actual Three world physical query",
+  "result": [
+    {
+      "siteId": "reserve.woodland-reserve",
+      "index": 0,
+      "habitat": "original woodland",
+      "pose": {
+        "x": 0,
+        "z": 0,
+        "yaw": 0,
+        "checkedSightline": false
+      },
+      "cover": {
+        "x": 0,
+        "z": -12,
+        "radius": 1.25,
+        "samples": 97,
+        "dry": true,
+        "minObstacleGap": 5.143,
+        "relief": 0.425
+      },
+      "crop": null,
+      "bank": null
+    },
+    {
+      "siteId": "reserve.timber-edge",
+      "index": 1,
+      "habitat": "near woodland margin",
+      "pose": {
+        "x": -28.91,
+        "z": -5.88,
+        "yaw": -0.636,
+        "checkedSightline": true
+      },
+      "cover": {
+        "x": -24.197,
+        "z": -17.316,
+        "radius": 1.25,
+        "samples": 97,
+        "dry": true,
+        "minObstacleGap": 1.331,
+        "relief": 0.323
+      },
+      "crop": null,
+      "bank": null
+    },
+    {
+      "siteId": "reserve.meadow-shoulder",
+      "index": 2,
+      "habitat": "open forest margin",
+      "pose": {
+        "x": 30.36,
+        "z": -17.66,
+        "yaw": 0.835,
+        "checkedSightline": true
+      },
+      "cover": {
+        "x": 15.538,
+        "z": -31.088,
+        "radius": 1.25,
+        "samples": 97,
+        "dry": true,
+        "minObstacleGap": 0.793,
+        "relief": 0.3
+      },
+      "crop": {
+        "x": 22.531,
+        "z": -32.849,
+        "radius": 2,
+        "samples": 97,
+        "dry": true,
+        "minObstacleGap": 0.594,
+        "relief": 0.597
+      },
+      "bank": null
+    },
+    {
+      "siteId": "reserve.woodland-crossing",
+      "index": 3,
+      "habitat": "western grove corridor",
+      "pose": {
+        "x": -38.2,
+        "z": -38.22,
+        "yaw": -0.573,
+        "checkedSightline": true
+      },
+      "cover": {
+        "x": -36.73,
+        "z": -51.556,
+        "radius": 1.25,
+        "samples": 97,
+        "dry": true,
+        "minObstacleGap": 0.928,
+        "relief": 0.462
+      },
+      "crop": null,
+      "bank": null
+    },
+    {
+      "siteId": "reserve.pond-side-lane",
+      "index": 4,
+      "habitat": "dry water-side flank",
+      "pose": {
+        "x": 38.73,
+        "z": -45.1,
+        "yaw": 0.899,
+        "checkedSightline": true
+      },
+      "cover": {
+        "x": 26.203,
+        "z": -55.054,
+        "radius": 1.25,
+        "samples": 97,
+        "dry": true,
+        "minObstacleGap": 0.438,
+        "relief": 0.162
+      },
+      "crop": null,
+      "bank": {
+        "dry": {
+          "x": 22,
+          "z": -27.5
+        },
+        "wet": {
+          "x": 22,
+          "z": -26.75
+        },
+        "distance": 24.283,
+        "dryVerified": true,
+        "wetVerified": true
+      }
+    },
+    {
+      "siteId": "reserve.distant-timber-opening",
+      "index": 5,
+      "habitat": "far woodland opening",
+      "pose": {
+        "x": 0.98,
+        "z": -59.78,
+        "yaw": 0.217,
+        "checkedSightline": true
+      },
+      "cover": {
+        "x": -1.605,
+        "z": -71.498,
+        "radius": 1.25,
+        "samples": 97,
+        "dry": true,
+        "minObstacleGap": 1.97,
+        "relief": 0.677
+      },
+      "crop": null,
+      "bank": null
+    }
+  ],
+  "sourceCommit": "171cebacb3b50f7aa5be33b037a5818e2dd96b19",
+  "releaseReady": false,
+  "browser": "local Playwright headless software WebGL geometry query"
+}
