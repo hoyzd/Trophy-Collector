@@ -45,3 +45,17 @@ test("individual coat markings are stable and derived from identity rather than 
  assert.notDeepEqual(candidateMarking(a),candidateMarking({...a,seed:"ef".repeat(16)}));
  assert.notDeepEqual(candidateMarking(a),candidateMarking({...a,dna:"00".repeat(46)}));
 });
+
+import {candidateMammalShape,candidateCubSpots} from "../src/v4ExpansionMammalShape.js";
+test("candidate juveniles differ in true rendered proportions, and cougar cub markings fade with age",()=>{
+ for(const spec of expansionMammals){
+  const seed="ed".repeat(16),adult=genetics(spec,seed,0,false,{months:94,sex:"Male"});
+  const young=genetics(spec,seed,0,false,{months:3,sex:"Female"});
+  const a=candidateMammalShape(spec.name,adult),b=candidateMammalShape(spec.name,young);
+  assert.ok(b.unit<a.unit&&b.frame<a.frame&&b.head[1]>a.head[1]&&b.ear>a.ear);
+  assert.deepEqual(b,candidateMammalShape(spec.name,young));
+  assert.equal(candidateCubSpots(spec.name,adult),0);
+  if(spec.name==="Mountain lion")assert.ok(candidateCubSpots(spec.name,young)>0);
+  else assert.equal(candidateCubSpots(spec.name,young),0);
+ }
+});

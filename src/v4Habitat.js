@@ -123,7 +123,8 @@ export function visitorLandscapeProps(profile,region){
  const counts=profile.key?[profile.shape==="ridge"?60:profile.shape==="dune"?36:43,Math.round(17*profile.brushDensity*(profile.shape==="forest"?1.6:1))]:region===1?[56,12]:region===4||region===5?[40,36]:region===6?[44,27]:region===2?[36,25]:[43,16];
  for(const [kind,count] of [["rock",counts[0]],["brush",counts[1]]]){
   for(let band=0;band<3;band++)for(let i=0;i<count;i++){
-   const r=kind==="rock"?.42+1.18*rng():.85+1.05*rng();
+   const largeRock=profile.key&&kind==="rock"&&(profile.shape==="ridge"||profile.shape==="dune")&&i%7===0;
+   const r=kind==="rock"?(largeRock?1.7+1.6*rng():.42+1.18*rng()):.85+1.05*rng();
    for(let attempt=0;attempt<12;attempt++){
     let x=(rng()*2-1)*(profile.key&&band===0&&i%3===0?Math.min(29,profile.half-r-1):profile.half-r-1);
     const near=profile.near+(profile.far-profile.near)*band/3;
@@ -138,7 +139,7 @@ export function visitorLandscapeProps(profile,region){
      if(Math.abs(gx)+r<profile.half&&-gz>=near+r&&-gz<=far-r){x=gx;z=gz;}
     }
     if((z>-22&&Math.abs(x)<5)||water(x,z)||items.some(o=>Math.hypot(x-o.x,z-o.z)<r+o.r+.45))continue;
-    items.push({kind,x,z,r,h:kind==="rock"?.3+1.05*rng():.9+1.25*rng()});
+    items.push({kind,x,z,r,h:kind==="rock"?(largeRock?1.5+1.6*rng():.3+1.05*rng()):.9+1.25*rng()});
     break;
    }
   }

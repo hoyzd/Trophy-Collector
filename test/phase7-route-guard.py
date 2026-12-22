@@ -30,6 +30,7 @@ with sync_playwright() as p:
             forged_action(route+str(n))
         expect(page.locator(".atlasDestination")).to_have_count(8)
     forged_action("atlasExpansionStart")
+    forged_action("atlasExpansionFree")
     forged_action("page15")
     expect(page.locator(".atlasDestination")).to_have_count(8)
     assert not errors, errors

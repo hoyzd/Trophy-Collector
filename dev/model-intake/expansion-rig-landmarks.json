@@ -1,0 +1,1005 @@
+{
+  "bighorn-sheep": {
+    "height": 1.02,
+    "spine": [
+      18,
+      10
+    ],
+    "neck": [
+      30,
+      8
+    ],
+    "head": [
+      39,
+      5
+    ],
+    "hind": [
+      [
+        8,
+        12
+      ],
+      [
+        7,
+        17
+      ],
+      [
+        7,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        26,
+        11
+      ],
+      [
+        25,
+        17
+      ],
+      [
+        26,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        4,
+        12
+      ],
+      [
+        1,
+        11
+      ]
+    ],
+    "headStart": 33,
+    "ear": [
+      37,
+      6
+    ],
+    "width": 0.32,
+    "style": "hoofed",
+    "blockers": [
+      "Donor horns must be removed before inherited horns can be generated",
+      "Female and juvenile mesh review",
+      "Review revised body proportions in side and three-quarter views and animated gait"
+    ],
+    "torsoLengthExtra": 0.2,
+    "gaitScale": 0.83
+  },
+  "dall-sheep": {
+    "height": 1.04,
+    "spine": [
+      18,
+      10
+    ],
+    "neck": [
+      30,
+      8
+    ],
+    "head": [
+      40,
+      5
+    ],
+    "hind": [
+      [
+        8,
+        12
+      ],
+      [
+        7,
+        18
+      ],
+      [
+        7,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        27,
+        12
+      ],
+      [
+        27,
+        18
+      ],
+      [
+        28,
+        23
+      ]
+    ],
+    "legStart": 16,
+    "tail": [
+      [
+        4,
+        12
+      ],
+      [
+        1,
+        11
+      ]
+    ],
+    "headStart": 32,
+    "ear": [
+      38,
+      6
+    ],
+    "width": 0.28,
+    "style": "hoofed",
+    "blockers": [
+      "Donor horns must be removed before inherited horns can be generated",
+      "Female and juvenile mesh review",
+      "Review revised body proportions in side and three-quarter views and animated gait"
+    ],
+    "torsoLengthExtra": 0.22,
+    "gaitScale": 0.88
+  },
+  "mountain-goat": {
+    "height": 1.12,
+    "spine": [
+      20,
+      11
+    ],
+    "neck": [
+      33,
+      8
+    ],
+    "head": [
+      40,
+      5
+    ],
+    "hind": [
+      [
+        10,
+        12
+      ],
+      [
+        9,
+        18
+      ],
+      [
+        10,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        29,
+        12
+      ],
+      [
+        29,
+        18
+      ],
+      [
+        30,
+        23
+      ]
+    ],
+    "legStart": 16,
+    "tail": [
+      [
+        6,
+        11
+      ],
+      [
+        1,
+        13
+      ]
+    ],
+    "headStart": 35,
+    "ear": [
+      38,
+      5
+    ],
+    "width": 0.55,
+    "style": "hoofed",
+    "blockers": [
+      "Separate permanent horn geometry from coat before live genetics"
+    ],
+    "gaitScale": 0.88
+  },
+  "mountain-lion": {
+    "height": 0.8,
+    "spine": [
+      23,
+      10
+    ],
+    "neck": [
+      35,
+      6
+    ],
+    "head": [
+      42,
+      4
+    ],
+    "hind": [
+      [
+        13,
+        13
+      ],
+      [
+        12,
+        18
+      ],
+      [
+        13,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        34,
+        12
+      ],
+      [
+        34,
+        18
+      ],
+      [
+        35,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        11,
+        13
+      ],
+      [
+        5,
+        16
+      ],
+      [
+        0,
+        14
+      ]
+    ],
+    "headStart": 38,
+    "ear": [
+      42,
+      1
+    ],
+    "width": 0.61,
+    "style": "feline",
+    "blockers": [
+      "Asymmetric donor stance requires paw placement review",
+      "Jaw and muzzle deformation review"
+    ],
+    "gaitScale": 0.57,
+    "runGain": 0.72,
+    "headGain": 0.9,
+    "neutralForeleg": {
+      "side": 1,
+      "cells": [
+        [
+          12,
+          0
+        ],
+        [
+          14.5,
+          -0.8
+        ],
+        [
+          16,
+          -2.8
+        ],
+        [
+          18,
+          -4.1
+        ],
+        [
+          20,
+          -3.8
+        ],
+        [
+          23,
+          -2.7
+        ]
+      ]
+    }
+  },
+  "black-bear": {
+    "height": 0.98,
+    "spine": [
+      22,
+      9
+    ],
+    "neck": [
+      33,
+      6
+    ],
+    "head": [
+      41,
+      8
+    ],
+    "hind": [
+      [
+        8,
+        13
+      ],
+      [
+        8,
+        18
+      ],
+      [
+        8,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        29,
+        12
+      ],
+      [
+        29,
+        18
+      ],
+      [
+        32,
+        23
+      ]
+    ],
+    "legStart": 16,
+    "tail": [
+      [
+        3,
+        11
+      ],
+      [
+        0,
+        10
+      ]
+    ],
+    "headStart": 36,
+    "ear": [
+      39,
+      3
+    ],
+    "width": 0.64,
+    "style": "bear",
+    "blockers": [
+      "Plantigrade paws require separate gait review",
+      "Review revised body proportions in side and three-quarter views and animated gait"
+    ],
+    "torsoLengthExtra": 0.25,
+    "gaitScale": 0.88,
+    "runGain": 0.72,
+    "headGain": 0.65,
+    "neckLengthExtra": 0.055,
+    "neckWarpCells": [
+      33,
+      39
+    ]
+  },
+  "wild-coyote": {
+    "height": 0.65,
+    "spine": [
+      23,
+      11
+    ],
+    "neck": [
+      34,
+      8
+    ],
+    "head": [
+      41,
+      5
+    ],
+    "hind": [
+      [
+        13,
+        12
+      ],
+      [
+        11,
+        18
+      ],
+      [
+        12,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        31,
+        12
+      ],
+      [
+        30,
+        18
+      ],
+      [
+        32,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        7,
+        12
+      ],
+      [
+        3,
+        15
+      ],
+      [
+        0,
+        19
+      ]
+    ],
+    "headStart": 37,
+    "ear": [
+      40,
+      1
+    ],
+    "width": 0.59,
+    "style": "canid",
+    "blockers": [
+      "Tail and paw clearance review"
+    ],
+    "gaitScale": 0.85
+  },
+  "red-fox": {
+    "height": 0.46,
+    "spine": [
+      24,
+      11
+    ],
+    "neck": [
+      34,
+      8
+    ],
+    "head": [
+      41,
+      5
+    ],
+    "hind": [
+      [
+        14,
+        12
+      ],
+      [
+        13,
+        18
+      ],
+      [
+        15,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        32,
+        12
+      ],
+      [
+        32,
+        18
+      ],
+      [
+        33,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        10,
+        14
+      ],
+      [
+        5,
+        17
+      ],
+      [
+        0,
+        19
+      ]
+    ],
+    "headStart": 37,
+    "ear": [
+      40,
+      1
+    ],
+    "width": 0.51,
+    "style": "canid",
+    "blockers": [
+      "Tail and paw clearance review"
+    ],
+    "gaitScale": 0.7
+  },
+  "wild-boar": {
+    "height": 0.89,
+    "spine": [
+      22,
+      8
+    ],
+    "neck": [
+      34,
+      9
+    ],
+    "head": [
+      42,
+      11
+    ],
+    "hind": [
+      [
+        9,
+        12
+      ],
+      [
+        9,
+        18
+      ],
+      [
+        10,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        29,
+        12
+      ],
+      [
+        29,
+        18
+      ],
+      [
+        30,
+        23
+      ]
+    ],
+    "legStart": 16,
+    "tail": [
+      [
+        5,
+        11
+      ],
+      [
+        0,
+        14
+      ]
+    ],
+    "headStart": 37,
+    "ear": [
+      36,
+      5
+    ],
+    "width": 0.58,
+    "style": "suine",
+    "blockers": [
+      "Donor tusks must be separated before measured tusk genetics",
+      "Review revised body proportions in side and three-quarter views and animated gait"
+    ],
+    "torsoLengthExtra": 0.14,
+    "gaitScale": 0.76,
+    "runGain": 0.9,
+    "headGain": 0.42,
+    "earGain": 0.4
+  },
+  "snowshoe-hare": {
+    "height": 0.43,
+    "spine": [
+      23,
+      15
+    ],
+    "neck": [
+      32,
+      10
+    ],
+    "head": [
+      39,
+      9
+    ],
+    "hind": [
+      [
+        15,
+        17
+      ],
+      [
+        12,
+        20
+      ],
+      [
+        17,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        33,
+        16
+      ],
+      [
+        34,
+        20
+      ],
+      [
+        35,
+        23
+      ]
+    ],
+    "legStart": 19,
+    "tail": [
+      [
+        5,
+        18
+      ],
+      [
+        0,
+        19
+      ]
+    ],
+    "headStart": 31,
+    "ear": [
+      35,
+      2
+    ],
+    "width": 0.5,
+    "style": "hare",
+    "blockers": [
+      "Crouched resting source requires a separate locomotion deformation review"
+    ],
+    "gaitScale": 0.2,
+    "sourcePose": "crouched",
+    "sourceReplacementRequired": true
+  },
+  "yellow-bellied-marmot": {
+    "height": 0.5,
+    "spine": [
+      26,
+      15
+    ],
+    "neck": [
+      34,
+      8
+    ],
+    "head": [
+      39,
+      4
+    ],
+    "hind": [
+      [
+        24,
+        19
+      ],
+      [
+        23,
+        22
+      ],
+      [
+        28,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        35,
+        10
+      ],
+      [
+        38,
+        13
+      ],
+      [
+        42,
+        14
+      ]
+    ],
+    "legStart": 20,
+    "tail": [
+      [
+        12,
+        18
+      ],
+      [
+        5,
+        19
+      ],
+      [
+        0,
+        19
+      ]
+    ],
+    "headStart": 30,
+    "ear": [
+      35,
+      2
+    ],
+    "width": 0.45,
+    "style": "upright",
+    "blockers": [
+      "Upright source can support alert posture only; acquire standing quadrupedal locomotion mesh"
+    ],
+    "sourcePose": "upright",
+    "sourceReplacementRequired": true
+  },
+  "gray-wolf": {
+    "height": 0.92,
+    "spine": [
+      23,
+      9
+    ],
+    "neck": [
+      34,
+      6
+    ],
+    "head": [
+      42,
+      5
+    ],
+    "hind": [
+      [
+        16,
+        12
+      ],
+      [
+        13,
+        17
+      ],
+      [
+        13,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        32,
+        11
+      ],
+      [
+        32,
+        18
+      ],
+      [
+        34,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        10,
+        11
+      ],
+      [
+        5,
+        14
+      ],
+      [
+        1,
+        16
+      ]
+    ],
+    "headStart": 38,
+    "ear": [
+      41,
+      1
+    ],
+    "width": 0.61,
+    "style": "canid",
+    "gaitScale": 0.58,
+    "runGain": 0.76,
+    "blockers": [
+      "Review natural muzzle posture, limb contact and pack locomotion; no game registration before review"
+    ]
+  },
+  "bobcat": {
+    "height": 0.62,
+    "spine": [
+      23,
+      9
+    ],
+    "neck": [
+      35,
+      7
+    ],
+    "head": [
+      42,
+      5
+    ],
+    "hind": [
+      [
+        14,
+        13
+      ],
+      [
+        12,
+        18
+      ],
+      [
+        12,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        32,
+        12
+      ],
+      [
+        32,
+        18
+      ],
+      [
+        33,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        10,
+        10
+      ],
+      [
+        5,
+        10
+      ],
+      [
+        1,
+        9
+      ]
+    ],
+    "headStart": 38,
+    "ear": [
+      41,
+      1
+    ],
+    "width": 0.6,
+    "style": "feline",
+    "gaitScale": 0.53,
+    "runGain": 0.74,
+    "blockers": [
+      "Review bobbed tail, muzzle and ear anatomy distinct from Canada lynx; no registration before review"
+    ]
+  },
+  "raccoon": {
+    "height": 0.39,
+    "spine": [
+      27,
+      7
+    ],
+    "neck": [
+      36,
+      9
+    ],
+    "head": [
+      43,
+      7
+    ],
+    "hind": [
+      [
+        21,
+        13
+      ],
+      [
+        21,
+        18
+      ],
+      [
+        22,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        34,
+        12
+      ],
+      [
+        35,
+        18
+      ],
+      [
+        37,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        16,
+        12
+      ],
+      [
+        10,
+        14
+      ],
+      [
+        2,
+        16
+      ]
+    ],
+    "headStart": 39,
+    "ear": [
+      42,
+      1
+    ],
+    "width": 0.56,
+    "style": "bear",
+    "gaitScale": 0.6,
+    "runGain": 0.68,
+    "blockers": [
+      "Review plantigrade hands and ringed tail motion, ground-level gait, nocturnal species posture"
+    ]
+  },
+  "canada-lynx": {
+    "height": 0.7,
+    "spine": [
+      22,
+      9
+    ],
+    "neck": [
+      34,
+      7
+    ],
+    "head": [
+      42,
+      6
+    ],
+    "hind": [
+      [
+        15,
+        13
+      ],
+      [
+        12,
+        19
+      ],
+      [
+        13,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        33,
+        13
+      ],
+      [
+        32,
+        18
+      ],
+      [
+        34,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        9,
+        13
+      ],
+      [
+        5,
+        14
+      ],
+      [
+        1,
+        14
+      ]
+    ],
+    "headStart": 38,
+    "ear": [
+      43,
+      1
+    ],
+    "width": 0.62,
+    "style": "feline",
+    "gaitScale": 0.54,
+    "runGain": 0.75,
+    "removeDegenerateTriangles": true,
+    "blockers": [
+      "Review large furry paws, black ear tufts and short black tail as distinct Canada lynx",
+      "Original source had zero-area slivers; remove only validated degenerate triangles"
+    ]
+  }
+}

@@ -8,5 +8,5 @@ export async function prepareExpansionMammalPreview(name){
  const spec=expansionMammals.find(s=>s.name===name);
  if(!spec||!Object.hasOwn(expansionMammalModels,name))throw Error("No staged body for "+name);
  const model=expansionMammalModels[name],asset=await loadAsset(model.file);
- return (scene,genes)=>expansionCandidateModel(asset,scene,name,genes);
+ return (scene,genes)=>expansionCandidateModel(asset,scene,name,genes,model.revision);
 }

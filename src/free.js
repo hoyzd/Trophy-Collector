@@ -1,4 +1,8 @@
 import {archeryAllowed} from "./v4Archery.js";
+import {expansionHarvestSite,validHarvestRegion} from "./v4ExpansionHarvestRegion.js";
+import {validContact} from "./impact.js";
+import {validGenes} from "./genetics.js";
+import {currentBodyVersion} from "./wildlife.js";
 import {recordQuality} from "./v4PropertyManagement.js";
 import {annualHunt,settleTag} from "./ohioTags.js";
 import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
@@ -49,6 +53,18 @@ export function deploy(account,h) {
   h.started=true;
   return true;
 }
+// Reserve a consumable only when the whole reviewed setup persists.
+export function deployVerified(account,h,persist){
+ if(typeof persist!=="function"||!account||!h||!Array.isArray(h.kit)||!account.gear?.[h.gun])return false;
+ const previousGun=account.gun,had=Object.hasOwn(h,"started"),started=h.started;
+ const stock=new Map(h.kit.filter(i=>!i.permanent).map(i=>[i.id,account.stock[i.id]]));
+ if(!deploy(account,h))return false;
+ let ok=false;try{ok=persist()===true;}catch{}
+ if(ok)return true;
+ account.gun=previousGun;for(const [id,count] of stock)account.stock[id]=count;
+ if(had)h.started=started;else delete h.started;
+ return false;
+}
 export function encounter(h,random=Math.random) {
   const weights=h.species.map(s=>1+effectiveness(h.kit,h.c,s)*tuning.attraction);
   let roll=random()*weights.reduce((a,b)=>a+b,0);
@@ -74,7 +90,12 @@ export function loadoutBrief(account,c,ids){
   return {count:items.length,consumables:items.filter(i=>!i.permanent).map(i=>({name:i.name,remaining:account.stock[i.id]-1})),
     permanent:items.filter(i=>i.permanent).length,visitor:c===ohio?null:visitorWindow(items)};
 }
-export function harvest(account,h,a,distance) {
+export function harvest(account,h,a,distance){
+ // Appended regions must use the verified atomic recovery path only.
+ if(h?.c>=8)return;
+ return settleHarvest(account,h,a,distance);
+}
+function settleHarvest(account,h,a,distance) {
   if ("next" in account || !h.started || !h.species.includes(a.spec) || a.paid) return;
   if(h.ghost && (!lastPage(account) || !account.field?.white || (surveyMask(account)&10)!==10 || !h.identified ||
     !a.target || a.genes.seed!==ghostSeed || ghostReport(account)))return;
@@ -94,7 +115,7 @@ export function harvest(account,h,a,distance) {
   const xp=h.ghost?300:Math.round((tuning.xp+trophyXP(a.genes))*premium.xp);
   account.xp+=xp;
   const gun=tag && a.record.injury?.pendingTag ? a.record.injury.gun??account.gun : account.gun;
-  const report={...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
+  const report={...expansionHarvestSite(h),...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun,date:Date.now(),reward,xp};
   if(h.ohio&&!h.ghost&&account.wildlife.farm.names?.[a.genes.seed])report.nickname=account.wildlife.farm.names[a.genes.seed];
   if(tag)report.tag=tag;
@@ -114,4 +135,41 @@ export function harvest(account,h,a,distance) {
   account.harvests.push(saved);
   if(annual)recordQuality(account.wildlife,saved,calendar(account.wildlife).tick);
   return saved;
+}
+
+// Atomic expansion recovery, using the live resident and captured impacts.
+// A failed or rejected save restores exact resident membership and wallets.
+export function harvestExpansionVerified(account,h,a,distance,persist){
+ const w=account?.wildlife,group=w?.regions?.[h?.c]?.[a?.spec?.name],site=expansionHarvestSite(h).site;
+ if(!account||!h||h.c<8||site===undefined||!h.free||h.ohio||h.ghost||typeof persist!=="function"||
+    !Array.isArray(group)||!group.includes(a?.record)||!Array.isArray(account.harvests)||
+    !Array.isArray(h.species)||!h.species.includes(a.spec)||!h.started||account.gun!==h.gun||!account.gear?.[h.gun]||
+    a.mode!=="down"||a.settled!==true||a.naturalLoss||a.paid||a.record.seed!==a.genes?.seed||!validGenes(a.genes)||
+    !currentBodyVersion(a.spec)||a.bodyVersion!==currentBodyVersion(a.spec)||!Number.isFinite(distance)||distance<=0||
+    !Array.isArray(a.impacts)||!a.impacts.length||a.impacts.length>32||!Array.isArray(a.zones)||
+    a.zones.length!==a.impacts.length||!a.impacts.every((hit,i)=>validContact(hit)&&hit.zone===a.zones[i]&&Object.hasOwn(ratings,hit.zone)))return null;
+ const id=species.indexOf(a.spec);
+ // An exact registered roster is mandatory. Empty or incomplete slots fail
+ // closed; subsequent region registration supplies only reviewed species.
+ if(id<0||!validHarvestRegion({id,c:h.c,site},regions,species))return null;
+ const members=group.slice(),credits=account.credits,xp=account.xp,length=account.harvests.length;
+ const hadLineage=Object.hasOwn(w,"lineage"),lineage=w.lineage,lineageEntries=lineage&&Object.entries(lineage);
+ const hadPaid=Object.hasOwn(a,"paid"),paid=a.paid;
+ let report=null,ok=false;
+ try{
+  const result=settleHarvest(account,h,a,distance);
+  if(result){
+   report=JSON.parse(JSON.stringify(result));
+   account.harvests[length]=report;
+   ok=persist(report)===true;
+  }
+ }catch{}
+ if(ok)return report;
+ group.splice(0,group.length,...members);account.credits=credits;account.xp=xp;account.harvests.splice(length);
+ if(hadLineage){
+  if(lineage&&lineageEntries){for(const key of Object.keys(lineage))delete lineage[key];for(const [key,entry] of lineageEntries)lineage[key]=entry;}
+  w.lineage=lineage;
+ }else delete w.lineage;
+ if(hadPaid)a.paid=paid;else delete a.paid;
+ return null;
 }

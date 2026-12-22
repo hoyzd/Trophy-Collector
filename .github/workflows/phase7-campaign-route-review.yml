@@ -8,6 +8,7 @@ on:
       - 'src/game.js'
       - 'src/app.js'
       - 'test/phase7-route-guard.py'
+      - 'test/phase7-field-session.py'
       - '.github/workflows/phase7-campaign-route-review.yml'
 permissions:
   contents: read
@@ -34,9 +35,12 @@ jobs:
             sleep 1
           done
           PHASE7_ROUTE_SHOTS=phase7-route-review python test/phase7-route-guard.py
+          PHASE7_FIELD_SHOTS=phase7-field-review python test/phase7-field-session.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: phase7-campaign-route-review
-          path: phase7-route-review/
+          path: |
+            phase7-route-review/
+            phase7-field-review/
           if-no-files-found: warn

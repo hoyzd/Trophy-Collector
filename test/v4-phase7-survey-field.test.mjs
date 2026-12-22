@@ -20,7 +20,7 @@ test("field survey binds reviewed region, site, equipment and verified runtime s
  assert.equal(expansionSurveyField(h,{...launch,field:{id:"colorado",site:1}}),null);
  assert.equal(expansionSurveyField(h,{...launch,contract:{...launch.contract,readiness:"draft"}}),null);
  assert.equal(expansionSurveyField(h,{...launch,contract:{...launch.contract,survey:false}}),null);
- assert.equal(expansionSurveyField(h,{...launch,contract:{...launch.contract,objective:{protect:[],requirements:[{kind:"shed",count:1,distinctBy:"animalId",where:{species:"Mule",site:0}}]}}}),null);
+ assert.equal(expansionSurveyField(h,{...launch,contract:{...launch.contract,objective:{protect:[],requirements:[{kind:"harvest",count:1,distinctBy:"animalId",where:{species:"Mule",site:0}}]}}}),null);
  assert.equal(expansionSurveyField(h,launch).finish(),null);
 });
 test("only real living individual sightings can complete the bound survey; duplicate claims fail",()=>{

@@ -1,3 +1,4 @@
+import {skylineRidges} from "./v4ExpansionSkyline.js";
 import {expansionSite,expansionHeight,expansionWater} from "./v4ExpansionTerrain.js";
 import {fieldView,fieldCoordinate} from "./v4FieldScale.js";
 import {fieldSurface,terrainOccludes} from "./v4TerrainSightline.js";
@@ -13,8 +14,8 @@ export function light(scene) {
 }
 // Irregular radial needle boughs avoid smooth stacked cone silhouettes.
 // Normalized geometry is instanced at each actual tree height, no new texture download.
-function needleCrown(){
- const xyz=[],layers=10,sides=18;
+function needleCrown(layers=10,sides=18){
+ const xyz=[];
  const point=(ring,i)=>{
   const a=2*Math.PI*i/sides,level=ring/layers;
   const radius=(.30*(1-level)+.018)*(ring%2?.65:1)*(i%2?.71:1.16);
@@ -28,34 +29,36 @@ function needleCrown(){
  g.setAttribute("position",new T.Float32BufferAttribute(xyz,3));g.computeVertexNormals();
  return g;
 }
-function distantRidges(scene,profile,rand){
- const strength=["colorado","alaska","montana","new-zealand","himalayas"].includes(profile.id)?1:profile.shape==="ridge"?.55:0;
- if(!strength)return;
- for(let band=0;band<2;band++){
-  const xSpan=profile.half*2.8+45,depth=profile.far+28+band*34,points=[],colors=[];
-  const ground=new T.Color(profile.rock),sky=new T.Color(profile.sky);
-  for(let i=0;i<29;i++){
-    const x=-xSpan+2*xSpan*i/28,z=-depth+(rand()-.5)*20;
-    const silhouette=(.2+Math.abs(Math.sin(i*.68+profile.phase))*.8)*(.75+.35*rand());
-    points.push([x,10+strength*profile.relief*(1.2+band*.32)*silhouette,z]);
+// Palm fronds are slender tapered, drooping leaf fans. Their silhouettes
+// differ from both cypress crowns and the irregular alpine needles.
+function palmCrown(){
+ const points=[];
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI*.2,c=Math.cos(a),s=Math.sin(a);
+  for(let j=0;j<7;j++){
+   const t0=j/7,t1=(j+1)/7;
+   const point=(t,side)=>{const width=.060*Math.sin(Math.PI*t);
+    return [c*.44*t-s*width*side,.99+Math.sin(Math.PI*t)*.13-t*t*.21,s*.44*t+c*width*side];};
+   points.push(...point(t0,-1),...point(t1,0),...point(t0,0),...point(t0,0),...point(t1,1),...point(t0,1),
+    ...point(t0,-1),...point(t1,-1),...point(t1,0),...point(t0,0),...point(t1,0),...point(t1,1));
   }
-  const positions=[];
-  for(let i=0;i<points.length-1;i++){
-    const a=points[i],b=points[i+1],mid=[(a[0]+b[0])/2,Math.min(a[1],b[1])*.76,(a[2]+b[2])/2+8];
-    const lo=[a[0],-3,a[2]+4],ro=[b[0],-3,b[2]+4];
-    const baseColor=ground.clone().lerp(sky,band?.67:.50);
-    const snow=profile.id==="himalayas"||profile.id==="alaska"||profile.id==="new-zealand";
-    for(const [tri,shade] of [[[lo,mid,a],.89],[[mid,b,a],1.2],[[mid,ro,b],1.03],[[lo,ro,mid],.83]]){
-      for(const p of tri){
-        positions.push(...p);const c=baseColor.clone().multiplyScalar(shade);
-        if(snow&&p[1]>profile.relief*.8)c.lerp(new T.Color(0xe4e9eb),.53);
-        colors.push(c.r,c.g,c.b);
-      }
-    }
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(points,3));geo.computeVertexNormals();
+ return geo;
+}
+function distantRidges(scene,profile){
+ for(const {rows,band,color} of skylineRidges(profile)){
+  const positions=[],colors=[],base=new T.Color(color).lerp(new T.Color(profile.sky),.26+band*.15);
+  const snow=new T.Color(0xe0e7ec).lerp(new T.Color(profile.sky),band*.12);
+  const add=p=>{positions.push(p.x,p.y,p.z);const c=base.clone().multiplyScalar(p.shade).lerp(snow,p.snow*.83);colors.push(c.r,c.g,c.b);};
+  for(let j=0;j<rows.length-1;j++)for(let i=0;i<rows[j].length-1;i++){
+   const a=rows[j][i],b=rows[j][i+1],c=rows[j+1][i],d=rows[j+1][i+1];
+   add(a);add(c);add(b);add(b);add(c);add(d);
   }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}));scene.add(mesh);
+  const g=new T.BufferGeometry();
+  g.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+  g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  scene.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false})));
  }
 }
 export function world(scene, c, mission, clearChannel=false, scenery, expanded=false, field=null) {
@@ -116,6 +119,11 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     ctx.fillStyle = i % 2 ? "#462c1240" : "#ffe4ab38";
     ctx.fillRect(rand() * 512, rand() * 512, rand() * 5, rand() * 3);
   }
+  if(extra&&scenery?.litter?.image){
+    ctx.globalCompositeOperation="soft-light";ctx.globalAlpha=.67;
+    ctx.drawImage(scenery.litter.image,0,0,512,512);
+    ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+  }
   let map = new T.CanvasTexture(canvas);
   if(habitat)map.colorSpace=T.SRGBColorSpace;
   map.wrapS = map.wrapT = T.RepeatWrapping;
@@ -126,7 +134,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   const obstacles=[];
   let ground = new T.Mesh(
     new T.PlaneGeometry(extra?240:habitat?280:200, extra?240:habitat?280:200,extra?240:habitat?180:c===6?160:1,extra?240:habitat?180:c===6?160:1),
-    new T.MeshStandardMaterial({ map }),
+    new T.MeshStandardMaterial({ map,vertexColors:!!extra }),
   );
   if(habitat||c===6){
     const pos=ground.geometry.attributes.position;
@@ -137,7 +145,25 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
         ground.geometry.attributes.uv.setXY(i,(x+fieldView.groundHalf)/(2*fieldView.groundHalf),(y+fieldView.groundHalf)/(2*fieldView.groundHalf));
       }else pos.setZ(i,height(pos.getX(i),-pos.getY(i)));
     }
-    if(extra)ground.geometry.computeBoundingSphere();
+    if(extra){
+      ground.geometry.computeBoundingSphere();
+      // Broad terrain patches are world-space, not repeating texture tiles.
+      // These visible changes correspond to actual elevation, water margins
+      // and region-specific ground cover.
+      const shade=[],base=new T.Color(0xffffff),moss=new T.Color(extra.grass),rockTone=new T.Color(extra.rock);
+      const snowSite=(extra.id==="alaska"&&extra.site===3)||(extra.id==="colorado"&&extra.site===5)||
+        extra.id==="himalayas"&&(extra.site===1||extra.site===5)||extra.id==="new-zealand"&&extra.site===3;
+      for(let i=0;i<pos.count;i++){
+        const x=pos.getX(i),z=-pos.getY(i),y=pos.getZ(i),q=extra.phase;
+        const patches=.5+.24*Math.sin(x*.13+z*.07+q)+.18*Math.cos(z*.19-x*.09)+.07*Math.sin(x*.53+z*.43);
+        const v=base.clone().multiplyScalar(.72+.28*patches);
+        if(extra.treeKind==="cypress"||extra.shape==="forest")v.lerp(moss,.16+.13*patches);
+        if(extra.shape==="ridge"||extra.shape==="dune")v.lerp(rockTone,.13*patches);
+        if(snowSite&&y>extra.relief*.12)v.lerp(new T.Color(0xfcffff),Math.min(.72,y/Math.max(1,extra.relief))*(.5+.5*patches));
+        shade.push(v.r,v.g,v.b);
+      }
+      ground.geometry.setAttribute("color",new T.Float32BufferAttribute(shade,3));
+    }
     ground.geometry.computeVertexNormals();
   }
   ground.rotation.x = -Math.PI / 2;
@@ -177,7 +203,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     scene.add(mesh);
     return mesh;
   }
-  if(extra)distantRidges(scene,extra,rand);
+  if(extra)distantRidges(scene,extra);
   batch(new T.IcosahedronGeometry(1, 1), 66, () => [
     (rand() - 0.5) * (extra?Math.max(175,extra.half*3.8):175),
     -2,
@@ -200,7 +226,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     let [x, h, z] = trees[i];
     return [x, h / 2, z, h * 0.056, h, h * 0.056, 0x543c28];
   });
-  if(extra?.treeKind!=="conifer"&&extra?.treeKind!=="alpine")batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
+  if(!["conifer","alpine","palm"].includes(extra?.treeKind))batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
     let [x, h, z] = trees[i >> 2];
     let dir = ((i % 4) - 1.5) * 0.46;
     return [
@@ -214,19 +240,31 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       -dir * 1.1,
     ];
   });
-  if(extra?.treeKind==="conifer"||extra?.treeKind==="alpine"){
-    batch(needleCrown(),trees.length,i=>{
-      const [x,h,z]=trees[i],spread=.87+.28*rand();
-      return [x,0,z,h*spread,h,h*spread,extra.foliage];
-    });
+  const closeTree=extra?trees.filter(([x,h,z])=>Math.abs(x)<45&&z>-75):trees;
+  const farTree=extra?trees.filter(([x,h,z])=>Math.abs(x)>=45||z<=-75):[];
+  if(extra?.treeKind==="palm"){
+    batch(palmCrown(),trees.length,i=>{
+      const [x,h,z]=trees[i];return [x,0,z,h*.9,h,h*.9,extra.foliage];
+    },new T.MeshStandardMaterial({side:T.DoubleSide}));
+  }else if(extra?.treeKind==="conifer"||extra?.treeKind==="alpine"){
+    for(const [set,layers,sides] of [[closeTree,10,18],[farTree,6,10]])if(set.length)
+      batch(needleCrown(layers,sides),set.length,i=>{
+        const [x,h,z]=set[i],spread=.87+.28*rand();
+        return [x,0,z,h*spread,h,h*spread,extra.foliage];
+      });
   }else if(extra){
     const broad=extra.treeKind==="tropical"||extra.treeKind==="cypress";
     const scrub=extra.treeKind==="scrub"||extra.treeKind==="eucalypt";
-    batch(new T.IcosahedronGeometry(1,1),trees.length*18,i=>{
-      const [x,h,z]=trees[Math.floor(i/18)],angle=i%18*2.399963,r=h*(broad?.27:.19)*(i%3?.8:1);
+    for(const [set,parts,detail] of [[closeTree,18,1],[farTree,8,0]])if(set.length)
+      batch(new T.IcosahedronGeometry(1,detail),set.length*parts,i=>{
+      const [x,h,z]=set[Math.floor(i/parts)],angle=i%parts*2.399963,r=h*(broad?.27:.19)*(i%3?.8:1);
       const tint=new T.Color(extra.foliage).multiplyScalar(.82+.24*rand());
       return [x+Math.cos(angle)*r,h*(.73+.25*(i%5)/4),z+Math.sin(angle)*r,
         h*(scrub?.15:.19),h*(broad?.17:.12),h*(scrub?.13:.18),tint];
+    });
+    if(extra.treeKind==="mangrove")batch(new T.CylinderGeometry(.26,1,1,7),trees.length*5,i=>{
+      const [x,h,z]=trees[Math.floor(i/5)],dir=(i%5-2)*.18;
+      return [x+dir*h*.33,h*.12,z,h*.032,h*.32,h*.032,0x604b38,dir*2.5];
     });
     if(extra.treeKind==="cypress")batch(new T.CylinderGeometry(.45,1,1,9),trees.length,i=>{
       const [x,h,z]=trees[i];return [x,h*.09,z,h*.13,h*.18,h*.13,0x6c5640];
@@ -256,9 +294,9 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     rand() * -(habitat?habitat.far+8:37),
     0.08 + rand() * 0.32,
   ]);
-  const importedGrass=extra?scenery?.grass:null;
-  const grass=batch(importedGrass?.geometry??new T.ConeGeometry(1, 1, 3), tufts.length * 4, (i) => {
-    let [x, z, h] = tufts[i >> 2];
+  const importedGrass=extra?scenery?.grass:null,grassCopies=importedGrass?1:4;
+  const grass=batch(importedGrass?.geometry??new T.ConeGeometry(1, 1, 3), tufts.length * grassCopies, (i) => {
+    let [x, z, h] = tufts[Math.floor(i/grassCopies)];
     if (extra?expansionWater(extra,x,z):!habitat && z < -16 && z > -31 && Math.abs(x) < (wet ? 22 : 9)) h = 0.001;
     if (z > -16 && Math.abs(x) < 10) h *= 0.48;
     return [
@@ -268,7 +306,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       importedGrass?h*.78:extra?.055:habitat?.045:0.027,
       h,
       importedGrass?h*.72:extra?.052:habitat?.036:0.026,
-      importedGrass?0xffffff:extra?.grass??(habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55)),
+      importedGrass?new T.Color(extra.grass).lerp(new T.Color(0xffffff),.62):extra?.grass??(habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55)),
       rand() - 0.5,
     ];
   },importedGrass?.material?.clone());
@@ -276,7 +314,19 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   if(solid)solid.push(...visitorUnderstory(habitat,c,solid));
   const rockProps=solid?.filter(o=>o.kind==="rock");
   const importedRock=extra?scenery?.stone:null;
-  const rocks=batch(importedRock?.geometry??new T.IcosahedronGeometry(1), rockProps?.length??150, i => {
+  let rocks;
+  const rockMeshes=[];
+  if(extra&&rockProps){
+    const near=rockProps.filter(p=>Math.abs(p.x)<55&&p.z>-85),far=rockProps.filter(p=>Math.abs(p.x)>=55||p.z<=-85);
+    for(const [set,asset] of [[near,importedRock],[far,null]])if(set.length){
+      const mesh=batch(asset?.geometry??new T.IcosahedronGeometry(1),set.length,i=>{
+        const {x,z,r,h}=set[i];obstacles.push({x,z,r:r*.8});
+        return [x,asset?h*.45:h*.18,z,asset?r*1.7:r,h,asset?r*1.7:r,asset?0xffffff:extra.rock];
+      },asset?.material?.clone());
+      rockMeshes.push(mesh);
+    }
+  }else{
+  rocks=batch(importedRock?.geometry??new T.IcosahedronGeometry(1), rockProps?.length??150, i => {
     if(rockProps){
       const {x,z,r,h}=rockProps[i];
       obstacles.push({x,z,r:r*.8});
@@ -293,20 +343,35 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   ];
   if(clearChannel&&Math.abs(rock[0])<8&&rock[2]>-26)rock[2]-=12;
   if(rock[4]>.33&&rock[2]>-(habitat?.far??26))obstacles.push({x:rock[0],z:rock[2],r:.76});return rock},importedRock?.material?.clone());
+  rockMeshes.push(rocks);
+  }
   const cover=[];
   if(solid){
     const brushProps=solid.filter(o=>o.kind==="brush");
     // One central solid shrub plus irregular overlapping leafy lobes.
     // The smaller lobes stay inside the same conservative footprint.
     const importedBrush=extra?scenery?.shrub:null;
+    if(extra){
+      const close=brushProps.filter(p=>Math.abs(p.x)<50&&p.z>-75),distant=brushProps.filter(p=>Math.abs(p.x)>=50||p.z<=-75);
+      for(const [set,asset,parts] of [[close,importedBrush,3],[distant,null,2]])if(set.length){
+        const brush=batch(asset?.geometry??new T.IcosahedronGeometry(1,1),set.length*parts,i=>{
+          const {x,z,r,h}=set[Math.floor(i/parts)],part=i%parts;
+          if(!part)obstacles.push({x,z,r:r*.78});
+          const angle=Math.floor(i/parts)*2.399963+part*2.1,offset=part?r*.4:0,k=part?.59:1;
+          return [x+Math.cos(angle)*offset,h*(part?.27:.38),z+Math.sin(angle)*offset,r*k*(asset?1.7:1),h*(part?.44:.62)*(asset?1.5:1),r*k*(asset?1.7:1),asset?new T.Color(extra.foliage).lerp(new T.Color(0xffffff),.6):extra.foliage];
+        },asset?.material?.clone());
+        cover.push(brush);
+      }
+    }else{
     const brush=batch(importedBrush?.geometry??new T.IcosahedronGeometry(1,1),brushProps.length*3,i=>{
       const {x,z,r,h}=brushProps[Math.floor(i/3)],part=i%3;
       if(!part)obstacles.push({x,z,r:r*.78});
       const angle=Math.floor(i/3)*2.399963+part*2.1;
       const offset=part?r*.4:0,k=part?.59:1;
-      return [x+Math.cos(angle)*offset,h*(part?.27:.38),z+Math.sin(angle)*offset,r*k*(importedBrush?1.7:1),h*(part?.44:.62)*(importedBrush?1.5:1),r*k*(importedBrush?1.7:1),importedBrush?0xffffff:extra?.foliage??(forest?0x40562a:c===3?0x817047:0x696d36)];
+      return [x+Math.cos(angle)*offset,h*(part?.27:.38),z+Math.sin(angle)*offset,r*k*(importedBrush?1.7:1),h*(part?.44:.62)*(importedBrush?1.5:1),r*k*(importedBrush?1.7:1),importedBrush?new T.Color(extra.foliage).lerp(new T.Color(0xffffff),.6):extra?.foliage??(forest?0x40562a:c===3?0x817047:0x696d36)];
     },importedBrush?.material?.clone());
     cover.push(brush);
+    }
   }
   function prop(asset,x,z,width,h,depth,yaw){
     if(!asset)return;
@@ -317,7 +382,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     scene.add(m);
     cover.push(m);
   }
-  if(scenery){
+  if(scenery&&!extra){
     if(mission===0)prop(scenery.timber,-.62,-9.25,1.18,.28,.36,-.23);
     for(const side of [-1,1]){
       prop(scenery.stone,side*5.7,-10.8,1.44,.88,1.17,side*.31);
@@ -407,8 +472,8 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
           for(const index of bins.get(u+","+v)||[]){
             const [bx,bz]=tufts[index],d=Math.hypot(bx-x,bz-z);
             if(d>.9)continue;
-            for(let k=0;k<4;k++){
-              const i=(index*4+k)*16+4;
+            for(let k=0;k<grassCopies;k++){
+              const i=(index*grassCopies+k)*16+4;
               blades.array[i]=rest[i]+Math.sign(bx-x)*(.9-d)*tufts[index][2];
               blades.addUpdateRange(i,1);
               bent.add(i);
@@ -426,7 +491,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     blocked(ray,distance){
       const old=ray.far;
       ray.far=distance;
-      const hit=ray.intersectObjects([trunks,rocks,...cover],false).length>0;
+      const hit=ray.intersectObjects([trunks,...rockMeshes,...cover],false).length>0;
       // Ridges must conceal real animals, not just look like raised scenery.
       // Avoid the expensive ground-mesh raycast unless a bounded height
       // sample suggests an intersection before the target.

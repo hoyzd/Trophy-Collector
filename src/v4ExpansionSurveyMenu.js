@@ -1,6 +1,8 @@
 import {expansionCatalog} from "./v4ExpansionCampaignData.js";
 import {archeryAllowed} from "./v4Archery.js";
 import {regionSlot} from "./v4RegionSlots.js";
+import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
+import {expansionTrophyBoard} from "./v4ExpansionTrophyBoard.js";
 const escape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Only fully reviewed, sequentially unlocked regions appear in the existing
 // atlas selector. Never expose a draft or a trophy's unrevealed identity.
@@ -11,19 +13,26 @@ export function expansionAtlasRows(controller){
  });
 }
 export function expansionSurveyMenu(controller,slot,account,rifles,notice=""){
- const row=expansionAtlasRows(controller).find(r=>r.slot===slot),mission=row&&controller.status(slot)?.mission;
+ const row=expansionAtlasRows(controller).find(r=>r.slot===slot),status=row&&controller.status(slot),mission=status?.mission;
  if(!row)return "";
  const owned=(account?.gear??[]).flatMap((g,i)=>g&&typeof rifles[i]==="string"&&archeryAllowed(i,slot,true,true)?[i]:[]);
- // The initial field adapter supports only reviewed observation proof. A
- // pending harvest/recovery dependency never receives a replacement mission.
- const canStart=mission?.kind==="contract"&&mission.survey===true&&owned.length>0;
+ // Weapon classes only appear when the canonical registry exposes them.
+ // An unavailable mandatory class never receives a replacement mission.
+ const allowed=mission?.requiredClass?owned.filter(i=>mission.models?.includes(i)):owned;
+ const canStart=mission&&["contract","trophy"].includes(mission.kind)&&allowed.length>0;
+ const board='<div class="expansionTrophyBoard" aria-label="Regional trophy board">'+expansionTrophyBoard(account,slot).sort((a,b)=>Number(b.final)-Number(a.final)||a.number-b.number).map(t=>
+   '<div class="expansionPlaque'+(t.final?' final':'')+'">'+(t.recovered?'<button data-action="inspectf'+t.index+'">'+escape(t.name)+'</button>':'<span aria-label="Unrevealed trophy">?</span>')+'</div>').join("")+'</div>';
+ const free=status?.complete&&owned.length?'<p>Explore the completed region without changing required campaign progress.</p>'+
+  '<label>Viewpoint<select id="expansionFreeSite">'+Array.from({length:6},(_,i)=>'<option value="'+i+'">'+escape(expansionSiteForSlot(slot,i)?.name)+'</option>').join("")+'</select></label>'+
+  '<label>Owned equipment<select id="expansionSurveyWeapon">'+owned.map(i=>'<option value="'+i+'">'+escape(rifles[i])+'</option>').join("")+'</select></label>'+
+  '<button class="atlasLaunch" data-action="atlasExpansionFree">FREE HUNT</button>':"";
  return '<div class="regionalAtlas"><article class="atlasBrief"><small>Regional campaign</small><h2>'+escape(row.name)+'</h2>'+
-  '<p>'+row.contracts+'/40 contracts · '+row.trophies+'/5 trophies</p>'+
+  '<p>'+row.contracts+'/40 contracts · '+row.trophies+'/5 trophies</p>'+board+
   (notice?'<p role="status">'+escape(notice)+'</p>':"")+
-  (canStart?'<h3>'+escape(mission.title)+'</h3><p>'+escape(mission.intro)+'</p><p>'+escape(mission.task)+'</p>'+
-    '<p>Survey · Binoculars only · '+mission.reward+' CR · '+mission.xp+' XP</p>'+
-    '<label>Owned equipment<select id="expansionSurveyWeapon">'+owned.map(i=>'<option value="'+i+'">'+escape(rifles[i])+'</option>').join("")+'</select></label>'+
+  (free|| (canStart?'<h3>'+escape(mission.title)+'</h3><p>'+escape(mission.intro)+'</p><p>'+escape(mission.task)+'</p>'+
+    '<p>'+(mission.survey?'Survey · Binoculars only':'Identify and recover the required animal')+' · '+mission.reward+' CR · '+mission.xp+' XP</p>'+
+    '<label>Owned equipment<select id="expansionSurveyWeapon">'+allowed.map(i=>'<option value="'+i+'">'+escape(rifles[i])+'</option>').join("")+'</select></label>'+
     '<button class="atlasLaunch" data-action="atlasExpansionStart">GO HUNT</button>':
-    '<p>The remaining regional field assignment is not available in this build.</p>')+
+    mission?.requiredClass?'<p>Required equipment not owned or not yet supported.</p><button data-action="campArsenal">Open armory</button>':'<p>The remaining regional field assignment is not available in this build.</p>'))+
   '<button data-action="page13">Region selection</button></article></div>';
 }

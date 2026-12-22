@@ -1,0 +1,119 @@
+"""Exercise actual staged WebGL field sessions in a disposable test roster.
+
+This is a camera-assisted, partial-roster fixture, NOT a release review,
+complete campaign, unseeded hunt, or a physical-device result.
+"""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+out = Path(os.getenv("PHASE7_FIELD_SHOTS", "/tmp/phase7-field-review"))
+out.mkdir(parents=True, exist_ok=True)
+with sync_playwright() as p:
+    path = os.getenv("PHASE7_CHROMIUM",p.chromium.executable_path if Path(p.chromium.executable_path).exists() else "/usr/bin/chromium")
+    browser = p.chromium.launch(executable_path=path,args=["--enable-unsafe-swiftshader"])
+    page = browser.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True,device_scale_factor=.75,service_workers="block")
+    errors = []
+    page.on("pageerror",lambda error:errors.append(str(error)))
+    page.set_default_timeout(90000)
+    page.goto(os.getenv("GAME_URL","http://127.0.0.1:3097/"))
+    def action(name):
+        page.locator(f'[data-action="{name}"]').first.tap()
+    # Acquire actual app field markup using the normal released entry.
+    action("page9")
+    action("region6")
+    action("deploy")
+    page.wait_for_function("document.querySelector('#ammo')?.textContent")
+    async_setup = """async kind=>{
+      const T=await import('./vendor/three.module.min.js');
+      const {play,stop}=await import('./src/hunt.js');
+      const {fresh,restore,species,regions}=await import('./src/game.js');
+      const {fieldBuilder}=await import('./src/wildlife.js');
+      const {loadScenery}=await import('./src/assets.js');
+      const {habitat}=await import('./src/population.js');
+      const {createExpansionSessionBook,evaluateObjective}=await import('./src/v4ExpansionObjectives.js');
+      stop();
+      const spec=species.find(s=>s.name==='Mule');
+      // Strictly private test array: production registry remains empty.
+      if(regions.length===8)regions.push([spec]);
+      const state=fresh();state.freeHunt.gear[0][0]=3;
+      habitat(state.freeHunt,8,[spec],"d".repeat(32),true,true);
+      const field=document.querySelector('#field');
+      field.className='';field.querySelector('#pausePanel').hidden=true;field.querySelector('#collect').hidden=true;
+      for(const id of ['fire','scope','reload'])field.querySelector('#'+id).hidden=false;
+      if(!field.querySelector('#recoverAnimal')){
+        const btn=document.createElement('button');btn.id='recoverAnimal';btn.hidden=true;btn.textContent='Recover';
+        field.append(btn);
+      }
+      const observed=[];
+      const [build,scenery]=await Promise.all([fieldBuilder([spec],{strict:true}),loadScenery(['grass.glb','shrub.glb','stone.glb','fern.glb','timber.glb'])]);
+      const fixture={kind,observed,done:false,result:null,state,saveOk:true};
+      window.phase7FieldFixture=fixture;
+      const objective={protect:kind==='sighting'?[spec.name]:[],requirements:[{kind,count:1,distinctBy:'animalId',where:{site:0,species:spec.name}}]};
+      const session=createExpansionSessionBook().start({id:'browser-private-'+kind,region:8,sites:[0],objective,assess:s=>evaluateObjective(objective,s)});
+      const regionField={id:'colorado',site:0};
+      const hunt={free:true,ohio:false,c:8,i:0,expansionField:regionField,species:[spec],kit:[],gun:0,time:150,minimum:0,title:'Private integrated field test',scenery,
+        build:(...args)=>{const actor=build(...args);observed.push(actor);return actor;}};
+      const launch={contract:{region:8,site:0,readiness:'reviewed',survey:kind==='sighting',objective,id:'private-fixture'},field:regionField,session,equipped:0,roster:[spec.name]};
+      // Camera/ray assistance aims at an actual rendered actor's torso. The
+      // game still decides occlusion, contact, recovery and objective proof.
+      if(!window.phase7RayOriginal)window.phase7RayOriginal=T.Raycaster.prototype.setFromCamera;
+      T.Raycaster.prototype.setFromCamera=function(coords,camera){
+        const f=window.phase7FieldFixture;
+        const actor=f?.observed.find(a=>a.root?.parent&&a.spec&&(!a.paid)&&
+          (f.kind==='harvest'||a.mode!=='down'));
+        if(actor&&actor.torso&&camera?.isPerspectiveCamera&&Math.abs(coords.x)<.01&&Math.abs(coords.y)<.01){
+          const point=actor.torso.getWorldPosition(new T.Vector3());
+          camera.lookAt(point);camera.updateMatrixWorld(true);
+        }
+        return window.phase7RayOriginal.call(this,coords,camera);
+      };
+      const save=()=>{
+        try{const raw=JSON.stringify(state);restore(raw);localStorage.setItem('phase7.test-only.fixture',raw);return true;}
+        catch(error){fixture.saveOk=false;fixture.saveError=String(error);return false;}
+      };
+      fixture.session=session;
+      play(field,hunt,state,(reason)=>{fixture.done=true;fixture.error=reason||"";fixture.result=session.completedResult();},save,()=>null,launch);
+    }"""
+    try:
+        page.evaluate(async_setup,"sighting")
+        expect(page.locator("#fire")).to_be_hidden()
+        expect(page.locator("#scope")).to_be_hidden()
+        page.wait_for_function("phase7FieldFixture.done || phase7FieldFixture.observed.some(a=>a.spec&&a.root.parent)")
+        assert not page.evaluate("phase7FieldFixture.done"),page.evaluate("({error:phase7FieldFixture.error,saveError:phase7FieldFixture.saveError})")
+        page.tap("#binoculars")
+        page.wait_for_function("phase7FieldFixture.session.progress()?.complete || phase7FieldFixture.done",timeout=90000)
+        page.screenshot(path=out/"survey-actual-render.png")
+        page.wait_for_function("phase7FieldFixture.done")
+        sight=page.evaluate("({result:phase7FieldFixture.result,error:phase7FieldFixture.error,saveOk:phase7FieldFixture.saveOk,saveError:phase7FieldFixture.saveError})")
+        assert sight["saveOk"] and not sight["error"] and sight["result"]["complete"],sight
+        assert len(sight["result"]["proof"]["events"])==1,sight
+        page.evaluate(async_setup,"harvest")
+        page.wait_for_function("phase7FieldFixture.done || phase7FieldFixture.observed.some(a=>a.spec&&a.root.parent)")
+        assert not page.evaluate("phase7FieldFixture.done"),page.evaluate("({error:phase7FieldFixture.error,saveError:phase7FieldFixture.saveError})")
+        for _ in range(4):
+            page.tap("#fire")
+            page.wait_for_timeout(800)
+            if page.evaluate("phase7FieldFixture.observed.some(a=>a.mode==='down')"):
+                break
+        page.wait_for_function("phase7FieldFixture.observed.some(a=>a.mode==='down')",timeout=60000)
+        page.tap("#binoculars")
+        page.wait_for_selector("#recoverAnimal:not([hidden])",timeout=60000)
+        page.screenshot(path=out/"recover-actual-render.png")
+        page.tap("#recoverAnimal")
+        page.wait_for_function("phase7FieldFixture.done",timeout=60000)
+        result=page.evaluate("""()=>{
+          const f=phase7FieldFixture,saved=JSON.parse(localStorage.getItem('phase7.test-only.fixture'));
+          return {report:saved.freeHunt.harvests[0],count:saved.freeHunt.harvests.length,result:f.result,error:f.error,
+            saveOk:f.saveOk,saveError:f.saveError,membership:saved.freeHunt.wildlife.regions[8].Mule.map(a=>a.seed)};
+        }""")
+        assert result["saveOk"] and not result["error"] and result["count"]==1 and result["result"]["complete"],result
+        assert result["report"]["c"]==8 and result["report"]["site"]==0 and result["report"]["impacts"]
+        assert result["report"]["genes"]["seed"] not in result["membership"]
+        assert not errors,errors
+    except Exception:
+        page.screenshot(path=out/"failure.png")
+        raise
+    finally:
+        browser.close()
+print("Actual camera-assisted staged field sighting and recovered resident verified; not a release or device test")

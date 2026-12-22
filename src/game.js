@@ -14,7 +14,10 @@ import {validSeries,repeater} from "./series.js";
 import {validContact} from "./impact.js";
 import {deer} from "./reserve.js";
 import {validWildlife} from "./population.js";
-import { value, validGenes } from "./genetics.js";
+import { value, validGenes, traits } from "./genetics.js";
+import {registeredExpansionRosters} from "./v4ExpansionRoster.js";
+import {expansionBuildRegistry} from "./v4ExpansionRegistry.js";
+import {validHarvestRegion} from "./v4ExpansionHarvestRegion.js";
 import { emptyStock, validStock } from "./inventory.js";
 import { canPlay } from "./progression.js";
 import {readExpansionProgress,validateExpansionArchive} from "./v4ExpansionProgression.js";
@@ -115,7 +118,8 @@ export const hunts = [
     };
   }),
 );
-export const regions=chapters.map((_,c)=>c===7?[deer[0]]:c===6?deer:[...new Set(hunts.filter(h=>h.c===c).map(h=>h.animal))]);
+const legacyRegions=chapters.map((_,c)=>c===7?[deer[0]]:c===6?deer:[...new Set(hunts.filter(h=>h.c===c).map(h=>h.animal))]);
+export const regions=[...legacyRegions,...registeredExpansionRosters(expansionBuildRegistry(),species,traits)];
 // Preview the actual supporting cast so a mission never downloads an
 // entire reserve's collection of rigs. Free Hunt can encounter any resident.
 export function bystanders(h){
@@ -303,7 +307,7 @@ export function restore(raw) {
     !validTrials(s.freeHunt,species,validReport,ratings) ||
     ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
-      validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
+      validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && (r.c<8?chapters[r.c]:validHarvestRegion(r,regions,species)) && validGenes(r.genes) &&
       (r.c!==7||species[r.id]===deer[0]&&r.genes.version===2&&r.genes.rack===3&&Number.isInteger(r.site)&&Object.hasOwn(locations,r.site)) &&
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] && (!(specialists[r.gun]||archeryWeapon(r.gun)) || s.freeHunt.gear[r.gun]) &&
       Array.isArray(r.zones) && r.zones.every(z=>typeof z==="string"&&Object.hasOwn(ratings,z))) ||

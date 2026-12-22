@@ -1,5 +1,5 @@
 import {regionId} from "./v4RegionSlots.js";
-import {validObjective,recordExpansionSighting,recordExpansionTrack,recordExpansionEvidence} from "./v4ExpansionObjectives.js";
+import {validObjective,recordExpansionSighting,recordExpansionTrack,recordExpansionEvidence,recordExpansionShed} from "./v4ExpansionObjectives.js";
 import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
 // Bridges the live, rendered survey field to runtime-owned proof. It never
 // accepts a profile/save object as evidence and never grants campaign access.
@@ -10,7 +10,7 @@ export function expansionSurveyField(h,launch){
    launch.field?.id!==field.id||launch.field?.site!==field.site||launch.equipped!==h.gun||
    !session||!["progress","record","finish","abandon"].every(k=>typeof session[k]==="function")||
    !validObjective(job.objective)||job.objective.requirements.some(r=>r.where.site!==field.site||
-    !["sighting","track","evidence"].includes(r.kind)))return null;
+    !["sighting","track","evidence","shed"].includes(r.kind)))return null;
  const site=field.site,region=h.c;
  let closed=false;
  const refresh=()=>closed?null:session.progress();
@@ -20,6 +20,7 @@ export function expansionSurveyField(h,launch){
   sighting(actor,facts){return !closed&&recordExpansionSighting(session,actor,{...facts,site});},
   track(mark,facts){return !closed&&recordExpansionTrack(session,mark,{...facts,site});},
   evidence(artifact){return !closed&&recordExpansionEvidence(session,artifact,{site,region});},
+  shed(item,saved){return !closed&&recordExpansionShed(session,item,saved,{site,region});},
   finish(){
    if(closed)return null;
    const result=refresh();closed=true;

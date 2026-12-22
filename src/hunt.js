@@ -1,4 +1,4 @@
-import {archeryWeapon,archeryState,archeryStyles} from "./v4Archery.js";
+import {archeryWeapon,archeryState,archeryStyles,archerySightState} from "./v4Archery.js";
 import {archeryModel} from "./v4ArcheryModel.js";
 import {previewBounds,fitPreview} from "./v4WeaponPreview.js";
 import {gameFlight,gameFlightRange} from "./v4ArcheryFlight.js";
@@ -27,9 +27,12 @@ import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {captureShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
 import {expansionSurveyField} from "./v4ExpansionSurveyField.js";
+import {expansionHuntField,expansionFreeField} from "./v4ExpansionHuntField.js";
+import {createFieldRecovery} from "./v4FieldRecovery.js";
 import {expansionEvidenceField} from "./v4ExpansionEvidenceField.js";
 import {selectOutstandingRule,qualifiesResident,entryRangeAllowed} from "./v4ExpansionEncounters.js";
 import {expansionEncounterOrder} from "./v4ExpansionEcology.js";
+import {acceptsRegionalShed} from "./v4ExpansionShedLocation.js";
 import {fieldView} from "./v4FieldScale.js";
 import {stalking,openLane,pursuitRole} from "./predators.js";
 import {pose,turn,collapse,woundStyle,woundPace} from "./motion.js";
@@ -37,7 +40,7 @@ import {decode} from "./dna.js";
 import {habitat,visitor,advance,calendar,observe,express,monthSeconds,biology,ohioRate} from "./population.js";
 import {shedField} from "./sheds.js";
 import {species} from "./game.js";
-import { tuning, encounter, effectiveness, deploy, fieldValue, harvest, waitTime } from "./free.js";
+import { tuning, encounter, effectiveness, deploy, deployVerified, fieldValue, harvest, harvestExpansionVerified, waitTime } from "./free.js";
 import { genetics, inspect, trophyRarity } from "./genetics.js";
 import { reloadTime } from "./inventory.js";
 import * as T from "../vendor/three.module.min.js";
@@ -47,8 +50,9 @@ import { fauna, hunts, bystanders, stats, sway, ratings, rate, alarm } from "./g
 import {firearm,poseGun,rimLight} from "./firearm.js";
 import { sound, outdoors } from "./audio.js";
 import {fieldRacks} from "./buck/fieldRacks.js";
-let renderer, frame, racks, activeArchery, activeProjectile;
+let renderer, frame, racks, activeArchery, activeProjectile, abandonField;
 export function stop() {
+  const cleanup=abandonField;abandonField=null;try{cleanup?.();}catch(error){console.warn("Field recovery cleanup unavailable",error);}
   activeProjectile?.dispose();activeProjectile=null;
   activeArchery?.dispose();activeArchery=null;
   racks?.dispose();
@@ -153,16 +157,19 @@ export function classify(hit, s) {
 }
 import {visitorDecision,visitorVector,visitorArrival,visitorActivityExpiry,visitorSocialGoal} from "./v4WildlifeFoundation.js";
 import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned,visitorGrazeStep,visitorPeerObstacles,visitorPace,visitorQualityStep,visitorDetour} from "./v4Habitat.js";
-import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,socialLeader} from "./population.js";
+import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,retireUnrecovered,socialLeader} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review, expansionLaunch=null) {
   const surveyField=h.expansionField?expansionSurveyField(h,expansionLaunch):null;
-  // Never render a new region without the reviewed runtime session. Recovery,
-  // shed and trophy sessions are still pending; do not substitute a survey.
-  if((h.c>=8||h.expansionField||expansionLaunch)&&!surveyField)
+  const huntField=h.expansionField?expansionHuntField(h,expansionLaunch):null;
+  const freeField=h.expansionField?expansionFreeField(h,expansionLaunch):null;
+  const fieldSession=surveyField??huntField??freeField,recovery=huntField||freeField?createFieldRecovery():null;
+  const trophy=huntField?.trophy;
+  // Do not open an appended region without an exact, reviewed field launch.
+  if((h.c>=8||h.expansionField||expansionLaunch)&&!fieldSession)
     throw Error("Unsupported expansion field session");
-  const expansionSite=surveyField?h.expansionField.site:undefined;
-  let objectiveAttempt=0;
+  const expansionSite=fieldSession?h.expansionField.site:undefined;
+  let objectiveAttempt=0,trophyEntered=false;
   const account = h.free || h.regional ? s.freeHunt : s;
   const wildlife=h.hide??h.ghost??(h.free?habitat(account,h.c,h.species,undefined,true,true):null);
   let earned=h.free?series(s,species).earned:0;
@@ -175,6 +182,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   if(equipped===marsh)h.shell=h.hide?"slug":h.trial?h.entry.shell:account.shell??"slug";
   const bow=archeryWeapon(equipped);
   const archery=bow?archeryState(bow.style,12):null;
+  let crossbowAim=false;
   const scopeKit=bow?null:equipment("scope");
   const magnifications=bow?[1]:scopePowers(scopeKit,!!h.shell);
   if(scopeKit?.tier>=3)el.classList.add("fineScope");
@@ -187,12 +195,23 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
   const cats=h.free&&!farm&&h.species.some(s=>s.type==="cat"||s.type==="mane");
   let nextStalk=0;
-  let nextVisit = h.leads?.length||surveyField ? 2 : h.free ? waitTime(h) : Infinity;
-  let { scene, camera, resize } = setup(el,!!farm||!!surveyField),
+  let nextVisit = h.leads?.length||fieldSession ? 2 : h.free ? waitTime(h) : Infinity;
+  let { scene, camera, resize } = setup(el,!!farm||!!fieldSession),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey,h.expansionField??null),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
-  if(surveyField){camera.far=fieldView.cameraFar;camera.near=.12;camera.updateProjectionMatrix();}
+  function discardRecovery(){
+    let changed=false;
+    for(const actor of recovery?.outstanding()??[]){
+      if(actor.record)changed=retireUnrecovered(wildlife,h.c,actor.spec,actor.record)||changed;
+      recovery.discard(actor);
+    }
+    return changed;
+  }
+  if(fieldSession){camera.far=fieldView.cameraFar;camera.near=.12;camera.updateProjectionMatrix();
+    abandonField=()=>{fieldSession.abandon();if(discardRecovery())save();};
+  }
   const expansionEvidence=surveyField&&h.expansionArtifacts?.length?expansionEvidenceField(scene,animate,h.expansionArtifacts,h.expansionEvidenceTextures):null;
+  if(expansionEvidence){const prior=abandonField;abandonField=()=>{expansionEvidence.dispose();prior?.();};}
   const terrainIndex=animate.habitat?visitorObstacleIndex(animate.obstacles):null;
   if(animate.habitat&&expandVisitorCensus(wildlife,h.c,h.species))save();
   let visitorSky=animate.habitat?visitorWeather(h.c,wildlife.key,wildlife.seconds,calendar(wildlife).month):null,nextVisitorSky=0;
@@ -238,7 +257,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     el.dataset.weapon=equipped;
   }).catch(error=>console.warn("Using original field rifle",error));
   if (cover) el.classList.add(cover);
-  camera.position.y = (surveyField?animate.height(0,0):0)+(cover==="stand" ? 3.3 : cover==="blind"&&surveyField?1.15:1.46);
+  camera.position.y = (fieldSession?animate.height(0,0):0)+(cover==="stand" ? 3.3 : cover==="blind"&&fieldSession?1.15:1.46);
   camera.rotation.order = "YXZ";
   const ray = new T.Raycaster(),
     zero = new T.Vector2(),
@@ -317,15 +336,18 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     }
   }
   const active=new Set();
-  const sheds=h.free&&(farm||h.c===6)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
-    farm?item=>item.c===h.c&&item.site===farm.site:undefined):null;
+  const shedSurvey=surveyField?.requirements.some(r=>r.kind==="shed"),regionalSheds=shedSurvey||!!freeField;
+  const sheds=h.free&&(farm||h.c===6||regionalSheds)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
+    farm?item=>item.c===h.c&&item.site===farm.site:regionalSheds?item=>acceptsRegionalShed(item,h.c,expansionSite):undefined,
+    regionalSheds?{species:h.species,blocked:animate.blocked,verified:true,canCollect:()=>glass&&!paused&&!ended&&!finish,
+      onCollected:(item,report)=>{if(surveyField?.shed(item,report)&&surveyField.progress()?.complete){notify("Survey objective complete");finish=1.42;}}}:undefined):null;
   const visible=a=>!farm||a.root.visible;
   function optics(){
     breathHud();
     $("glassBadge").textContent=binocularPower+"×";
     $("scopeBadge").textContent=magnifications[powerIndex]+"×";
     $("binoculars").setAttribute("aria-pressed",String(glass));
-    $("scope").setAttribute("aria-pressed",String(zoom&&!glass));
+    $("scope").setAttribute("aria-pressed",String((bow?crossbowAim:zoom)&&!glass));
     const slider=$("scopeSlider"),power=magnifications[powerIndex];
     $("scopeZoom").hidden=glass||!zoom||magnifications.length<2;
     slider.max=String(magnifications.length-1);
@@ -383,9 +405,14 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     sheds.sync();
   }
   let mapping=false,travelling=false,projectile=null;
+  function cancelArcheryView(){
+    if(!archery)return;
+    archery.cancel();crossbowAim=false;delete el.dataset.archerySight;
+    $("scope").setAttribute("aria-pressed","false");
+  }
   function openMap(){
     if(h.ghost||h.regional||paused||ended||travelling||projectile)return;
-    mapping=paused=true;archery?.cancel();releaseBreath();keys={};reset();drag=null;
+    mapping=paused=true;cancelArcheryView();releaseBreath();keys={};reset();drag=null;
     const map=$("farmMap");
     map.hidden=false;
     property(map,wildlife,save,index=>{
@@ -442,10 +469,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       optics();
     };
   }
-  function spawn(spec, index, target,record,entry) {
-    if(surveyField)target=false;
+  function spawn(spec, index, target,record,entry,trophyActor=false) {
+    if(fieldSession)target=freeField?true:huntField?!!(trophy?trophyActor:huntField.target(spec)):false;
     const job=record && racks?.take(record);
-    let genes = job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record,surveyField?h.c:undefined):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
+    let genes = trophyActor?JSON.parse(JSON.stringify(trophy.genes)):job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record,fieldSession?h.c:undefined):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
     if(farm && record?.injury?.genes && (record.injury.pendingTag || wildlife.seconds-record.injury.at<recoverySeconds))
       genes=record.injury.genes;
     if (target && index === 0 && h.minimum)
@@ -454,6 +481,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     if(farm && h.free && !h.ghost && a.crownRoot)a.bodyVersion="buck-1";
     a.genes = genes;
     a.record=record;
+    if(trophyActor)a.expansionTrophy=trophy.id;
     if(record)active.add(record.seed);
     let offset = [
       0.82, -2.5, 3.2, -1.9, 0.92, 3.8, 1.82, -3.8, 0.65, 2.22, -1.46,
@@ -477,7 +505,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       spec,
       target,
       expires:farm?Infinity:t+55+Math.random()*30,
-      hp: h.free ? 46+spec.size*32 : target ? h.hp : 110,
+      hp: trophyActor?trophy.hp:h.free ? 46+spec.size*32 : target ? h.hp : 110,
       mode: h.free ? "walk" : target ? "watch" : "graze",
       timer: h.free ? 10+Math.random()*5 : 2 + Math.random() * 4,
       alert: 0,
@@ -646,10 +674,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   function refreshVisitor(a){
     // Preserve the pose, transform and behavioral state through season changes.
     // Injured animals finish their encounter with their original contact mesh.
-    if(a.mode==="down"||a.record?.injury||(!farm&&a.impacts.length))return;
+    if(a.mode==="down"||a.record?.injury||(!farm&&a.impacts.length)||fieldSession&&!a.record)return;
     if(farm && a.impacts.length){a.impacts=[];a.zones=[];a.limp=0;a.hp=78;}
     const job=racks?.take(a.record);
-    const genes=job?.genes??express(wildlife,a.spec,a.record);
+    const genes=job?.genes??express(wildlife,a.spec,a.record,fieldSession?h.c:undefined);
     const model=(h.build??animal)(scene,a.spec,false,genes,job?.surfaces);
     // A newly built rig must pose before the distance throttle can skip it.
     model.root.position.copy(a.root.position);
@@ -700,14 +728,21 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     }
     if (t < nextVisit || herd.length >= rigBudget()) return;
     // Resolve physical availability before marking a resident seen.
-    const rule=surveyField&&objectiveAttempt++%3!==2?selectOutstandingRule(surveyField.requirements,surveyField.progress(),objectiveAttempt):null;
+    const rule=fieldSession&&!trophy&&objectiveAttempt++%3!==2?selectOutstandingRule(fieldSession.requirements,fieldSession.progress(),objectiveAttempt):null;
     const rangeClear=(x,z)=>clearVisitorEntry(x,z)&&(!rule||entryRangeAllowed(x,z,camera.position,rule.where));
     const entry=animate.habitat?concealedVisitorEntry(animate.habitat,Math.random,rangeClear,visitorHidden):null;
     if(animate.habitat&&!entry){nextVisit=t+2;return;}
     // One lead per outstanding species, still subject to visitor availability.
     const lead=rule?.where.species??h.leads?.shift();
-    const candidates=surveyField?expansionEncounterOrder(h.c,expansionSite,h.species):h.species;
-    const first=(lead && candidates.find(spec=>spec.name===lead)) || (surveyField?candidates[0]:encounter(h));
+    if(trophy&&!trophyEntered){
+      const spec=h.species.find(s=>s.name===trophy.species);
+      if(!spec)return end("Reviewed trophy model unavailable");
+      const actor=spawn(spec,0,true,null,entry,true);
+      if(actor.bodyVersion!==trophy.bodyVersion)return end("Reviewed trophy model unavailable");
+      trophyEntered=true;nextVisit=t+10;return;
+    }
+    const candidates=fieldSession?expansionEncounterOrder(h.c,expansionSite,h.species):h.species;
+    const first=(lead && candidates.find(spec=>spec.name===lead)) || (fieldSession?candidates[0]:encounter(h));
     for(const spec of new Set([first,...candidates])){
       if(!spec)continue;
       if(animate.habitat&&herd.filter(b=>b.spec===spec&&b.mode!=="down").length>=herdGoal(spec))continue;
@@ -719,7 +754,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
         save();break;
       }
     }
-    nextVisit = t + (h.leads?.length||surveyField ? 10 : waitTime(h)*(animate.habitat?1+visitorPressure(wildlife,h.c)/75:1));
+    nextVisit = t + (h.leads?.length||fieldSession ? 10 : waitTime(h)*(animate.habitat?1+visitorPressure(wildlife,h.c)/75:1));
   }
   function notify(msg) {
     $("notice").textContent = msg;
@@ -727,7 +762,12 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   }
   function end(reason) {
     if (ended) return;
-    if(surveyField){if(!reason&&surveyField.finish()?.complete!==true)reason="Survey objective incomplete";else if(reason)surveyField.abandon();expansionEvidence?.dispose();}
+    if(fieldSession){
+      if(!reason&&fieldSession.finish()?.complete!==true)reason="Regional objective incomplete";
+      else if(reason)fieldSession.abandon();
+      expansionEvidence?.dispose();
+      discardRecovery();abandonField=null;
+    }
     clearProjectile();
     ended = true;
     if(h.free)save();
@@ -852,7 +892,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       if(bow.style==="crossbow"&&phase!=="ready")return;
     }
     if(h.survey)return notify("Survey · Use binoculars");
-    if(annual&&!mayFire(farm,farm.site))return notify("Wildlife refuge · Observation and recovery only");
+    if(annual&&!mayFire(farm,farm.site)){cancelArcheryView();return notify("Wildlife refuge · Observation and recovery only");}
     if(channel&&!channel.ashore)return notify("Wait for dry ground");
     if(h.crossing)return notify(h.clearLane?"Hold · Doe crossing":"Hold · Oryx crossing");
     if(h.regional&&!h.confirmed)return notify(h.trial&&!h.scouted?h.entry.cue:"Confirm with binoculars first");
@@ -877,6 +917,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       tickets=result.tickets;
     }
     if(archery&&!((bow.style==="compound"?archery.release():archery.press())))return;
+    if(archery){crossbowAim=false;delete el.dataset.archerySight;optics();}
     ammo--;
     if(farm)disturb(wildlife,model?.pressure[gun.silent]??(gun.silent?12:58));
     else if(animate.habitat){
@@ -998,13 +1039,41 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   }
   function down(a,distance){
     a.mode="down";
+    if(recovery){
+      if(!recovery.mark(a,{distance,hour:visitorSky?.hour,weather:visitorSky?.weather,
+        ageMonths:a.record&&Number.isSafeInteger(a.record.born)?calendar(wildlife).tick-a.record.born:undefined,shell:h.shell}))
+        return end("Recovery unavailable");
+      a.expires=Infinity;notify("Animal down · Locate with binoculars");return;
+    }
+    settleDown(a,distance);
+  }
+  function settleDown(a,distance,recoveryFacts=null){
+    if(trophy){
+      const recovered=huntField.recoverTrophy(a,{distance,shell:recoveryFacts?.shell??h.shell});
+      recovery.resolve(a,recovered===true);
+      if(!recovered){notify("Trophy recovery proof unavailable");return;}
+      finish=3;notify("Trophy recovered");return;
+    }
     if(h.free){
       a.expires=t+14;
-      const report=harvest(account,h,a,distance);
-      if(!report)return;
-      save(report);
+      const report=recovery?harvestExpansionVerified(account,h,a,distance,save):harvest(account,h,a,distance);
+      if(!report){
+        if(recovery){recovery.resolve(a,false);a.expires=Infinity;notify("Harvest could not be saved · Retry recovery");}
+        return;
+      }
+      if(recovery){
+        recovery.resolve(a,true);
+        if(huntField){
+          const facts={speciesId:species.indexOf(a.spec),distanceM:distance,ageMonths:recoveryFacts?.ageMonths,
+            weather:recoveryFacts?.weather,hour:recoveryFacts?.hour};
+          if(!huntField.harvest(a,report,facts))return end("Harvest proof unavailable");
+          const status=huntField.progress();
+          if(status?.failed)return end("Contract requirements not met");
+          if(status?.complete)finish=3;
+        }
+      }else save(report);
       sound("win");
-      const record=!h.ghost && account.harvests.every(r=>r.legend||r===report||r.id!==report.id||r.genes.score<report.genes.score)
+      const record=!h.ghost && account.harvests.every(r=>r.legend||r.expansionTrophy||r===report||r.id!==report.id||r.genes.score<report.genes.score)
         &&s.reports.every(r=>hunts[r.n].animal!==a.spec || !(r.genes?.score>=report.genes.score));
       const receipt=$("receipt");
       receipt.innerHTML=`<small>${h.ghost?"★ White Ghost":(record?"★ Personal best · ":"")+trophyRarity({g:a.genes,spec:a.spec,mode:"Free Hunt"})} · ${a.spec.name}</small>
@@ -1051,6 +1120,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     if(surveyField)return;
     if(archery){
       if(fireBlocked()||!archery.reload())return;
+      crossbowAim=false;delete el.dataset.archerySight;optics();
       if(archery.snapshot().phase==="reloading")reload=reloadDuration=archeryStyles[bow.style].reload;
       return;
     }
@@ -1060,13 +1130,30 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       sound("reload");
     }
   }
+  function recoveryTarget(){
+    if(!recovery||!glass||paused||ended||finish)return null;
+    ray.setFromCamera(zero,camera);
+    let nearest=Infinity,target=null;
+    for(const a of herd){
+      if(!visible(a)||!nearSightLine(a))continue;
+      a.root.updateMatrixWorld(true);
+      const hit=ray.intersectObject(a.root,true).find(hit=>hit.object.visible&&hit.object.userData.zone);
+      if(hit&&hit.distance<nearest){nearest=hit.distance;target=a;}
+    }
+    return target&&recovery.ready(target)&&!animate.blocked(ray,nearest)?target:null;
+  }
+  const recoverButton=$("recoverAnimal");
+  if(recoverButton)recoverButton.onpointerdown=e=>{
+    e.preventDefault();const target=recoveryTarget(),facts=target&&recovery.claim(target,true);
+    if(!facts)return;recoverButton.hidden=true;settleDown(target,facts.distance,facts);
+  };
   function binoculars() {
     if (paused || finish) return;
     glass = !glass;
-    archery?.cancel();
+    cancelArcheryView();
     channel?.identify(null);
     if(farm)message=0;
-    if(!glass)$("collect").hidden=true;
+    if(!glass){$("collect").hidden=true;if(recoverButton)recoverButton.hidden=true;}
     nextScan = 0;
     el.classList.toggle("glassing",glass);
     el.classList.toggle("scoped",!glass && zoom);
@@ -1091,6 +1178,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   function scan() {
     if(hide||h.found)return;
     if(glass)sheds?.scan(camera,glass);
+    if(recoverButton)recoverButton.hidden=!recoveryTarget();
     const {target,nearest}=inSight();
     if(ranging){
       const pro=ranging.tier===2;
@@ -1305,7 +1393,11 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   }
   function scope() {
     if(surveyField)return;
-    if (bow || glass || paused || ended || finish || travelling || scopeBlocked(equipped,{reload,cool})) return;
+    if(bow){
+      if(bow.style!=="crossbow"||glass||paused||ended||finish||travelling||projectile||archery.snapshot().phase!=="ready")return;
+      crossbowAim=!crossbowAim;optics();return;
+    }
+    if (glass || paused || ended || finish || travelling || scopeBlocked(equipped,{reload,cool})) return;
     zoom = !zoom;
     el.classList.toggle("scoped", zoom);
     optics();
@@ -1313,7 +1405,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   function pause(value) {
     if(mapping)return;
     paused = value;
-    archery?.cancel();
+    cancelArcheryView();
     releaseBreath();
     keys = {};
     reset();
@@ -1343,7 +1435,8 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     trigger.setAttribute("aria-label",bow.style==="compound"?"Hold to draw; release to shoot":"Shoot crossbow");
     trigger.onpointerup=e=>{e.preventDefault();fire("release");};
     trigger.onpointercancel=trigger.onlostpointercapture=()=>archery.cancel();
-    $("scope").hidden=true;
+    $("scope").hidden=bow.style!=="crossbow";
+    if(bow.style==="crossbow")$("scope").setAttribute("aria-label","Toggle crossbow sight");
   }
   // Wait for touch release before restoring the map beneath the dialog.
   $("quit").onclick=()=>end("Hunt abandoned");
@@ -1748,7 +1841,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     // delta at deployment could replay the same monthly wildlife events.
     let dt = T.MathUtils.clamp((now - last) / 1000,0,.08);
     last = Math.max(now,last);
-    if (paused || innerWidth < innerHeight){archery?.cancel();releaseBreath();return;}
+    if (paused || innerWidth < innerHeight){cancelArcheryView();releaseBreath();return;}
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
     if(farm){
       // Leave optics at native CSS resolution, including after a travel.
@@ -1855,6 +1948,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       let reason = move(a, dt);
       if(ended)return;
       if (h.free && reason) {
+        if(a.expansionTrophy)return end(reason);
         removeAnimal(a);
         if (reason==="Overrun by wildlife") notify("Forced back into cover");
         continue;
@@ -2004,7 +2098,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       if(!already&&h.confirmed)say(["That’s Ruth’s bird. Both beards.","I’d know that scar anywhere.","Look at that brush.","That’s him. Let him turn."][h.slot]);
       if(ended)return;
     }else if(h.trial)$("clock").textContent=(h.confirmed?"Confirmed":h.crossing?"Hold":h.entry.ready&&!h.scouted?h.entry.guest:h.entry.animal)+" · "+Math.ceil(left)+"s";
-    else if(surveyField){const p=surveyField.progress()?.progress??[];$("clock").textContent=p.reduce((n,r)=>n+r.count,0)+"/"+p.reduce((n,r)=>n+r.required,0)+" evidence • "+Math.ceil(left)+"s";}
+    else if(fieldSession&&!freeField){const p=fieldSession.progress()?.progress??[];$("clock").textContent=p.reduce((n,r)=>n+r.count,0)+"/"+p.reduce((n,r)=>n+r.required,0)+" evidence • "+Math.ceil(left)+"s";}
     else if(h.regional)$("clock").textContent=h.survey?"Survey":h.crossing?"Hold · Crossing":channel&&!channel.ashore?"Approach":h.confirmed?"Confirmed":"Scan first";
     if(archery){const a=archery.snapshot();$("ammo").textContent=(a.phase==="drawing"?"Draw "+Math.round(a.progress*100)+"%":a.phase==="held"?"Release":a.phase==="reloading"?"Reloading":a.phase==="spent"?"Reload":a.phase==="empty"?"Empty":"Ready")+" · "+a.rounds;}
     else $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
@@ -2047,9 +2141,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       eye.aspect = camera.aspect;
       eye.updateProjectionMatrix();
       if(bowView){
-        bowView.pose(archery.snapshot());
-        weapon.rotation.set(-.06,Math.PI/2,.02);
-        weapon.position.set(.49,-.48,-1.72);
+        const snapshot=archery.snapshot(),view=archerySightState(snapshot,crossbowAim,!!(glass||travelling||finish||ended));
+        bowView.fieldPose(snapshot,view);
+        if(view.aligned)el.dataset.archerySight=bow.style;
+        else delete el.dataset.archerySight;
       }else if(mounted) {
         poseGun(mounted,equipped,t,1-cool/cycleTime,reload/reloadDuration,
           T.MathUtils.smoothstep(shoulder,0,1),eye.aspect,reduced);
@@ -2079,9 +2174,9 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   if(h.survey)say(h.entry.stalk&&!creek?"Watch the deer at the creek instead.":objective(h.entry));
   loop(last);
   if (h.free) {
-    if (!deploy(account,h)) return end("Invalid setup");
+    if (!(fieldSession?deployVerified(account,h,save):deploy(account,h)))return end("Invalid setup");
     if(farm&&!h.regional&&!h.ghost)provision(wildlife,h.kit);
-    save();
-    notify(surveyField||h.survey?"Survey · Binoculars":hide?(h.slot===2?"Glass the creek bank":"Call once · Then glass the clearing"):h.ghost?"Scan the white buck · Protect the doe":annual?"Glass deer first · Map to travel":farm?"Big Buck Farm · Map to change location":h.leads?.length?model.contract+" · "+h.leads[0]:"Watch the tree line");
+    if(!fieldSession)save();
+    notify(surveyField||h.survey?"Survey · Binoculars":huntField?"Regional contract · Locate and recover targets":hide?(h.slot===2?"Glass the creek bank":"Call once · Then glass the clearing"):h.ghost?"Scan the white buck · Protect the doe":annual?"Glass deer first · Map to travel":farm?"Big Buck Farm · Map to change location":h.leads?.length?model.contract+" · "+h.leads[0]:"Watch the tree line");
   }
 }
