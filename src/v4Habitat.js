@@ -264,6 +264,26 @@ export function visitorHeading(from,goal,obstacles=[],padding=.35){
  return null;
 }
 
+// Treat nearby live herd members as moving footprints. The same list
+// is used for route selection and the actual movement segment so a
+// destination heading cannot silently discard social separation.
+export function visitorPeerObstacles(actor,herd,reach=5,ignored=null){
+ const p=actor.root.position,result=[];
+ for(const other of herd){
+  if(other===actor||other===ignored||other.mode==="down"||!other.root?.position)continue;
+  const q=other.root.position,r=Math.max(.18,other.root.scale.x*.56);
+  if((q.x-p.x)**2+(q.z-p.z)**2<=(reach+r)**2)result.push({x:q.x,z:q.z,r});
+ }
+ return result;
+}
+export function visitorPace(current,target,dt,urgent=false){
+ current=Number.isFinite(current)?Math.max(0,current):0;
+ target=Number.isFinite(target)?Math.max(0,target):0;
+ if(!Number.isFinite(dt)||dt<=0)return 0;
+ const rate=target>current?(urgent?7:2.2):(urgent?9:4.8);
+ return current+clamp(target-current,-rate*dt,rate*dt);
+}
+
 export function companionEntry(profile,position,clear,scale=1){
  if(!profile||!position)return null;
  for(const r of [2.6,4,5.5,7.5,10,13])for(const angle of [0,Math.PI,Math.PI/2,-Math.PI/2,.8,-.8,2.4,-2.4]){
