@@ -12,7 +12,7 @@ export function browseWeapon(raw,free){
 export function browseGroups(wallet,free){
  const groups=new Map();
  for(let id=0;id<(free?rifles.length:repeater);id++){
-  const group=archeryWeapon(id)?"Archery":id===repeater?"Collectible":id===marsh?"Shotguns":specialists[id]?"Specialists":"Rifles";
+  const group=archeryWeapon(id)?"Archery":id===repeater?"Collectible":id===marsh?"Shotguns":specialists[id]?.role==="Lever action"?"Lever action":specialists[id]?"Specialists":"Rifles";
   const status=wallet?.gun===id?"Equipped":wallet?.gear?.[id]?"Owned":id===repeater?"Field credits":unlocked(wallet,id)?"Available":"Locked";
   if(!groups.has(group))groups.set(group,[]);
   groups.get(group).push({id,name:rifles[id],status});
