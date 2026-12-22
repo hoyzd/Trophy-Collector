@@ -61,13 +61,13 @@ with sync_playwright() as pw:
             if(!measured||measured.trophyScore!==null||measured.rarity!==null)throw Error('No valid measured visible span or fake reward label');
             renderer.render(scene,camera);renderer.getContext().finish();
             if(renderer.getContext().isContextLost()||renderer.info.render.triangles<2000)throw Error('Invalid phenotype draw');
-            views.push(renderer.domElement.toDataURL());
+            views.push({label,png:renderer.domElement.toDataURL()});
             ctx.drawImage(renderer.domElement,x,y);ctx.fillStyle='white';ctx.font='16px sans-serif';ctx.fillText(label+' / '+p.pigment,x+10,y+23);
             ctx.fillText(measured.modelSpanM.map(n=>n.toFixed(2)).join(' × ')+' m / review span',x+10,y+46);
             outputs.push({label,pigment:p.pigment,scale:p.scale,span:measured.modelSpanM});
             mesh.material.dispose();mesh.material=sourceMat;
           }
-          if(new Set(views).size!==views.length)throw Error('Rendered phenotype evidence not distinct '+row.id);
+          if(new Set(views.map(v=>v.png)).size!==views.length){const duplicate=views.filter((v,i)=>views.slice(0,i).some(x=>x.png===v.png));throw Error('Rendered phenotype evidence not distinct '+row.id+': '+duplicate.map(v=>v.label).join(', '));}
           renderer.dispose();scene.clear();
           return {png:sheet.toDataURL('image/png'),variants:outputs};
         }""",row)

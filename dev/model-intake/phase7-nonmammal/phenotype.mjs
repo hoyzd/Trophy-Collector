@@ -101,5 +101,9 @@ export function stagedCandidateMaterial(material,p,box){
     if(nmKind==5.){float patch=smoothstep(.19,.47,sin(r.x*31.+nmPhase)*cos(r.z*15.+nmPhase*.7)+sin(r.y*13.+nmPhase));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.87,.81,.70)*q,patch*protectedHead);}
   `);
  };
+ // The review clones share texture bytes but must not share stale custom
+ // uniforms after another candidate material is disposed. Keys are bounded
+ // here to the four explicit review forms, not a live population shader cache.
+ mat.customProgramCacheKey=()=>`nonmammal-review-${p.species}-${kind}-${marking}-${p.juvenile}-${p.phase}`;
  mat.needsUpdate=true;return mat;
 }
