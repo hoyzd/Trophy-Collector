@@ -5,7 +5,7 @@ import {expansionCatalog} from "../src/v4ExpansionCampaignData.js";
 import {expansionDrafts} from "../src/v4ExpansionDrafts.js";
 import {compileDraft} from "../src/v4ExpansionDraftCompiler.js";
 import {expansionSiteWildlifeWeight} from "../src/v4ExpansionEcology.js";
-import {collectWildlifeReviewCandidates,auditRegionalWildlifeReadiness,wildlifeAuditRegionOrder} from "../planning/v4RegionalWildlifeReadiness.js";
+import {collectWildlifeReviewCandidates,auditRegionalWildlifeReadiness,wildlifeAuditRegionOrder,prioritizeModelCoverage,collectStagedLegacyViewpoints} from "../planning/v4RegionalWildlifeReadiness.js";
 
 const hash="a".repeat(64);
 const exactManifest={id:"american-alligator",species:"Alligator mississippiensis",path:"candidate.glb",sha256:hash,
@@ -14,13 +14,16 @@ test("exact candidate identity and provenance are checked; approval fields do no
  const r=collectWildlifeReviewCandidates({
   mammalSources:[{species:"Bighorn sheep",slug:"bighorn-sheep",sha256:hash,license:"CC0-1.0",status:"unreviewed-source"}],
   stagedMammals:[{species:"Coyote",file:"coyote.glb",sha256:hash,sourceSha256:hash,license:"CC0-1.0",released:true}],
-  nonMammals:[{...exactManifest,releaseReady:true,visualBodyApproved:true},{...exactManifest,species:"Crocodylus niloticus"},{...exactManifest,id:"unknown-animal"}]
+  nonMammals:[{...exactManifest,releaseReady:true,visualBodyApproved:true},{...exactManifest,species:"Crocodylus niloticus"},{...exactManifest,id:"unknown-animal"}],
+  authoredCandidates:[{species:"Pronghorn",sha256:hash,reviewOnly:true,liveRegistration:false,visualAcceptance:false,provenance:"original fixture",licensing:"original",generator:"build.mjs",sourcePath:"generate.mjs",sourceCommit:"a".repeat(40)}]
  });
  assert.equal(r.candidates.get("Bighorn sheep")[0].status,"source-only");
  assert.equal(r.candidates.get("Coyote")[0].status,"review-only");
  assert.equal(r.candidates.get("American alligator").length,1);
  assert.equal(r.candidates.get("American alligator")[0].status,"review-only");
  assert.equal(r.candidates.has("Crocodile"),false);
+ assert.equal(r.candidates.get("Pronghorn")[0].status,"review-only");
+ assert.equal(r.candidates.get("Pronghorn")[0].source,"authored-candidate");
  assert.equal(r.invalid.length,2);
 });
 async function authored(t){
@@ -32,14 +35,16 @@ async function authored(t){
   mammalSources:"../dev/model-intake/expansion-batch-01.json",
   stagedMammals:"../src/assets/expansion/manifest.json",
   nonMammals:"../dev/model-intake/phase7-nonmammal/manifest.json",
-  serpents:"../dev/model-intake/phase7-serpents/manifest.json"
+  serpents:"../dev/model-intake/phase7-serpents/manifest.json",authoredCandidates:"../dev/model-intake/pronghorn-original-manifest.json"
  };
  for(const [key,path] of Object.entries(paths))if(!Object.hasOwn(manifests,key)){
-  try{manifests[key]=JSON.parse(await readFile(new URL(path,import.meta.url),"utf8"));}
+  try{const manifest=JSON.parse(await readFile(new URL(path,import.meta.url),"utf8"));manifests[key]=Array.isArray(manifest)?manifest:[manifest];}
   catch(err){if(err.code!=="ENOENT")throw err;manifests[key]=[];}
  }
+ let legacyViewpointProfiles=JSON.parse(process.env.PHASE7_LEGACY_VIEWPOINT_PROFILES??"[]");
+ if(!legacyViewpointProfiles.length)try{const v=await import("../src/v4LegacyViewpoints.js");legacyViewpointProfiles=Array.from({length:7},(_,slot)=>v.legacyViewpoints(slot).map(x=>v.legacyViewpointProfile(slot,x.id))).flat();}catch(err){if(err.code!=="ERR_MODULE_NOT_FOUND")throw err;}
  return {catalog:[...legacy.legacyCampaignCatalog(),...structuredClone(expansionCatalog)],
-  drafts:[...legacy.legacyCampaignDrafts(compileDraft),...expansionDrafts()],manifests};
+  drafts:[...legacy.legacyCampaignDrafts(compileDraft),...expansionDrafts()],manifests,legacyViewpointProfiles};
 }
 test("real 20 roster targets and 900 unique assignments, exact model reuse and six-site habitat configuration",async t=>{
  const source=await authored(t);if(!source)return;
@@ -107,4 +112,33 @@ test("CI records alone cannot mark exact regional model visuals approved",async 
  const explicit=auditRegionalWildlifeReadiness({...source,registry,visualReviews:[{...review,manual:true,reviewRef:"synthetic-review-fixture"}]});
  assert.equal(row(explicit).manualVisualApproved,true);
  assert.equal(explicit.releaseAuthorized,false); // individual review is never campaign acceptance
+});
+
+test("exact model work queue prioritizes required region sequence, repeated demand and separate variants",async t=>{
+ const source=await authored(t);if(!source)return;
+ const a=auditRegionalWildlifeReadiness(source),queue=prioritizeModelCoverage(a),newQueue=prioritizeModelCoverage(a,{expansionOnly:true});
+ assert.equal(new Set(queue.map(x=>x.canonicalName)).size,queue.length);
+ assert.ok(queue.every(item=>item.status!=="existing-runtime-model"));
+ assert.ok(queue.some(item=>item.canonicalName==="Feral pig")&&queue.some(item=>item.canonicalName==="Feral hog"));
+ assert.ok(queue.every(item=>item.directlyBlockedCount===new Set(item.affectedAssignmentIds).size));
+ assert.ok(newQueue.every(item=>item.rosterRegions.every(region=>wildlifeAuditRegionOrder.indexOf(region)>=8)));
+ assert.equal(newQueue[0].firstRegion,"colorado");
+ const first=newQueue[0];assert.ok(first.firstRequiredAssignment===null||first.affectedAssignmentIds[0]===first.firstRequiredAssignment);
+ const pronghorn=source.manifests.authoredCandidates?.find(p=>p.species==="Pronghorn");
+ if(pronghorn){const row=a.regions.find(x=>x.region==="colorado").roster.find(x=>x.label==="Pronghorn");assert.equal(row.status,"review-only-candidate");assert.equal(row.modelAvailable,false);assert.equal(row.candidate.sha256,pronghorn.sha256);}
+ assert.ok(queue.every(item=>item.action));
+});
+
+test("staged physical legacy sites preserve exact identities and do not grant campaign habitat acceptance",async t=>{
+ const source=await authored(t);if(!source)return;
+ if(!source.legacyViewpointProfiles.length){t.skip("Independent staged legacy physical profiles absent");return;}
+ assert.equal(source.legacyViewpointProfiles.length,42);
+ const a=auditRegionalWildlifeReadiness(source);
+ assert.equal(a.stagedLegacyViewpointCount,42);
+ for(const r of a.regions.filter(r=>r.slot<7)){
+  assert.equal(r.sites.length,6);
+  assert.ok(r.sites.every(s=>s.stagedLegacyViewpoint&&s.eligible.length===0&&s.unverified.length===r.roster.length));
+ }
+ const p=source.legacyViewpointProfiles[0];assert.throws(()=>collectStagedLegacyViewpoints([p,p]),/duplicate staged legacy/);
+ assert.throws(()=>collectStagedLegacyViewpoints([{...p,site:{...p.site,regionId:"wrong"}}]),/Invalid or duplicate/);
 });

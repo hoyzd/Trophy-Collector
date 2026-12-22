@@ -4,7 +4,7 @@ import {readFile} from "node:fs/promises";
 import {expansionCatalog} from "../src/v4ExpansionCampaignData.js";
 import {expansionDrafts} from "../src/v4ExpansionDrafts.js";
 import {compileDraft} from "../src/v4ExpansionDraftCompiler.js";
-const pins={campaign:"a".repeat(40),legacy:"b".repeat(40),terrain:"c".repeat(40),reptile:"d".repeat(40)};
+const pins={campaign:"a".repeat(40),legacy:"b".repeat(40),terrain:"c".repeat(40),reptile:"d".repeat(40),legacyViewpoints:"f".repeat(40)};
 const hash="a".repeat(64);
 async function inputs(t){
  let bundle,economy,wildlife,legacy;
@@ -18,13 +18,15 @@ async function inputs(t){
   throw err;
  }
  const manifests=process.env.PHASE7_READINESS_MANIFESTS?JSON.parse(process.env.PHASE7_READINESS_MANIFESTS):{};
- const paths={mammalSources:"../dev/model-intake/expansion-batch-01.json",stagedMammals:"../src/assets/expansion/manifest.json",nonMammals:"../dev/model-intake/phase7-nonmammal/manifest.json",serpents:"../dev/model-intake/phase7-serpents/manifest.json"};
+ const paths={mammalSources:"../dev/model-intake/expansion-batch-01.json",stagedMammals:"../src/assets/expansion/manifest.json",nonMammals:"../dev/model-intake/phase7-nonmammal/manifest.json",serpents:"../dev/model-intake/phase7-serpents/manifest.json",authoredCandidates:"../dev/model-intake/pronghorn-original-manifest.json"};
  for(const [key,path] of Object.entries(paths))if(!Object.hasOwn(manifests,key)){
-  try{manifests[key]=JSON.parse(await readFile(new URL(path,import.meta.url),"utf8"));}
+  try{const manifest=JSON.parse(await readFile(new URL(path,import.meta.url),"utf8"));manifests[key]=Array.isArray(manifest)?manifest:[manifest];}
   catch(err){if(err.code!=="ENOENT")throw err;manifests[key]=[];}
  }
+ let legacyViewpointProfiles=JSON.parse(process.env.PHASE7_LEGACY_VIEWPOINT_PROFILES??"[]");
+ if(!legacyViewpointProfiles.length)try{const v=await import("../src/v4LegacyViewpoints.js");legacyViewpointProfiles=Array.from({length:7},(_,slot)=>v.legacyViewpoints(slot).map(x=>v.legacyViewpointProfile(slot,x.id))).flat();}catch(err){if(err.code!=="ERR_MODULE_NOT_FOUND")throw err;}
  return {bundle,economy,wildlife,source:{sourcePins:pins,
-  drafts:[...legacy.legacyCampaignDrafts(compileDraft),...expansionDrafts()],catalog:[...legacy.legacyCampaignCatalog(),...structuredClone(expansionCatalog)],manifests}};
+  drafts:[...legacy.legacyCampaignDrafts(compileDraft),...expansionDrafts()],catalog:[...legacy.legacyCampaignCatalog(),...structuredClone(expansionCatalog)],manifests,legacyViewpointProfiles}};
 }
 test("one invocation correlates exact 900 assignments and fails closed on unresolved predecessor, not conditional wealth",async t=>{
  const c=await inputs(t);if(!c)return;
@@ -38,6 +40,8 @@ test("one invocation correlates exact 900 assignments and fails closed on unreso
  assert.equal(a.regions.filter(r=>r.region!=="ohio").every(r=>r.priorRegionBlocked&&!r.diagnosticPrerequisitesSatisfied),true);
  assert.ok(a.economy.projection.remainingCredits>0);assert.equal(a.economy.witnessedPrefix<45,true);
  assert.ok(a.blockedAssignments>=Math.max(a.economy.blocked,a.wildlife.blocked));
+ assert.equal(a.wildlife.stagedLegacyViewpointCount,c.source.legacyViewpointProfiles.length);
+ if(c.source.legacyViewpointProfiles.length){const {legacyViewpoints,...without}=pins;assert.throws(()=>c.bundle.runPhase7ReadinessBundle({...unreviewed,sourcePins:without}),/Pin exact staged legacy viewpoint/);}
  assert.match(a.scenarioDigest,/^[a-f0-9]{64}$/);
  assert.equal(a.scenarioDigest,c.bundle.runPhase7ReadinessBundle(unreviewed).scenarioDigest);
  const changed=c.bundle.runPhase7ReadinessBundle({...unreviewed,sourcePins:{...pins,terrain:"e".repeat(40)}});

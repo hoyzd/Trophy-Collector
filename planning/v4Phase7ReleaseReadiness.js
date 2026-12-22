@@ -68,8 +68,9 @@ export function correlatePhase7Readiness(economy,wildlife,{economyDigest,wildlif
   releaseAuthorized:false};
 }
 export function runPhase7ReadinessBundle({sourcePins,drafts,catalog,manifests={},trophyProfiles,registry=expansionBuildRegistry(),
- modelsByClass=expansionWeaponModels(),classMilestones=campaignClassMilestones(),modelMilestones={},visualReviews=[]}={}){
+ modelsByClass=expansionWeaponModels(),classMilestones=campaignClassMilestones(),modelMilestones={},visualReviews=[],legacyViewpointProfiles=[]}={}){
  const pins=validateReadinessSourcePins(sourcePins);
+ if(legacyViewpointProfiles.length&&!sha(pins.legacyViewpoints))throw Error("Pin exact staged legacy viewpoint source commit");
  if(!(registry instanceof Map))throw Error("Expected exact reviewed runtime registry");
  const actualTrophies=Object.create(null),modelsByRegion=new Map();
  for(const [slot,entry] of registry){
@@ -89,13 +90,13 @@ export function runPhase7ReadinessBundle({sourcePins,drafts,catalog,manifests={}
   throw Error("Trophy profile source diverges from reviewed runtime registry");
  // Same input object and same invocation, not precomputed audits from
  // different checkout revisions or changed candidate manifests.
- const scenario={pins,drafts,catalog,manifests,trophyProfiles:actualTrophies,registry,modelsByClass,modelsByRegion,classMilestones,modelMilestones,visualReviews};
+ const scenario={pins,drafts,catalog,manifests,trophyProfiles:actualTrophies,registry,modelsByClass,modelsByRegion,classMilestones,modelMilestones,visualReviews,legacyViewpointProfiles};
  const scenarioDigest=digest(scenario);
  const economy=auditCampaignEconomy({drafts,catalog,trophyProfiles:actualTrophies,modelsByClass,modelsByRegion,classMilestones,modelMilestones});
- const wildlife=auditRegionalWildlifeReadiness({drafts,catalog,manifests,registry,visualReviews});
+ const wildlife=auditRegionalWildlifeReadiness({drafts,catalog,manifests,registry,visualReviews,legacyViewpointProfiles});
  const combined=correlatePhase7Readiness(economy,wildlife,{economyDigest:scenarioDigest,wildlifeDigest:scenarioDigest});
  return {sourcePins:pins,scenarioDigest,...combined,
   economy:{blocked:economy.blockers.length,witnessedPrefix:economy.economicallyReachablePrefix,projection:economy.projected},
   wildlife:{blocked:wildlife.assignments.filter(r=>r.blockers.length).length,distinctLabels:wildlife.distinctLabels,
-   distinctReviewFamilies:wildlife.distinctReviewFamilies,invalidCandidateRecords:wildlife.invalidCandidateRecords.length}};
+   distinctReviewFamilies:wildlife.distinctReviewFamilies,invalidCandidateRecords:wildlife.invalidCandidateRecords.length,stagedLegacyViewpointCount:wildlife.stagedLegacyViewpointCount}};
 }

@@ -48,7 +48,7 @@ const nonMammalNames=Object.freeze({
  "green-anaconda":["Eunectes murinus","Green anaconda"]
 });
 const candidateRank={"source-only":1,"review-only":2};
-export function collectWildlifeReviewCandidates({mammalSources=[],stagedMammals=[],nonMammals=[],serpents=[]}={}){
+export function collectWildlifeReviewCandidates({mammalSources=[],stagedMammals=[],nonMammals=[],serpents=[],authoredCandidates=[]}={}){
  const candidates=new Map(),invalid=[];
  function add(name,status,source,sha256,sourceRef){
   if(!text(name)||!text(sourceRef)||!hex(sha256)){invalid.push({name,source,reason:"invalid-candidate-manifest"});return;}
@@ -76,6 +76,14 @@ export function collectWildlifeReviewCandidates({mammalSources=[],stagedMammals=
    invalid.push({name:p?.species??null,source,reason:"unrecognized-exact-candidate-identity"});continue;
   }
   add(identity[1],"review-only",source,p.sha256,p.path);
+ }
+ for(const p of arr(authoredCandidates)){
+  if(!text(p?.species)||!hex(p.sha256)||p.reviewOnly!==true||p.liveRegistration!==false||
+    typeof p.visualAcceptance!=="boolean"||!text(p.provenance)||!text(p.licensing)||!text(p.generator)||!text(p.sourcePath)||
+    typeof p.sourceCommit!=="string"||!/^[a-f0-9]{40}$/.test(p.sourceCommit)){
+   invalid.push({name:p?.species??null,source:"authored-candidate",reason:"invalid-pinned-authored-candidate"});continue;
+  }
+  add(p.species,"review-only","authored-candidate",p.sha256,p.generator+"@"+p.sourceCommit);
  }
  for(const entries of candidates.values())entries.sort((a,b)=>candidateRank[b.status]-candidateRank[a.status]);
  return {candidates,invalid};
@@ -124,7 +132,26 @@ function rosterEntry(label,slot,index,visualReviews,registry){
   modelAvailable:!runtime.reason,manualVisualApproved,
   candidate:best??null,relatedCandidate:related??null,relatedRuntimeName:relatedRuntime?.name??null};
 }
-function habitatStatus(slot,region,speciesRow,site){
+// Input is the actual staged legacyViewpointProfile() results from the
+// independent physical viewpoint module, not authored campaign labels or a
+// generated fallback. A staged pose does NOT prove campaign site identity,
+// per-site species eligibility, route launch or rendered sightline.
+export function collectStagedLegacyViewpoints(profiles=[]){
+ if(!Array.isArray(profiles)||profiles.length>42)throw Error("Invalid staged legacy viewpoint profiles");
+ const bySite=new Map(),ids=new Set();
+ for(const p of profiles){
+  const site=p?.site,slot=site?.region,index=site?.index,key=slot+"/"+index;
+  if(!nat(slot)||slot>=7||!nat(index)||index>=6||site.regionId!==regionIds[slot]||
+    !text(site.id)||!site.id.startsWith(site.regionId+".")||!text(site.label)||
+    !Number.isFinite(p.terrain?.half)||p.terrain.half<=0||!Number.isFinite(p.terrain?.far)||p.terrain.far<=0||
+    !Number.isFinite(p.anchor?.x)||!Number.isFinite(p.anchor?.z)||!Number.isFinite(p.focus?.x)||!Number.isFinite(p.focus?.z)||
+    ids.has(site.id)||bySite.has(key))throw Error("Invalid or duplicate staged legacy viewpoint");
+  ids.add(site.id);
+  bySite.set(key,{id:site.id,label:site.label,anchor:{x:p.anchor.x,z:p.anchor.z},focus:{x:p.focus.x,z:p.focus.z}});
+ }
+ return bySite;
+}
+function habitatStatus(slot,region,speciesRow,site,legacyProfiles){
  if(!nat(site)||site>=6)return "invalid-site";
  if(slot>=8){
   const field=expansionSiteForSlot(slot,site);
@@ -140,6 +167,8 @@ function habitatStatus(slot,region,speciesRow,site){
   if(speciesRow.alreadyPlayableHere)return "existing-site-roster-compatible";
   return "legacy-site-species-unverified";
  }
+ const staged=legacyProfiles.get(slot+"/"+site);
+ if(staged)return staged.label===region.sites[site]?"staged-legacy-viewpoint-unreviewed":"staged-legacy-viewpoint-awaiting-authored-binding";
  return "legacy-viewpoint-binding-unverified";
 }
 const habitatOk=status=>status==="configured-compatible"||status==="existing-site-roster-compatible";
@@ -147,7 +176,7 @@ function fixtureId(id,seen){
  if(!text(id)||seen.has(id))throw Error("Duplicate or invalid assignment ID: "+id);
  seen.add(id);
 }
-function auditAssignment({id,kind,slot,region,targets,lookup,siteFallback}){
+function auditAssignment({id,kind,slot,region,targets,lookup,siteFallback,legacyProfiles}){
  const checks=[];
  for(const target of targets){
   const raw=target?.species,canonical=canonicalExpansionSpecies(raw);
@@ -159,18 +188,18 @@ function auditAssignment({id,kind,slot,region,targets,lookup,siteFallback}){
   if(target?.proof==="shed"&&entry.modelAvailable&&exactRuntime(entry.canonicalName).spec?.type!=="deer")blockers.push("shed-target-not-compatible");
   if(kind==="contract"&&slot>=8&&sites.some(site=>site!==siteFallback))blockers.push("target-site-mismatch");
   if(!sites.length||new Set(sites).size!==sites.length)blockers.push("invalid-target-sites");
-  const habitat=sites.map(site=>({site:site??null,status:habitatStatus(slot,region,entry,site)}));
+  const habitat=sites.map(site=>({site:site??null,status:habitatStatus(slot,region,entry,site,legacyProfiles)}));
   for(const row of habitat)if(!habitatOk(row.status))blockers.push(row.status);
   if(target?.distinctBy==="site"&&nat(target.count)&&habitat.filter(row=>habitatOk(row.status)).length<target.count)blockers.push("insufficient-compatible-distinct-sites");
   checks.push({label:raw,canonicalName:canonical,modelStatus:entry.status,sites:habitat,blockers:[...new Set(blockers)]});
  }
  return {id,kind,region:region.id,slot,checks,blockers:[...new Set(checks.flatMap(c=>c.blockers))]};
 }
-export function auditRegionalWildlifeReadiness({drafts,catalog,manifests={},visualReviews=[],registry=expansionBuildRegistry()}={}){
+export function auditRegionalWildlifeReadiness({drafts,catalog,manifests={},visualReviews=[],registry=expansionBuildRegistry(),legacyViewpointProfiles=[]}={}){
  if(!Array.isArray(drafts)||drafts.length!==20||!Array.isArray(catalog)||catalog.length!==20)throw Error("Expected all 20 regions");
  const byDraft=new Map(drafts.map(d=>[d?.definition?.id,d])),byRegion=new Map(catalog.map(r=>[r?.id,r]));
  if(byDraft.size!==20||byRegion.size!==20)throw Error("Duplicate region IDs");
- const {candidates,invalid}=collectWildlifeReviewCandidates(manifests);
+ const {candidates,invalid}=collectWildlifeReviewCandidates(manifests),legacyProfiles=collectStagedLegacyViewpoints(legacyViewpointProfiles);
  const seenAssignments=new Set(),assignments=[];
  const report=wildlifeAuditRegionOrder.map(id=>{
   const slot=regionSlot(id),region=byRegion.get(id),draft=byDraft.get(id);
@@ -186,10 +215,10 @@ export function auditRegionalWildlifeReadiness({drafts,catalog,manifests={},visu
   }
   const duplicateFamilies=[...grouped.entries()].filter(([,labels])=>labels.length>1).map(([key,labels])=>({reviewFamily:key,labels}));
   const sites=Array.from({length:6},(_,site)=>({
-   site,label:region.sites[site],
-   eligible:roster.filter(row=>habitatOk(habitatStatus(slot,region,row,site))).map(row=>row.label),
-   modelAvailable:roster.filter(row=>row.modelAvailable&&habitatOk(habitatStatus(slot,region,row,site))).map(row=>row.label),
-   unverified:roster.filter(row=>!habitatOk(habitatStatus(slot,region,row,site))&&habitatStatus(slot,region,row,site)!=="configured-incompatible").map(row=>row.label)
+   site,label:region.sites[site],stagedLegacyViewpoint:legacyProfiles.get(slot+"/"+site)??null,
+   eligible:roster.filter(row=>habitatOk(habitatStatus(slot,region,row,site,legacyProfiles))).map(row=>row.label),
+   modelAvailable:roster.filter(row=>row.modelAvailable&&habitatOk(habitatStatus(slot,region,row,site,legacyProfiles))).map(row=>row.label),
+   unverified:roster.filter(row=>!habitatOk(habitatStatus(slot,region,row,site,legacyProfiles))&&habitatStatus(slot,region,row,site,legacyProfiles)!=="configured-incompatible").map(row=>row.label)
   }));
   const habitatUnmapped=roster.filter(row=>!sites.some(s=>s.eligible.includes(row.label))).map(row=>row.label);
   const jobsById=new Map(draft.jobs.map(j=>[j.id,j])),local=[];
@@ -199,7 +228,7 @@ export function auditRegionalWildlifeReadiness({drafts,catalog,manifests={},visu
     fixtureId(key,seenAssignments);const job=jobsById.get(key);
     if(!job||job.regionId!==id||job.chapter!==i+1||!Array.isArray(job.objective?.requirements)||!job.objective.requirements.length)throw Error("Invalid contract: "+key);
     const targets=job.objective.requirements.map(r=>({...r.where,proof:r.kind,count:r.count,distinctBy:r.distinctBy}));
-    local.push(auditAssignment({id:key,kind:"contract",slot,region,lookup,targets,siteFallback:job.site}));
+    local.push(auditAssignment({id:key,kind:"contract",slot,region,lookup,targets,siteFallback:job.site,legacyProfiles}));
    }
    fixtureId(gate.trophy,seenAssignments);
    const trophy=region.chapters[i]?.trophy;
@@ -208,7 +237,7 @@ export function auditRegionalWildlifeReadiness({drafts,catalog,manifests={},visu
    // The authored trophy's species is mandatory. Do not derive a trophy
    // site from the chapter title or a nearby contract.
    const site=p?.id===gate.trophy&&p.region===slot&&p.species===canonicalExpansionSpecies(trophy.species)&&nat(p.site)?p.site:trophy.site;
-   const trophyRow=auditAssignment({id:gate.trophy,kind:"trophy",slot,region,lookup,targets:[{species:trophy.species,site}]});
+   const trophyRow=auditAssignment({id:gate.trophy,kind:"trophy",slot,region,lookup,targets:[{species:trophy.species,site}],legacyProfiles});
    if(site===undefined)trophyRow.blockers=[...new Set([...trophyRow.blockers,"unbound-trophy-site"])];
    local.push(trophyRow);
   });
@@ -229,8 +258,55 @@ export function auditRegionalWildlifeReadiness({drafts,catalog,manifests={},visu
  return {regions:report,assignments,firstBlockedRegion,firstBlockedAssignment,
   distinctLabels:new Set(report.flatMap(r=>r.roster.map(x=>x.canonicalName))).size,
   distinctReviewFamilies:new Set(report.flatMap(r=>r.roster.map(x=>x.reviewFamily))).size,
-  invalidCandidateRecords:invalid,
+  invalidCandidateRecords:invalid,stagedLegacyViewpointCount:legacyProfiles.size,
   // Coverage is never a release authorization: stage models, reviewed gameplay,
   // campaign progression, mobile/offline/save checks remain independent.
   releaseAuthorized:false};
+}
+
+
+// Prioritize exact missing/unfinished model identities by the earliest
+// required region and assignment; repeated demand is counted without
+// treating related donors or geographic variants as interchangeable assets.
+const modelWorkAction=Object.freeze({
+ "review-only-candidate":"manual-visual-animation-phenotype-review",
+ "source-only-candidate":"exact-source-rig-animation-phenotype",
+ "related-candidate-needs-identity-review":"validate-exact-variant-or-obtain-distinct-source",
+ "unresolved-runtime-label-variant":"review-canonical-identity-and-runtime-binding",
+ "missing-model":"obtain-exact-licensed-or-original-source",
+ "registered-unapproved-rig":"review-current-canonical-rig-and-traits"
+});
+export function prioritizeModelCoverage(audit,{expansionOnly=false}={}){
+ if(!Array.isArray(audit?.regions)||audit.regions.length!==20||!Array.isArray(audit.assignments)||audit.assignments.length!==900)
+  throw Error("Invalid wildlife readiness audit");
+ const queue=new Map();
+ for(const [rank,region] of audit.regions.entries()){
+  if(region.region!==wildlifeAuditRegionOrder[rank])throw Error("Mismatched wildlife region order");
+  if(expansionOnly&&region.slot<8)continue;
+  for(const row of region.roster){
+   if(row.modelAvailable)continue;
+   const action=own(modelWorkAction,row.status)?modelWorkAction[row.status]:null;if(!action)throw Error("Unknown unresolved model status");
+   let entry=queue.get(row.canonicalName);
+   if(!entry){
+    entry={canonicalName:row.canonicalName,status:row.status,action,firstRegion:region.region,
+     firstRegionRank:rank,rosterRegions:[],blockedAssignmentIds:new Set(),firstRequiredAssignment:null,firstStep:Infinity};
+    queue.set(row.canonicalName,entry);
+   }
+   if(!entry.rosterRegions.includes(region.region))entry.rosterRegions.push(region.region);
+  }
+ }
+ for(const [step,assignment] of audit.assignments.entries()){
+  if(expansionOnly&&assignment.slot<8)continue;
+  for(const check of assignment.checks){
+   const item=queue.get(check.canonicalName);
+   if(!item||!check.blockers.some(reason=>own(modelWorkAction,reason)))continue;
+   item.blockedAssignmentIds.add(assignment.id);
+   if(item.firstRequiredAssignment===null){item.firstRequiredAssignment=assignment.id;item.firstRequiredRegion=assignment.region;item.firstStep=step;}
+  }
+ }
+ return [...queue.values()].sort((a,b)=>a.firstRegionRank-b.firstRegionRank||
+  (a.firstStep===b.firstStep?0:a.firstStep<b.firstStep?-1:1)||
+  b.blockedAssignmentIds.size-a.blockedAssignmentIds.size||a.canonicalName.localeCompare(b.canonicalName))
+  .map(({blockedAssignmentIds,firstStep,firstRegionRank,...item})=>({...item,directlyBlockedCount:blockedAssignmentIds.size,
+    affectedAssignmentIds:[...blockedAssignmentIds],rosterRegionCount:item.rosterRegions.length}));
 }
