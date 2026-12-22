@@ -12,6 +12,7 @@ export const mammalLegacyLimits=freezeRows({
  "Red fox":[[136,145,151],[108,115,119]],
  "Snowshoe hare":[[136,144,147],[147,156,159]], // staged measured body cohort
  "Mountain goat":[[122,127,129],[114,118,120]], // staged exact geometry cohort
+ "Caribou":[[158,170,177],null],
  "Bighorn sheep":[[113,116,117],[116,120,122]], // staged exact geometry cohort
  Pronghorn:[[161,169,172],null],
  Marmot:[[136,145,148],[108,115,118]]
@@ -23,6 +24,7 @@ export const mammalRevisionLimits=freezeRows({
  "Red fox":[[129,141,147],[103,113,116]],
  "Snowshoe hare":[[128,140,145],[139,151,157]], // staged measured body cohort
  "Mountain goat":[[116,120,123],[108,112,115]], // staged exact geometry cohort
+ "Caribou":[[146,156,164],null],
  "Bighorn sheep":[[108,112,114],[110,114,117]], // staged exact geometry cohort
  Pronghorn:[[142,155,162],null],
  Marmot:[[129,141,147],[102,112,117]]

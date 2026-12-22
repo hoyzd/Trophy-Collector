@@ -1,0 +1,185 @@
+{
+  "reviewOnly": true,
+  "renderer": "Chrome software WebGL",
+  "threshold": 1.6,
+  "runs": [
+    {
+      "label": "Male hard",
+      "width": 844,
+      "height": 390,
+      "sha": "701d55a612806f9b0880488bf9df820201565d8c83fbd8163ebd6c704913d311",
+      "identity": "abababababababababababababababab",
+      "age": 8,
+      "sex": "Male",
+      "month": 9,
+      "coat": "Natural",
+      "weightKg": 120,
+      "score": 116,
+      "actualTerrain": true,
+      "position": {
+        "x": 0,
+        "z": -20
+      },
+      "stage": "Hard",
+      "lengthCm": 104.5,
+      "actualLengths": [
+        104.47862289619951,
+        96.32412787670441
+      ],
+      "violations": 72,
+      "worstZone": 5.236555013993658,
+      "minimumClearance": -0.1420705618961675,
+      "maximumClearance": 0.00012353051315552865,
+      "candidate": "caribou-v1-browser",
+      "poseFrames": 72,
+      "stageMetrics": {
+        "Walk": {
+          "bad": 24,
+          "peak": 4.666122748787898
+        },
+        "Trot": {
+          "bad": 24,
+          "peak": 5.236555013993658
+        },
+        "Graze": {
+          "bad": 24,
+          "peak": 4.013368248584525
+        }
+      }
+    },
+    {
+      "label": "Male hard",
+      "width": 844,
+      "height": 390,
+      "sha": "55fa0054405dc36f41885f65f25ad3727ebddc69d45df94da2cc04271f6e1e93",
+      "identity": "abababababababababababababababab",
+      "age": 8,
+      "sex": "Male",
+      "month": 9,
+      "coat": "Natural",
+      "weightKg": 120,
+      "score": 116,
+      "actualTerrain": true,
+      "position": {
+        "x": 0,
+        "z": -20
+      },
+      "stage": "Hard",
+      "lengthCm": 104.5,
+      "actualLengths": [
+        104.47862289619951,
+        96.32412787670441
+      ],
+      "violations": 71,
+      "worstZone": 3.8774673457896465,
+      "minimumClearance": 6.892542092629128e-13,
+      "maximumClearance": 0.0006685326517686108,
+      "candidate": "caribou-v2-browser",
+      "poseFrames": 72,
+      "stageMetrics": {
+        "Walk": {
+          "bad": 23,
+          "peak": 3.697671362174709
+        },
+        "Trot": {
+          "bad": 24,
+          "peak": 3.8774673457896465
+        },
+        "Graze": {
+          "bad": 24,
+          "peak": 3.16421681270077
+        }
+      }
+    },
+    {
+      "label": "Same male shed",
+      "width": 844,
+      "height": 390,
+      "sha": "55fa0054405dc36f41885f65f25ad3727ebddc69d45df94da2cc04271f6e1e93",
+      "identity": "abababababababababababababababab",
+      "age": 8,
+      "sex": "Male",
+      "month": 1,
+      "coat": "Natural",
+      "weightKg": 120,
+      "score": 71,
+      "actualTerrain": true,
+      "position": {
+        "x": 0,
+        "z": -20
+      },
+      "stage": "Shed",
+      "lengthCm": 0,
+      "actualLengths": [],
+      "violations": 17,
+      "worstZone": 3.8448099852586886,
+      "minimumClearance": 8.700262732475039e-13,
+      "maximumClearance": 0.00040082943907016055,
+      "candidate": "caribou-visual-Same-male-shed",
+      "shortPreviewOnly": true,
+      "poseFrames": 18
+    },
+    {
+      "label": "Female winter",
+      "width": 844,
+      "height": 390,
+      "sha": "55fa0054405dc36f41885f65f25ad3727ebddc69d45df94da2cc04271f6e1e93",
+      "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+      "age": 6,
+      "sex": "Female",
+      "month": 1,
+      "coat": "Natural",
+      "weightKg": 80,
+      "score": 102,
+      "actualTerrain": true,
+      "position": {
+        "x": 0,
+        "z": -20
+      },
+      "stage": "Hard",
+      "lengthCm": 43,
+      "actualLengths": [
+        43.02032529429544,
+        40.270108204168594
+      ],
+      "violations": 17,
+      "worstZone": 3.8323479261060998,
+      "minimumClearance": 1.6378565170782622e-12,
+      "maximumClearance": 0.0003272082760598094,
+      "candidate": "caribou-visual-Female-winter",
+      "shortPreviewOnly": true,
+      "poseFrames": 18
+    },
+    {
+      "label": "Juvenile velvet",
+      "width": 844,
+      "height": 390,
+      "sha": "55fa0054405dc36f41885f65f25ad3727ebddc69d45df94da2cc04271f6e1e93",
+      "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "age": 0.7,
+      "sex": "Female",
+      "month": 7,
+      "coat": "Natural",
+      "weightKg": 27,
+      "score": 21,
+      "actualTerrain": true,
+      "position": {
+        "x": 0,
+        "z": -20
+      },
+      "stage": "Velvet",
+      "lengthCm": 4.9,
+      "actualLengths": [
+        4.857747239718765,
+        4.535548464774989
+      ],
+      "violations": 18,
+      "worstZone": 3.9311071270725866,
+      "minimumClearance": 8.209821711346876e-13,
+      "maximumClearance": 0.00019216455968151802,
+      "candidate": "caribou-visual-Juvenile-velvet",
+      "shortPreviewOnly": true,
+      "poseFrames": 18
+    }
+  ]
+}

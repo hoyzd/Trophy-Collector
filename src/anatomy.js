@@ -89,7 +89,7 @@ export function crown(head,s,g,boss=false,side){
     const rows=p.path.map((v,i)=>{
       const t=i/(p.path.length-1);
       const radius=g.rack===3?boneRadius(p,t):p.radius*((1-t)**(beam?.57:.76)*(1-(p.tip??.025))+(p.tip??.025));
-      const palm=p.palm?Math.sin(Math.PI*t)**2*p.radius*3.1:0;
+      const palm=p.palm?Math.sin(Math.PI*t)**2*p.radius*(s.name==="Caribou"?2.0:3.1):0;
       const burr=g.rack===3?1:beam&&i===1?1.34:!beam&&i===0?1.19:1;
       return [...v,radius*burr+palm,radius*burr];
     });

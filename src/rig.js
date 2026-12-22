@@ -72,6 +72,23 @@ export function groundRig(a,height){
     root.updateMatrixWorld(true);
 }
 
+// For native imported clip rigs, settle the actual articulated sole/knee
+// surface over the shared terrain support plane. Candidate callers supply
+// immutable source contact vertex indices from the anatomical review.
+export function groundSkinnedSupport(a,height,contacts){
+  const {root,meshes}=a,point=new T.Vector3();
+  let low=Infinity;
+  for(let i=0;i<meshes.length;i++){
+    const mesh=meshes[i];mesh.skeleton?.update();
+    for(const k of contacts[i]??[]){
+      mesh.getVertexPosition(k,point).applyMatrix4(mesh.matrixWorld);
+      low=Math.min(low,point.y-height(point.x,point.z));
+    }
+  }
+  if(Number.isFinite(low)){root.position.y-=low;root.updateMatrixWorld(true);}
+  return low;
+}
+
 export function rollRig(a,dt,height){
   const {root,meshes}=a,v=new T.Vector3();
   const p=root.position;

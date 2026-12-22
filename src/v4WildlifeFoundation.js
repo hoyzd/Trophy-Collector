@@ -18,7 +18,7 @@ export function inheritedAxes(dna){
 export function wildlifeFamily(spec,reference,sex="Male"){
  if(!spec?.name||!["Male","Female"].includes(sex)||!Array.isArray(reference))return null;
  if(!Number.isFinite(reference[0])||reference[0]<=0)return null;
- const female=sex==="Female",bare=female&&(spec.type==="deer"||["Impala","Kudu","Waterbuck","Lechwe","Sitatunga"].includes(spec.name));
+ const female=sex==="Female",bare=female&&(spec.type==="deer"&&spec.name!=="Caribou"||["Impala","Kudu","Waterbuck","Lechwe","Sitatunga"].includes(spec.name));
  const structure=bare||!reference[2]?null:spec.type==="deer"?"Antler":["elephant","pig","hippo"].includes(spec.type)?"Tusk":spec.type==="tall"?"Ossicone":"Horn";
  return {species:spec.name,structure,body:true,coat:true,mane:spec.type==="mane"&&!female,
   growth:structure==="Antler"?"annual":structure?"permanent":null};
