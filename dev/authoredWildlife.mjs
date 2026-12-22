@@ -118,6 +118,11 @@ export function generate(name){
    ell([.558,1.985,s*.081],[.006,.006,.003],head,"dfd9c8",0,.001);
    ell([.657,1.950,s*.037],[.013,.006,.006],head,"4e463c",0,.003);
    seg([.714,1.925,s*.023],[.602,1.918,s*.049],.003,.002,head,"6f5849",.002);
+   for(let row=0;row<3;row++)for(let i=0;i<11;i++){
+    const f=i/10,x=.22-.63*f,y=1.35-row*.074-.065*f,z=s*(.13+(.10+row*.025)*Math.sin(Math.PI*f));
+    const r=.080+.03*rng(),drop=.068+.02*rng();
+    blade([x,y,z],[x-.045,y-.025,z+s*.045],[x-r,y-drop,z+s*.065],.030+.009*rng(),spine,["2b2b29","32312f","383632"][i%3],.012);
+   }
    for(let row=0;row<4;row++)for(let i=0;i<14;i++){
     const f=(i+.22*(row%2))/13.4,x=.25-.64*f,y=1.29-row*.071-.05*f+.011*(rng()-.5),z=s*(.22+.091*Math.sin(f*Math.PI));
     const long=row>=2,c=long?["e0d8c9","c4baab","e5dacb","d4c7b4"][i%4]:["373735","292a29","44413d","302f2d"][i%4];
