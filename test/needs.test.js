@@ -1,3 +1,12 @@
+import {ohioNavigationSpace,navigationSegmentClear} from "../src/v4Navigation.js";
+// Legacy routes avoid the full grove depth band. Open routes may pass
+// its depth beside real obstacles, but never through the actual grove.
+function checkOpenPosition(r,q){
+ const space=ohioNavigationSpace(r.site);
+ for(const key of ["minX","minZ"])space.bounds[key]-=.45;
+ for(const key of ["maxX","maxZ"])space.bounds[key]+=.45;
+ assert.ok(navigationSegmentClear(q,q,space,.45),JSON.stringify({site:r.site,q,path:r.nav}));
+}
 import test from "node:test";
 import assert from "node:assert/strict";
 import {fresh,restore,regions,species} from "../src/game.js";
@@ -107,10 +116,19 @@ test("curved paths avoid cover, preserve food stops and stay continuous on flush
       for(let t=r.start+.1;t<stop+(r.span-r.stop)/r.speed+r.wait;t+=.75){
         const q=position(r,t);
         assert.ok(-q.z>=near-.001 && -q.z<=far+.001);
-        assert.ok(groves.every(([,d])=>Math.abs(d+q.z)>=3.999));
+        if(r.openNav)checkOpenPosition(r,q);
+        else assert.ok(groves.every(([,d])=>Math.abs(d+q.z)>=3.999));
         if(!q.resting){
           const next=position(r,t+.0001);
-          if(!next.resting)assert.ok(Math.abs(Math.atan(-(next.z-q.z)/(next.x-q.x))-q.yaw)<.001);
+          if(!next.resting){
+            if(r.arc){
+              const dx=next.x-q.x,dz=next.z-q.z;
+              if(Math.hypot(dx,dz)>1e-8){
+                const delta=Math.atan2(-dz,dx)-q.yaw-(r.dir<0?Math.PI:0)-Math.PI*q.turn;
+                assert.ok(Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))<.002);
+              }
+            }else assert.ok(Math.abs(Math.atan(-(next.z-q.z)/(next.x-q.x))-q.yaw)<.001);
+          }
         }
         const clone=structuredClone(r);
         flush({trip:clone},t,3);
