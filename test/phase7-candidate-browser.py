@@ -82,26 +82,27 @@ with sync_playwright() as pw:
         (out/(r["slug"]+"-sequence.jpeg")).write_bytes(base64.b64decode(motion.split(",",1)[1]))
     (out/"browser-report.json").write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))
-    hornless=page.evaluate("""async()=>{
+    for species,asset_name,sizes in [("Mountain goat","mountain-goat-hornless",[12,21,30]),("Wild boar","wild-boar-tuskless",[5,13,22])]:
+      hornless=page.evaluate("""async({species,assetName,sizes})=>{
       const T=await import('/vendor/three.module.min.js'),{GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
       const {expansionCandidateModel}=await import('/src/v4ExpansionCandidateRig.js');
       const {expansionPermanentPair}=await import('/src/v4ExpansionPermanentGeometry.js');
       const {skin}=await import('/src/bone.js');
       const {measure}=await import('/src/trophy.js');
-      const asset=await new GLTFLoader().loadAsync('/candidate-output/trophy-reconstruction/mountain-goat-hornless.glb');
+      const asset=await new GLTFLoader().loadAsync('/candidate-output/trophy-reconstruction/'+assetName+'.glb');
       const roots=asset.parser.json.asset.extras.reviewRootsHeadCm;
       if(!roots||roots.length!==2)throw Error('No reviewed reconstructed socket coordinates');
       const scene=new T.Scene();scene.background=new T.Color('#34443c');
       scene.add(new T.HemisphereLight(0xeef3ed,0x687a72,2.5));const sun=new T.DirectionalLight(0xffeedd,2.4);sun.position.set(4,4,3);scene.add(sun);
-      const a=expansionCandidateModel(asset,scene,'Mountain goat',{unit:1,frame:1,chest:1,seed:'ab'.repeat(16),shade:2,coat:'Natural',sex:'Male',maturity:1});
+      const a=expansionCandidateModel(asset,scene,species,{unit:1,frame:1,chest:1,seed:'ab'.repeat(16),shade:2,coat:'Natural',sex:'Male',maturity:1});
       const camera=new T.PerspectiveCamera(29,1.5,.025,15);
       const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(420,280,false);
       const sheet=document.createElement('canvas');sheet.width=840;sheet.height=840;const ctx=sheet.getContext('2d'),scores=[];
-      for(const [i,length] of [12,21,30].entries()){
-        const parts=expansionPermanentPair('Mountain goat',{development:length,symmetry:.95,girth:1,curve:1,width:1},{'-1':roots[0],'1':roots[1]});
+      for(const [i,length] of sizes.entries()){
+        const parts=expansionPermanentPair(species,{development:length,symmetry:.95,girth:1,curve:1,width:1},{'-1':roots[0],'1':roots[1]});
         if(parts.length!==2)throw Error('Missing measured horn paths');
         const horns=new T.Group();horns.scale.setScalar(.01);a.head.add(horns);
-        for(const part of parts)horns.add(new T.Mesh(skin([part],false,false,false),new T.MeshStandardMaterial({color:0x211f1c,roughness:.78})));
+        for(const part of parts)horns.add(new T.Mesh(skin([part],false,false,false),new T.MeshStandardMaterial({color:species==='Mountain goat'?0x211f1c:0xd8cfb2,roughness:.78})));
         scores.push({length,measures:measure(parts)});
         a.root.updateMatrixWorld(true);const focus=a.head.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.10,0));
         for(const [j,angle] of [[0,new T.Vector3(.23,.10,1.30)],[1,new T.Vector3(1.05,.23,.8)]]){
@@ -113,9 +114,9 @@ with sync_playwright() as pw:
       }
       const img=sheet.toDataURL('image/jpeg',.94);a.dispose();renderer.dispose();
       return {rootCoordinatesHeadCm:roots,bodyRevisionAssigned:false,visualAcceptance:false,scores,img};
-    }""")
-    assert not errors,errors
-    data=hornless.pop("img")
-    (out/"mountain-goat-seating-review.jpeg").write_bytes(base64.b64decode(data.split(",",1)[1]))
-    (out/"mountain-goat-seating-report.json").write_text(json.dumps(hornless,indent=2))
+    }""",{"species":species,"assetName":asset_name,"sizes":sizes})
+      assert not errors,errors
+      data=hornless.pop("img")
+      (out/(asset_name+"-seating-review.jpeg")).write_bytes(base64.b64decode(data.split(",",1)[1]))
+      (out/(asset_name+"-seating-report.json")).write_text(json.dumps(hornless,indent=2))
     browser.close()

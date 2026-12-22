@@ -1,4 +1,4 @@
-"""Review-only donor horn separation with two closed scalp sockets.
+"""Review-only donor crown separation with closed scalp/jaw sockets.
 Never assign a body revision or ship until actual reconstructed cap,
 individual horn seating and morphology are approved visually.
 """
@@ -33,9 +33,9 @@ def loops(faces):
             loop.append(v);v=directed.pop(v)
         output.append(loop)
     return output
-def triangulate(loop,p):
+def triangulate(loop,p,axes=(0,2)):
     # Ear clipping on the nearly horizontal roots; preserve oriented winding.
-    xy=p[:,[0,2]]
+    xy=p[:,list(axes)]
     def cross(a,b,c):
         u,v=xy[b]-xy[a],xy[c]-xy[a];return u[0]*v[1]-u[1]*v[0]
     area=sum(xy[a,0]*xy[b,1]-xy[b,0]*xy[a,1] for a,b in zip(loop,loop[1:]+loop[:1]))
@@ -50,26 +50,39 @@ def triangulate(loop,p):
             result.append((a,b,c));work.pop(i);break
         else:raise ValueError("Irregular or degenerate scalp ring")
     return result+[tuple(work)]
-def build(source,dest):
+def build(source,dest,species="mountain-goat"):
     doc,buf,read=read_glb(source)
     extra=doc['asset']['extras']
-    assert extra['sourceSha256']=='6975ac68105d95f26ae4307aa9b90a532104c875450bb15018d6bb95156e7462'
+    expected={
+       'mountain-goat':'6975ac68105d95f26ae4307aa9b90a532104c875450bb15018d6bb95156e7462',
+       'wild-boar':'7b0a5b2a02b54ff356dad8936289fb12259dd20697e3e1ba8626032f0f5b40a1'}
+    assert extra['sourceSha256']==expected[species]
     mesh=doc['meshes'][0]['primitives'][0];p=read(mesh['attributes']['POSITION']);f=read(mesh['indices']).reshape(-1,3).astype(int)
-    # Exact donor p is metres after shared rig normalization. Skull below
-    # the 1.005m plane remains intact; horns are within the narrow lateral band.
-    mask=(p[:,1]>1.005)&(abs(p[:,2])<.1)
+    # Exact donor p is metres after shared rig normalization.
+    if species=="mountain-goat":
+        # Top skull plane isolates its two upright horns.
+        mask=(p[:,1]>1.005)&(abs(p[:,2])<.1)
+        axes=(0,2);expected_faces=557
+    else:
+        # Actual rendered boar muzzle inspection: isolate paired pale
+        # canines beyond the lateral jaw, retaining nose and cheeks.
+        mask=(p[:,0]>.595)&(p[:,0]<.70)&(p[:,1]>.43)&(p[:,1]<.60)&(abs(p[:,2])>.08)
+        axes=(0,1);expected_faces=573
     keep=f[~np.any(mask[f],axis=1)]
     pos,inv=np.unique(np.round(p,5),axis=0,return_inverse=True)
     rings=loops(inv[keep])
-    assert len(rings)==2 and all(15<=len(r)<=20 for r in rings)
-    assert all(abs(pos[r,2].mean())>.02 and np.ptp(pos[r,1])<.03 for r in rings)
+    assert len(rings)==2
+    if species=="mountain-goat":
+        assert all(15<=len(r)<=20 and abs(pos[r,2].mean())>.02 and np.ptp(pos[r,1])<.03 for r in rings)
+    else:
+        assert all(20<=len(r)<=25 and abs(pos[r,2].mean())>.06 and np.ptp(pos[r,2])<.025 for r in rings)
     representative={}
     for i in keep.flatten():representative.setdefault(inv[i],i)
-    caps=[t for ring in rings for t in triangulate(ring,pos)]
+    caps=[t for ring in rings for t in triangulate(ring,pos,axes)]
     new=np.array([tuple(representative[i] for i in t) for t in caps])
     full=np.concatenate((keep,new),axis=0)
     assert all(n==2 for n in edge_counts(inv[full]).values()),'Scalp seam is not closed'
-    assert len(f)-len(keep)==557 and len(full)>len(f)*.96
+    assert len(f)-len(keep)==expected_faces and len(full)>len(f)*.96
     # Compact away unused donor-horn vertices as well as their faces.
     # Preserve the source UV, normals and weights of every retained vertex.
     used,remap=np.unique(full,return_inverse=True);full=remap.reshape(-1,3)
@@ -84,7 +97,7 @@ def build(source,dest):
     index=mesh['indices'];dtype=np.dtype({5123:'<u2',5125:'<u4'}[doc['accessors'][index]['componentType']])
     replace(index,full.reshape(-1,1).astype(dtype),34963)
     doc['buffers'][0]['byteLength']=len(buf);buf.extend(bytes(-len(buf)%4))
-    extra['review']='HORNLESS SCALP CAP / NOT FOR LIVE GAME';extra['reviewOnly']=True
+    extra['review']=species.upper()+' RECONSTRUCTED TROPHY SOCKET / NOT FOR LIVE GAME';extra['reviewOnly']=True
     roots=sorted([np.mean(pos[r],axis=0).tolist() for r in rings],key=lambda r:r[2])
     extra['reviewRootsMeters']=roots
     nodes=doc['nodes'];parents={child:i for i,n in enumerate(nodes) for child in n.get('children',[])}
@@ -103,5 +116,6 @@ def build(source,dest):
 if __name__=='__main__':
     root=Path(sys.argv[1] if len(sys.argv)>1 else 'candidate-output')
     folder=root/'trophy-reconstruction';folder.mkdir(exist_ok=True)
-    report=build(root/'animated-candidates'/'mountain-goat.glb',folder/'mountain-goat-hornless.glb')
-    (folder/'mountain-goat-hornless.json').write_text(json.dumps(report,indent=2));print(report)
+    for species,target in [('mountain-goat','mountain-goat-hornless'),('wild-boar','wild-boar-tuskless')]:
+        report=build(root/'animated-candidates'/(species+'.glb'),folder/(target+'.glb'),species)
+        (folder/(target+'.json')).write_text(json.dumps(report,indent=2));print(report)
