@@ -159,7 +159,7 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
  if(needsRest&&!cover&&fatigue>.65){
    const sheltered=(x,z)=>!water(x,z)&&obstacles.some(o=>o.tree&&Math.hypot(x-o.x,z-o.z)<4);
    const local=dry.filter(v=>sheltered(v.x,v.z));
-   const goal=local[0]??visitorResourceGoal(p,habitat,clear,sheltered);
+   const goal=local[0]??visitorShelterGoal(p,habitat,obstacles,clear,sheltered);
    if(goal)return travel(goal);
  }
  if(group&&Math.hypot(group.x-p.x,group.z-p.z)>2.5&&r()<.55){
@@ -204,4 +204,26 @@ export function visitorResourceGoal(position,habitat,clear,resource){
  }
  goals.sort((a,b)=>a.distance-b.distance);
  return goals.length?{x:goals[0].x,z:goals[0].z}:null;
+}
+
+/** Search actual sheltered terrain without missing narrow tree-cover bands. */
+export function visitorShelterGoal(position,habitat,obstacles,clear,sheltered){
+ const half=habitat?.half??15,far=habitat?.far??27;
+ if(!Number.isFinite(half)||half<=0||!Number.isFinite(far)||far<10)return null;
+ let best=null,distance=Infinity;
+ // Sample the usable cover annulus around actual trees. Broad radial
+ // samples from the animal can miss a narrow ring between trunk and cover.
+ for(const tree of obstacles){
+  if(!tree.tree||!Number.isFinite(tree.r)||tree.r<0||tree.r+.8>=4)continue;
+  if(Math.hypot(tree.x-position.x,tree.z-position.z)>28)continue;
+  const radius=(tree.r+.8+4)/2;
+  for(let i=0;i<12;i++){
+   const angle=i*Math.PI/6,x=tree.x+radius*Math.cos(angle),z=tree.z+radius*Math.sin(angle);
+   if(x<-half||x>half||z<-far||z>-10)continue;
+   const d=Math.hypot(x-position.x,z-position.z);
+   if(d<=1.5||d>24||d>=distance||!clear(x,z)||!sheltered(x,z))continue;
+   best={x,z};distance=d;
+  }
+ }
+ return best??visitorResourceGoal(position,habitat,clear,sheltered);
 }
