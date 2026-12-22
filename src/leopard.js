@@ -164,9 +164,9 @@ function leopardPigment(mesh,appearance){
  };
  m.needsUpdate=true;
 }
-export function candidateLeopard(asset,scene,genes=null){
+export function candidateLeopard(asset,scene,genes=null,sharedScene=null){
  const appearance=leopardAppearance(genes);
- const outer=new T.Group(),root=rigInstance(asset.scene,new T.Sphere(new T.Vector3(),150));
+ const outer=new T.Group(),root=rigInstance(asset.scene,new T.Sphere(new T.Vector3(),150),sharedScene);
  outer.add(root);scene.add(outer);
  const meshes=[];root.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o)});
  if(meshes.length!==1||meshes[0].skeleton.bones.length!==47)throw Error("Unexpected leopard donor rig");
@@ -230,13 +230,13 @@ export function candidateLeopard(asset,scene,genes=null){
  return {root:outer,meshes,pose,appearance,neutralSize,clipDuration:clip.duration,dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(root);for(const m of meshes)releaseSkin(m);outer.removeFromParent();}};
 }
 
-// Candidate field adapter, not registered as a playable model. Solve motion
+// Solve motion in a staging coordinate frame for each field actor. Solve motion
 // in an identity coordinate frame before applying live terrain/yaw. This
 // avoids baking the actor's world transform into the cached paw orientations.
 export function leopard(asset,scene,spec,boss,genes){
  const stage=new T.Scene(),actor=new T.Group();
  const appearance=leopardAppearance(genes);
- const animal=candidateLeopard(asset,stage,genes?{...genes,unit:1}:null);
+ const animal=candidateLeopard(asset,stage,genes?{...genes,unit:1}:null,scene);
  actor.scale.setScalar(appearance.unit);
  actor.add(animal.root);scene.add(actor);
  const mesh=animal.meshes[0],point=new T.Vector3();
