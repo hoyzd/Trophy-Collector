@@ -56,3 +56,5 @@ Campaign source `1b7881b0c01394ed9b85b9a8f7f0d0ad23f1b44b` now remote (Phase6 pa
 ## Latest exact wildlife alternatives
 
 Updated shared wildlife adapter retains exact separately authored sex and scoped seasonal models, with no promotion to live. See wildlife-readiness-coverage for manifest hashes and independent evidence. Test scenario 795 wildlife / 196 economy / 812 unique blockers / no region release, 4/4 combined tests. No gear or campaign runtime changes in this checkpoint.
+
+Latest exact Emu provenance and Eastern tom/hen revised review evidence: bdf445676ce683715bda7faf9b98a7cb6d0ff8f2. Coverage 32 review-only, 76 missing, zero rejected metadata records; release blockers remain 795/196/812, prefix0. Source-pinned diagnostic digest 3bfc2a466251bb12dcdc6f43bda931d8ffaa238c2ec7c633673ee9dc245b4fcd, 4/4 combined tests. No release.

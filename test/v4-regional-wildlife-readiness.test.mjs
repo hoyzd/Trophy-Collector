@@ -199,3 +199,12 @@ test("exact Dusky sex models, licensed flight LOD pairs and limited winter varia
   else assert.ok(index.invalid.some(x=>x.source==="flightless"));
  }
 });
+
+ test("license and provenance required for exact flightless bird, and accepted stage cannot expose emu",async t=>{
+  const source=await authored(t);if(!source)return;const e=source.manifests.flightlessCandidates?.[0];if(!e?.license||!e.provenance){t.skip("Independent explicit emu provenance not present");return;}
+  const idx=collectWildlifeReviewCandidates({flightlessCandidates:[e,e]});assert.equal(idx.candidates.get("Emu").length,1);
+  assert.equal(collectWildlifeReviewCandidates({flightlessCandidates:[{...e,license:null}]}).candidates.size,0);
+  assert.equal(collectWildlifeReviewCandidates({flightlessCandidates:[{...e,provenance:null}]}).candidates.size,0);
+  assert.equal(collectWildlifeReviewCandidates({flightlessCandidates:[{...e,species:"Struthio camelus"}]}).candidates.size,0);
+  const row=auditRegionalWildlifeReadiness(source).regions.find(r=>r.region==="australian-outback").roster.find(x=>x.label==="Emu");assert.equal(row.status,"review-only-candidate");assert.equal(row.modelAvailable,false);assert.equal(row.manualVisualApproved,false);
+ });
