@@ -9,7 +9,11 @@ import numpy as np
 from PIL import Image,ImageDraw
 root=Path(sys.argv[1])
 out=root/'pose-review';out.mkdir(exist_ok=True)
-profiles=json.loads((Path(__file__).parent/'sources.json').read_text())
+if '--serpents' in sys.argv:
+    sys.path.insert(0,str(Path(__file__).parent.parent/'phase7-serpents'))
+    from build_serpents import CONFIG as profiles
+else:
+    profiles=json.loads((Path(__file__).parent/'sources.json').read_text())
 def load(path):
     data=path.read_bytes();n=struct.unpack_from('<I',data,12)[0]
     return json.loads(data[20:20+n]),data[28+n:]
@@ -58,13 +62,15 @@ def inspect(name):
         for k in range(4):
             result+=np.einsum('nij,nj->ni',matrices[indices[:,k]],hp)[:,:3]*weights[:,k,None]
         return result
-    walk=next((c for c in doc['animations'] if c['name'] in ('Walk','Hop')),None)
+    walk=next((c for c in doc['animations'] if c['name'] in ('Walk','Hop','Slither')),None)
     extra='Display' if 'fan' in profiles[name] else 'Swim'; swim=next(c for c in doc['animations'] if c['name']==extra)
+    frames=len(read(walk['samplers'][0]['input']));quarter=(frames-1)//4;half=(frames-1)//2
+    move=walk['name']
     samples=[('Neutral side',pose(),0,0),('Neutral overhead',pose(),0,-math.pi/2),
-             ('Neutral oblique',pose(),.50,-.35),('Walk 0/24',pose(walk,0),0,-.20),
-             ('Walk 6/24',pose(walk,6),0,-.20),('Walk 12/24 overhead',pose(walk,12),0,-math.pi/2),
-             (extra+' 0/24 overhead',pose(swim,0),0,-math.pi/2),(extra+' 6/24',pose(swim,6),.30,-.35),
-             (extra+' 12/24 overhead',pose(swim,12),0,-math.pi/2)]
+             ('Neutral oblique',pose(),.50,-.35),(move+' start',pose(walk,0),0,-.20),
+             (move+' quarter',pose(walk,quarter),0,-.20),(move+' half overhead',pose(walk,half),0,-math.pi/2),
+             (extra+' start overhead',pose(swim,0),0,-math.pi/2),(extra+' quarter',pose(swim,quarter),.30,-.35),
+             (extra+' half overhead',pose(swim,half),0,-math.pi/2)]
     edges=np.concatenate([faces[:,[0,1]],faces[:,[1,2]],faces[:,[2,0]]])
     rest=np.linalg.norm(p[edges[:,0]]-p[edges[:,1]],axis=1)
     keep=rest>max(1e-5,np.ptp(p[:,0])*.0005)
@@ -74,7 +80,7 @@ def inspect(name):
     # samples. A clean walk cannot hide a broken run or alert pose.
     for clip in doc['animations']:
         worst_clip=1.;lowest=0.
-        for frame in range(25):
+        for frame in range(len(read(clip['samplers'][0]['input']))):
             v=pose(clip,frame)
             ratio=np.linalg.norm(v[edges[:,0]]-v[edges[:,1]],axis=1)[keep]/rest[keep]
             worst_clip=max(worst_clip,float(np.percentile(np.maximum(ratio,1/np.maximum(ratio,1e-9)),99)))
@@ -106,6 +112,34 @@ def inspect(name):
             d.polygon(pts,fill=tuple(shaded[f]))
         d.text((x0+10,y0+5),label,fill=(230,235,230))
     sheet.save(out/(name+'.png'))
+    if '--serpents' in sys.argv:
+        # Detailed species head/eyes and dorsal pattern in actual pose.
+        # Keep the full mesh in the painter and clip projection naturally.
+        detail=Image.new('RGB',(1020,660),(25,31,32));dd=ImageDraw.Draw(detail)
+        alert=next(c for c in doc['animations'] if c['name']=='Alert')
+        for i,(label,verts,theta,pitch) in enumerate([
+                ('Head side',pose(),0,0),('Head dorsal',pose(),0,-math.pi/2),
+                ('Alert oblique',pose(alert,12),.22,-.62),
+                ('Midbody scales side',pose(),0,0),('Midbody dorsal',pose(),0,-math.pi/2),
+                ('Midbody oblique',pose(),.3,-.6)]):
+            left=i%3*340;top=i//3*330
+            c,s=math.cos(theta),math.sin(theta);cp,sp=math.cos(pitch),math.sin(pitch)
+            x=verts[:,0]*c+verts[:,2]*s;z0=-verts[:,0]*s+verts[:,2]*c
+            y=verts[:,1]*cp+z0*sp;z=-verts[:,1]*sp+z0*cp
+            bind_region=p[:,0]>p[:,0].max()-.28 if i<3 else np.abs(p[:,0])<.22
+            selected=faces[bind_region[faces].all(1)]
+            fmask=bind_region[faces].all(1)
+            inds=np.flatnonzero(bind_region)
+            scale=min(300/max(np.ptp(x[inds]),1e-8),265/max(np.ptp(y[inds]),1e-8))
+            cx=(x[inds].min()+x[inds].max())/2;cy=(y[inds].min()+y[inds].max())/2
+            coords=np.column_stack((left+170+(x-cx)*scale,top+175-(y-cy)*scale))
+            v3=verts[selected];norm=np.cross(v3[:,1]-v3[:,0],v3[:,2]-v3[:,0])
+            norm/=np.maximum(np.linalg.norm(norm,axis=1)[:,None],1e-12)
+            shade=.56+.44*np.abs(norm@np.array([.28,.83,.48]));marked=np.clip(colors[fmask]*shade[:,None],0,255).astype(int)
+            for f in np.argsort(z[selected].mean(axis=1)):
+                dd.polygon([tuple(coords[j]) for j in selected[f]],fill=tuple(marked[f]))
+            dd.text((left+8,top+8),label+' — actual mesh',fill=(230,235,230))
+        detail.save(out/(name+'-detail.png'))
     return {'species':name,'status':'pose-review-required','edgeStretchP99':round(worst,3),'lowestVertexM':round(ground,4),'bindHeightM':round(float(np.ptp(p[:,1])),3),'bindProjectedLengthM':round(float(np.ptp(p[:,0])),3),'locomotionClip':walk['name'] if walk else None,'clipMetrics':clip_metrics,
         'sourceReplacementRequired':bool(profiles[name].get('sourceReplacementRequired')),
         'releaseReady':False,'numericRepairFlag':any(c['requiresRepair'] for c in clip_metrics.values()) or walk is None or bool(profiles[name].get('sourceReplacementRequired'))}
