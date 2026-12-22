@@ -356,3 +356,16 @@ export function claimCompanion(w,c,spec,record,active){
  if(!w.regions[c]?.[spec.name]?.includes(record)||record.seen===tick||active.has(record.seed))return false;
  record.seen=tick;return true;
 }
+
+// Only a present, calm, compatible resident can serve as a social destination.
+// Juveniles prefer their actual mother to a closer unrelated adult.
+export function socialLeader(actor,herd,tick,month){
+ const record=actor.record,p=actor.root.position;
+ if(!record)return null;
+ const candidates=herd.filter(b=>b!==actor&&b.spec===actor.spec&&b.record&&!b.departing&&
+  !["down","flee","charge","alert","trot"].includes(b.mode)&&
+  socialCompanion(actor.spec,record,b.record,tick,month)&&b.root.position.distanceTo(p)<18);
+ const mother=candidates.find(b=>record.parents?.[0]===b.record.seed&&tick-record.born<24);
+ const target=mother??candidates.reduce((best,b)=>!best||b.root.position.distanceToSquared(p)<best.root.position.distanceToSquared(p)?b:best,null);
+ return target?{x:target.root.position.x,z:target.root.position.z,family:target===mother}:null;
+}
