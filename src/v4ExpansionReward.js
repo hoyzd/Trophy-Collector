@@ -2,7 +2,7 @@ import {readExpansionProgress,expansionProgressAt,validateExpansionArchive} from
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 // Stage progression and its reward as one profile write, not two separate
 // saves. Revert in-memory progress and wallet if persistence is unsuccessful.
-export function commitExpansionReward(account,next,expected,reward,xp,persist,report=null,species=[]){
+export function commitExpansionReward(account,next,expected,reward,xp,persist,report=null,species=[],registry){
  if(!account||typeof persist!=="function"||![reward,xp,account.credits,account.xp].every(nat))return false;
  const current=readExpansionProgress(account.expansionProgress),before=readExpansionProgress(expected),after=readExpansionProgress(next);
  if(!current||!before||!after||JSON.stringify(current)!==JSON.stringify(before)||
@@ -14,7 +14,7 @@ export function commitExpansionReward(account,next,expected,reward,xp,persist,re
   if(!report||report.expansionTrophy!==step.id||report.c!==slot||report.reward!==reward||report.xp!==xp||!Array.isArray(account.harvests)||account.harvests.some(r=>r.expansionTrophy===step.id))return false;
  }else if(report)return false;
  if(report&&JSON.stringify(after.receipts.at(-1).proof)!==JSON.stringify(report))return false;
- if(!validateExpansionArchive(after,[...(account.harvests??[]),...(report?[report]:[])],species))return false;
+ if(!validateExpansionArchive(after,[...(account.harvests??[]),...(report?[report]:[])],species,registry))return false;
  const credits=account.credits+reward,totalXp=account.xp+xp;
  if(!nat(credits)||!nat(totalXp))return false;
  let savedReport=null;

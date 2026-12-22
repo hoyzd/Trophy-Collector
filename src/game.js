@@ -303,7 +303,7 @@ export function restore(raw) {
     !validAccount(s) ||
     !validAccount(s.freeHunt,true) ||
     !readExpansionProgress(s.freeHunt.expansionProgress) ||
-    !validateExpansionArchive(s.freeHunt.expansionProgress,s.freeHunt.harvests,species) ||
+    !validateExpansionArchive(s.freeHunt.expansionProgress,s.freeHunt.harvests,species,expansionBuildRegistry()) ||
     !validTrials(s.freeHunt,species,validReport,ratings) ||
     ("wildlife" in s.freeHunt && (!validWildlife(s.freeHunt.wildlife,regions)||
       Object.values(s.freeHunt.wildlife.regions).some(r=>Object.values(r).some(g=>g.some(a=>a.regionalWound&&

@@ -59,7 +59,7 @@ test("atomic expansion harvest uses exact resident and report and does not expos
 });
 test("named trophy session binds actual profile, site and captured settled contact",()=>{
  const spec=species.find(s=>s.name==="Mule"),id=expansionDraft(8).definition.gates[0].trophy;
- const profile={id,region:8,site:0,species:spec.name,bodyVersion:"mule-1",genes:genetics(spec,"cd".repeat(16)),models:[0],reward:400,xp:80};
+ const profile={id,region:8,site:0,species:spec.name,revision:"fixture-v1",requiredClass:"rifle",bodyVersion:"mule-1",genes:genetics(spec,"cd".repeat(16)),models:[0],reward:400,xp:80};
  const h={free:true,c:8,gun:0,expansionField:{id:"colorado",site:0},expansionTrophy:profile};
  const session=createTrophySession(profile,0,species.indexOf(spec));
  const launch={contract:{id,region:8,site:0,survey:false,readiness:"reviewed",objective:{protect:[],requirements:[{kind:"harvest",count:1,distinctBy:"animalId",where:{site:0,species:spec.name}}]}},trophy:profile,field:h.expansionField,equipped:0,session};
@@ -70,6 +70,7 @@ test("named trophy session binds actual profile, site and captured settled conta
  assert.equal(field.recoverTrophy(actor,{distance:70,date:120}),true);
  assert.equal(field.finish().complete,true);assert.equal(field.finish(),null);
  assert.equal(session.completedResult().report.genes.seed,profile.genes.seed);
+ assert.equal(session.completedResult().report.encounterVersion,profile.revision);assert.equal(session.completedResult().report.requiredClass,profile.requiredClass);
 });
 test("only a fully reviewed contiguous expansion registry may append canonical rosters",()=>{
  const d=expansionDraft(8),catalog=expansionCatalog[0],all=catalog.species.map(label=>({name:canonicalExpansionSpecies(label)})),traits=Object.fromEntries(all.map(s=>[s.name,[1,1]]));

@@ -8,6 +8,7 @@ import {canonicalExpansionSpecies} from "./v4ExpansionRoster.js";
 import {evaluateObjective} from "./v4ExpansionObjectives.js";
 import {validContact} from "./impact.js";
 import {validGenes} from "./genetics.js";
+import {validEncounterVersion,validEquipmentClass,matchingTrophyIdentity,sameArchivedData} from "./v4ExpansionTrophyIdentity.js";
 
 const slots=Object.freeze(Array.from({length:12},(_,i)=>i+8));
 const ordered=new Map(slots.map(slot=>{
@@ -35,7 +36,7 @@ function contractProof(job,proof){
  return result?.complete===true&&result.failed===false;
 }
 function trophyProof(slot,id,report){
- return plain(report)&&report.expansionTrophy===id&&report.c===slot&&nat(report.site)&&report.site<6&&
+ return plain(report)&&report.expansionTrophy===id&&validEncounterVersion(report.encounterVersion)&&validEquipmentClass(report.requiredClass)&&report.c===slot&&nat(report.site)&&report.site<6&&
   nat(report.id)&&nat(report.gun)&&nat(report.reward)&&nat(report.xp)&&nat(report.date)&&nat(report.distance)&&
   text(report.bodyVersion)&&validGenes(report.genes)&&report.genes.version===2&&
   Array.isArray(report.zones)&&Array.isArray(report.impacts)&&report.impacts.length>0&&report.impacts.length<=32&&
@@ -75,11 +76,11 @@ export function expansionProgressAt(raw,slot){
  return {contracts:done.filter(j=>j.kind==="contract").length,trophies:done.filter(j=>j.kind==="trophy").length,
   complete:completed===jobs.length,next:next?{kind:next.kind,id:next.id}:null};
 }
-export function expansionRegionAccess(raw,slot,{legacyComplete,readySlots,harvests,species}={}){
+export function expansionRegionAccess(raw,slot,{legacyComplete,readySlots,harvests,species,registry}={}){
  const state=readExpansionProgress(raw),index=slots.indexOf(slot);
  if(!state||index<0)return {available:false,reason:"unknown"};
  if(legacyComplete!==true)return {available:false,reason:"legacy"};
- if(state.receipts.some(r=>r.kind==="trophy")&&!validateExpansionArchive(state,harvests,species))return {available:false,reason:"archive"};
+ if(state.receipts.some(r=>r.kind==="trophy")&&!validateExpansionArchive(state,harvests,species,registry))return {available:false,reason:"archive"};
  if(!slots.slice(0,index).every(s=>state.completed[s]===45))return {available:false,reason:"previous"};
  if(!Array.isArray(readySlots)||!slots.slice(0,index+1).every(s=>readySlots.includes(s)))return {available:false,reason:"review"};
  return {available:true,reason:null};
@@ -92,17 +93,15 @@ export function canLaunchExpansion(raw,slot,kind,id,access){
 }
 // For integration with the canonical saved-harvest validator: trophy proof
 // must also correspond to the exact archived recovered animal.
-export function validateExpansionArchive(raw,harvests,species){
+export function validateExpansionArchive(raw,harvests,species,registry){
  const state=readExpansionProgress(raw);
  if(!state||!Array.isArray(harvests)||!Array.isArray(species))return false;
  const trophies=state.receipts.filter(r=>r.kind==="trophy");
  const archived=harvests.filter(r=>r?.expansionTrophy!==undefined);
- return archived.length===trophies.length&&trophies.every(r=>{
-  const target=expansionCatalog[r.region-8]?.chapters.find(c=>c.trophy.id===r.id)?.trophy;
-  return target&&species[r.proof.id]?.name===canonicalExpansionSpecies(target.species)&&
-    archived.filter(a=>a.expansionTrophy===r.id).length===1&&
-    JSON.stringify(archived.find(a=>a.expansionTrophy===r.id))===JSON.stringify(r.proof);
- });
+ if(archived.length!==trophies.length||new Set(trophies.map(r=>r.proof.genes.seed)).size!==trophies.length)return false;
+ return trophies.every(r=>matchingTrophyIdentity(r.proof,species,registry)&&
+   archived.filter(a=>a.expansionTrophy===r.id).length===1&&
+   sameArchivedData(archived.find(a=>a.expansionTrophy===r.id),r.proof));
 }
 export function createExpansionProgression({read,access,commit}={}){
  if(typeof read!=="function"||typeof access!=="function"||typeof commit!=="function")return null;

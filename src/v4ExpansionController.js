@@ -14,10 +14,10 @@ export function createExpansionController({state,registry,legacyComplete,persist
  if(registry instanceof Map)for(const [slot,value] of registry){try{reviewed.set(slot,JSON.parse(JSON.stringify(value)));}catch{}}
  if(!account||typeof legacyComplete!=="function"||typeof persist!=="function")return null;
  let bridge;
- const access=()=>({legacyComplete:legacyComplete()===true,readySlots:bridge?.readySlots()??[],harvests:account.harvests,species});
+ const access=()=>({legacyComplete:legacyComplete()===true,readySlots:bridge?.readySlots()??[],harvests:account.harvests,species,registry:reviewed});
  let active=null,reward=null,serial=0;
  const progression=createExpansionProgression({read:()=>account.expansionProgress,access,
-  commit:(next,before)=>!!reward&&commitExpansionReward(account,next,before,reward.credits,reward.xp,persist,reward.report??null,species)});
+  commit:(next,before)=>!!reward&&commitExpansionReward(account,next,before,reward.credits,reward.xp,persist,reward.report??null,species,reviewed)});
  bridge=createExpansionCampaignBridge({engine:expansionObjectiveEngine,registry:reviewed,canLaunch:progression.canLaunch});
  function open(slot,id,gun,kit,kind){
    if(active)return null;

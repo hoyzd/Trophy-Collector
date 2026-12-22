@@ -103,14 +103,32 @@ test("a trophy receipt without the exact matching archived recovery cannot unloc
  const draft=expansionDraft(8),trophy=draft.definition.gates[0].trophy;
  let state=empty();for(let i=0;i<8;i++)state=appendContract(state,draft.jobs[i]);
  const spec=species.find(s=>s.name==="Mule");
- const report={expansionTrophy:trophy,c:8,site:0,id:species.indexOf(spec),gun:0,reward:300,xp:80,date:120,distance:81,bodyVersion:"mule-1",
+ const report={expansionTrophy:trophy,encounterVersion:"fixture-v1",requiredClass:"rifle",c:8,site:0,id:species.indexOf(spec),gun:0,reward:300,xp:80,date:120,distance:81,bodyVersion:"mule-1",
   genes:genetics(spec,"ab".repeat(16)),zones:["Lungs"],impacts:[{zone:"Lungs",path:[0],point:[0,0,0],direction:[1,0,0],contact:[0,0,0]}]};
  state={version:2,receipts:[...state.receipts,{region:8,id:trophy,kind:"trophy",proof:report}],completed:{8:9}};
  assert.ok(readExpansionProgress(state));
- assert.equal(validateExpansionArchive(state,[],species),false);
- assert.equal(validateExpansionArchive(state,[report,report],species),false);
- assert.equal(validateExpansionArchive(state,[{...report,site:1}],species),false);
- assert.equal(validateExpansionArchive(state,[report],species),true);
- assert.equal(expansionRegionAccess(state,8,{legacyComplete:true,readySlots,harvests:[],species}).reason,"archive");
- assert.equal(canLaunchExpansion(state,8,"contract",draft.jobs[8].id,{legacyComplete:true,readySlots,harvests:[report],species}),true);
+ const profile={id:trophy,region:8,site:0,species:spec.name,revision:report.encounterVersion,requiredClass:"rifle",permittedModels:[0],bodyVersion:report.bodyVersion,genes:report.genes,reward:report.reward,xp:report.xp};
+ const runtime={region:8,regionId:"colorado",trophyProfiles:{[trophy]:profile}};
+ const registry=new Map([[8,runtime]]);
+ assert.equal(validateExpansionArchive(state,[report],species),false);
+ assert.equal(validateExpansionArchive(state,[],species,registry),false);
+ assert.equal(validateExpansionArchive(state,[report,report],species,registry),false);
+ assert.equal(validateExpansionArchive(state,[{...report,site:1}],species,registry),false);
+ assert.equal(validateExpansionArchive(state,[report],species,registry),true);
+ assert.equal(expansionRegionAccess(state,8,{legacyComplete:true,readySlots,harvests:[],species,registry}).reason,"archive");
+ assert.equal(canLaunchExpansion(state,8,"contract",draft.jobs[8].id,{legacyComplete:true,readySlots,harvests:[report],species,registry}),true);
+ // A forged mirrored report and receipt cannot substitute a site, model,
+ // class, revision, genes or rewards when checked against authored identity.
+ for(const patch of [{site:1},{gun:1},{requiredClass:"shotgun"},{encounterVersion:"fixture-v2"},
+    {genes:genetics(spec,"ef".repeat(16))},{reward:9000},{bodyVersion:"wrong"}]){
+  const fake={...report,...patch},forged=structuredClone(state);forged.receipts.at(-1).proof=fake;
+  assert.equal(validateExpansionArchive(forged,[fake],species,registry),false);
+ }
+ // Later builds can retain an old immutable revision, preserving the real
+ // historical recovery without rewriting its phenotype or equipment.
+ const upgraded={...profile,revision:"fixture-v2",genes:genetics(spec,"bc".repeat(16))};
+ const historic=new Map([[8,{...runtime,trophyProfiles:{[trophy]:upgraded},trophyHistory:{[trophy]:[profile]}}]]);
+ assert.equal(validateExpansionArchive(state,[report],species,historic),true);
+ const noHistory=new Map([[8,{...runtime,trophyProfiles:{[trophy]:upgraded}}]]);
+ assert.equal(validateExpansionArchive(state,[report],species,noHistory),false);
 });
