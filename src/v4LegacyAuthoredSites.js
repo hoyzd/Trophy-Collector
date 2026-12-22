@@ -49,11 +49,23 @@ export function riftAuthoredSite(site,label){
  const value=Number.isInteger(site)&&site>=0&&site<riftSites.length?riftSites[site]:null;
  return value?.label===label?value:null;
 }
-const genericCandidates=Object.freeze([
- Object.freeze({region:2,regionId:"okavango",site:2,label:"Floodplain",viewpointId:"okavango.floodplain"})
-]);
+const okavangoRows=[
+ ["Ferry landing","okavango.outer-reed-edge","ferry-landing"],
+ ["Reed island","okavango.floodplain-shoulder","reed-island"],
+ ["Floodplain","okavango.floodplain","original-floodplain"],
+ ["Papyrus channel","okavango.western-bank-lane","papyrus-channel"],
+ ["Termite island","okavango.eastern-water-approach","termite-island"],
+ ["Elephant path","okavango.back-floodplain","elephant-path"]
+];
+const okavangoSites=Object.freeze(okavangoRows.map(([label,viewpointId,feature],site)=>Object.freeze({
+ region:2,regionId:"okavango",site,label,viewpointId,feature,revision:"okavango-authored-landmark-1"
+})));
+export function okavangoAuthoredSite(site,label){
+ const value=Number.isInteger(site)&&site>=0&&site<okavangoSites.length?okavangoSites[site]:null;
+ return value?.label===label?value:null;
+}
 export function legacyAuthoredSiteCandidate(region,site,label){
- const row=region===6?reserveAuthoredSite(site,label):region===0?serengetiAuthoredSite(site,label):region===1?riftAuthoredSite(site,label):genericCandidates.find(r=>r.region===region&&r.site===site&&r.label===label);
+ const row=region===6?reserveAuthoredSite(site,label):region===0?serengetiAuthoredSite(site,label):region===1?riftAuthoredSite(site,label):region===2?okavangoAuthoredSite(site,label):null;
  return row&&legacyViewpoint(region,row.viewpointId)?row:null;
 }
 export function auditLegacyAuthoredSites(authoredCatalog){

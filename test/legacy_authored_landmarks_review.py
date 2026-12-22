@@ -14,6 +14,8 @@ def review(kind):
         region=0;labels=["Dry wash","Termite flats","Herd crossing","River bank","Acacia ridge","Open savanna"];module_path="./src/v4SerengetiLandmarks.js";function_name="serengetiLandmarkScene";empty_site=5
     elif kind=="rift":
         region=1;labels=["Dry pass","Thorn trees","Salt truck bend","Lookout grove","Bus road","Escarpment"];module_path="./src/v4RiftLandmarks.js";function_name="riftLandmarkScene";empty_site=None
+    elif kind=="okavango":
+        region=2;labels=["Ferry landing","Reed island","Floodplain","Papyrus channel","Termite island","Elephant path"];module_path="./src/v4OkavangoLandmarks.js";function_name="okavangoLandmarkScene";empty_site=2
     else:
         raise ValueError("Unknown authored landmark region")
     out=Path(os.getenv(kind.upper()+"_LANDMARK_REVIEW_DIR",kind+"-landmark-review"))

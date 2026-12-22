@@ -98,7 +98,7 @@ export function composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline
   }
   obstacle(p,.3,"willow-trunk");features.push({kind:"willow",...p});return true;
  };
- const ribbon=(points,half,color,kind,roughness=.94)=>{
+ const ribbon=(points,half,color,kind,roughness=.94,isWater=kind==="spring-inlet"||kind==="river-channel")=>{
   // Continuous ground-following ribbon; actual triangles share the terrain
   // height function. No disconnected fake tracks or floating water.
   const verts=[],indices=[];
@@ -111,7 +111,7 @@ export function composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline
   }
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();
   const m=new T.Mesh(g,material(color,roughness));m.material.side=T.DoubleSide;group.add(m);
-  if(kind==="spring-inlet"||kind==="river-channel")for(let i=1;i<points.length;i++)wetSegments.push({a:points[i-1],b:points[i],half});
+  if(isWater)for(let i=1;i<points.length;i++)wetSegments.push({a:points[i-1],b:points[i],half});
   paths.push({kind,half,points:points.map(p=>({...p}))});features.push({kind,...points[Math.floor(points.length/2)]});return true;
  };
  const dispose=()=>{
@@ -134,7 +134,7 @@ export function composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline
  // blindly aiming at the old generic focal point. Prefer a wider dry camera
  // clearance from foreground cover, while retaining the tested safe minimum
  // and actual ray fallback for heavily wooded scenes.
- const tangible=features.filter(f=>f.kind!=="original-open-savanna"),focus=tangible.length?[
+ const tangible=features.filter(f=>!f.kind.startsWith("original-")),focus=tangible.length?[
   {x:tangible.reduce((x,f)=>x+f.x,0)/tangible.length,z:tangible.reduce((z,f)=>z+f.z,0)/tangible.length},
   ...tangible.map(f=>({x:f.x,z:f.z}))]:[];
  const rayCheck=clearSightline===undefined?undefined:(origin,target)=>clearSightline(animate,origin,target);
