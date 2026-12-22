@@ -165,3 +165,13 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Crocodile revision 2
 
 `crocodile-v2.glb` adapts [Crocodile by renceed](https://sketchfab.com/3d-models/crocodile-a1477140d1b94982bf37de25c76b9ede), ([embedded source reference](https://sketchfab.com/3d-models/a1477140d1b94982bf37de25c76b9ede)), published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) on the creator's public listing. The listing describes a creature model for a Skyrim mod; original authorship beyond the publisher's grant has not been independently established. Source acquired from the public [Objaverse archive](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-047/a1477140d1b94982bf37de25c76b9ede.glb). Adaptations: 19-joint skeleton, skin weights, normalized orientation, genetic frame/coat variations, articulated locomotion and threat display. Immutable rig blob dde5ac5ced4176b6949bd1fcd7fb0093803be827. No endorsement implied. Legacy reports without a body revision retain the classic renderer. Candidate release requires source-provenance and visual approval.
+
+### Original anatomical wildlife revisions
+
+`buffalo-v2.glb` (Buffalo, 27,228 triangles, 19 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `630ac2453971dec87babad4a6e8ffc0a09990a99`.
+
+`bushpig-v2.glb` (Bushpig, 31,328 triangles, 19 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, 280 curved feather or bristle surfaces, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `bd6d210d12a525aa1a94c0f0e3be04befe5ece3d`.
+
+`ostrich-v2.glb` (Ostrich, 45,084 triangles, 14 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, 214 curved feather surfaces, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `9e582cf8592ce6023d5a1b74c975f33dfd48b4ce`.
+
+Generated trophies continue to use measured in-game crown paths. Earlier reports and `ostrich-1` remain available. Reproduce the exact three binary assets with `node dev/build-authored-wildlife.mjs --out candidate-review`; the output manifest records byte counts, rig topology and SHA-256. No rejected donor assets are included. These are review candidates until actual field and visual validation passes.
