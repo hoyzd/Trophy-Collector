@@ -1,5 +1,6 @@
 import * as T from "../../vendor/three.module.min.js";
 import { tuck,restHeight } from "./stride.js";
+import { deerRagdoll } from "./ragdoll.js";
 import {visitorGait} from "../motion.js";
 import { traceTorso } from "../impact.js";
 import {shotFrameMatrix,sharedShotRig} from "../v4ShotPose.js";
@@ -254,6 +255,13 @@ export function fall(a, dt, height=level) {
   if (a.settled) return;
   const site=a.record?.trip?.site;
   if(site!==undefined && !a.root.visible)height=(x,z)=>elevation(site,x,z);
+  // Opt-in only for Ohio free-hunt whitetails; campaign and every other
+  // species retain their established collapse until separately validated.
+  if(a.ragdollEnabled){
+    deerRagdoll(a,dt,height);
+    shadow(a);
+    return;
+  }
   a.fall = (a.fall || 0) + dt;
   const last=a.impacts.at(-1);
   const hindFirst=last.zone==="Abdomen" || last.contact?.[0]<-.15;
