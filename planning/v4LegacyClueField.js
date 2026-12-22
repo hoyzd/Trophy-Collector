@@ -69,12 +69,44 @@ const brazilRows=[
 ];
 const brazilDescriptions=Object.freeze(brazilRows.map(([jobId,region,site,species,style,x,z])=>
  Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"brazil-clue-1"})));
-export const expansionClueDescriptors=region=>[...coloradoDescriptions,...floridaDescriptions,...brazilDescriptions].filter(d=>d.region===region).map(d=>({...d}));
-const byJob=new Map([...descriptions,...coloradoDescriptions,...floridaDescriptions,...brazilDescriptions].map(d=>[d.jobId,d]));
+const canadaRows=[
+ ["canada.lantern-clue",11,4,"Caribou","boreal-lantern-record",1.3,-19],
+ ["canada.willow-print",11,0,"Moose","willow-mud-print",-1.4,-15],
+ ["canada.velvet-clue",11,1,"Canada lynx","spruce-ear-record",1.4,-20],
+ ["canada.ashline-clue",11,5,"Gray wolf","cabin-muzzle-record",-1.3,-18],
+ ["canada.keeper-clue",11,5,"Grizzly","cabin-supply-record",2,-21]
+];
+const texasRows=[
+ ["texas.spotted-fork",12,3,"Axis deer","oak-fork-fragment",-1.4,-16],
+ ["texas.spur-clue",12,3,"Rio Grande turkey","ranch-spur-record",2.3,-17],
+ ["texas.fence-clue",12,5,"Whitetail","ranch-fence-scrape",1.4,-18],
+ ["texas.dust-muzzle",12,5,"Coyote","ranch-camera-record",-1.6,-20],
+ ["texas.bulldozer-clue",12,1,"Feral hog","overturned-sorghum",1.2,-18]
+];
+const authoredRows=(rows,revision)=>Object.freeze(rows.map(([jobId,region,site,species,style,x,z])=>
+ Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision})));
+const canadaDescriptions=authoredRows(canadaRows,"canada-clue-1"),texasDescriptions=authoredRows(texasRows,"texas-clue-1");
+const alaskaRows=[
+ ["alaska.ice-branch-clue",13,2,"Caribou","tundra-cairn-crown",1.4,-19],
+ ["alaska.white-curl",13,3,"Dall sheep","pale-talus-curl",-1.3,-20],
+ ["alaska.alder-palm",13,1,"Moose","alder-palm-fragment",1.2,-18],
+ ["alaska.sleet-clue",13,3,"Gray wolf","moraine-muzzle-record",2.2,-22],
+ ["alaska.tide-clue",13,0,"Kodiak bear","salmon-bank-record",-1.2,-18]
+];
+const outbackRows=[
+ ["australian-outback.dust-feather-clue",14,0,"Emu","outback-plumage",1.2,-19],
+ ["australian-outback.red-horn-clue",14,3,"Feral goat","rust-rock-horn",-1.3,-19],
+ ["australian-outback.ear-clue",14,4,"Red kangaroo","shade-ear-record",1.4,-20],
+ ["australian-outback.pale-tail",14,5,"Dingo","spinifex-pale-fibers",-1.5,-18],
+ ["australian-outback.dam-route",14,1,"Feral camel","dry-dam-route",1.5,-19]
+];
+const alaskaDescriptions=authoredRows(alaskaRows,"alaska-clue-1"),outbackDescriptions=authoredRows(outbackRows,"outback-clue-1");
+export const expansionClueDescriptors=region=>[...coloradoDescriptions,...floridaDescriptions,...brazilDescriptions,...canadaDescriptions,...texasDescriptions,...alaskaDescriptions,...outbackDescriptions].filter(d=>d.region===region).map(d=>({...d}));
+const byJob=new Map([...descriptions,...coloradoDescriptions,...floridaDescriptions,...brazilDescriptions,...canadaDescriptions,...texasDescriptions,...alaskaDescriptions,...outbackDescriptions].map(d=>[d.jobId,d]));
 // Earlier artwork revisions are archive-only. They can validate an exact
 // historic shipped review but never spawn an obsolete prop in live gameplay.
 const coloradoHistory=Object.freeze(coloradoDescriptions.map(d=>Object.freeze({...d,revision:"colorado-clue-1"})));
-const descriptorRevisions=new Map([...descriptions,...legacyHistory,...coloradoDescriptions,...coloradoHistory,...floridaDescriptions,...brazilDescriptions].map(d=>[d.jobId+"/"+d.revision,d]));
+const descriptorRevisions=new Map([...descriptions,...legacyHistory,...coloradoDescriptions,...coloradoHistory,...floridaDescriptions,...brazilDescriptions,...canadaDescriptions,...texasDescriptions,...alaskaDescriptions,...outbackDescriptions].map(d=>[d.jobId+"/"+d.revision,d]));
 export const archivedClueDescriptor=(jobId,revision)=>{const d=descriptorRevisions.get(jobId+"/"+revision);return d?{...d}:null;};
 const witnesses=new WeakMap();
 const finite=n=>typeof n==="number"&&Number.isFinite(n);
@@ -560,6 +592,212 @@ function buildClue(style,region){
    const blade=ball(.36,.20,.12,.20,.045,.095,0x96734f);blade.rotation.y=-.3;blade.rotation.z=.14;
    for(let i=0;i<9;i++)ring(-.27+i*.036,.08,.19+Math.sin(i*.7)*.021,.034,.012,0xa79777,0,Math.PI/2,i*.5);
    for(let i=0;i<4;i++)rod([-.47,.06+i*.012,-.14],[ -.58,.04+i*.014,-.16],.009,0xb89a72);
+   break;
+  }
+  case "boreal-lantern-record":{
+   // Weathered family trail lantern and hand-carved silhouette tag.
+   cylinder(0,.09,0,.18,.19,.11,0x616d66);
+   cylinder(0,.49,0,.15,.18,.07,0x62685f);
+   cylinder(0,.30,0,.13,.15,.32,0xa0b0a1,0,0,0,12);
+   for(let i=0;i<6;i++){const a=i*Math.PI/3;rod([Math.cos(a)*.15,.14,Math.sin(a)*.15],[Math.cos(a)*.13,.46,Math.sin(a)*.13],.015,0x505950);}
+   ring(0,.58,0,.13,.016,0x6a7066);
+   box(.24,.22,.05,.22,.19,.045,0xa28662,0,0,.13);
+   for(const side of [-1,1]){
+    rod([.24,.18,.08],[.24+side*.07,.28,.08],.008,0x5f5142);
+    rod([.24+side*.039,.23,.08],[.24+side*.096,.25,.08],.007,0x5f5142);
+   }
+   break;
+  }
+  case "willow-mud-print":{
+   organicPatch(1.45,1.15,0x665e4c);
+   print(-.27,-.26,1.65,.21,0x41392c);print(.24,.24,1.55,.18,0x463c2f);
+   for(let i=0;i<6;i++){
+    const x=.44+i*.021;
+    rod([x,.03,-.34],[x+.12*Math.sin(i),.32,.08+i*.04],.014,0x726b4e);
+    ball(x+.12*Math.sin(i),.31,.08+i*.04,.056,.014,.032,0x657a4d);
+   }
+   break;
+  }
+  case "spruce-ear-record":{
+   // Physical camera station and authored note; never claim a real camera image.
+   cylinder(0,.39,0,.075,.09,.78,0x5b4a3b,0,0,.12);
+   box(0,.59,.085,.23,.25,.12,0x465148);
+   ball(0,.66,.15,.043,.043,.012,0x2a342e);
+   box(0,.54,.15,.15,.06,.009,0x798375);
+   box(.20,.47,.03,.22,.18,.037,0x86765d,0,0,-.13);
+   box(.20,.48,.054,.18,.14,.007,0xd5c8a8,0,0,-.13);
+   for(const side of [-1,1]){
+    rod([.20,.45,.064],[.20+side*.058,.54,.064],.011,0x6e624e);
+    rod([.20+side*.058,.54,.064],[.20+side*.067,.578,.064],.006,0x423d33);
+   }
+   break;
+  }
+  case "cabin-muzzle-record":{
+   // Folded, pinned family observation notebook on a weathered cabin panel.
+   for(let i=0;i<3;i++)box(-.20+i*.20,.33,0,.18,.65,.07,i%2?0x79634a:0x65523e,0,0,.035*i);
+   box(0,.44,.046,.34,.23,.022,0xa69b7d);
+   box(0,.44,.061,.28,.18,.008,0xd5cfaf);
+   ball(0,.45,.070,.104,.045,.008,0x786f62);
+   ball(.043,.445,.078,.061,.032,.005,0xe2d7bc);
+   ball(.094,.451,.084,.018,.017,.008,0x4b4841);
+   for(let i=0;i<3;i++)box(-.078,.50-i*.024,.069,.058,.006,.006,0x746d60);
+   break;
+  }
+  case "cabin-supply-record":{
+   // Torn corner of an actual weathered supply crate, authored inspection tag.
+   for(let i=0;i<4;i++){
+    box(-.32+i*.21,.18,-.23,.19,.34,.055,i%2?wood:old);
+    if(i!==2)box(-.32+i*.21,.18,.23,.19,.34,.055,i%2?wood:old);
+   }
+   for(const x of [-.43,.43])box(x,.18,0,.06,.34,.49,old);
+   box(0,.04,0,.89,.08,.51,0x726047);
+   for(let i=0;i<5;i++)rod([.08,.12+i*.025,.25],[.19+i*.018,.31+i*.013,.24],.013,0xb39b73);
+   box(-.18,.35,-.01,.22,.15,.015,0xc2b18b,0,.18,-.07);
+   for(let i=0;i<4;i++)box(-.23,.365,-.05+i*.025,.10,.006,.008,0x6a6250);
+   break;
+  }
+  case "oak-fork-fragment":{
+   organicPatch(.89,.65,0x8d7951);
+   rod([-.32,.055,-.05],[.30,.28,.10],.038,0xc7b99b);
+   rod([-.02,.18,.035],[.07,.43,.13],.024,0xd9c9a9);
+   rod([.15,.23,.07],[.32,.46,-.01],.021,0xcbbb9f);
+   for(let i=0;i<7;i++){
+    const a=i*1.6;const leaf=ball(Math.sin(a)*.35,.03,Math.cos(a)*.24,.075,.007,.039,i%2?0x816849:0x9a8358);leaf.rotation.y=a;
+   }
+   break;
+  }
+  case "ranch-spur-record":{
+   // Distinct feather and small curved marked fragment in the ranch grass.
+   organicPatch(.76,.58,0x9e885d);
+   rod([-.32,.047,-.1],[.31,.095,.11],.012,0xcaaf81);
+   for(let i=0;i<12;i++)for(const side of [-1,1])rod([-.27+i*.043,.055,-.07+i*.014],[-.32+i*.054,.062,-.07+i*.014+side*Math.sin((i+1)*Math.PI/14)*.12],.006,i%2?0x5e4b3a:0xa98f65);
+   const pts=[[-.11,.045,.15],[-.04,.085,.18],[.04,.13,.20],[.08,.17,.195]];
+   for(let i=1;i<pts.length;i++)rod(pts[i-1],pts[i],.026-i*.004,0xb6a58a);
+   break;
+  }
+  case "ranch-fence-scrape":{
+   // Aged ranch fence section, actual scrape on worn wood. No live animal.
+   for(const x of [-.60,.59])box(x,.56,-.03,.13,1.12,.14,0x786149,0,0,x>0?.035:-.04);
+   for(const y of [.37,.77]){rod([-.60,y,-.12],[.59,y-.07,-.07],.014,0x77796e);
+    for(let i=0;i<7;i++){const x=-.49+i*.16;rod([x,y-.03,-.12],[x+.038,y+.025,-.10],.006,0x77796e);}}
+   for(let i=0;i<4;i++)rod([.535,.42+i*.07,.047],[.59,.49+i*.07,.05],.010,0xc3a378);
+   break;
+  }
+  case "ranch-camera-record":{
+   // Trail station, with a separately marked survey tag instead of fake image.
+   box(0,.45,0,.115,.90,.10,0x6b5841,0,0,-.04);
+   box(0,.76,.072,.25,.26,.14,0x646b55,0,0,.035);
+   ball(0,.81,.151,.048,.045,.016,0x2e342d);
+   box(0,.71,.151,.16,.053,.009,0x929988);
+   box(.18,.56,.04,.22,.17,.032,0xb49865,0,0,.12);
+   ball(.19,.565,.061,.078,.034,.009,0x8e8069);
+   ball(.22,.56,.070,.048,.024,.006,0xd0c7ad);
+   break;
+  }
+  case "overturned-sorghum":{
+   organicPatch(1.45,1.1,0x68533d);
+   for(let i=0;i<9;i++){const a=i*1.93;ball(Math.sin(a)*.57,.056,Math.cos(a)*.41,.11,.046,.073,i%2?0x756248:0x524435);}
+   print(-.28,-.17,1.1,.08,0x433a2d);print(.26,.20,1.2,.13,0x433a2d);
+   for(let i=0;i<6;i++){
+    const x=-.53+i*.20,z=-.31+Math.sin(i*1.3)*.17;
+    rod([x,.04,z],[x+.20,.14,z+.38],.020,0xaaa05c);
+    for(let j=0;j<3;j++){const leaf=ball(x+.11+j*.038,.10+j*.014,z+.16+j*.061,.075,.013,.039,0x7f894d);leaf.rotation.y=.45+j*.4;}
+    for(let j=0;j<3;j++)ball(x+.20,.15+j*.017,z+.38,.036,.022,.032,0x98734e);
+   }
+   break;
+  }
+  case "tundra-cairn-crown":{
+   // Wind-weathered cairn with a carved observation marker, not a live trophy.
+   for(let i=0;i<6;i++){const a=i*2.33,rock=mesh(new T.IcosahedronGeometry(1,1),i%2?0x96968c:0x777a75,Math.sin(a)*.15,.055+i*.065,Math.cos(a)*.13);rock.scale.set(.17-i*.014,.075,.13-i*.01);}
+   box(.19,.39,.03,.28,.22,.035,0xb6b19b,0,0,-.17);
+   for(const side of [-1,1]){
+    rod([.19,.33,.054],[.19+side*.105,.46,.054],.008,0x666657);
+    for(let i=1;i<=3;i++)rod([.19+side*.029*i,.34+i*.035,.055],[.19+side*(.035*i+.025),.37+i*.037,.055],.006,0x666657);
+   }
+   break;
+  }
+  case "pale-talus-curl":{
+   // Pale chipped horn-sign fragment against moraine stones.
+   const q=[];for(let i=0;i<=18;i++){const a=.12+i*.145;q.push([Math.cos(a)*.30,.09+Math.sin(a)*.26,Math.sin(i*.16)*.06]);}
+   for(let i=1;i<q.length;i++)rod(q[i-1],q[i],.071*(1-i/q.length*.6),i%3?0xddd6bd:0xc7bca3);
+   ball(q.at(-1)[0],q.at(-1)[1],q.at(-1)[2],.025,.023,.018,0xe3decd);
+   for(let i=0;i<8;i++){const a=i*1.81,r=mesh(new T.IcosahedronGeometry(1,0),i%2?0x949b9c:0x747f83,Math.cos(a)*.40,.043,Math.sin(a)*.31);r.scale.set(.065+.021*(i%3),.045,.07);}
+   break;
+  }
+  case "alder-palm-fragment":{
+   // Broad palm-shaped environmental antler sign and alder roots, not a saved shed.
+   organicPatch(1.10,.79,0x786d56);
+   rod([-.37,.058,-.14],[.11,.22,.09],.037,0xbba98a);
+   const palm=mesh(new T.SphereGeometry(1,13,8),0xcbbd9e,.23,.25,.10);palm.scale.set(.25,.045,.17);palm.rotation.z=.21;
+   for(let i=0;i<6;i++)rod([.10+i*.047,.25,.16],[.04+i*.067,.35+.035*Math.sin(i),.23+.03*Math.sin(i)],.017,0xd6c7ac);
+   rod([-.41,.03,.24],[-.18,.15,.35],.029,0x80704e);
+   break;
+  }
+  case "moraine-muzzle-record":{
+   // Wind-tied cloth and field sketch, not an invented photograph.
+   rod([-.20,.02,-.02],[-.24,.70,.02],.039,0x746b58);rod([.20,.03,.02],[.23,.64,.03],.035,0x7b715f);
+   const cloth=mesh(new T.PlaneGeometry(.36,.23,8,4),0xbcbaa4,0,.55,.07);cloth.material.side=T.DoubleSide;
+   const pos=cloth.geometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setZ(i,.014*Math.sin(pos.getX(i)*27+pos.getY(i)*12));pos.needsUpdate=true;cloth.geometry.computeVertexNormals();
+   ball(-.02,.56,.093,.095,.040,.007,0x746f65);
+   ball(.035,.555,.099,.058,.028,.006,0xdcd7c4);
+   ball(.092,.557,.104,.017,.013,.008,0x494945);
+   break;
+  }
+  case "salmon-bank-record":{
+   // Marked protected observation notebook on a weathered stream stone.
+   const rock=mesh(new T.IcosahedronGeometry(1,1),0x828889,0,.12,0);rock.scale.set(.43,.17,.35);
+   box(.05,.27,0,.31,.035,.22,0x766448,0,.16,-.10);
+   box(.04,.292,.03,.27,.009,.18,0xd4cdb7,0,.16,-.1);
+   rod([-.04,.30,-.018],[.13,.306,.10],.009,0x8a6e59);
+   for(let i=0;i<4;i++)rod([-.02+i*.035,.309,.025+i*.02],[.01+i*.035,.31,.005+i*.02],.005,0x756a5c);
+   for(let i=0;i<6;i++)ball(-.25+i*.018,.047,.20+Math.sin(i)*.026,.025,.009,.019,0xaab1ad);
+   break;
+  }
+  case "outback-plumage":{
+   // Emu's lank paired filament clue, not a substituted bird or a record-book sample.
+   rod([-.41,.041,-.07],[.34,.075,.18],.013,0xbda98a);
+   for(let i=0;i<17;i++)for(const side of [-1,1]){
+    const x=-.35+i*.039,z=-.05+i*.014,w=Math.sin((i+1)*Math.PI/19)*.17;
+    rod([x,.05,z],[x+.12,.035,z+side*w],.006,i%3?0x766d5a:0xaca18b);
+   }
+   rod([-.29,.043,.19],[.25,.069,.28],.009,0x8e8773);
+   break;
+  }
+  case "rust-rock-horn":{
+   const rock=mesh(new T.IcosahedronGeometry(1,1),0xa26743,-.11,.10,.04);rock.scale.set(.38,.13,.28);
+   const pts=[];for(let i=0;i<=17;i++){const t=i/17;pts.push([-.21+.54*t,.13+.26*Math.sin(t*Math.PI*.80),.09+.06*Math.sin(t*5)]);}
+   for(let i=1;i<pts.length;i++)rod(pts[i-1],pts[i],.063*(1-i/pts.length*.69),i%3?0xa49276:0x897963);
+   ball(pts.at(-1)[0],pts.at(-1)[1],pts.at(-1)[2],.018,.022,.016,0xc9b59b);
+   break;
+  }
+  case "shade-ear-record":{
+   // Dusty ranger's tag tied to a fallen branch; hand-drawn ear observation.
+   rod([-.40,.04,-.08],[.32,.35,.10],.053,0x71543c);
+   rod([-.05,.17,.02],[-.24,.45,.13],.027,0x94704d);
+   box(.07,.27,.14,.26,.19,.027,0xa3916b,0,0,-.16);
+   box(.07,.28,.158,.22,.15,.009,0xcdbb90,0,0,-.16);
+   rod([.02,.23,.166],[.04,.35,.166],.014,0x7b6251);rod([.04,.35,.166],[.12,.27,.166],.014,0x7b6251);
+   rod([.04,.32,.168],[.084,.32,.168],.007,0xa67b5f);
+   break;
+  }
+  case "spinifex-pale-fibers":{
+   // Pale guard-hair trace on spinifex, not a live dingo or animal photo.
+   for(let i=0;i<16;i++){
+    const a=i*2.4;
+    rod([0,.035,0],[Math.cos(a)*.34,.19+Math.sin(i)*.09,Math.sin(a)*.34],.011,i%3?0x8b8551:0xa1a069);
+   }
+   rod([-.28,.045,-.15],[.20,.24,.13],.032,0x8a6948);
+   for(let i=0;i<12;i++)rod([-.03+i*.015,.16,.06],[.08+i*.009,.22,.12+Math.sin(i)*.03],.005,i%2?0xe2d6bc:0xc6b798);
+   break;
+  }
+  case "dry-dam-route":{
+   // Old water-level post with route tag beside the dry bank.
+   cylinder(0,.51,0,.037,.055,1.02,0x80664c,0,0,-.065);
+   for(let i=0;i<7;i++)box(.015,.16+i*.105,.06,.12,.013,.02,i%2?0xe3c59e:0x825438,0,0,-.06);
+   box(.16,.84,.04,.28,.19,.04,0x79634b,0,0,-.06);
+   box(.16,.845,.065,.24,.14,.008,0xb7ac8c,0,0,-.06);
+   rod([.07,.81,.075],[.15,.87,.075],.008,0x675b47);rod([.15,.87,.075],[.24,.83,.075],.008,0x675b47);
+   for(let i=0;i<5;i++){const a=i*1.94,r=mesh(new T.IcosahedronGeometry(1,0),0xa48b65,Math.sin(a)*.25,.032,Math.cos(a)*.22);r.scale.set(.052,.035,.046);}
    break;
   }
   default:return null;
