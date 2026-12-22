@@ -82,7 +82,7 @@ with sync_playwright() as pw:
         (out/(r["slug"]+"-sequence.jpeg")).write_bytes(base64.b64decode(motion.split(",",1)[1]))
     (out/"browser-report.json").write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))
-    for species,asset_name,sizes in [("Mountain goat","mountain-goat-hornless",[12,21,30]),("Wild boar","wild-boar-tuskless",[5,13,22])]:
+    for species,asset_name,sizes in [("Mountain goat","mountain-goat-hornless",[12,21,30]),("Wild boar","wild-boar-tuskless",[5,13,22]),("Dall sheep","dall-sheep-hornless",[35,65,95]),("Bighorn sheep","bighorn-sheep-hornless",[40,75,110])]:
       hornless=page.evaluate("""async({species,assetName,sizes})=>{
       const T=await import('/vendor/three.module.min.js'),{GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
       const {expansionCandidateModel}=await import('/src/v4ExpansionCandidateRig.js');
@@ -102,7 +102,7 @@ with sync_playwright() as pw:
         const parts=expansionPermanentPair(species,{development:length,symmetry:.95,girth:1,curve:1,width:1},{'-1':roots[0],'1':roots[1]});
         if(parts.length!==2)throw Error('Missing measured horn paths');
         const horns=new T.Group();horns.scale.setScalar(.01);a.head.add(horns);
-        for(const part of parts)horns.add(new T.Mesh(skin([part],false,false,false),new T.MeshStandardMaterial({color:species==='Mountain goat'?0x211f1c:0xd8cfb2,roughness:.78})));
+        for(const part of parts)horns.add(new T.Mesh(skin([part],false,false,false),new T.MeshStandardMaterial({color:species==='Mountain goat'?0x211f1c:species==='Dall sheep'||species==='Bighorn sheep'?0xb49865:0xd8cfb2,roughness:.78})));
         scores.push({length,measures:measure(parts)});
         a.root.updateMatrixWorld(true);const focus=a.head.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.10,0));
         for(const [j,angle] of [[0,new T.Vector3(.23,.10,1.30)],[1,new T.Vector3(1.05,.23,.8)]]){
