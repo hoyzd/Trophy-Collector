@@ -7,7 +7,20 @@ import * as T from "../vendor/three.module.min.js";
 const rows=[["serengeti.chipped-hoof",0,0,"Gazelle","chipped-hoof",0.3,-10.5],["serengeti.clay-grooves",0,1,"Warthog","silt-grooves",1.2,-11.2],["serengeti.red-strap",0,2,"Wildebeest","red-strap",-1,-10.7],["serengeti.lightning-mark",0,3,"Zebra","striped-fiber",1.5,-12],["serengeti.bell-buckle",0,4,"Lion","bell-buckle",-1.4,-11.5],["rift-valley.acrobatic-clue",1,0,"Impala","paired-hooves",-0.8,-11.1],["rift-valley.spiral-bark",1,1,"Kudu","spiral-bark",1.4,-12.2],["rift-valley.salt-clue",1,2,"Eland","salt-crystals",-1.5,-12],["rift-valley.branch-clue",1,3,"Leopard","branch-claw",1.1,-10.3],["rift-valley.toll-clue",1,4,"Buffalo","broken-rail",-1.3,-13.4],["okavango.dry-island",2,4,"Lechwe","landing-marker",1.7,-9.3],["okavango.rope-hair",2,0,"Waterbuck","rope-fiber",-1,-10.5],["okavango.ferry-wake",2,3,"Crocodile","wake-trace",1.5,-11.1],["okavango.damaged-hull",2,0,"Hippo","damaged-hull",2.1,-12.3],["okavango.old-migration",2,5,"Elephant","large-tracks",-1.1,-12.2],["kalahari.salt-lines",3,0,"Oryx","salt-lines",0.6,-11],["kalahari.fence-gap",3,2,"Springbok","fence-crossing",-1.2,-13.1],["kalahari.grille-feather",3,3,"Ostrich","feather",1,-9.8],["kalahari.released-collar",3,4,"Cheetah","released-collar",-1.7,-10.2],["kalahari.polished-stump",3,2,"Rhino","polished-stump",1.4,-13.4],["west-congo.fallen-fruit",4,0,"Duiker","fallen-fruit",0.5,-9.9],["west-congo.silt-grooves",4,1,"Bongo","silt-grooves",-0.8,-10.7],["west-congo.blocked-fork",4,2,"Okapi","striped-fiber",1.7,-12.1],["west-congo.root-crate",4,3,"Bushpig","root-crate",-1.4,-11.3],["west-congo.canopy-clue",4,4,"Leopard","canopy-fork",1.2,-12.6],["east-congo.reed-marker",5,0,"Sitatunga","splayed-hoof",-1,-10.1],["east-congo.lantern-mark",5,1,"Bushpig","chewed-root",1.4,-11.2],["east-congo.paired-bark",5,2,"Bongo","paired-bark",-1.3,-12.2],["east-congo.wire-fragment",5,5,"Bongo","wire-fragment",1.4,-9.5],["east-congo.rail-marks",5,3,"Buffalo","broken-rail",-1.4,-12.4],["east-congo.split-post",5,4,"Buffalo","split-post",1.7,-10.5],["east-congo.memory-turn",5,5,"Elephant","large-tracks",-1.5,-12.3]];
 const descriptions=Object.freeze(rows.map(([jobId,region,site,species,style,x,z])=>
  Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"legacy-clue-1"})));
-const byJob=new Map(descriptions.map(d=>[d.jobId,d]));
+// Colorado physical record props reuse the same live ray/dwell witness.
+// Coordinates are staged dry-ground candidates, not a reviewed runtime site.
+const coloradoRows=[
+ ["colorado.carved-tree",8,0,"Mule","aspen-carving",1.6,-20],
+ ["colorado.late-call",8,1,"Elk","field-recorder",-1.7,-18.8],
+ ["colorado.chipped-curl",8,1,"Bighorn sheep","horn-fragment",2.1,-22.3],
+ ["colorado.coal-clue",8,3,"Black bear","berry-field-book",-1.2,-19.1],
+ ["colorado.lookout-clue",8,4,"Mountain lion","lookout-sign",1.2,-21.4]
+];
+const coloradoDescriptions=Object.freeze(coloradoRows.map(([jobId,region,site,species,style,x,z])=>
+ Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"colorado-clue-1"})));
+export const coloradoClueDescriptors=()=>coloradoDescriptions.map(d=>({...d}));
+const canonicalClueSpecies=(desc,label)=>desc.region===8&&label==="Mule deer"?"Mule":label;
+const byJob=new Map([...descriptions,...coloradoDescriptions].map(d=>[d.jobId,d]));
 const witnesses=new WeakMap();
 const finite=n=>typeof n==="number"&&Number.isFinite(n);
 const rev=s=>typeof s==="string"&&/^[a-z0-9.-]{1,80}$/.test(s);
@@ -15,7 +28,7 @@ function requirement(job){
  const desc=byJob.get(job?.id);
  if(!desc||job.region!==desc.region||job.site!==desc.site||job.survey!==true||job.readiness!=="reviewed")return null;
  const matches=job.objective?.requirements?.filter(r=>r.kind==="evidence"&&r.count===1&&r.distinctBy==="evidenceId"&&
-   r.where?.evidenceId===desc.id&&r.where.species===desc.species&&r.where.site===desc.site);
+   r.where?.evidenceId===desc.id&&canonicalClueSpecies(desc,r.where.species)===desc.species&&r.where.site===desc.site);
  return matches?.length===1?desc:null;
 }
 function approvedView(view,desc){
@@ -152,6 +165,54 @@ function buildClue(style){
   case "wire-fragment":
    rod([-.35,.06,-.08],[0,.32,0],.024,steel);rod([0,.32,0],[.23,.18,.22],.024,steel);rod([.23,.18,.22],[.4,.035,.09],.024,steel);
    rod([-.43,.035,.22],[.47,.24,-.14],.045,old);break;
+  case "aspen-carving":{
+   cylinder(0,.84,0,.18,.25,1.68,0xd2cab3,0,0,0,16);
+   for(let i=0;i<13;i++)box(Math.sin(i*.81)*.15,.09+i*.115,.21,.08,.019,.014,0x5f594f,0,0,(i%3-.9)*.3);
+   // A guide's carved antler motif; not an actual confirmed specimen.
+   for(const side of [-1,1]){
+    rod([0,.65,.229],[side*.12,.93,.215],.015,0x554236);
+    rod([side*.065,.80,.225],[side*.16,.83,.212],.011,0x554236);
+    rod([side*.088,.87,.22],[side*.155,.98,.21],.011,0x554236);
+   }
+   break;
+  }
+  case "field-recorder":{
+   // Physical field recorder, no invented audio file or animal identity.
+   base(.75,.6,0x777163);box(0,.17,0,.29,.24,.16,0x343b37);
+   box(0,.21,.087,.19,.095,.012,0x819196);
+   for(const x of [-.06,0,.06])ball(x,.10,.09,.018,.014,.009,0xb1aa96);
+   rod([-.11,.27,0],[-.17,.58,0],.014,0x4e5148);
+   box(.25,.055,.01,.16,.05,.26,0xb79f6d,0,.19);break;
+  }
+  case "horn-fragment":{
+   base(.8,.64,0x777068);
+   const pts=[];for(let i=0;i<=20;i++){const a=.2+i*.135;pts.push([Math.cos(a)*.29,.095+Math.sin(a)*.25,Math.sin(i*.16)*.13]);}
+   for(let i=1;i<pts.length;i++){const t=i/pts.length;rod(pts[i-1],pts[i],.054*(1-t*.58),i%2?0x9b805f:0xa38868);}
+   ball(pts.at(-1)[0],pts.at(-1)[1],pts.at(-1)[2],.023,.025,.02,0xd3c3a0);break;
+  }
+  case "berry-field-book":{
+   // An authored observation record on a stake near a berry branch.
+   cylinder(0,.31,0,.035,.045,.62,wood);
+   box(0,.50,0,.32,.25,.07,0x77533a);
+   box(0,.53,.041,.26,.18,.012,0xd8c58c);
+   for(let i=0;i<4;i++)box(-.04,.59-i*.032,.05,.13,.007,.008,0x625b52);
+   ball(.075,.51,.057,.042,.034,.01,0xb0a17f);
+   rod([-.35,.02,.02],[-.37,.39,.13],.035,old);
+   for(let i=0;i<5;i++)ball(-.39+i*.035,.22+i*.029,.155,.035,.035,.034,0x6d3455);
+   break;
+  }
+  case "lookout-sign":{
+   // Weathered lookout route marker and paired broad-paw sign.
+   box(0,.41,-.15,.105,.82,.11,old);
+   box(0,.73,-.15,.42,.18,.09,wood);
+   for(let i=0;i<3;i++)box(-.11+i*.08,.73,-.098,.065,.016,.01,0xd5c099);
+   base(.95,.87,0xa28a65);
+   for(const [x,z] of [[-.22,-.14],[.23,.22]]){
+    ball(x,.057,z,.105,.012,.085,dark);
+    for(let i=0;i<4;i++)ball(x-.098+i*.062,.056,z+.11+Math.sin(i*Math.PI/3)*.04,.034,.011,.039,dark);
+   }
+   break;
+  }
   default:return null;
  }
  return g;
@@ -217,4 +278,17 @@ export function legacyClueField({job,view,scene,terrain,readView}={}){
   },
   dispose
  });
+}
+
+// Adapter for the existing shared expansion evidence recorder. Runtime must
+// provide the shipped reviewed-view registry and retain the returned proof
+// alongside its evidence event for strict archive replay. A detached receipt
+// cannot be issued by this module; only the live mesh witness can be consumed.
+export function recordColoradoClueWitness({session,proof,job,reviewedSite,recordEvidence}={}){
+ const d=requirement(job);
+ if(!d||d.region!==8||typeof reviewedSite!=="function"||typeof recordEvidence!=="function"||
+   !job.objective.requirements.some(r=>r.kind==="evidence"&&r.where.species===d.species&&r.where.evidenceId===d.id)||
+   !proofMatches(proof,job,reviewedSite)||!consumeLegacyClueWitness(proof,job))return null;
+ if(recordEvidence(session,proof,{region:d.region,site:d.site})!==true)return null;
+ return Object.freeze({...proof});
 }
