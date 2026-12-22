@@ -40,3 +40,12 @@ test("workshop purchase projection uses real credits and never changes the save"
  const s=wallet(13),a=s.freeHunt,before=JSON.stringify(a),view=attachmentWorkspace(a,13,"stock","ranch-field-stock");
  assert.equal(view.remainingCredits,a.credits-view.candidate.price);assert.equal(JSON.stringify(a),before);
 });
+test("malformed balances cannot produce purchase offers or mutate attachment saves",()=>{
+ const a=wallet(13).freeHunt;
+ for(const credits of [-1,NaN,Infinity,"5000"]){
+  a.credits=credits;
+  assert.equal(attachmentWorkspace(a,13,"stock","ranch-field-stock"),null);
+  assert.equal(commitAttachment(a,13,"stock","ranch-field-stock","buy"),false);
+  assert.equal(a.attachments,undefined);
+ }
+});

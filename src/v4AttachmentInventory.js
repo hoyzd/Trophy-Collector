@@ -58,6 +58,7 @@ const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototy
 const known=id=>typeof id==="string"&&Object.hasOwn(gameAttachments,id);
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const ownedGun=(a,g)=>nat(g)&&Array.isArray(a?.gear?.[g]);
+const workshopWallet=a=>Array.isArray(a?.harvests)&&Array.isArray(a?.gear)&&nat(a.credits)&&nat(a.xp);
 export function compatibleAttachment(gun,id){
  return nat(gun)&&known(id)&&gameAttachments[id].models.includes(gun);
 }
@@ -77,7 +78,7 @@ export function attachmentCategories(a,g){
  return [...new Set(Object.values(gameAttachments).filter(i=>compatibleAttachment(g,i.id)).map(i=>i.slot))];
 }
 export function attachmentWorkspace(a,g,slot,selection){
- if(!Array.isArray(a?.harvests)||!attachmentCategories(a,g).includes(slot))return null;
+ if(!workshopWallet(a)||!attachmentCategories(a,g).includes(slot))return null;
  const v=inventory(a),current=v.equipped[g]?.[slot]??"factory";
  const options=Object.values(gameAttachments).filter(i=>i.slot===slot&&compatibleAttachment(g,i.id));
  const cards=[{id:"factory",label:"Factory",price:0,xp:0,delta:{}},...options].map(i=>{
