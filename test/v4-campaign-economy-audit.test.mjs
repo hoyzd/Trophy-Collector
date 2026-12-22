@@ -180,6 +180,12 @@ test("real twenty-region authored source uses 900 distinct IDs and reports curre
  assert.equal(r.assignments,900);assert.equal(new Set(r.rows.map(s=>s.id)).size,900);
  assert.equal(r.ready,false);assert.ok(r.blockers.some(b=>b.reasons.includes("unbound-trophy-profile")));
  assert.equal(r.rows[0].before.credits,0);assert.equal(r.rows[0].before.xp,0);
+ if(expansionWeaponModels()["lever-action"]?.includes(13)){
+  const lever=r.rows.filter(x=>x.requiredClass==="lever-action"&&x.kind==="contract");
+  assert.equal(lever.length,4);assert.ok(lever.every(x=>x.model===13&&x.reasons.length===0&&x.conditional));
+  assert.equal(lever[0].spent,1950);assert.ok(lever[0].before.credits>=1950&&lever[0].before.xp>=650);
+  assert.ok(lever.slice(1).every(x=>x.spent===0));
+ }
  assert.ok(r.blockers.every(b=>b.model===null));
  const correction=proposeEarlierClassMilestones({drafts:[...legacy.legacyCampaignDrafts(compileDraft),...expansionDrafts()],catalog:[...legacy.legacyCampaignCatalog(),...expansionCatalog]});
  assert.ok(correction.changes.every(c=>c.readyForIntegration===false));
