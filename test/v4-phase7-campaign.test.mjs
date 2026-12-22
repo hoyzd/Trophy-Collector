@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {regionIds,regionSlot,regionId,regionKey} from "../src/v4RegionSlots.js";
+import {order,names} from "../src/story.js";
+import {expansionCatalog} from "../src/v4ExpansionCampaignData.js";
+import {expansionDrafts,expansionDraft} from "../src/v4ExpansionDrafts.js";
+import {expansionBuildRegistry} from "../src/v4ExpansionRegistry.js";
+import {canonicalExpansionSpecies} from "../src/v4ExpansionRoster.js";
+import {createExpansionSessionBook,evaluateObjective} from "../src/v4ExpansionObjectives.js";
+import {readExpansionProgress,expansionProgressAt,expansionRegionAccess,canLaunchExpansion,createExpansionProgression,validateExpansionArchive} from "../src/v4ExpansionProgression.js";
+import {genetics} from "../src/genetics.js";
+import {species,regions,fresh,restore} from "../src/game.js";
+
+const readySlots=Array.from({length:12},(_,i)=>i+8);
+const empty=()=>readExpansionProgress(undefined);
+function unitEvents(job){
+ // Synthetic unit fixtures exercise the evaluator and gate shape only; they
+ // are not evidence of a real hunt or a production review.
+ const session={id:"unit-"+job.id,region:job.region,events:[]};
+ for(const req of job.objective.requirements)for(let n=0;n<req.count;n++){
+  const w=req.where,e={sessionId:session.id,region:job.region,kind:req.kind,
+    animalId:job.id+"-"+req.kind+"-"+w.species+"-"+n,species:canonicalExpansionSpecies(w.species),site:w.site};
+  if(req.kind==="harvest")Object.assign(e,{weapon:0,hits:1,recovered:true});
+  for(const [key,value] of Object.entries(w)){
+   if(key==="species"||key==="site")continue;
+   if(key.startsWith("min")||key.startsWith("max")){
+    const x=key.slice(3),fact=x[0].toLowerCase()+x.slice(1);
+    if(key.startsWith("min")||e[fact]===undefined)e[fact]=value;
+   }else e[key]=value;
+  }
+  session.events.push(e);
+ }
+ return session;
+}
+function appendContract(state,job){
+ return {version:2,receipts:[...state.receipts,{region:job.region,kind:"contract",id:job.id,proof:unitEvents(job)}],
+  completed:{...state.completed,[job.region]:(state.completed[job.region]??0)+1}};
+}
+test("twenty unique stable slots, exact expansion order, 480 additional unique contracts and 60 gates",()=>{
+ const ids=regionIds.slice(8);
+ assert.deepEqual(ids,["colorado","florida","brazil","canada","texas","alaska","australian-outback","montana","siberia","louisiana","new-zealand","himalayas"]);
+ assert.equal(new Set(regionIds).size,20);
+ assert.deepEqual(order,[7,6,0,1,2,3,4,5]);assert.equal(names[7],"Ohio");assert.equal(regions.length,8);
+ for(let i=0;i<20;i++){assert.equal(regionSlot(regionId(i)),i);assert.equal(regionKey(String(i)),i);}
+ for(const invalid of ["00","08","20","-1","1e1"," 10","constructor"])assert.equal(regionKey(invalid),null);
+ const drafts=expansionDrafts(),jobs=drafts.flatMap(d=>d.jobs),trophies=drafts.flatMap(d=>d.definition.gates.map(g=>g.trophy));
+ assert.equal(jobs.length,480);assert.equal(trophies.length,60);assert.equal(new Set([...jobs.map(j=>j.id),...trophies]).size,540);
+ drafts.forEach((draft,n)=>{
+  assert.equal(draft.definition.id,ids[n]);assert.equal(draft.jobs.length,40);
+  assert.equal(expansionCatalog[n].sites.length,6);
+  assert.ok(expansionCatalog[n].species.length>=10&&expansionCatalog[n].species.length<=15);
+  for(const gate of draft.definition.gates)assert.equal(gate.contracts.length,8);
+  assert.deepEqual(draft.definition.gates.flatMap(g=>g.contracts),draft.jobs.map(j=>j.id));
+ });
+ assert.equal(expansionBuildRegistry().size,0);
+ const draft=expansionDraft(8);draft.jobs.pop();assert.equal(expansionDraft(8).jobs.length,40);
+});
+test("unmodified older saves restore; expansion cannot open from count-only or reordered proof",()=>{
+ const old=fresh();old.credits=77;old.freeHunt.credits=66;
+ assert.equal(restore(JSON.stringify(old)).credits,77);assert.equal(restore(JSON.stringify(old)).freeHunt.credits,66);
+ assert.deepEqual(readExpansionProgress(undefined),empty());
+ assert.deepEqual(readExpansionProgress({version:1,completed:{}}),empty());
+ for(const bogus of [{version:1,completed:{8:45}},{version:2,receipts:[],completed:{8:45}},null,{version:2,receipts:[],completed:{"08":45}}])
+  assert.equal(readExpansionProgress(bogus),null);
+ const draft=expansionDraft(8),valid=appendContract(empty(),draft.jobs[0]);
+ assert.equal(readExpansionProgress(valid).completed[8],1);
+ const bad=structuredClone(valid);bad.receipts[0].proof.events=[];assert.equal(readExpansionProgress(bad),null);
+ assert.equal(readExpansionProgress(appendContract(empty(),draft.jobs[1])),null);
+ assert.equal(readExpansionProgress(appendContract(empty(),expansionDraft(9).jobs[0])),null);
+});
+test("seven contracts do not grant a trophy, eight do; wrong region and missing review block launch",()=>{
+ const draft=expansionDraft(8),trophy=draft.definition.gates[0].trophy, access={legacyComplete:true,readySlots};
+ let state=empty();
+ for(let i=0;i<8;i++){
+  assert.equal(canLaunchExpansion(state,8,"trophy",trophy,access),false);
+  assert.equal(canLaunchExpansion(state,8,"contract",draft.jobs[i].id,access),true);
+  assert.equal(canLaunchExpansion(state,9,"contract",expansionDraft(9).jobs[0].id,access),false);
+  state=appendContract(state,draft.jobs[i]);
+ }
+ assert.equal(expansionProgressAt(state,8).contracts,8);
+ assert.equal(canLaunchExpansion(state,8,"trophy",trophy,access),true);
+ assert.equal(canLaunchExpansion(state,8,"contract",draft.jobs[8].id,access),false);
+ assert.equal(expansionRegionAccess(state,8,{legacyComplete:false,readySlots}).reason,"legacy");
+ assert.equal(expansionRegionAccess(state,8,{legacyComplete:true,readySlots:[]}).reason,"review");
+});
+test("one-use sessions retain immutable earned proof and plain success booleans cannot pay",()=>{
+ let raw,writes=0;
+ const p=createExpansionProgression({read:()=>raw,access:()=>({legacyComplete:true,readySlots}),commit:next=>{raw=next;writes++;return true;}});
+ const job=expansionDraft(8).jobs[0];
+ assert.equal(p.begin(8,"contract",job.id,()=>({complete:true,failed:false})).settle(),false);
+ const proof=unitEvents(job),book=createExpansionSessionBook();
+ const objective={protect:job.objective.protect.map(canonicalExpansionSpecies),requirements:job.objective.requirements.map(r=>({...r,where:{...r.where,species:canonicalExpansionSpecies(r.where.species)}}))};
+ const session=book.start({id:proof.id,region:8,sites:[job.site],assess:s=>evaluateObjective(objective,s),objective});
+ proof.events.forEach(e=>session.record(e));
+ const handle=p.begin(8,"contract",job.id,session.completedResult);
+ assert.equal(session.finish().complete,true);
+ assert.equal(handle.settle(),true);
+ assert.equal(handle.settle(),false);assert.equal(writes,1);
+ assert.equal(expansionProgressAt(raw,8).contracts,1);
+ const bad=structuredClone(raw);bad.receipts[0].proof.events[0].site+=1;assert.equal(readExpansionProgress(bad),null);
+});
+test("a trophy receipt without the exact matching archived recovery cannot unlock the next chapter",()=>{
+ const draft=expansionDraft(8),trophy=draft.definition.gates[0].trophy;
+ let state=empty();for(let i=0;i<8;i++)state=appendContract(state,draft.jobs[i]);
+ const spec=species.find(s=>s.name==="Mule");
+ const report={expansionTrophy:trophy,c:8,site:0,id:species.indexOf(spec),gun:0,reward:300,xp:80,date:120,distance:81,bodyVersion:"mule-1",
+  genes:genetics(spec,"ab".repeat(16)),zones:["Lungs"],impacts:[{zone:"Lungs",path:[0],point:[0,0,0],direction:[1,0,0],contact:[0,0,0]}]};
+ state={version:2,receipts:[...state.receipts,{region:8,id:trophy,kind:"trophy",proof:report}],completed:{8:9}};
+ assert.ok(readExpansionProgress(state));
+ assert.equal(validateExpansionArchive(state,[],species),false);
+ assert.equal(validateExpansionArchive(state,[report,report],species),false);
+ assert.equal(validateExpansionArchive(state,[{...report,site:1}],species),false);
+ assert.equal(validateExpansionArchive(state,[report],species),true);
+ assert.equal(expansionRegionAccess(state,8,{legacyComplete:true,readySlots,harvests:[],species}).reason,"archive");
+ assert.equal(canLaunchExpansion(state,8,"contract",draft.jobs[8].id,{legacyComplete:true,readySlots,harvests:[report],species}),true);
+});
