@@ -1,5 +1,6 @@
 import * as T from "../vendor/three.module.min.js";
-import {specialists,marsh,ranchLever} from "./specialists.js";
+import {specialists,marsh,ranchLever,twinSporting} from "./specialists.js";
+import {twinProp} from "./v4TwinProp.js";
 import {repeater} from "./series.js";
 import { loadAsset } from "./assets.js";
 import { rod } from "./models.js";
@@ -20,6 +21,7 @@ const profiles = [
   // IDs 9–12 use the separate archery renderer.
   null,null,null,null,
   [0xaab8ad,false,1,0x737b7d,.70],
+  [0xffffff,false,1,0x606968,1.05],
 ];
 
 // A single shared soft flash, anchored to the muzzle in model space.
@@ -47,6 +49,12 @@ export function rimLight(scene) {
 }
 
 export async function firearm(index, silent, preview=false, frost=false, custom=null) {
+  if(index===twinSporting){
+    const rig=twinProp(preview,custom,frost);
+    const flash=preview?null:muzzleFlash();
+    if(flash){flash.position.set(.64,.055,0);flash.scale.setScalar(.16);flash.visible=false;rig.upper.add(flash);}
+    return {...rig,flash};
+  }
   if(index===marsh){
     const body=(await loadAsset("sporting.glb")).scene.clone();
     const root=new T.Group(),slide=body.getObjectByName("Slide");
@@ -199,7 +207,7 @@ export function poseGun(rig,index,time,shot,reload,aim,aspect,reduced=false) {
   const progress=reload>0 ? 1-reload : shot;
   const open=smooth(progress,.09,.26)-smooth(progress,.81,.98);
   const pull=smooth(progress,.23,.45)-smooth(progress,.6,.84);
-  cycle(open,pull,1-smooth(shot,0,.18));
+  cycle(open,pull,1-smooth(shot,0,.18),reload);
   const lift=Math.sin(Math.PI*reload);
   const kick=profiles[index][4]*(1-smooth(shot,0,.48));
   const breath=Math.sin(time*2.1)*.003;

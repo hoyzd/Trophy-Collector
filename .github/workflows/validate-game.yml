@@ -52,4 +52,5 @@ jobs:
             atlas-review/
             archery-review/
             attachment-review/
+            sporting-review/
           if-no-files-found: warn
