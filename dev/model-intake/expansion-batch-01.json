@@ -208,5 +208,50 @@
     "groupMax": 2,
     "status": "unreviewed-source",
     "sha256": "0d5017fb939d8dd5f92500ddab7edb2e53be805ea0b1b12c192d4135c9957415"
+  },
+  {
+    "species": "Wolverine",
+    "slug": "wild-wolverine",
+    "source": "https://mint.gg/free-3d-models/wild-wolverine",
+    "url": "https://cdn.mint.gg/owned-artifacts/cf5e0247d36c7e25b4a99b36ed5655b14fd7c6b5d80cc62bd4981a0761e498f5",
+    "artifact": "cf5e0247d36c7e25b4a99b36ed5655b14fd7c6b5d80cc62bd4981a0761e498f5",
+    "license": "CC0-1.0",
+    "rigFamily": "bear",
+    "massKg": 14,
+    "lifespanYears": 12,
+    "trophyCm": 0,
+    "groupMax": 1,
+    "status": "unreviewed-source",
+    "sha256": "a764b01b88cbeb9faff94f134bf6b135369f68ffea0b38f5f7037a18b3deff9a"
+  },
+  {
+    "species": "Giant anteater",
+    "slug": "giant-anteater",
+    "source": "https://mint.gg/free-3d-models/giant-anteater",
+    "url": "https://cdn.mint.gg/owned-artifacts/5b21db4b19bba045e99c39a2b72932c50c2ac86d75b7e3ecac6c5ae136cbd91f",
+    "artifact": "5b21db4b19bba045e99c39a2b72932c50c2ac86d75b7e3ecac6c5ae136cbd91f",
+    "license": "CC0-1.0",
+    "rigFamily": "bear",
+    "massKg": 32,
+    "lifespanYears": 16,
+    "trophyCm": 0,
+    "groupMax": 1,
+    "status": "unreviewed-source",
+    "sha256": "33b083059d396276b587b877a5fa2e7a8c966b6ddc076959d82b156e8a9a8a4e"
+  },
+  {
+    "species": "Black-tailed jackrabbit",
+    "slug": "black-tailed-jackrabbit",
+    "source": "https://mint.gg/free-3d-models/black-tailed-jackrabbit",
+    "url": "https://cdn.mint.gg/owned-artifacts/6825db56deeb0320400932c5ddb5d80b68ee3ec37e7761d48f43140f6a6a7272",
+    "artifact": "6825db56deeb0320400932c5ddb5d80b68ee3ec37e7761d48f43140f6a6a7272",
+    "license": "CC0-1.0",
+    "rigFamily": "hare",
+    "massKg": 2.6,
+    "lifespanYears": 6,
+    "trophyCm": 0,
+    "groupMax": 1,
+    "status": "unreviewed-source",
+    "sha256": "039dadfc80652ddc8789448fe3093eb67927826b4ffdce66d335d72a2cb677da"
   }
 ]

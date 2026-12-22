@@ -36,6 +36,8 @@ with sync_playwright() as pw:
         camera.left=-span*.58;camera.right=span*.58;camera.top=span*.34;camera.bottom=-span*.34;camera.updateProjectionMatrix();
         const sheet=document.createElement('canvas');sheet.width=840;sheet.height=750;
         const ctx=sheet.getContext('2d'),images=new Set();
+        const motion=document.createElement('canvas');motion.width=1260;motion.height=500;
+        const motionCtx=motion.getContext('2d'),walkRenders=new Set();
         let steps=0,maxHeight=0;
         const stages=[['Rest',0,'idle'],['Move',1,'walk'],['Fast or alert',a.restOnly?0:3,a.restOnly?'alert':'walk']];
         for(const [i,[label,speed,mode]] of stages.entries()){
@@ -51,11 +53,23 @@ with sync_playwright() as pw:
             if(side===0)images.add(renderer.domElement.toDataURL());
           }
         }
-        const image=sheet.toDataURL('image/jpeg',.91);
+        // Six actual sequential frames at one camera angle. A motion
+        // strip is review evidence, not numerical acceptance.
+        camera.position.copy(center).add(new T.Vector3(.5,.18,4));camera.lookAt(center);
+        Object.assign(a,{velocity:a.restOnly?0:1,mode:a.restOnly?'alert':'walk'});
+        for(let frame=0;frame<6;frame++){
+          for(let j=0;j<5;j++)a.fieldPose(a,.045,{step(){steps++}},frame*.225+j*.045,()=>0);
+          renderer.render(scene,camera);renderer.getContext().finish();
+          const x=frame%3*420,y=Math.floor(frame/3)*250;
+          motionCtx.drawImage(renderer.domElement,x,y);motionCtx.fillStyle='#fff';motionCtx.font='15px sans-serif';
+          motionCtx.fillText((a.restOnly?'Alert ':'Movement ')+(frame*.225).toFixed(2)+'s',x+8,y+20);
+          walkRenders.add(renderer.domElement.toDataURL());
+        }
+        const image=sheet.toDataURL('image/jpeg',.91),motionImage=motion.toDataURL('image/jpeg',.9);
         // Different visible frames and gait events are reported honestly.
         // A source that cannot meet motion criteria remains blocked.
         rows.push({name,slug,bodyRevisionAssigned:false,restOnly:a.restOnly,
-          distinctStageRenders:images.size,steps,maxRootHeight:maxHeight,requiresLocomotionReview:a.restOnly||steps<1,img:image});
+          distinctStageRenders:images.size,distinctSequentialRenders:walkRenders.size,steps,maxRootHeight:maxHeight,requiresLocomotionReview:a.restOnly||steps<1||walkRenders.size<4,img:image,motion:motionImage});
         a.dispose();floor.geometry.dispose();floor.material.dispose();
       }
       renderer.dispose();return rows;
@@ -63,7 +77,9 @@ with sync_playwright() as pw:
     assert len(result)>=10 and not errors,errors
     for r in result:
         data=r.pop("img")
+        motion=r.pop("motion")
         (out/(r["slug"]+".jpeg")).write_bytes(base64.b64decode(data.split(",",1)[1]))
+        (out/(r["slug"]+"-sequence.jpeg")).write_bytes(base64.b64decode(motion.split(",",1)[1]))
     (out/"browser-report.json").write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))
     browser.close()
