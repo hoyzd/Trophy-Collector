@@ -28,19 +28,24 @@ test("Apex Field Sport candidate preserves catalog and save identity",()=>candid
 test("Meridian Reed candidate preserves catalog and save identity",()=>candidate(22,"Meridian Reed","shotgun","reed"));
 test("Apex Upland candidate preserves catalog and save identity",()=>candidate(23,"Apex Upland","shotgun","upland"));
 test("Frontier Solo candidate preserves catalog and save identity",()=>candidate(24,"Frontier Solo","pistol","solo"));
+test("Apex Marshguard candidate preserves catalog and save identity",()=>candidate(25,"Apex Marshguard","shotgun","marshguard"));
+test("Meridian Ridge Air candidate preserves catalog and save identity",()=>candidate(26,"Meridian Ridge Air","air-rifle","ridgeair"));
+test("Frontier Ridge Compact candidate preserves catalog and save identity",()=>candidate(27,"Frontier Ridge Compact","pistol","ridgecompact"));
+test("Apex Summit candidate preserves catalog and save identity",()=>candidate(28,"Apex Summit","straight-pull","summit"));
+test("Frontier Prairie Sport candidate preserves catalog and save identity",()=>candidate(29,"Frontier Prairie Sport","ar","prairie"));
 test("all candidate identities retain distinct class ownership; future classes are not fabricated",()=>{
  const newIds=Object.entries(specialists).filter(([,m])=>m.prop).map(([id])=>Number(id));
- assert.deepEqual(newIds,[15,16,17,18,19,20,21,22,23,24]);
+ assert.deepEqual(newIds,[15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]);
  assert.equal(new Set(newIds.map(id=>specialists[id].classId)).size,8);
- assert.deepEqual(equipmentClassModels("shotgun"),[8,22,23]);
- assert.deepEqual(equipmentClassModels("pistol"),[16,24]);
- assert.equal(rifles.length,25);
- assert.equal(new Set(rifles).size,25);
+ assert.deepEqual(equipmentClassModels("shotgun"),[8,22,23,25]);
+ assert.deepEqual(equipmentClassModels("pistol"),[16,24,27]);
+ assert.equal(rifles.length,30);
+ assert.equal(new Set(rifles).size,30);
  assert.deepEqual(equipmentClassModels("spear"),[]);
  assert.deepEqual(equipmentClassModels("slingshot"),[]);
 });
 import {attachmentWorkspace,attachmentLook,commitAttachment} from "../src/v4AttachmentInventory.js";
-test("all ten candidate models have separate purchaseable visual workshop options",()=>{
+test("all fifteen candidate models have separate purchaseable visual workshop options",()=>{
  for(const [id,model] of Object.entries(specialists).filter(([,m])=>m.prop)){
   const g=Number(id),s=fresh(),a=s.freeHunt;a.credits=10000;a.xp=4000;assert.ok(buy(a,g));
   const slot=model.catalogGroup==="Handguns"?"grip":"stock",v=attachmentWorkspace(a,g,slot);
