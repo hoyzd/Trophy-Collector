@@ -178,7 +178,7 @@ export function visitorForeground(profile,region,existing=[]){
  const rockHeavy=["ridge","dune"].includes(profile.shape)||["alpine","scrub","eucalypt"].includes(profile.treeKind);
  const wet=profile.shape==="wetland"||["palm","mangrove","cypress","tropical"].includes(profile.treeKind);
  const atlas=profile.id==="colorado"&&profile.site===0;
- const target=atlas?26:rockHeavy?18:wet?14:16;
+ const target=atlas?20:rockHeavy?18:wet?14:16;
  for(let i=0;i<target;i++){
   const side=i%2?1:-1;
   const kind=(atlas?i%3!==1:rockHeavy?i%4!==2:wet?i%5===0:i%3===0)?"rock":"brush";
@@ -188,13 +188,32 @@ export function visitorForeground(profile,region,existing=[]){
    // Low, scattered rocks frame the actual lake, but stay outside the
    // sightline opened in the earlier benchmark. Left-hand groups can be
    // taller; the open right-hand view remains clear of tall brush.
-   const z=atlas&&i>=16?-(20+rng()*15):-(7.5+(i%3)*3.8+rng()*4.4);
+   const z=-(7.5+(i%3)*3.8+rng()*4.4);
    const x=side*(5+r+rng()*Math.min(atlas?25:12,profile.half*.22));
    if(atlas&&x>0&&z>-36&&Math.abs(x-profile.water.x*(-z)/(-profile.water.z))<8)continue;
    if(Math.abs(x)+r>=profile.half||expansionWater(profile,x,z)||
       [...existing,...placed].some(o=>Math.hypot(x-o.x,z-o.z)<r+o.r+.25))continue;
    placed.push({kind,x,z,r,h:atlas&&kind==="rock"?h*.8:h});break;
   }
+ }
+ return placed;
+}
+// An independent dry shoreline layer. Never changes the strict foreground
+// range or the existing shared habitat definitions for the other 71 sites.
+export function visitorAtlasShore(profile,existing=[]){
+ if(profile?.id!=="colorado"||profile.site!==0||!profile.water)return [];
+ const rng=randomStream("atlas-shore/"+profile.key),w=profile.water,placed=[];
+ for(let i=0;i<18;i++)for(let attempt=0;attempt<40;attempt++){
+  const a=rng()*Math.PI*2,kind=i%4===0?"brush":"rock";
+  const r=kind==="rock"?.45+1.05*rng():.65+.55*rng();
+  const margin=r+1.1+rng()*2.8;
+  const x=w.x+(w.rx+margin)*Math.cos(a),z=w.z+(w.rz+margin)*Math.sin(a);
+  if(z>=-22||z< -49||x-r<5||x+r>=profile.half)continue;
+  // Do not put a physical prop across the open observer-to-lake corridor.
+  if(Math.abs(x-w.x*Math.min(1,-z/-w.z))<8&&z>w.z)continue;
+  if([ [x,z],[x-r,z],[x+r,z],[x,z-r],[x,z+r] ].some(([u,v])=>expansionWater(profile,u,v)))continue;
+  if([...existing,...placed].some(o=>Math.hypot(x-o.x,z-o.z)<r+o.r+.45))continue;
+  placed.push({kind,x,z,r,h:kind==="rock"?.24+.62*rng():.45+.4*rng()});break;
  }
  return placed;
 }
