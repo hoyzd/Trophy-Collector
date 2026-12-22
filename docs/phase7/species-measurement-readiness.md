@@ -11,8 +11,23 @@ This independent planning adapter is not a new economy, renderer, wildlife gener
 
 ## Calibration
 
-`auditCandidateRarityCalibration` audits the exact canonical candidate **game points** cutoff rows against a pinned mature-sex/revision score histogram. It does not apply the cutoff to raw cm or body extent, and it does not apply rare tier labels to an individual. Requires explicit canonical game-point method, at least 65,536 mature samples, unique score bins, ordered thresholds matching the canonical shared implementation, and nonzero strictly declining upper proportion within diagnostic ceilings 0.6% / 0.065% / 0.015%. This is a conservative readiness band for the established approximately 0.5% / 0.05% / 0.01% target. The independent wildlife worker reported 393,216 sample rows pending exact published score histograms/threshold code; do not treat aggregate summaries or the unit test histogram as independent population validation. Female Pronghorn upper tiers remain ineligible; unknown sex/age and all currently unsupported species stay unsupported. Marmot sex-specific comparison is separate, never reuses whitetail points.
+`auditCandidateRarityCalibration` audits the exact canonical candidate **game points** cutoff rows against a pinned mature-sex/revision score histogram. It does not apply the cutoff to raw cm or body extent, and it does not apply rare tier labels to an individual. Requires explicit canonical game-point method, at least 65,536 mature samples, unique score bins, ordered thresholds matching the canonical shared implementation, and nonzero strictly declining upper proportion within the existing ceilings 0.5% / 0.05% / 0.01%. The independent wildlife worker reported 393,216 sample rows pending exact published score histograms/threshold code; do not treat aggregate summaries or the unit test histogram as independent population validation. Female Pronghorn upper tiers remain ineligible; unknown sex/age and all currently unsupported species stay unsupported. Marmot sex-specific comparison is separate, never reuses whitetail points.
 
 ## Tests and integration
 
 `node --test test/v4-species-measurement-readiness.test.mjs` in the combined staged source tree. Set `PHASE7_MEASUREMENT_MANIFESTS` only to verified exact manifests if independent candidate files are not in that tree, and `PHASE7_MEASUREMENT_MANIFEST_COMMIT` to exact source pin. Tested 6/6 without skips using pinned candidate manifests and exact Eastern candidate source; body/horn/appendage test vertices are fixtures clearly separated from actual rendered geometry. Additional calibration tests require the independently published canonical Pronghorn/Marmot implementation. No model is visually accepted, no campaign region is registered, no physically unverified anatomy or official hunting regulations introduced.
+
+## Verified shared Pronghorn and Marmot calibration follow-up
+
+Exact wildlife source `65ffd1e297ca0d484d3d6b8c53de9289d23fbbec` is now published; independent byte checks verified shared genetics, trophy, capture, measurement, crown, species configuration, cutoff and full histogram JSON against the tested checkout. The full independent source report covers **393,216** mature game-score samples (six 65,536 cohorts). Recomputed observed upper-tail counts match every canonical cutoff and apply caps 0.5% / 0.05% / 0.01%:
+
+|Species|Revision|Sex|Cutoff game points|Observed upper-tail counts|
+|---|---|---|---|---|
+|Pronghorn|legacy|Male|161/169/172 | 287/31/6 |
+|Pronghorn|2|Male|142/155/162 | 311/26/6 |
+|Marmot|legacy|Male|136/145/148 | 298/27/6 |
+|Marmot|legacy|Female|108/115/118 | 281/27/6 |
+|Marmot|2|Male|129/141/147 | 285/30/5 |
+|Marmot|2|Female|102/112/117 | 304/28/3 |
+
+A real generated mature Pronghorn identity now survives exact shared horn and distinct prong formation/phenotype capture, and the recorded raw geometry metric is reproduced without a substitute score. Damaged/mismatched rendered geometry is rejected rather than rewriting a saved measurement; shed sheath fails and the growing stage is ineligible for upper-tier calibration. The individual Marmot GLB still requires actual renderer body dimensions for measured size; fractional stored weight is not a scale reading. The adult male Eastern candidate continues to await actual GPU span report. **7/7 tests passed, no skips**, with exact shared source and both candidate manifests. This is deterministic software verification, not manual art approval, a production region or physical device result.

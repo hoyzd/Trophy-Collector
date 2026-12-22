@@ -47,6 +47,8 @@ export function inspectIndividualMeasurement({spec,genes,rendered}={}){
   // are valid. A shed sheath, socket, or gene-derived length is not a trophy.
   if(!p.metrics||!p.parts.some(x=>x.kind==="Horn")||p.parts.some(x=>!["Horn","Prong"].includes(x.kind)))
    return unsupported(name,"no-exact-sheath-geometry");
+  if(genes.sheathRevision===1&&(!genes.metrics||Object.keys(p.metrics).some(k=>k==="segments"?JSON.stringify(p.metrics[k])!==JSON.stringify(genes.metrics[k]):p.metrics[k]!==genes.metrics[k])))
+   return unsupported(name,"rendered-measurement-diverges-from-recorded-phenotype");
  }else{
   if(p.parts.length)return unsupported(name,"body-species-unexpected-crown");
   p=captureBodyDimensions(p,rendered);
@@ -57,7 +59,7 @@ export function inspectIndividualMeasurement({spec,genes,rendered}={}){
  // The measured raw geometry or body volume proxy is demonstrably not the
  // legacy points index, measured mass, or an upper-tier rarity classification.
  return {species:name,supported:true,measurement:m,bodyVersion:p.bodyVersion,
-  storedWeightKg:p.storedWeightKg,weightMeasured:false,cohortEligibleForCalibration:cohort.startsWith("mature-")&&!(name==="Pronghorn"&&genes.sex==="Female"),
+  storedWeightKg:p.storedWeightKg,weightMeasured:false,cohortEligibleForCalibration:cohort.startsWith("mature-")&&!(name==="Pronghorn"&&(genes.sex==="Female"||genes.stage!=="Hard sheath")),
   score:null,rarity:null,reviewOnly:true,releaseAuthorized:false};
 }
 export function inspectEasternAppendageMeasurement({candidate,identity,measurement,bodyVersion,sourceCommit}={}){
@@ -82,6 +84,7 @@ export function auditCandidateRarityCalibration({spec,genes,sourceCommit,generat
     !genes||genes.version!==2||!sex(genes.sex)||!finite(genes.age)||genes.age<0||genes.maturity<.95||genes.maturity>1||!finite(genes.maturity)||(genes.generatorVersion??0)!==generatorVersion||!natural(generatorVersion)||
     cohort!=="mature-"+genes.sex.toLowerCase())return notReady("unsupported-exact-calibration-cohort");
  if(name==="Pronghorn"&&genes.sex==="Female")return notReady("female-pronghorn-upper-tiers-disabled");
+ if(name==="Pronghorn"&&genes.stage!=="Hard sheath")return notReady("pronghorn-hard-sheath-cohort-required");
  if(method!=="canonical-game-points-v1")return notReady("wrong-calibration-measurement-method");
  const canonical=trophyScoreCutoffs(spec,genes);
  if(!Array.isArray(canonical)||canonical.length!==3||!Array.isArray(cutoffs)||cutoffs.length!==3||
@@ -94,7 +97,7 @@ export function auditCandidateRarityCalibration({spec,genes,sourceCommit,generat
  // Preserve existing intended diagnostic bands for these three upper tiers.
  // No promotions or threshold mutation; rare must remain nonzero and
  // exceptionally rare. Discrete game scores may produce conservative ties.
- const maxRates=[.006,.00065,.00015],rates=observed.map(n=>n/count);
+ const maxRates=[.005,.0005,.0001],rates=observed.map(n=>n/count);
  if(rates.some((r,i)=>r<=0||r>maxRates[i])||observed[0]<=observed[1]||observed[1]<=observed[2])
   return {...notReady("upper-tier-distribution-outside-review-band"),count,observed,rates};
  return {species:name,cohort,method,ready:true,sourceCommit,generatorVersion,count,cutoffs:[...cutoffs],observed,rates,

@@ -57,7 +57,7 @@ test("calibration never accepts unsupported age or sex, stale points thresholds,
  assert.deepEqual(trophyRarities,["Common","Uncommon","Rare","Super Rare","Legendary","Mythical","Once in a Lifetime","Unicorn"]);
  const args={spec:{name:"Pronghorn"},genes:{...g,sex:"Female"},sourceCommit:commit,generatorVersion:0,cohort:"mature-female",method:"canonical-game-points-v1",cutoffs:[100,120,140],scoreHistogram:[[80,65536]]};
  assert.equal(auditCandidateRarityCalibration(args).reason,"female-pronghorn-upper-tiers-disabled");
- const mature={...args,genes:{...g},cohort:"mature-male"};
+ const mature={...args,genes:{...g,stage:"Hard sheath"},cohort:"mature-male"};
  assert.equal(auditCandidateRarityCalibration({...mature,genes:{...g,maturity:.4}}).ready,false);
  assert.equal(auditCandidateRarityCalibration({...mature,spec:{name:"Eastern wild turkey"}}).ready,false);
  assert.equal(auditCandidateRarityCalibration({...mature,method:"geometry-raw-v1"}).reason,"wrong-calibration-measurement-method");
@@ -65,9 +65,9 @@ test("calibration never accepts unsupported age or sex, stale points thresholds,
  const cut=trophyScoreCutoffs(mature.spec,mature.genes);
  if(cut){
   // This is a fixture regression for the validator, NOT actual calibration.
-  const h=[[Math.floor(cut[0])-1,65209],[cut[0],294],[cut[1],27],[cut[2],6]];
+  const h=[[Math.floor(cut[0])-1,65209],[cut[0],295],[cut[1],26],[cut[2],6]];
   const v=auditCandidateRarityCalibration({...mature,cutoffs:cut,scoreHistogram:h});
-  assert.equal(v.ready,true);assert.equal(v.releaseAuthorized,false);assert.deepEqual(v.observed,[327,33,6]);
+  assert.equal(v.ready,true);assert.equal(v.releaseAuthorized,false);assert.deepEqual(v.observed,[327,32,6]);
   assert.equal(auditCandidateRarityCalibration({...mature,cutoffs:cut,scoreHistogram:[[cut[2],65536]]}).ready,false);
  }
 });
@@ -86,4 +86,34 @@ test("exact staged Eastern phenotype preserves recorded identity and does not gr
  const m=mod.measuredEasternAppendages(c,{Beard:q,SpurL:q,SpurR:q});
  const r=inspectEasternAppendageMeasurement({candidate:c,identity,measurement:m,bodyVersion:"eastern-review-fixture",sourceCommit:commit});
  assert.equal(r.supported,true);assert.equal(r.score,null);assert.equal(r.rarity,null);
+});
+
+test("exact Pronghorn shared formation and recorded metrics stay identical; mature histogram diagnostics use canonical cutoffs",async t=>{
+ let review,genetics,trophy,report;
+ try{
+  review=await import("../src/v4ExpansionSpeciesReview.js");
+  genetics=await import("../src/genetics.js");
+  trophy=await import("../src/trophy.js");
+  const env=process.env.PHASE7_RARITY_REPORT;
+  report=env?JSON.parse(env):JSON.parse(await readFile(new URL("../dev/model-intake/review-rarity-report.json",import.meta.url),"utf8"));
+ }catch(err){if(err.code==="ERR_MODULE_NOT_FOUND"||err.code==="ENOENT"){t.skip("Independent candidate genetics/histogram source absent");return;}throw err;}
+ const spec=review.expansionSpeciesReview.Pronghorn,life={sex:"Male",months:72,month:8,year:3,generatorVersion:2},g=genetics.genetics(spec,id,1,false,life);
+ const rendered={species:spec.name,identity:id,bodyVersion:"pronghorn-review-shared-path",complete:true,partsUnit:"cm",parts:trophy.formation(spec,g)};
+ assert.equal(rendered.parts.filter(p=>p.kind==="Prong").length,2);
+ const m=inspectIndividualMeasurement({spec,genes:g,rendered});assert.equal(m.supported,true);assert.equal(m.cohortEligibleForCalibration,true);
+ assert.equal(m.measurement.value,g.metrics.total+.42*g.metrics.spread+.9*g.metrics.mass-.24*g.metrics.difference);
+ const bad=structuredClone(rendered);bad.parts[0].path.at(-1)[1]+=10;
+ assert.equal(inspectIndividualMeasurement({spec,genes:g,rendered:bad}).reason,"rendered-measurement-diverges-from-recorded-phenotype");
+ const shed=genetics.genetics(spec,id,1,false,{...life,month:0});
+ assert.equal(inspectIndividualMeasurement({spec,genes:shed,rendered:{...rendered,parts:trophy.formation(spec,shed)}}).supported,false);
+ assert.equal(report.length,6);
+ let count=0;
+ for(const row of report){
+  const species=review.expansionSpeciesReview[row.species],rev=row.revision==="legacy"?0:row.revision,genes=genetics.genetics(species,id,1,false,{...life,sex:row.sex,generatorVersion:rev||null});
+  const scoreHistogram=Object.entries(row.histogram).map(([n,c])=>[Number(n),c]);
+  const r=auditCandidateRarityCalibration({spec:species,genes,sourceCommit:process.env.PHASE7_RARITY_SOURCE_COMMIT??commit,generatorVersion:rev,cohort:"mature-"+row.sex.toLowerCase(),method:"canonical-game-points-v1",cutoffs:row.cutoffs,scoreHistogram});
+  assert.equal(r.ready,true,JSON.stringify({species:row.species,sex:row.sex,rev,result:r}));
+  assert.equal(r.count,row.adultCount);assert.deepEqual(r.observed,row.counts);assert.equal(r.releaseAuthorized,false);count+=r.count;
+ }
+ assert.equal(count,393216);
 });
