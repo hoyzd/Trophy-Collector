@@ -136,7 +136,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector,visitorArrival,visitorActivityExpiry,visitorSocialGoal} from "./v4WildlifeFoundation.js";
-import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned,visitorGrazeStep,visitorPeerObstacles,visitorPace,visitorQualityStep} from "./v4Habitat.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned,visitorGrazeStep,visitorPeerObstacles,visitorPace,visitorQualityStep,visitorDetour} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,socialLeader} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
@@ -1313,7 +1313,7 @@ export function play(el, h, s, done, save, review) {
       const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
         lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky,walkSpeed:a.spec.speed*.113*(a.hurt>0?.32:1)*(1-(a.limp??0))});
       a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;a.roamPurpose=choice.purpose;
-      delete a.grazeCycle;delete a.grazeScan;
+      delete a.grazeCycle;delete a.grazeScan;delete a.detour;
       a.initialExpiry??=a.expires;
       a.expires=visitorActivityExpiry(a.expires,a.initialExpiry,t,choice);
       if(choice.mode==="walk"&&choice.goal)a.dir=choice.goal.x>=p.x?1:-1;
@@ -1497,8 +1497,15 @@ export function play(el, h, s, done, save, review) {
         const peers=animate.habitat?visitorPeerObstacles(a,herd,Math.max(4,speed*dt+2.4),pursuit?.prey):[];
         if(animate.habitat){
           const goal=pursuit?pursuit.prey.root.position:route?routeGoal:{x:p.x+Math.cos(heading)*3,z:p.z-Math.sin(heading)*3};
-          const clearHeading=visitorHeading(p,goal,[...localObstacles,...peers],pad);
-          if(clearHeading===null){speed=0;if(!fast&&!pursuit)a.timer=0;}
+          const nearby=[...localObstacles,...peers];
+          let clearHeading=visitorHeading(p,goal,nearby,pad);
+          if(route&&!a.departing&&!pursuit&&!fast){
+            const assist=visitorDetour(a.detour,{from:p,goal,at:t,habitat:animate.habitat,padding:pad,blocked:clearHeading===null,
+              obstacles:()=>[...(terrainIndex?terrainIndex.near(p.x,p.z,18):animate.obstacles),...visitorPeerObstacles(a,herd,18)]});
+            a.detour=assist.state;
+            if(assist.goal!==goal)clearHeading=visitorHeading(p,assist.goal,nearby,pad);
+          }else delete a.detour;
+          if(clearHeading===null){speed=0;if(!fast&&!pursuit&&!route)a.timer=0;}
           else heading=clearHeading;
         }
         if(a.departing&&a.exitGoal&&Math.abs(a.exitGoal.x)>=84&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<.85)speed=0;
