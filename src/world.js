@@ -1,3 +1,4 @@
+import {installSeasonalGround,installSeasonalSurface} from "./v4SeasonalGround.js";
 import {cutoutOccludes} from "./v4CutoutVisibility.js";
 import {expansionWaterSurface} from "./v4ExpansionWaterSurface.js";
 import {cypressKnees,kapokButtressRoots} from "./v4ForestTreeGeometry.js";
@@ -155,6 +156,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     }
     ground.geometry.computeVertexNormals();
   }
+  const seasonalGround=extra?installSeasonalGround(ground.material,extra):null;
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
   // Offset patches keep the reflected highlights inexpensive on mobile.
@@ -380,6 +382,10 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   if(rock[4]>.33&&rock[2]>-(habitat?.far??26))obstacles.push({x:rock[0],z:rock[2],r:.76});return rock},importedRock?.material?.clone());
   rockMeshes.push(rocks);
   }
+  if(seasonalGround){
+    installSeasonalSurface(grass.material,seasonalGround.amount,"grass");
+    for(const mesh of rockMeshes)installSeasonalSurface(mesh.material,seasonalGround.amount,"rock");
+  }
   const cover=[];
   if(solid){
     const brushProps=solid.filter(o=>o.kind==="brush");
@@ -477,6 +483,8 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   const bent=new Set();
   let nextGrass=0,skyTarget=null;
   const sunIntensity=scene.children[1].intensity,ambientIntensity=scene.children[0].intensity;
+  const warmSun=scene.children[1].color.clone(),warmSky=scene.children[0].color.clone(),warmEarth=scene.children[0].groundColor.clone();
+  const coldSun=new T.Color(0xe3f0ff),coldSky=new T.Color(0xdbecff),coldEarth=new T.Color(0xaab8c7),seasonTint=new T.Color();
   const baseFog=scene.fog.density,baseSky=new T.Color(sky),nightSky=new T.Color(0x142239),twilightSky=new T.Color(0xa17f69),skyTint=new T.Color(),groundTint=new T.Color();
   const domeMesh=scene.children.find(o=>o.geometry===dome);
   let lastWeatherFrame=0;
@@ -492,6 +500,14 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       scene.fog.color.lerp(skyTint,blend);scene.background.lerp(skyTint,blend);
       domeMesh?.material.color.lerp(groundTint.set(skyTarget.night?0x334666:twilight?0xd9ad87:0xffffff),blend);
       for(const material of saplingMaterials)material.color.lerp(groundTint.set(skyTarget.night?0x353c52:twilight?0xc5a18b:0xffffff).multiplyScalar(Math.min(1,Math.max(.2,skyTarget.light))),blend);
+      const snowCover=seasonalGround?.apply(skyTarget,blend)??0;
+      if(seasonalGround){
+        grass.material.color.lerp(groundTint.set(0xffffff).lerp(seasonTint.set(0xc4bda4),Math.min(1,snowCover*.78)),blend);
+        const cold=snowCover*(twilight?.30:.72);
+        scene.children[1].color.lerp(seasonTint.copy(warmSun).lerp(coldSun,cold),blend);
+        scene.children[0].color.lerp(seasonTint.copy(warmSky).lerp(coldSky,cold),blend);
+        scene.children[0].groundColor.lerp(seasonTint.copy(warmEarth).lerp(coldEarth,cold),blend);
+      }
       ground.material.color.lerp(groundTint.set(skyTarget.season==="Winter"?0xe4eaf0:skyTarget.season==="Autumn"||skyTarget.season==="Dry season"?0xbca681:skyTarget.season==="Spring"||skyTarget.season==="Wet season"?0xbad19f:0xffffff),blend);
     }
     lastWeatherFrame=t;
@@ -524,7 +540,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     motes.position.x = Math.sin(t * 0.24) * 2;
     if(waterFX)waterFX.update(t,skyTarget);else pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
   };
-  return Object.assign(animate,{height,obstacles,habitat,texturedSaplings:textured.filter(t=>juvenile(t[3])).length,texturedMaturePines:textured.filter(t=>t[3]===4||t[3]===5).length,texturedCoastalTrees:textured.filter(t=>t[3]===6||t[3]===7).length,texturedForestTrees:textured.filter(t=>t[3]>=8).length,setWeather(sky){if(habitat)skyTarget=sky;},
+  return Object.assign(animate,{height,obstacles,habitat,texturedSaplings:textured.filter(t=>juvenile(t[3])).length,texturedMaturePines:textured.filter(t=>t[3]===4||t[3]===5).length,texturedCoastalTrees:textured.filter(t=>t[3]===6||t[3]===7).length,texturedForestTrees:textured.filter(t=>t[3]>=8).length,setWeather(sky){if(habitat){if(!skyTarget&&seasonalGround)seasonalGround.apply(sky,1);skyTarget=sky;}},seasonalSnowCover(){return seasonalGround?.amount.value??0;},
     blocked(ray,distance){
       const old=ray.far;
       ray.far=distance;
