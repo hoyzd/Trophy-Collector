@@ -5,7 +5,7 @@ import {partCategories,partView,partDifferences,renderPartWorkspace} from "../sr
 import {armoryCategories} from "../src/v4ArmoryUpgrades.js";
 test("workshop filters exact models, previews tradeoffs and preserves archery upgrades",()=>{
  const a=fresh().freeHunt;a.xp=4000;a.credits=20000;buy(a,9);buy(a,10);
- assert.deepEqual(partCategories(a,9).map(c=>c.id),["part:grip","part:string"]);
+ assert.deepEqual(partCategories(a,9).map(c=>c.id),["part:grip","part:string","part:arrow"]);
  assert.deepEqual(armoryCategories(a,9).map(c=>c.id),["power","accuracy"]);
  const view=partView(a,9,"part:grip","woodland-grip"),before=JSON.stringify(a);
  assert.ok(view.cards.every(c=>!c.id.startsWith("timber")));

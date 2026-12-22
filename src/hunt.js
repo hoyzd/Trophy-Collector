@@ -1,6 +1,7 @@
 import {archeryWeapon,archeryState,archeryStyles} from "./v4Archery.js";
 import {archeryModel} from "./v4ArcheryModel.js";
 import {previewBounds,fitPreview} from "./v4WeaponPreview.js";
+import {attachmentGameplay,attachmentLook} from "./v4AttachmentInventory.js";
 import {gameFlight,gameFlightRange} from "./v4ArcheryFlight.js";
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
 import {attachCameraPhoto} from "./v4CameraHistory.js";
@@ -80,19 +81,26 @@ function setup(el,field=false) {
   resize();
   return { scene, camera, resize };
 }
-export function preview(el, g, q, frost=false, finish=null) {
+export function preview(el, g, q, frost=false, finish=null,look={}) {
   let { scene, camera, resize } = setup(el);
   light(scene);
   const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
   const display=new T.OrthographicCamera(-2,2,1,-1,.01,12);
   display.position.z=5;
   const bow=archeryWeapon(g);
-  if(bow)activeArchery=archeryModel(scene,bow.style);
+  if(bow){activeArchery=archeryModel(scene,bow.style);activeArchery.setPartLook(look);}
   let model = bow?activeArchery.root:rifle(scene, g, q),
     angle = 0,
     tilt=-.14, magnify=false, startX, startY, prev, prevY;
   let bounds=previewBounds(model);
   const active=renderer;
+  el.setPartPreview=next=>{
+    if(renderer!==active||!el.isConnected)return;
+    look=next??{};
+    if(bow){activeArchery.setPartLook(look);bounds=previewBounds(model);}
+    // Non-archery replacement meshes are still in the art queue. Their
+    // prototype swatches are displayed by the armory without claiming a fit.
+  };
   if(bow){el.dataset.asset="archery";el.dataset.rifle=g;}
   else firearm(g,q,true,frost,finish).then(({root})=>{
     if(renderer!==active || !el.isConnected)return;
@@ -163,6 +171,9 @@ export function play(el, h, s, done, save, review) {
   if(equipped===marsh)h.shell=h.hide?"slug":h.trial?h.entry.shell:account.shell??"slug";
   const bow=archeryWeapon(equipped);
   const archery=bow?archeryState(bow.style,12):null;
+  const partsEnabled=!!(h.free&&!h.trial&&!h.regional&&!h.ghost&&!h.hide&&!h.survey);
+  const partProfile=attachmentGameplay(partsEnabled?account:null,equipped);
+  const partArt=partsEnabled?attachmentLook(account,equipped):{};
   const scopeKit=bow?null:equipment("scope");
   const magnifications=bow?[1]:scopePowers(scopeKit,!!h.shell);
   if(scopeKit?.tier>=3)el.classList.add("fineScope");
@@ -205,7 +216,7 @@ export function play(el, h, s, done, save, review) {
   let hands = new T.Scene(),
     eye = new T.PerspectiveCamera(49, camera.aspect, 0.01, 10);
   light(hands);
-  if(bow)activeArchery=archeryModel(hands,bow.style);
+  if(bow){activeArchery=archeryModel(hands,bow.style);activeArchery.setPartLook(partArt);}
   const bowView=bow?activeArchery:null;
   let weapon = bowView?bowView.root:rifle(hands, equipped, gun.silent);
   weapon.rotation.order = "YXZ";
@@ -213,7 +224,7 @@ export function play(el, h, s, done, save, review) {
   const activeRenderer=renderer;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const model=specialists[equipped];
-  const cycleTime=model?.cycle??(equipped===repeater ? .36 : .51);
+  const cycleTime=(model?.cycle??(equipped===repeater ? .36 : .51))*partProfile.recovery;
   if(bow)el.dataset.weapon=equipped;
   else if(farm || equipped===repeater || model || appearance(account,equipped)) firearm(equipped,gun.silent,false,!h.trial&&account.field?.frost,h.trial?null:appearance(account,equipped)).then(rig=>{
     if(renderer!==activeRenderer || !el.isConnected)return;
@@ -723,7 +734,7 @@ export function play(el, h, s, done, save, review) {
   }
   function aim() {
     let [x, y] = sway(t, h.boss&&!h.regional, gun.accuracy);
-    const stability = (glass && farm ? .28 : zoom && support ? .35 : 1)*(breathEligible()&&breath.read().active?.55:1);
+    const stability = (glass && farm ? .28 : zoom && support ? .35 : 1)*(breathEligible()&&breath.read().active?.55:1)*(glass?1:partProfile.drift);
     camera.rotation.set(pitch + y*stability, yaw + x*stability, 0);
     camera.updateMatrixWorld();
   }
@@ -1340,7 +1351,7 @@ export function play(el, h, s, done, save, review) {
   };
   canvas.onpointermove = (e) => {
     if (!drag || paused) return;
-    let f = (s.sensitivity * camera.fov * 0.01745) / el.clientHeight;
+    let f = (s.sensitivity * camera.fov * 0.01745) / el.clientHeight * (glass?1:partProfile.pan);
     yaw -= (e.clientX - drag[0]) * f;
     pitch -= (e.clientY - drag[1]) * f;
     drag = [e.clientX, e.clientY];
@@ -1835,7 +1846,7 @@ export function play(el, h, s, done, save, review) {
       } else if (reason) return end(reason);
     }
     trail.update(t,dt,farm?herd.filter(visible):herd);
-    let f = dt * s.sensitivity * (glass ? 1.04/binocularPower : zoom ? 1/magnifications[powerIndex] : 1.15);
+    let f = dt * s.sensitivity * (glass ? 1.04/binocularPower : zoom ? 1/magnifications[powerIndex] : 1.15) * (glass?1:partProfile.pan);
     yaw = T.MathUtils.clamp(
       yaw -
         f * (joy[0] + ((keys.ArrowRight || 0) - (keys.ArrowLeft || 0)) * 0.42),

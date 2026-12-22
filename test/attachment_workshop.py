@@ -28,6 +28,13 @@ with sync_playwright() as pw:
     page.tap("[data-action=next]")
     page.tap('[data-action="armoryCategory:part:stock"]') if page.locator('[data-action="armoryCategory:part:stock"]').count() else None
     assert page.locator('[data-action="partPreview:scout-field-stock"]').count()==0
+    for _ in range(8):page.tap("[data-action=next]")
+    page.wait_for_selector('#preview[data-rifle="9"]')
+    page.tap('[data-action="armoryCategory:part:arrow"]')
+    before=page.evaluate("localStorage['trophy.v2']")
+    page.tap('[data-action="partPreview:woodland-field-arrow"]')
+    assert page.evaluate("localStorage['trophy.v2']")==before
+    assert page.locator('[data-action="partPreview:timber-field-bolt"]').count()==0
     page.reload()
     assert not errors,errors
     browser.close()

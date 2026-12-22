@@ -52,3 +52,28 @@ test("old saves stay valid; invalid, unowned, locked and incompatible selections
  assert.equal(validAttachments(invalid.freeHunt,true),false);
  assert.throws(()=>restore(JSON.stringify(invalid)));
 });
+
+import {attachmentGameplay,attachmentLook} from "../src/v4AttachmentInventory.js";
+test("factory gear leaves game camera and cooldown behavior unchanged",()=>{
+ const {a}=wallet();
+ assert.deepEqual(attachmentGameplay(a,9),{drift:1,pan:1,recovery:1});
+ assert.deepEqual(attachmentGameplay(null,9),{drift:1,pan:1,recovery:1});
+ assert.equal(commitAttachment(a,9,"grip","woodland-grip","buy"),true);
+ assert.equal(commitAttachment(a,9,"grip","woodland-grip","equip"),true);
+ const x=attachmentGameplay(a,9);
+ assert.ok(x.pan<1&&x.recovery<1&&x.drift===1);
+ assert.deepEqual(attachmentGameplay(a,10),{drift:1,pan:1,recovery:1});
+});
+test("virtual arrows and bolts are separate and preview never mutates inventory",()=>{
+ const {a}=wallet(),before=JSON.stringify(a);
+ assert.equal(compatibleAttachment(9,"woodland-field-arrow"),true);
+ assert.equal(compatibleAttachment(10,"woodland-field-arrow"),false);
+ assert.equal(attachmentLook(a,9,"arrow","woodland-field-arrow").arrow.id,"woodland-field-arrow");
+ assert.deepEqual(attachmentLook(a,10,"arrow","woodland-field-arrow"),{});
+ assert.equal(JSON.stringify(a),before);
+ assert.equal(commitAttachment(a,9,"arrow","woodland-field-arrow","buy"),true);
+ assert.equal(commitAttachment(a,9,"arrow","woodland-field-arrow","equip"),true);
+ assert.equal(attachmentLook(a,9).arrow.id,"woodland-field-arrow");
+ assert.deepEqual(attachmentLook(a,9,"arrow","factory"),{});
+ assert.equal(attachmentLook(a,9).arrow.id,"woodland-field-arrow");
+});

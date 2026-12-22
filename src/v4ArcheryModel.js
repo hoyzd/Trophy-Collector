@@ -9,6 +9,8 @@ export function archeryModel(scene,style){
   const metal=new T.MeshStandardMaterial({color:0x515a5b,metalness:.52,roughness:.35});
   const cord=new T.LineBasicMaterial({color:0xc8b58b});
   const shafts=new T.MeshStandardMaterial({color:0xa79d80,roughness:.6});
+  const gripMat=new T.MeshStandardMaterial({color:style==="compound"?0x282e2b:0x5d6749,roughness:.82});
+  let gripMesh;
   function shape(geometry,mat,x,y,z=0){
     const o=new T.Mesh(geometry,mat);o.position.set(x,y,z);root.add(o);return o;
   }
@@ -19,7 +21,7 @@ export function archeryModel(scene,style){
   }
   let ends,rest;
   if(style==="compound"){
-    box(0,0,0,.12,.32,.13,dark);
+    gripMesh=box(0,0,0,.12,.32,.13,gripMat);
     for(const side of [-1,1]){
       limb([[0,side*.12,0],[.12,side*.37,0],[-.02,side*.61,0],[-.17,side*.75,0]],.038);
       shape(new T.TorusGeometry(.095,.023,8,22),metal,-.17,side*.75);
@@ -28,7 +30,7 @@ export function archeryModel(scene,style){
     ends=[[-.17,.75,0],[-.17,-.75,0]];rest=[-.17,0,0];
   }else if(style==="crossbow"){
     box(-.28,0,0,.94,.13,.18,dark);
-    box(-.59,-.14,0,.26,.23,.16,olive);
+    gripMesh=box(-.59,-.14,0,.26,.23,.16,gripMat);
     box(.12,.09,0,.56,.05,.10,metal);
     for(const side of [-1,1]){
       limb([[.31,0,0],[.23,0,side*.33],[.03,0,side*.61]],.045);
@@ -49,6 +51,14 @@ export function archeryModel(scene,style){
     arrow.position.x=.20-.27*drawn;
     arrow.visible=["ready","drawing","held","reloading"].includes(snapshot.phase);
   }
+  const baseGrip=gripMat.color.getHex();
+  function setPartLook(look={}){
+    gripMat.color.setHex(look.grip?.color??baseGrip);
+    // Stylized art-only grip proportions, independent of the gameplay state.
+    gripMesh.scale.setScalar(look.grip?.style===1?1.07:look.grip?.style===2?.94:1);
+    cord.color.setHex(look.string?.color??0xc8b58b);
+    shafts.color.setHex(look.arrow?.color??look.bolt?.color??0xa79d80);
+  }
   pose();
-  return {root,state,pose,dispose(){root.traverse(o=>o.geometry?.dispose());for(const m of [dark,olive,metal,cord,shafts])m.dispose();root.removeFromParent();}};
+  return {root,state,pose,setPartLook,dispose(){root.traverse(o=>o.geometry?.dispose());for(const m of [dark,olive,metal,cord,shafts,gripMat])m.dispose();root.removeFromParent();}};
 }

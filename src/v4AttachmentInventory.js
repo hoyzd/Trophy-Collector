@@ -18,7 +18,11 @@ export const gameAttachments=Object.freeze(Object.fromEntries([
  define("woodland-soft-grip","grip","Woodland soft touch", [9],200,0,{comfort:2,focus:-1}),
  define("timber-trail-grip","grip","Timber trail", [10],230,350,{comfort:-1,agility:2}),
  define("woodland-field-string","string","Woodland field", [9],340,200,{agility:-2,comfort:3}),
- define("timber-field-string","string","Timber field", [10],390,500,{agility:3,comfort:-2})
+ define("timber-field-string","string","Timber field", [10],390,500,{agility:3,comfort:-2}),
+ define("woodland-field-arrow","arrow","Woodland field arrow", [9],190,0,{focus:2,agility:-1}),
+ define("woodland-trail-arrow","arrow","Woodland trail arrow", [9],240,100,{agility:2,focus:-1}),
+ define("timber-field-bolt","bolt","Timber field bolt", [10],210,350,{focus:2,comfort:-1}),
+ define("timber-trail-bolt","bolt","Timber trail bolt", [10],280,500,{comfort:2,focus:-1})
 ].map(item=>[item.id,item])));
 const keys=Object.freeze(["focus","agility","comfort"]);
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
@@ -78,4 +82,38 @@ export function attachmentGameDeltas(a,g){
  for(const id of Object.values(inventory(a).equipped[g]??{}))
   for(const k of keys)total[k]+=gameAttachments[id].delta[k]??0;
  return total;
+}
+
+
+// Arcade game balance only. These values affect camera animation and post-action
+// cooldown in the fictional game; they are not physical equipment characteristics.
+export function attachmentGameplay(a,g){
+ const d=attachmentGameDeltas(a,g),bounded=n=>Math.max(.76,Math.min(1.24,n));
+ return {drift:bounded(1-d.focus*.035),pan:bounded(1+d.agility*.035),recovery:bounded(1-d.comfort*.035)};
+}
+
+// Prototype art palettes for the current stylized archery meshes. Do not
+// describe them as finished professional replacement assets.
+const art=Object.freeze({
+ "woodland-grip":{color:0x75533c,style:1},
+ "woodland-soft-grip":{color:0x3f5250,style:2},
+ "timber-grip":{color:0x75533c,style:1},
+ "timber-trail-grip":{color:0x445752,style:2},
+ "woodland-string":{color:0xa9c3b2},"woodland-field-string":{color:0x8c6953},
+ "timber-string":{color:0xa7bbc9},"timber-field-string":{color:0x8c6953},
+ "woodland-field-arrow":{color:0x4f655b},"woodland-trail-arrow":{color:0xb68b5b},
+ "timber-field-bolt":{color:0x657c83},"timber-trail-bolt":{color:0x976746},
+ "scout-field-stock":{color:0x76523d},"scout-travel-stock":{color:0x4f5e5e},
+ "meridian-field-stock":{color:0x68533c},"meridian-trail-stock":{color:0x536154}
+});
+export function attachmentLook(a,g,slot=null,selection=null){
+ if(!ownedGun(a,g)||!validAttachments(a,true))return {};
+ const ids={...(inventory(a).equipped[g]??{})};
+ if(slot){
+  const view=attachmentWorkspace(a,g,slot,selection);
+  if(view?.candidate.id===selection){
+   if(selection==="factory")delete ids[slot];else ids[slot]=selection;
+  }
+ }
+ return Object.fromEntries(Object.entries(ids).filter(([,id])=>Object.hasOwn(art,id)).map(([key,id])=>[key,{id,...art[id]}]));
 }

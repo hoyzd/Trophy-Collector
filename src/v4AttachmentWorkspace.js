@@ -2,7 +2,7 @@ import {attachmentWorkspace,attachmentCategories} from "./v4AttachmentInventory.
 
 // A staged workshop panel using the same accessible carousel as the existing
 // armory. All numbers are abstract fictional gameplay points.
-const labels=Object.freeze({stock:"Stock",grip:"Grip",string:"String"});
+const labels=Object.freeze({stock:"Stock",grip:"Grip",string:"String",arrow:"Arrows",bolt:"Bolts"});
 const stats=Object.freeze({focus:"Focus",agility:"Agility",comfort:"Comfort"});
 const esc=x=>String(x).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const signed=n=>n>0?"+"+n:String(n);
@@ -27,5 +27,5 @@ export function renderPartWorkspace(view){
  <button data-action="partCommit:${candidate.action}:${esc(candidate.id)}" ${enabled?"":"disabled"}>${esc(actionLabels[candidate.action])}</button></div>
  <div class="opticCards" role="group" aria-label="Compatible attachments">${view.cards.map(card=>`<button class="opticCard" data-action="partPreview:${esc(card.id)}" aria-pressed="${card.id===candidate.id}"><small>${card.equipped?"EQUIPPED":card.owned?"OWNED":card.action==="locked"?card.xp+" XP":card.price+" CR"}</small><b>${esc(card.label)}</b><span>${Object.entries(card.delta).map(([key,n])=>esc(stats[key])+" "+signed(n)).join(" · ")||"Factory baseline"}</span></button>`).join("")}</div>
  <div class="partCompare" aria-label="Stat changes">${partDifferences(view).map(({label,current,candidate,difference})=>`<span class="${difference>0?"partPositive":difference<0?"partNegative":""}">${label}: ${signed(current)} → ${signed(candidate)} (${signed(difference)})</span>`).join("")}</div>
- <small>Preview is free. Purchased parts remain owned; equip separately. Only compatible models can use this part. Prototype balance; visual and gameplay integration under development.</small></div>`;
+ <small>Preview is free. Purchased parts remain owned; equip separately. Only compatible models can use this part. Prototype balance; some weapon-specific replacement art is still under development.</small></div>`;
 }
