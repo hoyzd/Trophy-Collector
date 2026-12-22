@@ -44,11 +44,12 @@ const nonMammalNames=Object.freeze({
  "black-caiman":["Melanosuchus niger","Black caiman"],
  "canada-goose":["Branta canadensis","Canada goose"],
  "wild-turkey":["Meleagris gallopavo","Wild turkey"],
+ "eastern-wild-turkey":["Meleagris gallopavo","Eastern wild turkey"],
  "burmese-python":["Python bivittatus","Burmese python"],
  "green-anaconda":["Eunectes murinus","Green anaconda"]
 });
 const candidateRank={"source-only":1,"review-only":2};
-export function collectWildlifeReviewCandidates({mammalSources=[],stagedMammals=[],nonMammals=[],serpents=[],authoredCandidates=[]}={}){
+export function collectWildlifeReviewCandidates({mammalSources=[],stagedMammals=[],nonMammals=[],serpents=[],authoredCandidates=[],easternCandidates=[]}={}){
  const candidates=new Map(),invalid=[],identitiesByChecksum=new Map();
  function add(name,status,source,sha256,sourceRef){
   if(!text(name)||!text(sourceRef)||!hex(sha256)){invalid.push({name,source,reason:"invalid-candidate-manifest"});return;}
@@ -70,9 +71,11 @@ export function collectWildlifeReviewCandidates({mammalSources=[],stagedMammals=
   // A body is released only by the exact canonical runtime revision registry.
   add(p.species,"review-only","staged-mammal",p.sha256,p.file);
  }
- for(const [source,rows] of [["nonmammal",nonMammals],["serpent",serpents]])for(const p of arr(rows)){
+ for(const [source,rows] of [["nonmammal",nonMammals],["serpent",serpents],["eastern-art",easternCandidates]])for(const p of arr(rows)){
   const identity=own(nonMammalNames,p?.id)?nonMammalNames[p.id]:null;
-  if(!identity||p.species!==identity[0]||!text(p.path)||!hex(p.sha256)||
+  const eastern=p?.id==="eastern-wild-turkey";
+  const exactEasternArt=eastern&&source==="eastern-art"&&p.calibration==="Eastern M. g. silvestris adult male art candidate, source itself unclassified"&&p.status==="review-only"&&p.releaseReady===false&&text(p.provenance)&&text(p.license)&&hex(p.sourceSha256);
+  if(!identity||eastern&&!exactEasternArt||source==="eastern-art"&&!exactEasternArt||p.species!==identity[0]||!text(p.path)||!hex(p.sha256)||
     !(text(p.license)&&hex(p.sourceSha256)||text(p.provenance))){
    invalid.push({name:p?.species??null,source,reason:"unrecognized-exact-candidate-identity"});continue;
   }

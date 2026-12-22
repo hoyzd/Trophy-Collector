@@ -2,7 +2,7 @@
 // exact authored snapshot; separate snapshots cannot be spliced to make a
 // region look ready. This is diagnostic, never production launch authority.
 import {createHash} from "node:crypto";
-import {auditCampaignEconomy,summarizeCampaignEconomy,campaignClassMilestones,campaignEconomyOrder} from "./v4CampaignEconomyAudit.js";
+import {auditCampaignEconomy,summarizeCampaignEconomy,campaignClassMilestones,campaignModelMilestones,campaignEconomyOrder} from "./v4CampaignEconomyAudit.js";
 import {auditRegionalWildlifeReadiness,wildlifeAuditRegionOrder} from "./v4RegionalWildlifeReadiness.js";
 import {expansionBuildRegistry} from "../src/v4ExpansionRegistry.js";
 import {expansionWeaponModels} from "../src/v4ExpansionRuntimeCatalog.js";
@@ -68,7 +68,7 @@ export function correlatePhase7Readiness(economy,wildlife,{economyDigest,wildlif
   releaseAuthorized:false};
 }
 export function runPhase7ReadinessBundle({sourcePins,drafts,catalog,manifests={},trophyProfiles,registry=expansionBuildRegistry(),
- modelsByClass=expansionWeaponModels(),classMilestones=campaignClassMilestones(),modelMilestones={},visualReviews=[],legacyViewpointProfiles=[]}={}){
+ modelsByClass=expansionWeaponModels(),classMilestones=campaignClassMilestones(),modelMilestones=campaignModelMilestones(),visualReviews=[],legacyViewpointProfiles=[]}={}){
  const pins=validateReadinessSourcePins(sourcePins);
  if(legacyViewpointProfiles.length&&!sha(pins.legacyViewpoints))throw Error("Pin exact staged legacy viewpoint source commit");
  if(!(registry instanceof Map))throw Error("Expected exact reviewed runtime registry");

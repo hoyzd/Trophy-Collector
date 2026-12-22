@@ -35,7 +35,7 @@ async function authored(t){
   mammalSources:"../dev/model-intake/expansion-batch-01.json",
   stagedMammals:"../src/assets/expansion/manifest.json",
   nonMammals:"../dev/model-intake/phase7-nonmammal/manifest.json",
-  serpents:"../dev/model-intake/phase7-serpents/manifest.json",authoredCandidates:["../dev/model-intake/pronghorn-original-manifest.json","../dev/model-intake/marmot-original-manifest.json"]
+  serpents:"../dev/model-intake/phase7-serpents/manifest.json",easternCandidates:"../dev/model-intake/phase7-eastern-turkey/manifest.json",authoredCandidates:["../dev/model-intake/pronghorn-original-manifest.json","../dev/model-intake/marmot-original-manifest.json"]
  };
  for(const [key,path] of Object.entries(paths))if(!Object.hasOwn(manifests,key)){
   manifests[key]=[];
@@ -71,6 +71,7 @@ test("real 20 roster targets and 900 unique assignments, exact model reuse and s
 });
 test("generic candidate donors and unresolved live label variants are not exact releases",async t=>{
  const source=await authored(t);if(!source)return;
+ source.manifests.easternCandidates=[];
  source.manifests.nonMammals=[exactManifest,{...exactManifest,id:"wild-turkey",species:"Meleagris gallopavo",sha256:"5".repeat(64)},{...exactManifest,id:"black-caiman",species:"Melanosuchus niger",sha256:"6".repeat(64)}];
  const a=auditRegionalWildlifeReadiness(source),roster=id=>a.regions.find(r=>r.region===id).roster;
  assert.equal(roster("florida").find(r=>r.label==="American alligator").status,"review-only-candidate");
@@ -154,4 +155,19 @@ test("independent candidate alternatives retain one exact species and conflictin
  assert.equal(good.candidates.size,1);assert.equal(good.candidates.get("Marmot").length,2);
  const bad=collectWildlifeReviewCandidates({stagedMammals:[donor,{...donor,species:"Snowshoe hare"}],authoredCandidates:[original]});
  assert.equal(bad.candidates.get("Marmot").length,1);assert.equal(bad.candidates.has("Snowshoe hare"),false);assert.equal(bad.invalid.length,2);
+});
+
+test("Eastern adult-male art candidate is distinguished from the generic source, never an accepted runtime or other turkey variant",async t=>{
+ const source=await authored(t);if(!source)return;
+ const e=source.manifests.easternCandidates?.[0];
+ if(!e){t.skip("Independent Eastern staged variant manifest absent");return;}
+ const index=collectWildlifeReviewCandidates({easternCandidates:[e]});
+ assert.equal(index.candidates.get("Eastern wild turkey")[0].status,"review-only");
+ assert.equal(index.candidates.has("Wild turkey"),false);
+ assert.equal(collectWildlifeReviewCandidates({easternCandidates:[{...e,calibration:"unclassified"}]}).candidates.size,0);
+ assert.equal(collectWildlifeReviewCandidates({nonMammals:[e]}).candidates.size,0);
+ const report=auditRegionalWildlifeReadiness(source),row=report.regions.find(r=>r.region==="ohio").roster.find(r=>r.label==="Eastern wild turkey");
+ assert.equal(row.status,"review-only-candidate");assert.equal(row.modelAvailable,false);assert.equal(row.manualVisualApproved,false);
+ assert.equal(row.candidate.sha256,e.sha256);
+ assert.equal(report.regions.find(r=>r.region==="florida").roster.find(r=>r.label==="Osceola turkey").modelAvailable,false);
 });
