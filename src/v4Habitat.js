@@ -203,7 +203,13 @@ export function visitorGrassTufts(profile,region){
  const result=[];
  for(let i=0;i<n;i++){
   let x,z;
-  if(i<n*(profile.key?.68:.54)){
+  if(profile.key&&i>=n*.82){
+   // Reallocate, not increase, the existing vegetation instance budget.
+   // Small visible ground-level clumps frame the actual observation view.
+   const patch=(i%9),center=-10+patch*2.5,depth=5+(patch%4)*3.1;
+   x=clamp(center+(rng()*2-1)*(1.6+rng()*1.6),-profile.half,profile.half);
+   z=-clamp(depth+(rng()*2-1)*2.9,3.2,profile.far);
+  }else if(i<n*(profile.key?.68:.54)){
    const p=patches[i%patchCount],angle=rng()*2*Math.PI,d=p.r*Math.sqrt(rng());
    x=clamp(p.x+Math.cos(angle)*d,-profile.half,profile.half);
    z=clamp(p.z+Math.sin(angle)*d,-profile.far,-3);

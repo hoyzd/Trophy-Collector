@@ -34,10 +34,12 @@ function distantRidges(scene,profile){
  for(const {rows,band,color} of skylineRidges(profile)){
   const positions=[],colors=[],base=new T.Color(color).lerp(new T.Color(profile.sky),.26+band*.15);
   const snow=new T.Color(0xe0e7ec).lerp(new T.Color(profile.sky),band*.12);
-  const add=p=>{positions.push(p.x,p.y,p.z);const c=base.clone().multiplyScalar(p.shade).lerp(snow,p.snow*.83);colors.push(c.r,c.g,c.b);};
+  const add=(p,light)=>{positions.push(p.x,p.y,p.z);const c=base.clone().multiplyScalar(p.shade*light).lerp(snow,p.snow*.79);colors.push(c.r,c.g,c.b);};
+  const sunDir=new T.Vector3(-.45,.74,.49).normalize();
+  const triangle=(a,b,c)=>{const n=new T.Vector3(b.x-a.x,b.y-a.y,b.z-a.z).cross(new T.Vector3(c.x-a.x,c.y-a.y,c.z-a.z)).normalize();if(n.y<0)n.negate();const light=.82+.33*Math.max(0,n.dot(sunDir));add(a,light);add(b,light);add(c,light);};
   for(let j=0;j<rows.length-1;j++)for(let i=0;i<rows[j].length-1;i++){
    const a=rows[j][i],b=rows[j][i+1],c=rows[j+1][i],d=rows[j+1][i+1];
-   add(a);add(c);add(b);add(b);add(c);add(d);
+   triangle(a,c,b);triangle(b,c,d);
   }
   const g=new T.BufferGeometry();
   g.setAttribute("position",new T.Float32BufferAttribute(positions,3));
@@ -224,19 +226,20 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   for(const [x,h,z,card] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*(extra?.treeKind==="mangrove"?.17:juvenile(card)?.022:.057),tree:true});
   const trunks=batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
     let [x, h, z, card] = trees[i];
-    const coastal=card>=6&&scenery?.[cardKey(card)],trunkH=coastal?h*(card===6?.68:.57):h;
-    const r=h*(juvenile(card)?.022:card===4||card===5?.035:.056);return [x,trunkH/2,z,r,trunkH,r,card===6?0x827663:0x543c28];
+    const texturedTree=card&&scenery?.[cardKey(card)],mature=card===4||card===5,coastal=card>=6&&texturedTree;
+    const trunkH=coastal?h*(card===6?.66:.57):mature&&texturedTree?h*.73:h;
+    const r=h*(juvenile(card)?.022:mature&&texturedTree?.014:card===6&&texturedTree?.035:card===7&&texturedTree?.045:.056);return [x,trunkH/2,z,r,trunkH,r,card===6?0x827663:0x543c28];
   });
-  if(!["conifer","alpine","palm"].includes(extra?.treeKind))batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
+  if(!["conifer","alpine","palm","mangrove"].includes(extra?.treeKind))batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
     let [x, h, z] = trees[i >> 2];
     let dir = ((i % 4) - 1.5) * 0.46;
     return [
-      x + dir * h * 0.31,
-      h * 0.85,
+      x + dir * h * (extra?.23:.31),
+      h * (extra?.68:.85),
       z,
-      h * 0.028,
-      h * 0.83,
-      h * 0.028,
+      h * (extra?.017:.028),
+      h * (extra?.40:.83),
+      h * (extra?.017:.028),
       0x533b25,
       -dir * 1.1,
     ];
@@ -324,10 +327,10 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       x + rand() * 0.16,
       h * 0.46,
       z,
-      importedGrass?h*.78:extra?.055:habitat?.045:0.027,
+      importedGrass?h*(extra&&z>-18?1.03:.78):extra?.055:habitat?.045:0.027,
       h,
-      importedGrass?h*.72:extra?.052:habitat?.036:0.026,
-      importedGrass?new T.Color(extra.grass).lerp(new T.Color(0xffffff),.62):extra?.grass??(habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55)),
+      importedGrass?h*(extra&&z>-18?.98:.72):extra?.052:habitat?.036:0.026,
+      importedGrass?new T.Color(extra.grass).lerp(new T.Color(0xffffff),z>-18?.42:.62):extra?.grass??(habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55)),
       rand() - 0.5,
     ];
   },importedGrass?.material?.clone());
