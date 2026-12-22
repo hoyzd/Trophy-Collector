@@ -55,7 +55,9 @@ with sync_playwright() as pw:
           if(!a.root.position.toArray().every(Number.isFinite))throw Error('nonfinite body');
           if(a.ragdoll.joints.some(j=>j.angle<j.min-1e-7||j.angle>j.max+1e-7))throw Error('joint limit');
         }
-        if(!a.settled||!a.ragdoll.contacts||maxChange<.05)throw Error('no articulated settlement');
+        if(!a.settled||!a.ragdoll.contacts||maxChange<.05)throw Error('no articulated settlement '+JSON.stringify({
+          specimen:i,settled:a.settled,contacts:a.ragdoll.contacts,meshContacts:a.ragdoll.meshContacts??0,maxChange,
+          steps:a.ragdoll.steps,roll:a.root.rotation.x,quiet:a.ragdoll.quiet,position:a.root.position.toArray()}));
         let bottom=Infinity;const p=new T.Vector3();
         for(const mesh of [...a.meshes,...a.crownRoot.children.filter(o=>o.isMesh)]){
           for(let k=0;k<mesh.geometry.attributes.position.count;k++){
@@ -66,7 +68,7 @@ with sync_playwright() as pw:
         const settled=a.root.matrixWorld.toArray(),steps=a.ragdoll.steps;
         for(let k=0;k<30;k++)fall(a,1/60,height);
         if(steps!==a.ragdoll.steps||settled.some((x,k)=>x!==a.root.matrixWorld.elements[k]))throw Error('settled solver still moving');
-        result.push({unit:genes.unit,roll:a.root.rotation.x,steps,contacts:a.ragdoll.contacts,bottom,maxChange,x:a.root.position.x,slept:a.ragdoll.quiet>.35});
+        result.push({unit:genes.unit,roll:a.root.rotation.x,steps,contacts:a.ragdoll.contacts,meshContacts:a.ragdoll.meshContacts??0,bottom,maxChange,x:a.root.position.x,slept:a.ragdoll.quiet>.35});
         capture(a,i,240);
         a.root.removeFromParent();a.dispose();
       }

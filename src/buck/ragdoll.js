@@ -179,8 +179,12 @@ function step(a,s,height){
  // Fixed-clock mesh support avoids render-frame-dependent corrections.
  if(s.steps%4===0){
   const floor=meshGround(a,s,height,false);
-  if(floor<.014){
+  if(floor<=0){
+   // Actual mesh penetration is a physical ground contact even if
+   // the coarse body proxies never reached the floor.
    s.meshSupport=s.elapsed+.06;
+   s.meshContacts=(s.meshContacts??0)+1;
+   if(!deepest)s.contacts++;
    if(s.velocity.y<0)s.velocity.y=0;
   }
  }
