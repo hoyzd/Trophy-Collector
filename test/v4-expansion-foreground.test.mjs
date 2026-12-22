@@ -39,3 +39,19 @@ test("Colorado shoreline has separate dry physical detail with no overlap or for
  }
  for(const id of expansionRegionIds)for(let i=0;i<6;i++)if(id!=="colorado"||i!==0)assert.deepEqual(visitorAtlasShore(expansionSite(id,i)),[]);
 });
+
+
+test("Colorado meadow adds bounded dry cover, preserving short central lanes",()=>{
+ const p=expansionSite("colorado",0),slot=regionSlot("colorado");
+ const base=visitorGrassTufts({...p,site:1},slot),full=visitorGrassTufts(p,slot);
+ assert.deepEqual(full.slice(0,base.length),base);
+ assert.deepEqual(full,visitorGrassTufts(p,slot));
+ const extra=full.slice(base.length);
+ assert.ok(extra.length>1400&&extra.length<=2200);
+ for(const [x,z,h] of extra){
+  assert.ok(z<=-3.2&&z>-58&&Math.abs(x)<48);
+  assert.equal(expansionWater(p,x,z),false);
+  assert.equal(expansionWater(p,x+.18,z),false);
+  if(Math.abs(x)<5||z>-12&&Math.abs(x)<9)assert.ok(h<=.2+1e-9);
+ }
+});
