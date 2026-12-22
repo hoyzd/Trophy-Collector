@@ -64,3 +64,26 @@ test("handling comparison explains the direction of each fictional stat",()=>{
  assert.ok(rows.every(r=>handlingDirection(r.id).length>10));
  assert.ok(renderPartWorkspace(view).includes("100% is factory handling"));
 });
+import {gameAttachments,validAttachments} from "../src/v4AttachmentInventory.js";
+test("every workshop catalog item has a matching preview palette and a complete purchase/equip path",()=>{
+ const entries=Object.values(gameAttachments);
+ assert.ok(entries.length>=41);
+ const ids=new Set(entries.map(item=>item.id));
+ assert.equal(ids.size,entries.length);
+ for(const item of entries){
+  const gun=item.models.find(id=>id!==5)??item.models[0],s=wallet(gun),a=s.freeHunt;
+  const before=JSON.stringify(a);
+  const projected=attachmentWorkspace(a,gun,item.slot,item.id);
+  assert.equal(projected.candidate.id,item.id);
+  assert.equal(projected.candidate.action,"buy");
+  assert.equal(JSON.stringify(a),before);
+  assert.ok(Number.isInteger(attachmentLook(a,gun,item.slot,item.id)[item.slot].color),item.id);
+  assert.ok(commitAttachment(a,gun,item.slot,item.id,"buy"),item.id);
+  assert.ok(commitAttachment(a,gun,item.slot,item.id,"equip"),item.id);
+  assert.ok(validAttachments(a,true),item.id);
+  assert.equal(attachmentLook(a,gun)[item.slot].id,item.id);
+  assert.ok(commitAttachment(a,gun,item.slot,"factory","equip"),item.id);
+  assert.equal(attachmentLook(a,gun)[item.slot],undefined,item.id);
+  assert.ok(a.attachments.owned.includes(item.id));
+ }
+});
