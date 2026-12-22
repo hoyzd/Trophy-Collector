@@ -1,3 +1,4 @@
+import {cutoutOccludes} from "./v4CutoutVisibility.js";
 import {expansionWaterSurface} from "./v4ExpansionWaterSurface.js";
 import {cypressKnees,kapokButtressRoots} from "./v4ForestTreeGeometry.js";
 import {sabalPalmCrown,mangrovePropRoots} from "./v4WetlandTreeGeometry.js";
@@ -250,7 +251,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       -dir * 1.1,
     ];
   });
-  const saplingMaterials=[];
+  const saplingMaterials=[],cutoutCards=[];
   const textured=extra?trees.filter(([, , ,card])=>card&&scenery?.[cardKey(card)]):[];
   for(let card=1;card<=9;card++){
     const asset=scenery?.[cardKey(card)],set=textured.filter(t=>t[3]===card);
@@ -261,7 +262,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       dummy.scale.set(h*asset.width,h,1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
       mesh.setColorAt(i,new T.Color(0xf2f0df));
     });
-    scene.add(mesh);saplingMaterials.push(mesh.material);
+    scene.add(mesh);saplingMaterials.push(mesh.material);cutoutCards.push(mesh);
   }
   const modeled=extra?trees.filter(t=>!t[3]||!scenery?.[cardKey(t[3])]):trees;
   const closeTree=extra?modeled.filter(([x,h,z])=>Math.abs(x)<45&&z>-75):modeled;
@@ -527,7 +528,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     blocked(ray,distance){
       const old=ray.far;
       ray.far=distance;
-      const hit=ray.intersectObjects([trunks,...rootMeshes,...rockMeshes,...cover],false).length>0;
+      const hit=ray.intersectObjects([trunks,...rootMeshes,...rockMeshes,...cover],false).length>0||cutoutOccludes(ray,cutoutCards);
       // Ridges must conceal real animals, not just look like raised scenery.
       // Avoid the expensive ground-mesh raycast unless a bounded height
       // sample suggests an intersection before the target.
