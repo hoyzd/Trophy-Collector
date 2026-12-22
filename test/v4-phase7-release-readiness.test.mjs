@@ -49,6 +49,11 @@ test("one invocation correlates exact 900 assignments and fails closed on unreso
   assert.ok(required.some(id=>a.assignments.find(x=>x.id===id)?.wildlife.length>0));
   assert.equal(a.releaseAuthorized,false);assert.equal(a.diagnosticRegionPrefix,0);
  }
+ if(expansionWeaponModels()["double-rifle"]?.includes(14)){
+  const required=c.source.drafts.flatMap(d=>d.jobs.filter(j=>j.requiredClass==="double-rifle").map(j=>j.id));
+  assert.equal(required.length,4);assert.ok(required.every(id=>a.assignments.find(x=>x.id===id)?.economy.length===0));
+  assert.equal(a.releaseAuthorized,false);assert.equal(a.diagnosticRegionPrefix,0);
+ }
  if(c.source.legacyViewpointProfiles.length){const {legacyViewpoints,...without}=pins;assert.throws(()=>c.bundle.runPhase7ReadinessBundle({...unreviewed,sourcePins:without}),/Pin exact staged legacy viewpoint/);}
  assert.match(a.scenarioDigest,/^[a-f0-9]{64}$/);
  assert.equal(a.scenarioDigest,c.bundle.runPhase7ReadinessBundle(unreviewed).scenarioDigest);
@@ -78,4 +83,18 @@ test("trophy reward/class and wildlife site identity come from same reviewed reg
  const expected=c.source.drafts.find(d=>d.definition.id==="colorado").jobs.find(j=>j.requiredClass==="rifle");
  assert.ok(guarded.assignments.find(j=>j.id===expected.id).economy.includes("missing-runtime-class"));
  assert.throws(()=>c.bundle.runPhase7ReadinessBundle({...c.source,registry:new Map([[8,{...runtime,regionId:"florida"}]])}),/Mismatched runtime registry region/);
+});
+
+test("exact nullable trophy profile never forces advisory class and never grants regional release",async t=>{
+ const c=await inputs(t);if(!c)return;
+ const trophy=c.source.catalog.find(r=>r.id==="colorado").chapters[0].trophy;
+ assert.equal(trophy.requiredClass??null,null);
+ const profile={id:trophy.id,region:8,requiredClass:null,permittedModels:[0],reward:100,xp:50,species:"Mule",site:0};
+ const runtime={region:8,regionId:"colorado",modelsByClass:{rifle:[0]},trophyProfiles:{[profile.id]:profile}};
+ const review=c.bundle.runPhase7ReadinessBundle({...c.source,registry:new Map([[8,runtime]])});
+ assert.deepEqual(review.assignments.find(r=>r.id===profile.id).economy,[]);
+ assert.equal(review.releaseAuthorized,false);assert.equal(review.diagnosticRegionPrefix,0);
+ const forced={...runtime,trophyProfiles:{[profile.id]:{...profile,requiredClass:"rifle"}}};
+ const rejected=c.bundle.runPhase7ReadinessBundle({...c.source,registry:new Map([[8,forced]])});
+ assert.ok(rejected.assignments.find(r=>r.id===profile.id).economy.includes("unbound-trophy-profile"));
 });
