@@ -21,6 +21,11 @@ for name,lo,hi in [('WingL',.25,.50),('WingR',.25,.50),('SpurL',.75,1.),('SpurR'
     assert region.sum()>100 and np.all(uv[region,1]>.5),name
     if name.startswith('Wing'):assert np.any((uv[region,0]>=lo)&(uv[region,0]<=hi)) and np.any((uv[region,0]>.5)&(uv[region,0]<.75))
     else:assert np.all(uv[region,0]>=lo) and np.all(uv[region,0]<=hi),name
+# Authored thin feather and spur normals must agree with front face winding;
+# GPU double-sided material otherwise flips actual authored normals dark.
+faces=read(p['indices']).reshape(-1,3);norm=read(a['NORMAL']);v=pts[faces];cross=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]);valid=np.linalg.norm(cross,axis=1)>1e-10
+authored=(uv[:,1]>.50)[faces].all(1);aligned=(cross*norm[faces].mean(1)).sum(1)>0
+assert aligned[valid&authored].mean()>.93
 assert doc['materials'][0].get('normalTexture') and all('bufferView' in im for im in doc['images'])
 clips={c['name']:c for c in doc['animations']};assert set(clips)=={'Idle','Walk','Display','Alert'}
 for clip in clips.values():

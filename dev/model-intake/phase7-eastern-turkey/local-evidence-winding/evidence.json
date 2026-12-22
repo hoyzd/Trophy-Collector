@@ -1,0 +1,12 @@
+{
+  "assetSha256": "ebb45857100598a558189cb200c47fe92a0dc5ccb1c5ab25aed3a5ae502e0ce7",
+  "browser": "Chrome for Testing 159.0.8154.112 headless software WebGL, game Three/GLTFLoader",
+  "measurementReportSha256": "baed2f9faca3f130270466a39e513e9a45b821b5284c74215417111133b78fd2",
+  "rawRenderSha256": {
+    "eastern-wild-turkey-568.png": "0375900f24f48012b88816cd07a967651fecb514ff14adc47abad6293e6f34e2",
+    "eastern-wild-turkey-844.png": "8fec72526a53ee14afc4ac904a666c96d50b7b1cacea074e99a15cae7ec681ff"
+  },
+  "compactSha256": "0023d01e534eca148a032e08438d09f1064b20c5f393ce2f83ba4aebd7f50868",
+  "review": "Corrected actual front-face winding vs normals on authored feather and spur geometry. Same physical model point coordinates, unchanged actual measurements; no release acceptance.",
+  "releaseReady": false
+}

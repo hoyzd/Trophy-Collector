@@ -116,7 +116,7 @@ def maker(src,read,joint):
         for i in range(steps-1):
             for j in range(columns-1):
                 m=start+i*columns+j;n=m+columns
-                tri.extend([(m,),(m+1,),(n,),(m+1,),(n+1,),(n,)])
+                tri.extend([(m,),(n,),(m+1,),(m+1,),(n,),(n+1,)])
     # Chestnut-tipped fan, exact 18 independently articulated tail feathers.
     rectrix_vectors=[]
     for i in range(FEATHER_COUNT):
@@ -177,7 +177,7 @@ def maker(src,read,joint):
         for i in range(steps-1):
             for j in range(segments):
                 m=start+i*(segments+1)+j;n=m+segments+1
-                tri.extend([(m,),(m+1,),(n,),(m+1,),(n+1,),(n,)])
+                tri.extend([(m,),(n,),(m+1,),(m+1,),(n,),(n+1,)])
     # The source feather sheet has a cut rear; cover it with smooth organic
     # rump patch using multiple curved taper surfaces. No blocky primitives.
     mat={'pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0.,'roughnessFactor':.88},'doubleSided':True}
