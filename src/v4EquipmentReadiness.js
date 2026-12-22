@@ -31,3 +31,17 @@ export function equipmentFieldEligible(id,region,{story=false}={}){
 export function equipmentClassOffers(wallet,kind,region,options={}){
  return equipmentClassModels(kind).map(id=>equipmentOffer(wallet,id)).filter(Boolean).map(offer=>({...offer,fieldEligible:equipmentFieldEligible(offer.id,region,options)}));
 }
+
+export function reviewedClassModels(kind,region,reviewed){
+ const canonical=equipmentClassModels(kind);
+ if(!Array.isArray(reviewed)||!reviewed.length||new Set(reviewed).size!==reviewed.length||
+   reviewed.some(id=>!canonical.includes(id)||!equipmentFieldEligible(id,region,{story:true})))return [];
+ return reviewed.slice();
+}
+export function contractEquipmentStatus(wallet,kind,region,reviewed){
+ if(!walletOK(wallet))return {status:"invalid-wallet",models:[]};
+ const models=reviewedClassModels(kind,region,reviewed);
+ if(!models.length)return {status:"unreviewed",models:[]};
+ const offers=models.map(id=>equipmentOffer(wallet,id)),owned=offers.filter(x=>x.owned);
+ return {status:owned.length?"owned":offers.some(x=>x.status==="available")?"available":"blocked",models:offers};
+}

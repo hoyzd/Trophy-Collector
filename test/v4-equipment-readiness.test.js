@@ -24,3 +24,13 @@ test("owned bows do not silently clear regional campaign gates",()=>{
  assert.equal(equipmentFieldEligible(9,6),false);assert.equal(equipmentFieldEligible(0,-1),false);
  assert.ok(equipmentClassOffers(a,"bow",7,{story:true}).every(o=>!o.fieldEligible));
 });
+import {reviewedClassModels,contractEquipmentStatus} from "../src/v4EquipmentReadiness.js";
+test("contract status accepts no inferred substitute or duplicate review",()=>{
+ const a=fresh().freeHunt;
+ assert.deepEqual(reviewedClassModels("lever-action",7,[5,13]),[5,13]);
+ assert.deepEqual(reviewedClassModels("lever-action",7,[0]),[]);
+ assert.deepEqual(reviewedClassModels("lever-action",7,[13,13]),[]);
+ assert.deepEqual(reviewedClassModels("bow",7,[9]),[]);
+ assert.equal(contractEquipmentStatus(a,"rifle",7,[0]).status,"owned");
+ assert.equal(contractEquipmentStatus(a,"lever-action",7,[13]).status,"blocked");
+});
