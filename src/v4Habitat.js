@@ -168,6 +168,30 @@ export function visitorUnderstory(profile,region,existing=visitorLandscapeProps(
  }
  return placed;
 }
+// Expansion-only close cover framing at the perimeter of the observable
+// lane. Solid rocks and shrubs are actual collision and occlusion props;
+// maintain the five-metre central corridor and preserve all legacy/deep
+// structures by authoring a separate deterministic profile layer.
+export function visitorForeground(profile,region,existing=[]){
+ if(!profile?.key)return [];
+ const rng=randomStream("regional-foreground/"+profile.key),placed=[];
+ const rockHeavy=["ridge","dune"].includes(profile.shape)||["alpine","scrub","eucalypt"].includes(profile.treeKind);
+ const wet=profile.shape==="wetland"||["palm","mangrove","cypress","tropical"].includes(profile.treeKind);
+ const target=rockHeavy?18:wet?14:16;
+ for(let i=0;i<target;i++){
+  const side=i%2?1:-1;
+  const kind=(rockHeavy?i%4!==2:wet?i%5===0:i%3===0)?"rock":"brush";
+  for(let attempt=0;attempt<32;attempt++){
+   const r=kind==="rock"?.28+.8*rng():.45+.88*rng(),h=kind==="rock"?.18+.75*rng():.45+.85*rng();
+   // Broken groups in the two frame edges, never a continuous row.
+   const z=-(7.5+(i%3)*3.8+rng()*4.4),x=side*(5+r+rng()*Math.min(12,profile.half*.22));
+   if(Math.abs(x)+r>=profile.half||expansionWater(profile,x,z)||
+      [...existing,...placed].some(o=>Math.hypot(x-o.x,z-o.z)<r+o.r+.25))continue;
+   placed.push({kind,x,z,r,h});break;
+  }
+ }
+ return placed;
+}
 // Rebalance the grass budget toward the visible foreground; patch
 // distribution and height differ by habitat rather than uniform noise.
 export function visitorGrassTufts(profile,region){
@@ -179,7 +203,13 @@ export function visitorGrassTufts(profile,region){
  const result=[];
  for(let i=0;i<n;i++){
   let x,z;
-  if(i<n*(profile.key?.68:.54)){
+  if(profile.key&&i>=n*.82){
+   // Reallocate, not increase, the existing vegetation instance budget.
+   // Small visible ground-level clumps frame the actual observation view.
+   const patch=(i%9),center=-10+patch*2.5,depth=5+(patch%4)*3.1;
+   x=clamp(center+(rng()*2-1)*(1.6+rng()*1.6),-profile.half,profile.half);
+   z=-clamp(depth+(rng()*2-1)*2.9,3.2,profile.far);
+  }else if(i<n*(profile.key?.68:.54)){
    const p=patches[i%patchCount],angle=rng()*2*Math.PI,d=p.r*Math.sqrt(rng());
    x=clamp(p.x+Math.cos(angle)*d,-profile.half,profile.half);
    z=clamp(p.z+Math.sin(angle)*d,-profile.far,-3);

@@ -16,7 +16,96 @@ export function generate(name){
  const blade=(a,b,c,w,key,hex,bend=.016)=>blades.push({a,b,c,w,key,color:rgb(hex),bend});
  const rng=(()=>{let s=316263;return()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)})();
  const mammal=name!=="Ostrich",buff=name==="Buffalo";
- if(mammal){
+ if(name==="Marmot"){
+  // Original yellow-bellied marmot in a genuine horizontal locomotion
+  // pose. Keep the distinct previously reviewed upright donor only for
+  // alert-reference comparison, never move its welded seated limbs.
+  const spine=bone("Spine",[-.035,.155,0]),neck=bone("Neck",[.122,.169,0],spine),
+    head=bone("Head",[.18,.199,0],neck),tail=bone("Tail",[-.208,.151,0],spine),brush=bone("Brush",[-.292,.112,0],tail);
+  ell([-.045,.154,0],[.185,.113,.106],spine,"8d7050",-.025,.014);
+  ell([-.155,.154,0],[.104,.108,.099],spine,"877354",.10,.013);
+  ell([.075,.160,0],[.122,.115,.096],spine,"987751",-.12,.012);
+  ell([.025,.111,0],[.136,.066,.078],spine,"bea05a",.03,.010);
+  ell([.123,.176,0],[.071,.076,.070],neck,"9a7c52",-.18,.011);
+  ell([.179,.195,0],[.075,.069,.066],head,"917759",-.05,.010);
+  ell([.237,.174,0],[.055,.043,.048],head,"a58c72",-.31,.008);
+  ell([.287,.174,0],[.020,.019,.034],head,"352d27",-.09,.004);
+  ell([.235,.151,0],[.054,.024,.044],head,"b49a7c",-.04,.006);
+  chain([[-.205,.153,0],[-.258,.133,.006],[-.308,.106,.011],[-.354,.105,.005]],[.040,.035,.028,.011],[tail,tail,brush],"786049",.007);
+  ell([-.306,.113,.005],[.051,.031,.033],brush,"755d43",.04,.006);
+  // Shaggy short guard strands integrated with the original base surface.
+  for(let i=0;i<94;i++){
+    const x=-.17+.28*rng(),z=(rng()-.5)*.145;
+    const y=.154+.113*Math.sqrt(Math.max(.06,1-((x+.045)/.19)**2-(z/.108)**2));
+    const q=.003+.006*rng();blade([x,y-.003,z],[x-.004,y+q*.4,z],[x-.009,y+q*.65,z+(rng()-.5)*.003],.0008,spine,["9e835a","775d43","a58a65"][i%3],.0009);
+  }
+  for(const sign of [-1,1]){
+    const side=sign>0?"L":"R",ear=bone("Ear"+side,[.147,.239,sign*.048],head);
+    ell([.144,.242,sign*.064],[.019,.024,.018],ear,"796047",-.07,.006);
+    ell([.149,.246,sign*.077],[.010,.014,.006],ear,"ac8f70",0,.002);
+    ell([.204,.215,sign*.057],[.015,.013,.012],head,"514539",-.1,.003);
+    ell([.205,.216,sign*.069],[.012,.011,.009],head,"1a1816",0,.002);
+    ell([.203,.219,sign*.077],[.0024,.0024,.0013],head,"e7d9c4",0,.0008);
+    ell([.292,.17,sign*.015],[.005,.004,.006],head,"292622",0,.001);
+    seg([.281,.151,sign*.011],[.251,.148,sign*.031],.0016,.0012,head,"594c3e",.001);
+    for(const fore of [true,false]){
+      const id=(fore?"Fore":"Hind")+side;
+      const hip=fore?[.080,.139,sign*.069]:[-.156,.142,sign*.070];
+      const knee=fore?[.095,.071,sign*.066]:[-.143,.075,sign*.072];
+      const foot=fore?[.131,.021,sign*.066]:[-.110,.021,sign*.073];
+      bone(id,hip,spine);bone(id+"Knee",knee,id);bone(id+"Foot",foot,id+"Knee");
+      ell([hip[0],hip[1]-.022,hip[2]],[fore?.035:.055,.066,.040],id,"937753",-.12,.009);
+      seg(hip,knee,fore?.028:.039,.020,id,"967b54",.006);
+      seg(knee,foot,.020,.016,id+"Knee","918069",.005);
+      ell([foot[0]+.013,.018,foot[2]],[.032,.014,.024],id+"Foot","8c7863",-.04,.004);
+      for(let toe=-1;toe<=1;toe++)seg([foot[0]+.024,.015,foot[2]+toe*.010],[foot[0]+.038,.012,foot[2]+toe*.010],.005,.0015,id+"Foot","50463b",.0013);
+    }
+  }
+ }else if(name==="Pronghorn"){
+  // Original species-specific body, not an African antelope reskin.
+  // Male neutral donor, permanent sockets only; pronged annual sheaths
+  // are deliberately absent until the staged genetics integration.
+  const spine=bone("Spine",[0,.72,0]),neck=bone("Neck",[.31,.87,0],spine),head=bone("Head",[.53,1.08,0],neck),
+    tail=bone("Tail",[-.50,.78,0],spine),brush=bone("Brush",[-.59,.73,0],tail);
+  ell([-.09,.72,0],[.45,.194,.173],spine,"be8e52",-.045,.033);
+  ell([-.38,.75,0],[.225,.205,.176],spine,"c19355",.14,.031);
+  ell([.23,.76,0],[.26,.235,.169],spine,"bf8f52",-.13,.033);
+  ell([.23,.65,0],[.20,.113,.139],spine,"e7ded0",-.30,.023);
+  ell([.10,.625,0],[.30,.095,.125],spine,"e9e1d2",.025,.019);
+  ell([.34,.85,0],[.166,.218,.125],neck,"c1965c",-.37,.032);
+  chain([[.34,.85,0],[.40,.98,0],[.50,1.075,0]],[.113,.092,.078],[neck,neck],"c49c67",.027);
+  ell([.53,1.08,0],[.108,.097,.089],head,"b98f5c",-.13,.020);
+  ell([.62,1.048,0],[.118,.072,.066],head,"b28c62",-.35,.018);
+  ell([.706,1.005,0],[.071,.051,.055],head,"e1d5bc",-.26,.012);
+  ell([.744,1.008,0],[.036,.025,.054],head,"332b26",-.15,.009);
+  ell([.651,.982,0],[.094,.034,.060],head,"e0d3bd",-.19,.008);
+  seg([-.50,.782,0],[-.588,.731,0],.026,.019,tail,"dcd1b9",.010);
+  ell([-.601,.722,0],[.031,.028,.025],brush,"40372b",-.22,.005);
+  for(const sign of [-1,1]){
+   const side=sign>0?"L":"R",ear=bone("Ear"+side,[.455,1.126,sign*.068],head);
+   seg([.466,1.116,sign*.057],[.426,1.163,sign*.118],.033,.028,ear,"b99c72",.016);
+   ell([.423,1.164,sign*.118],[.041,.091,.028],ear,"c4aa83",.51,.010);
+   seg([.431,1.174,sign*.119],[.389,1.242,sign*.164],.035,.007,ear,"b89b6e",.007);
+   ell([.423,1.178,sign*.141],[.024,.065,.010],ear,"e1c4ae",.53,.003);
+   ell([.555,1.093,sign*.079],[.037,.027,.015],head,"4e3626",.12,.008);
+   ell([.559,1.093,sign*.098],[.029,.024,.016],head,"191713",.08,.004);
+   ell([.557,1.100,sign*.111],[.006,.005,.003],head,"b8a58c",0,.0015);
+   ell([.751,1.012,sign*.033],[.009,.007,.014],head,"161612",0,.002);
+   seg([.736,.982,sign*.025],[.662,.972,sign*.049],.0035,.002,head,"564639",.002);
+   for(const fore of [true,false]){
+    const id=(fore?"Fore":"Hind")+side;
+    const hip=fore?[.253,.74,sign*.113]:[-.385,.74,sign*.120];
+    const knee=fore?[.247,.405,sign*.105]:[-.48,.408,sign*.107];
+    const foot=fore?[.277,.052,sign*.106]:[-.401,.052,sign*.108];
+    bone(id,hip,spine);bone(id+"Knee",knee,id);bone(id+"Foot",foot,id+"Knee");
+    ell([hip[0],hip[1]-.051,hip[2]],[fore?.083:.112,.158,.083],id,"b58b53",fore?-.10:.20,.023);
+    seg(hip,knee,fore?.066:.075,.033,id,"c7a16b",.016);
+    ell(knee,[.035,.046,.034],id+"Knee","ad8b5a",.1,.012);
+    seg(knee,foot,.030,.021,id+"Knee","c7a572",.010);
+    for(const split of [-1,1])ell([foot[0]+.012,.035,foot[2]+split*.014],[.035,.029,.015],id+"Foot","332e28",-.08,.003);
+   }
+  }
+ }else if(mammal){
   const spine=bone("Spine",[0,buff?.8:.69,0]),neck=bone("Neck",[buff?.44:.37,buff?.91:.74,0],spine),head=bone("Head",[buff?.82:.58,buff?1.04:.75,0],neck),tail=bone("Tail",[buff?-.66:-.67,buff?.94:.82,0],spine),brush=bone("Brush",[-.79,buff?.40:.57,0],tail);
   if(buff){
    ell([-.12,.79,0],[.60,.303,.301],spine,"34332e");
@@ -146,7 +235,7 @@ export function generate(name){
   if(!s.kind){const dx=x-s.c[0],dy=y-s.c[1],u=dx*s.cs+dy*s.sn,v=-dx*s.sn+dy*s.cs,w=z-s.c[2],a=s.r[0],b=s.r[1],c=s.r[2],k0=Math.sqrt((u/a)**2+(v/b)**2+(w/c)**2),k1=Math.sqrt((u/(a*a))**2+(v/(b*b))**2+(w/(c*c))**2);return k1>1e-8?k0*(k0-1)/k1:-Math.min(a,b,c)}
   const dx=x-s.a[0],dy=y-s.a[1],dz=z-s.a[2],t=clamp((dx*s.ab[0]+dy*s.ab[1]+dz*s.ab[2])/s.len);return Math.hypot(dx-s.ab[0]*t,dy-s.ab[1]*t,dz-s.ab[2]*t)-mix(s.r0,s.r1,t);
  };
- const step=name==="Ostrich"?.0165:.023,lo=[0,1,2].map(i=>Math.floor((Math.min(...shapes.map(s=>s.lo[i]))-.09)/step)*step),hi=[0,1,2].map(i=>Math.ceil((Math.max(...shapes.map(s=>s.hi[i]))+.09)/step)*step);
+ const step=name==="Marmot"?.0065:name==="Pronghorn"?.0145:name==="Ostrich"?.0165:.023,lo=[0,1,2].map(i=>Math.floor((Math.min(...shapes.map(s=>s.lo[i]))-.09)/step)*step),hi=[0,1,2].map(i=>Math.ceil((Math.max(...shapes.map(s=>s.hi[i]))+.09)/step)*step);
  const dims=hi.map((x,i)=>Math.round((x-lo[i])/step)+1),[nx,ny,nz]=dims,idx=(x,y,z)=>(x*ny+y)*nz+z;
  const field=new Float32Array(nx*ny*nz);field.fill(1);
  for(const s of shapes){
@@ -163,6 +252,27 @@ export function generate(name){
  const linear=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
  function vertex(p,color,ws){
   const i=verts.length;verts.push(p);const n=.93+.07*Math.sin(p[0]*183+p[1]*127)*Math.sin(p[2]*193-p[1]*81)+.045*Math.sin(p[0]*51-p[1]*27+p[2]*56);
+  if(name==="Marmot"){
+   const [x,y,z]=p;
+   const warm=rgb("c9a45c"),russet=rgb("99734c"),dark=rgb("554838");
+   const underside=(1-clamp((y-.101)/.038))*clamp((y-.034)/.033)*clamp((x+.24)/.10)*clamp((.17-x)/.07);
+   const dorsal=clamp((y-.188)/.04)*clamp((.18-x)/.06)*clamp((x+.21)/.06);
+   const face=clamp((x-.22)/.025)*clamp((y-.158)/.019);
+   color=color.map((v,j)=>mix(mix(mix(v,russet[j],.42*dorsal),warm[j],underside),dark[j],.16*face));
+  }
+  if(name==="Pronghorn"){
+   const [x,y,z]=p;
+   const white=rgb("eae3d1"),tan=rgb("c69a5e"),black=rgb("3e322b");
+   const belly=(1-clamp((y-(.625+.025*Math.cos(x*5)))/.045))*clamp((y-.515)/.05)*clamp((.34-x)/.13)*clamp((x+.48)/.1);
+   const rump=clamp((-.36-x)/.09)*clamp((y-.57)/.08)*(1-clamp((y-.89)/.05));
+   const throatLine1=1-clamp(Math.abs(y-(.82+.18*(x-.36)))/.035),throatLine2=1-clamp(Math.abs(y-(.94+.17*(x-.36)))/.035);
+   const front=clamp((x-.35)/.07)*clamp((.575-x)/.09)*clamp((y-.75)/.09);
+   const throat=(Math.max(throatLine1,throatLine2))*front*clamp((x-.32)/.07);
+   const cheek=Math.max(0,1-(((x-.51)/.065)**2+((y-1.012)/.056)**2+((Math.abs(z)-.074)/.05)**2));
+   const whiteMix=Math.max(belly,rump,throat);
+   if(whiteMix>0)color=color.map((v,j)=>mix(v,white[j],whiteMix));
+   if(cheek>0)color=color.map((v,j)=>mix(v,black[j],clamp(cheek*1.2)));
+  }
   colors.push(color.map(x=>linear(clamp(x*n))));
   const ranked=[...ws.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=ranked.reduce((s,r)=>s+r[1],0);
   if(!(sum>0))throw Error("unweighted vertex");joints.push(Array.from({length:4},(_,j)=>ranked[j]?.[0]??0));weights.push(Array.from({length:4},(_,j)=>(ranked[j]?.[1]??0)/sum));return i;

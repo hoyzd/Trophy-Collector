@@ -100,12 +100,12 @@ export function rollRig(a,dt,height){
 
 // Solve in the animal's sagittal plane, before terrain and genetic scales.
 // Opposite knee bends for the front and rear legs. Restore level soles in stance.
-export function limb(joint,name){
+export function limb(joint,name,{bendFromRest=false}={}){
   const {smoothstep,clamp}=T.MathUtils;
   const upper=joint(name),knee=joint(name+"Knee"),foot=joint(name+"Foot");
   const a=knee.position,b=foot.position;
-  const first=a.length(),second=b.length(),sign=name.startsWith("Fore")?1:-1;
-  const hip=Math.atan2(a.x,-a.y),shin=Math.atan2(b.x,-b.y);
+  const first=a.length(),second=b.length(),legacySign=name.startsWith("Fore")?1:-1;
+  const hip=Math.atan2(a.x,-a.y),shin=Math.atan2(b.x,-b.y),sign=bendFromRest?(Math.sign(shin-hip)||legacySign):legacySign;
   const homeX=a.x+b.x,homeY=a.y+b.y;
   function solve(phase,weight,dip,stride,stance=.6,liftHeight=.104){
     const swing=Math.max(0,(phase-stance)/(1-stance));

@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {expansionRegionIds,expansionSite,expansionWater} from "../src/v4ExpansionTerrain.js";
+import {visitorLandscapeProps,visitorUnderstory,visitorForeground,visitorGrassTufts,visitorHabitat,visitorPathClear} from "../src/v4Habitat.js";
+import {regionSlot} from "../src/v4RegionSlots.js";
+test("expansion foreground solid visual cover is distinct, leaves observer lane, water and legacy sites untouched",()=>{
+ const layouts=new Set();let total=0;
+ for(const id of expansionRegionIds)for(let site=0;site<6;site++){
+  const profile=expansionSite(id,site),r=regionSlot(id),existing=visitorLandscapeProps(profile,r);
+  existing.push(...visitorUnderstory(profile,r,existing));
+  const props=visitorForeground(profile,r,existing);assert.deepEqual(props,visitorForeground(profile,r,existing));total+=props.length;
+  assert.ok(props.length>=6,id+"/"+site+"="+props.length);
+  assert.ok(props.every(p=>p.z<-7&&p.z>-22&&Math.abs(p.x)>=5+p.r&&!expansionWater(profile,p.x,p.z)));
+  for(const p of props){
+   assert.ok(existing.every(q=>Math.hypot(p.x-q.x,p.z-q.z)>=p.r+q.r+.25));
+   assert.ok(props.every(q=>p===q||Math.hypot(p.x-q.x,p.z-q.z)>=p.r+q.r+.25));
+  }
+  assert.ok(visitorPathClear({x:0,z:-4},{x:0,z:-24},props));
+  const grass=visitorGrassTufts(profile,r);assert.ok(grass.filter(([x,z,h])=>Math.abs(x)<13&&z>-18&&h>.1).length>250,id+"/"+site);
+  layouts.add(JSON.stringify(props));
+ }
+ assert.equal(layouts.size,72);assert.ok(total>=700);
+ for(let region=0;region<7;region++)assert.deepEqual(visitorForeground(visitorHabitat(region),region,[]),[]);
+});

@@ -28,7 +28,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     else if(file==="crocodile-v2.glb")assert.ok(bytes.length<3700000,"on-demand crocodile regional budget");
     else if(file==="leopard-v2.glb")assert.ok(bytes.length<1000000,"on-demand leopard budget");
     else if(file==="elephant.glb")assert.ok(bytes.length<850000,"on-demand elephant budget");
-    else if(/^pine-card-[123]\.webp$/.test(file))expansionScenery+=bytes.length; // expansion-only loader, not original shared scenery
+    else if(/^(?:pine-card-[123]|mature-pine-[12]|sabal-palm-card|red-mangrove-card|bald-cypress-card|amazon-kapok-card|cypress-bark|kapok-bark)\.webp$/.test(file))expansionScenery+=bytes.length; // expansion-only loader, not original shared scenery
     else total += bytes.length;
     if (!file.endsWith(".glb")) continue;
     assert.equal(bytes.toString("ascii",0,4), "glTF");

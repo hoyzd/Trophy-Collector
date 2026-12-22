@@ -12,7 +12,7 @@ out=Path(os.environ.get("PHASE7_TERRAIN_REVIEW_DIR","phase7-terrain-review"))
 out.mkdir(parents=True,exist_ok=True)
 sizes=[(844,390),(568,320)]
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader"])
+    browser=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN","/usr/bin/chromium"),args=["--enable-unsafe-swiftshader"])
     page=browser.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True,service_workers="block")
     errors=[]
     page.on("pageerror",lambda error:errors.append(str(error)))
@@ -28,7 +28,10 @@ with sync_playwright() as pw:
           const {visitorWeather}=await import('./src/v4Habitat.js');
           const {loadExpansionScenery}=await import('./src/assets.js');
           const scenery=await loadExpansionScenery();
-          if(!scenery.litter||![1,2,3].every(i=>scenery['pine-card-'+i]))throw Error('Missing source-derived staged habitat textures');
+          if(!scenery.litter||![1,2,3].every(i=>scenery['pine-card-'+i])||![1,2].every(i=>scenery['mature-pine-'+i]))throw Error('Missing source-derived staged habitat textures');
+          if(!scenery['sabal-palm-card']||!scenery['red-mangrove-card'])throw Error('Missing original coastal habitat textures');
+          if(!scenery['bald-cypress-card']||!scenery['amazon-kapok-card'])throw Error('Missing original forest habitat textures');
+          if(!scenery['cypress-bark']||!scenery['kapok-bark'])throw Error('Missing original physical trunk textures');
           const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
           renderer.setSize(width,height,false);
           const camera=new T.PerspectiveCamera(43,width/height,.025,fieldView.cameraFar);
@@ -44,11 +47,13 @@ with sync_playwright() as pw:
               const terrain=world(scene,region,0,false,scenery,true,{id,site});
               const {half,far,name,key}=terrain.habitat;
               if(key!==id+'/'+site||terrain.obstacles.length<30)throw Error('Missing cover '+key);
-              if(['conifer','alpine'].includes(terrain.habitat.treeKind)&&terrain.habitat.treeCount>=12&&!terrain.texturedSaplings)throw Error('Textured saplings not used '+key);
-              if(id==='colorado'&&site===0&&width===568){
-                const fallbackScene=new T.Scene(),fallbackScenery=Object.fromEntries(Object.entries(scenery).filter(([key])=>!key.startsWith('pine-card-')));
+              if(['conifer','alpine'].includes(terrain.habitat.treeKind)&&terrain.habitat.treeCount>=12&&(!terrain.texturedSaplings||!terrain.texturedMaturePines))throw Error('Textured saplings not used '+key);
+              if(id==='florida'&&['palm','mangrove'].includes(terrain.habitat.treeKind)&&terrain.habitat.treeCount>=12&&!terrain.texturedCoastalTrees)throw Error('Textured coastal trees not used '+key);
+              if(['cypress','tropical'].includes(terrain.habitat.treeKind)&&terrain.habitat.treeCount>=12&&!terrain.texturedForestTrees)throw Error('Textured forest trees not used '+key);
+              if((id==='colorado'&&site===0||id==='florida'&&[0,1,4].includes(site)||id==='brazil'&&site===0)&&width===568){
+                const fallbackScene=new T.Scene(),fallbackScenery=Object.fromEntries(Object.entries(scenery).filter(([key])=>!key.startsWith('pine-card-')&&!key.startsWith('mature-pine-')&&!['sabal-palm-card','red-mangrove-card','bald-cypress-card','amazon-kapok-card','cypress-bark','kapok-bark'].includes(key)));
                 const fallback=world(fallbackScene,region,0,false,fallbackScenery,true,{id,site});
-                if(fallback.texturedSaplings!==0||JSON.stringify(fallback.obstacles)!==JSON.stringify(terrain.obstacles))throw Error('Optional scenery changed physical wildlife cover');
+                if(fallback.texturedSaplings!==0||fallback.texturedMaturePines!==0||fallback.texturedCoastalTrees!==0||fallback.texturedForestTrees!==0||JSON.stringify(fallback.obstacles)!==JSON.stringify(terrain.obstacles))throw Error('Optional scenery changed physical wildlife cover');
                 for(const x of [-18,0,14])for(const z of [-12,-32,-45])if(fallback.height(x,z)!==terrain.height(x,z))throw Error('Optional scenery changed terrain height');
                 fallbackScene.traverse(o=>{if(!Object.values(scenery).some(a=>a?.geometry===o.geometry))o.geometry?.dispose();if(o.material&&!Object.values(scenery).some(a=>a?.material===o.material))o.material.dispose?.()});
               }
@@ -62,7 +67,7 @@ with sync_playwright() as pw:
                 camera.rotation.set(0,yaw,0);
                 renderer.render(scene,camera);renderer.getContext().finish();
                 if(renderer.getContext().isContextLost()||renderer.info.render.triangles<1000)throw Error('Missing geometry '+id);
-                const evidence={site,name,viewWidth:2*half,depth:far,triangles:renderer.info.render.triangles,texturedSaplings:terrain.texturedSaplings};
+                const evidence={site,name,viewWidth:2*half,depth:far,triangles:renderer.info.render.triangles,texturedSaplings:terrain.texturedSaplings,texturedMaturePines:terrain.texturedMaturePines,texturedCoastalTrees:terrain.texturedCoastalTrees,texturedForestTrees:terrain.texturedForestTrees};
                 if(label==='center'){
                   siteMeta.push(evidence);
                   const x=(site%3)*width,y=Math.floor(site/3)*(height+22);

@@ -1,0 +1,33 @@
+{
+  "species": "Marmot",
+  "vertices": 17318,
+  "triangles": 32568,
+  "joints": 19,
+  "feathers": 94,
+  "bytes": 1204984,
+  "bounds": [
+    [
+      -0.3642823366089961,
+      0.3064335306736275
+    ],
+    [
+      0.004190185227612178,
+      0.27492184533054587
+    ],
+    [
+      -0.10981174044993539,
+      0.10981174044993539
+    ]
+  ],
+  "sha256": "0fde54804190bc127525e76ac366dcd824bf346154512edd3586139e326a94be",
+  "reviewOnly": true,
+  "liveRegistration": false,
+  "provenance": "Original Trophy Collector anatomically authored quadruped geometry and pigment; no external donor",
+  "generator": "dev/model-intake/build_marmot.mjs",
+  "sourcePath": "dev/authoredWildlife.mjs",
+  "sourceRevision": "marmot-original-review-1",
+  "sourceCommit": "fd2b0d4198be726f8e78d56c191f5129127b4a43",
+  "licensing": "Original game asset",
+  "visualAcceptance": false,
+  "alternativeTo": "Existing upright seated Marmot donor; same canonical species"
+}
