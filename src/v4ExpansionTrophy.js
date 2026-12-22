@@ -2,7 +2,7 @@ import {currentBodyVersion} from "./wildlife.js";
 import {validGenes} from "./genetics.js";
 import {validContact} from "./impact.js";
 import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
-import {validTrophyIdentity,validEncounterVersion,validEquipmentClass,sameArchivedData} from "./v4ExpansionTrophyIdentity.js";
+import {validTrophyIdentity,validEncounterVersion,validTrophyClass,sameArchivedData} from "./v4ExpansionTrophyIdentity.js";
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const copy=x=>JSON.parse(JSON.stringify(x));
 // The profile, rig revision and equipment class are authored and reviewed,
@@ -14,7 +14,7 @@ export function bindExpansionTrophy(authored,runtime){
  !expansionSiteForSlot(region,p.site)||!validGenes(p.genes)||p.genes.version!==2||
  typeof p.bodyVersion!=="string"||p.bodyVersion!==currentBodyVersion({name:p.species})||!nat(p.reward)||!nat(p.xp)||
  !Number.isFinite(p.hp)||p.hp<1||p.hp>500||!Number.isFinite(p.time)||p.time<30||p.time>600)return null;
- const models=runtime.modelsByClass?.[p.requiredClass];
+ const models=p.requiredClass===null?Object.values(runtime.modelsByClass??{}).flatMap(ids=>Array.isArray(ids)?ids:[]):runtime.modelsByClass?.[p.requiredClass];
  if(!Array.isArray(models)||!models.length||!models.every(nat)||p.permittedModels.some(model=>!models.includes(model)))return null;
  return {id:p.id,region,site:p.site,species:p.species,bodyVersion:p.bodyVersion,genes:copy(p.genes),revision:p.revision,
  requiredClass:p.requiredClass,models:p.permittedModels.slice(),reward:p.reward,xp:p.xp,hp:p.hp,time:p.time,title:authored.name};
@@ -22,7 +22,7 @@ export function bindExpansionTrophy(authored,runtime){
 // Trophy recovery is staged, not paid by Free Hunt. Only the precise
 // animated target and recorded shot contacts can produce a receipt.
 export function createTrophySession(profile,weapon,speciesId){
- if(!profile||!validEncounterVersion(profile.revision)||!validEquipmentClass(profile.requiredClass)||!profile.models?.includes(weapon)||!nat(speciesId))return null;
+ if(!profile||!validEncounterVersion(profile.revision)||!validTrophyClass(profile.requiredClass)||!profile.models?.includes(weapon)||!nat(speciesId))return null;
  profile=copy(profile);
  let report=null,closed=false,completed=false;
  const progress=()=>closed?null:{failed:false,complete:!!report,progress:[{kind:"harvest",count:report?1:0,required:1}]};

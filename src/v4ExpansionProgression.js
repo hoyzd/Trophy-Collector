@@ -10,7 +10,7 @@ import {evaluateObjective,validExpansionTrackWitness} from "./v4ExpansionObjecti
 import {validContact} from "./impact.js";
 import {validGenes} from "./genetics.js";
 import {bindSceneEvent} from "./v4ExpansionSceneEvents.js";
-import {validEncounterVersion,validEquipmentClass,matchingTrophyIdentity,sameArchivedData} from "./v4ExpansionTrophyIdentity.js";
+import {validEncounterVersion,validTrophyClass,matchingTrophyIdentity,sameArchivedData} from "./v4ExpansionTrophyIdentity.js";
 
 const slots=Object.freeze(Array.from({length:12},(_,i)=>i+8));
 const ordered=new Map(slots.map(slot=>{
@@ -41,7 +41,7 @@ function contractProof(job,proof){
  return result?.complete===true&&result.failed===false;
 }
 function trophyProof(slot,id,report){
- return plain(report)&&report.expansionTrophy===id&&validEncounterVersion(report.encounterVersion)&&validEquipmentClass(report.requiredClass)&&report.c===slot&&nat(report.site)&&report.site<6&&
+ return plain(report)&&report.expansionTrophy===id&&validEncounterVersion(report.encounterVersion)&&validTrophyClass(report.requiredClass)&&report.c===slot&&nat(report.site)&&report.site<6&&
   nat(report.id)&&nat(report.gun)&&nat(report.reward)&&nat(report.xp)&&nat(report.date)&&nat(report.distance)&&
   text(report.bodyVersion)&&validGenes(report.genes)&&report.genes.version===2&&
   Array.isArray(report.zones)&&Array.isArray(report.impacts)&&report.impacts.length>0&&report.impacts.length<=32&&

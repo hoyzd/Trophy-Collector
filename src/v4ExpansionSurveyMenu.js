@@ -20,7 +20,7 @@ export function expansionSurveyMenu(controller,slot,account,rifles,notice="",sel
  const owned=(account?.gear??[]).flatMap((g,i)=>g&&typeof rifles[i]==="string"&&archeryAllowed(i,slot,true,true)?[i]:[]);
  // Weapon classes only appear when the canonical registry exposes them.
  // An unavailable mandatory class never receives a replacement mission.
- const allowed=mission?.requiredClass?owned.filter(i=>mission.models?.includes(i)):owned;
+ const allowed=mission?.requiredClass||mission?.kind==="trophy"?owned.filter(i=>mission.models?.includes(i)):owned;
  const canStart=mission&&["contract","trophy"].includes(mission.kind)&&allowed.length>0;
  const site=status?.complete&&Number.isSafeInteger(selection.site)&&selection.site>=0&&selection.site<6?selection.site:status?.complete?0:mission?.site;
  const gun=allowed.includes(selection.gun)?selection.gun:allowed.includes(account?.gun)?account.gun:allowed[0];

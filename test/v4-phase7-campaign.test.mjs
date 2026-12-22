@@ -137,11 +137,11 @@ test("a trophy receipt without the exact matching archived recovery cannot unloc
  const draft=expansionDraft(8),trophy=draft.definition.gates[0].trophy;
  let state=empty();for(let i=0;i<8;i++)state=appendContract(state,draft.jobs[i]);
  const spec=species.find(s=>s.name==="Mule");
- const report={expansionTrophy:trophy,encounterVersion:"fixture-v1",requiredClass:"rifle",c:8,site:0,id:species.indexOf(spec),gun:0,reward:300,xp:80,date:120,distance:81,bodyVersion:"mule-1",
+ const report={expansionTrophy:trophy,encounterVersion:"fixture-v1",requiredClass:null,c:8,site:0,id:species.indexOf(spec),gun:0,reward:300,xp:80,date:120,distance:81,bodyVersion:"mule-1",
   genes:genetics(spec,"ab".repeat(16)),zones:["Lungs"],impacts:[{zone:"Lungs",path:[0],point:[0,0,0],direction:[1,0,0],contact:[0,0,0]}]};
  state={version:2,receipts:[...state.receipts,{region:8,id:trophy,kind:"trophy",proof:report}],completed:{8:9}};
  assert.ok(readExpansionProgress(state));
- const profile={id:trophy,region:8,site:0,species:spec.name,revision:report.encounterVersion,requiredClass:"rifle",permittedModels:[0],bodyVersion:report.bodyVersion,genes:report.genes,reward:report.reward,xp:report.xp};
+ const profile={id:trophy,region:8,site:0,species:spec.name,revision:report.encounterVersion,requiredClass:null,permittedModels:[0],bodyVersion:report.bodyVersion,genes:report.genes,reward:report.reward,xp:report.xp};
  const runtime={region:8,regionId:"colorado",clueViews,trophyProfiles:{[trophy]:profile}};
  const registry=new Map([[8,runtime]]);
  assert.equal(validateExpansionArchive(state,[report],species),false);

@@ -5,6 +5,7 @@ import {expansionSiteWildlifeWeight} from "./v4ExpansionEcology.js";
 import {validGenes} from "./genetics.js";
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 export const validEncounterVersion=v=>typeof v==="string"&&/^[a-z0-9-]{1,48}$/.test(v);
+export const validTrophyClass=v=>v===null||validEquipmentClass(v);
 export const validEquipmentClass=v=>typeof v==="string"&&/^[a-z0-9-]{1,48}$/.test(v);
 function canonical(v){
  if(Array.isArray(v))return v.map(canonical);
@@ -21,7 +22,7 @@ export function validTrophyIdentity(profile,authored,region){
  return !!profile&&!!authored&&profile.id===authored.id&&profile.region===region&&region>=8&&
   profile.species===canonicalExpansionSpecies(authored.species)&&!!expansionSiteForSlot(region,profile.site)&&
   expansionSiteWildlifeWeight(region,profile.species,profile.site)>0&&
-  validEncounterVersion(profile.revision)&&validEquipmentClass(profile.requiredClass)&&
+  validEncounterVersion(profile.revision)&&validTrophyClass(profile.requiredClass)&&profile.requiredClass===(authored.requiredClass??null)&&
   Array.isArray(profile.permittedModels)&&profile.permittedModels.length>0&&new Set(profile.permittedModels).size===profile.permittedModels.length&&profile.permittedModels.every(nat)&&
   typeof profile.bodyVersion==="string"&&profile.bodyVersion.length>0&&validGenes(profile.genes)&&profile.genes.version===2&&nat(profile.reward)&&nat(profile.xp);
 }

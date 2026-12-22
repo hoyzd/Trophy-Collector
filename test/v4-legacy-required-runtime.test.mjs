@@ -54,11 +54,13 @@ test("Ohio staged survey bridge uses current physical property site and actual r
  assert.equal(legacySurveyField({...setup.hunt},handle),null);assert.equal(legacySurveyField(setup.hunt,null),null);
 });
 
-import {ranchLever} from "../src/specialists.js";
+import {ranchLever,twinSporting} from "../src/specialists.js";
 import {expansionWeaponModels} from "../src/v4ExpansionRuntimeCatalog.js";
 test("validated Phase 6 credit lever is recognized only through real catalog ownership and exact required class",()=>{
  const s=fresh();assert.deepEqual(expansionWeaponModels()["lever-action"],[5,ranchLever]);
  assert.equal(requiredLegacyWeaponClass(s,ranchLever),null);
  s.freeHunt.gear[ranchLever]=[0,0,0,0];assert.equal(requiredLegacyWeaponClass(s,ranchLever),"lever-action");
+ assert.deepEqual(expansionWeaponModels()["double-rifle"],[twinSporting]);
+ assert.equal(requiredLegacyWeaponClass(s,twinSporting),null);s.freeHunt.gear[twinSporting]=[0,0,0,0];assert.equal(requiredLegacyWeaponClass(s,twinSporting),"double-rifle");
  assert.equal(expansionWeaponModels().bow,undefined); // expansion archery route still unreviewed
 });
