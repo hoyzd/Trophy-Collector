@@ -68,7 +68,13 @@ const attachmentRows=[
  define("block-amber","stock","Block amber",[20],200,1200,{focus:2,agility:-1}),
  define("block-cedar","stock","Block cedar",[20],260,1200,{comfort:3,focus:-1}),
  define("sport-slate","stock","Sport slate",[21],200,1200,{focus:2,agility:-1}),
- define("sport-woodland","stock","Sport woodland",[21],260,1200,{comfort:3,focus:-1})
+ define("sport-woodland","stock","Sport woodland",[21],260,1200,{comfort:3,focus:-1}),
+ define("reed-field","stock","Reed field",[22],210,800,{focus:3,agility:-2}),
+ define("reed-travel","stock","Reed travel",[22],270,800,{agility:3,focus:-2}),
+ define("upland-field","stock","Upland field",[23],210,1100,{focus:3,agility:-2}),
+ define("upland-travel","stock","Upland travel",[23],270,1100,{agility:3,focus:-2}),
+ define("solo-field","grip","Solo field",[24],210,500,{focus:3,agility:-2}),
+ define("solo-travel","grip","Solo travel",[24],270,500,{agility:3,focus:-2})
 ];
 const attachmentIDs=attachmentRows.map(item=>item.id);
 if(new Set(attachmentIDs).size!==attachmentIDs.length)throw Error("Duplicate game attachment ID");
@@ -148,6 +154,12 @@ export function attachmentGameplay(a,g){return gameHandling(attachmentGameDeltas
 // Prototype art palettes for the current stylized archery meshes. Do not
 // describe them as finished professional replacement assets.
 const art=Object.freeze({
+ "reed-field":{color:8873286},
+ "reed-travel":{color:5532003},
+ "upland-field":{color:9792847},
+ "upland-travel":{color:5532003},
+ "solo-field":{color:6576459},
+ "solo-travel":{color:3754317},
  "woodland-grip":{color:0x75533c,style:1},
  "woodland-soft-grip":{color:0x3f5250,style:2},
  "timber-grip":{color:0x75533c,style:1},
