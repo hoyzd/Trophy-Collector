@@ -103,6 +103,7 @@ const art=Object.freeze({
  "timber-string":{color:0xa7bbc9},"timber-field-string":{color:0x8c6953},
  "woodland-field-arrow":{color:0x4f655b},"woodland-trail-arrow":{color:0xb68b5b},
  "timber-field-bolt":{color:0x657c83},"timber-trail-bolt":{color:0x976746},
+ "field-grip":{color:0x48514a},
  "scout-field-stock":{color:0x76523d},"scout-travel-stock":{color:0x4f5e5e},
  "meridian-field-stock":{color:0x68533c},"meridian-trail-stock":{color:0x536154}
 });

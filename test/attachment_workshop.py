@@ -1,10 +1,12 @@
 """Exercise staged workshop buying, mounting, switching weapons and save recovery."""
 import os
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader"])
-    page=browser.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True,service_workers="block")
+    out=Path("attachment-review");out.mkdir(exist_ok=True)
+    page=browser.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True,reduced_motion="reduce",service_workers="block")
     page.set_default_timeout(60000)
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
@@ -13,9 +15,22 @@ with sync_playwright() as pw:
     page.reload()
     page.tap(".routes [data-action=page9]")
     page.tap("nav [data-action=page2]")
+    page.wait_for_selector('#preview[data-asset="rifle"]')
+    page.tap('[data-action="armoryCategory:scope"]')
+    before_optics=page.evaluate("localStorage['trophy.v2']")
+    page.tap('[data-action="opticPreview:scope1"]')
+    page.wait_for_function("document.querySelector('#preview').dataset.artOptic==='scope1'")
+    page.locator("#preview").screenshot(path=out/"optic-one.png")
+    page.tap('[data-action="opticPreview:scope5"]')
+    page.wait_for_function("document.querySelector('#preview').dataset.artOptic==='scope5'")
+    page.locator("#preview").screenshot(path=out/"optic-five.png")
+    assert (out/"optic-one.png").read_bytes()!=(out/"optic-five.png").read_bytes()
+    assert page.evaluate("localStorage['trophy.v2']")==before_optics
     page.tap('[data-action="armoryCategory:part:stock"]')
     before=page.evaluate("localStorage['trophy.v2']")
     page.tap('[data-action="partPreview:scout-field-stock"]')
+    page.wait_for_function("document.querySelector('#preview').dataset.artPalette==='true'")
+    page.locator("#preview").screenshot(path=out/"stock-palette.png")
     assert page.evaluate("localStorage['trophy.v2']")==before
     page.tap('[data-action="partCommit:buy:scout-field-stock"]')
     page.wait_for_selector('[data-action="partCommit:equip:scout-field-stock"]')

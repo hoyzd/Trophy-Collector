@@ -48,4 +48,5 @@ jobs:
           path: |
             ragdoll-review/
             atlas-review/
+            attachment-review/
           if-no-files-found: warn

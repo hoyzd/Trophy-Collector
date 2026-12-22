@@ -526,7 +526,10 @@ const upgradeView=()=>upgradeWorkspace(account(),g,activeCategory(),attachmentSe
 const finishView=()=>finishWorkspace(account(),g,attachmentSelection("finish"));
 function workshopLook(wallet=account(),gun=g){
   const category=activeCategory();
-  return freeMode?attachmentLook(wallet,gun,partSlot(category),attachmentSelection(category)):{};
+  if(!freeMode)return {};
+  const look=attachmentLook(wallet,gun,partSlot(category),attachmentSelection(category));
+  if(!archeryWeapon(gun))look.optic=category==="scope"?scopeWorkspace(wallet,gun,attachmentSelection(category))?.candidate.id??"":selectedScope(wallet,gun);
+  return look;
 }
 function attachmentMarkup(){
   const category=activeCategory();

@@ -92,22 +92,26 @@ export function preview(el, g, q, frost=false, finish=null,look={}) {
   let model = bow?activeArchery.root:rifle(scene, g, q),
     angle = 0,
     tilt=-.14, magnify=false, startX, startY, prev, prevY;
-  let bounds=previewBounds(model);
+  let bounds=previewBounds(model),artRig=null;
   const active=renderer;
   el.setPartPreview=next=>{
     if(renderer!==active||!el.isConnected)return;
     look=next??{};
     if(bow){activeArchery.setPartLook(look);bounds=previewBounds(model);}
-    // Non-archery replacement meshes are still in the art queue. Their
-    // prototype swatches are displayed by the armory without claiming a fit.
+    else if(artRig?.setWorkshopLook){
+      const applied=artRig.setWorkshopLook(look);bounds=previewBounds(model);
+      el.dataset.artOptic=applied.optic;el.dataset.artPalette=String(applied.palette);
+    }
   };
   if(bow){el.dataset.asset="archery";el.dataset.rifle=g;}
-  else firearm(g,q,true,frost,finish).then(({root})=>{
+  else firearm(g,q,true,frost,finish).then(rig=>{
+    const {root}=rig;
     if(renderer!==active || !el.isConnected)return;
     rimLight(scene);
     scene.remove(model);
-    model=root;
+    model=root;artRig=rig;
     scene.add(model);
+    el.setPartPreview(look);
     bounds=previewBounds(model);
     el.dataset.asset="rifle";
     el.dataset.rifle=g;
@@ -231,6 +235,7 @@ export function play(el, h, s, done, save, review) {
     rimLight(hands);
     hands.remove(weapon);
     mounted=rig;
+    rig.setWorkshopLook?.({...partArt,optic:scopeKit?.id??""});
     hands.add(rig.root);
     el.dataset.weapon=equipped;
   }).catch(error=>console.warn("Using original field rifle",error));

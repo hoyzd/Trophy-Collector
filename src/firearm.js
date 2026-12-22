@@ -3,6 +3,7 @@ import {specialists,marsh} from "./specialists.js";
 import {repeater} from "./series.js";
 import { loadAsset } from "./assets.js";
 import { rod } from "./models.js";
+import {opticArt} from "./v4WeaponArt.js";
 
 // Presentation only. Profiles index the existing rifle roster, never save data.
 // Stock tint, wrap, optic length, hardware and kick.
@@ -166,7 +167,22 @@ export async function firearm(index, silent, preview=false, frost=false, custom=
     handle.position.x=slide.position.x=pivot-.085*pull;
     trigger.position.x=rest-.005*press;
   }
-  return {root,flash,cycle,scope,handle,slide,trigger};
+  // Cache cloned-instance material colors so returning to factory equipment
+  // does not destroy the selected cosmetic finish or recolor another weapon.
+  const initialScale=scope.scale.clone(),scopeColors=[],bodyColors=[];
+  scope.traverse(child=>{if(child.isMesh&&child.material?.color)scopeColors.push([child.material,child.material.color.clone()]);});
+  receiver.traverse(child=>{if(child.isMesh&&child.material?.color)bodyColors.push([child.material,child.material.color.clone()]);});
+  function setWorkshopLook(look={}){
+    const opt=opticArt(index,look.optic);
+    scope.scale.copy(initialScale);
+    for(const [mat,color] of scopeColors){mat.color.copy(color);if(opt)mat.color.setHex(opt.color);}
+    if(opt)scope.scale.y*=opt.shape;
+    const palette=look.stock?.color??look.grip?.color;
+    for(const [mat,color] of bodyColors){mat.color.copy(color);if(Number.isInteger(palette))mat.color.setHex(palette);}
+    root.updateMatrixWorld(true);
+    return {optic:opt?look.optic:"",palette:Number.isInteger(palette)};
+  }
+  return {root,flash,cycle,scope,handle,slide,trigger,setWorkshopLook};
 }
 
 const smooth = (x,a,b) => T.MathUtils.smoothstep(x,a,b);
