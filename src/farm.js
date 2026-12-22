@@ -616,13 +616,15 @@ export function flush(a, now, speed) {
   const trip = a.trip;
   if(trip.until!==undefined)return;
   const { x,turn } = position(trip, now);
+  // The original arrival clock determines the current bedding pose. A
+  // reversed stop changes that clock; wake before mirroring the route.
+  wake(trip,now);
   // Mirror the same curve when turning back. No teleport on an alarm.
   if(turn>.5 || (!fleeing(trip) && x*trip.dir< -5 && trip.entry!==undefined)){
     trip.dir*=-1;
     trip.stop=0-trip.stop;
     [trip.entry,trip.exit]=[trip.exit,trip.entry];
   }
-  wake(trip,now);
   for(const key of ["travel","listen","pause","turn","peer","spar","decision","graze"])delete trip[key];
   trip.entered??=trip.start;
   trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;

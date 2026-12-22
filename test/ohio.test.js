@@ -223,3 +223,15 @@ test("new real Ohio routes use wider destinations and restore without moving res
  flush({trip:moving},alarmAt,3);
  assert.ok(Math.hypot(position(moving,alarmAt).x-before.x,position(moving,alarmAt).z-before.z)<1e-8);
 });
+
+test("an approach to an off-center bedding stop never rises or teleports when reversing",()=>{
+ const trip={travel:true,wideStop:true,rest:true,entry:3.7627583966125884,exit:.9517110340616699,site:5,start:342.82415291708895,
+  dir:1,speed:1.3062366063935302,lane:.41,wait:34.02791728824377,stop:8.01060610975139,span:29,
+  listen:{distance:5.929733832436614,duration:3.3102816473946852}};
+ const at=363.174152917089,before=position(trip,at);
+ assert.equal(before.fold,0);
+ flush({trip},at,3);
+ const after=position(trip,at);
+ assert.equal(after.fold,0);assert.equal(trip.rise,undefined);
+ assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<1e-8);
+});
