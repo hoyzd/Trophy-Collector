@@ -174,7 +174,9 @@ export function resolveAuthoredLandmarkViewpoint(baseWorld,world,region,id,cover
    if(!clearFootprint(p,world,profile.terrain,2.2))continue;
    const anchorD=Math.hypot(p.x-profile.anchor.x,p.z-profile.anchor.z);
    if(anchorD>70)continue;
-   const score=anchorD*.8+i*(targets[0]?.kind==="waterhole"?38:5)+Math.abs(d-(region===4||region===5?9:14))*.6+Math.abs(yaw)*.4;
+   const stumpFocus=targets[0]?.kind==="logging-stump";
+   const focusPriority=["waterhole","mineral-rock","fallen-timber","logging-stump","trail-marker"].includes(targets[0]?.kind)?32:5;
+   const score=anchorD*(stumpFocus ? .27 : .8)+i*focusPriority+Math.abs(d-(region===4||region===5?9:14))*(stumpFocus?3:.6)+Math.abs(yaw)*.4;
    candidates.push({f,p,d,yaw,score});
   }
  }
@@ -186,9 +188,11 @@ export function resolveAuthoredLandmarkViewpoint(baseWorld,world,region,id,cover
   // Real base-world ray to the landmark's visible silhouette; a landmark
   // must not be considered seen merely because a generic lane is clear.
   const isGround=/trail|track|lick|lane/.test(f.kind??"");
-  const featureY=targetHeight+(f.kind?.includes("tree")?2.1:f.kind?.includes("mound")||f.kind?.includes("rock")||f.kind?.includes("marker")||f.kind?.includes("boardwalk")||f.kind?.includes("bridge")?1.2:isGround?.16:.48);
+  const isSolid=/mound|rock|marker|timber|stump|boardwalk|bridge/.test(f.kind??"");
+  const featureOffset=f.kind==="logging-stump" ? .57 : f.kind?.includes("tree") ? 2.1 : isSolid ? 1.2 : isGround ? .16 : .48;
+  const featureY=targetHeight+featureOffset;
   if(!visible(baseWorld,origin,{x:f.x,z:f.z,y:featureY}))continue;
-  const lane=[16,23,30].some(range=>[-.30,.30,-.52,.52,-.78,.78,0].some(delta=>{
+  const lane=(f.kind==="logging-stump"?[12,16,23,30]:[16,23,30]).some(range=>[-.30,.30,-.52,.52,-.78,.78,0].some(delta=>{
    const tYaw=yaw+delta,x=p.x-Math.sin(tYaw)*range,z=p.z-Math.cos(tYaw)*range;
    if(Math.abs(x)>profile.terrain.half-1||z< -profile.terrain.far+1||z>0||world.water(x,z))return false;
    return visible(world,origin,{x,z,y:world.height(x,z)+1.1});

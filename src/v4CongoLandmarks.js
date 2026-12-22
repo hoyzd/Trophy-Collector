@@ -4,7 +4,7 @@ import {congoAuthoredSite} from "./v4LegacyAuthoredSites.js";
 import {composeLegacyLandmarkScene} from "./v4LegacyLandmarkLayer.js";
 import {planNavigation} from "./v4Navigation.js";
 function decorate(ctx,cfg){
- const {world,features,ground,local,toLocal,clearDisk,find,mesh,obstacle,cylinderBetween,rock,log,stump,ribbon,searches,distance,habitat}=ctx;
+ const {anchor,world,features,ground,local,toLocal,clearDisk,find,mesh,obstacle,cylinderBetween,rock,log,stump,ribbon,searches,distance,habitat}=ctx;
  const sample=guide=>{
   const pts=[];for(let i=1;i<guide.length;i++){const a=guide[i-1],b=guide[i],n=Math.max(1,Math.ceil(distance(a,b)/.34));
    for(let j=0;j<n;j++){const t=j/n;pts.push({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});}}
@@ -102,7 +102,32 @@ function decorate(ctx,cfg){
    if(pts.every(q=>clearDisk(q,.48,.03)))ribbon(pts,.45,0xd4cab1,"mineral-lick");
    for(const side of [-1,1]){const q=find(side*3.2,13,.65);if(q){mesh(new T.IcosahedronGeometry(1,1),0xd7cbb3,q,ground(q)+.33,.58,.47,.52,side*.48);obstacle(q,.55,"mineral-rock");features.push({kind:"mineral-rock",...q});}}}break;}
  case "logging-fork":{const pts=route("logging-track",.62,0x987f57);
-  if(pts){const p=find(-4.8,13,1.6);if(offPath(p,1.6,pts))log(-4.8,13,2.1,.65);for(const [s,d] of [[4.8,13],[-4.8,16],[4.8,20],[-6,20]]){const q=find(s,d,.55);if(offPath(q,.65,pts))stump(s,d);}}break;}
+  if(pts){const p=find(-4.8,13,1.6);if(offPath(p,1.6,pts))log(-4.8,13,2.1,.65);for(const [s,d] of [[4.8,13],[-4.8,16],[4.8,20],[-6,20]]){const q=find(s,d,.55);if(offPath(q,.65,pts))stump(s,d);}
+   // A tall split stump near the established view is placed only when
+   // the actual inherited field ray to the wood is open.
+   for(const [side,depth] of [[-2.5,8],[2.5,8],[-4,9],[4,9],[-2.5,11],[2.5,11],[-5,12],[5,12]]){
+    const p=local(side,depth);if(!clearDisk(p,.76)||!offPath(p,.7,pts))continue;
+    const g=ground(p),o=new T.Vector3(anchor.x,anchor.y,anchor.z),delta=new T.Vector3(p.x,g+.9,p.z).sub(o),range=delta.length();
+    const ray=new T.Raycaster(o,delta.normalize(),0,range);
+    if(world.blocked(ray,range))continue;
+    mesh(new T.CylinderGeometry(.48,.63,1.65,12),0x7c573a,p,g+.825);
+    const top=mesh(new T.CircleGeometry(.47,18),0xd3b07d,p,g+1.654);top.rotation.x=-Math.PI/2;
+    mesh(new T.BoxGeometry(.15,1.1,.12),0xb88553,{x:p.x+.10,z:p.z-.31},g+.78,1,1,1,.45);
+    obstacle(p,.63,"logging-stump");features.push({kind:"logging-stump",...p});break;
+   }
+   // Cut-stump clusters are actual corridor-side landmarks, not distant
+   // decorative props hidden behind unrelated inherited vegetation.
+   for(const fraction of [.28,.48,.72]){
+    const j=Math.max(1,Math.min(pts.length-2,Math.floor(pts.length*fraction))),a=pts[j-1],b=pts[j+1],p0=pts[j],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+    if(len<.01)continue;
+    let placed=false;for(const side of [-1,1])for(const off of [1.65,1.95,2.25,2.6,3.0]){
+     if(placed)continue;const p={x:p0.x-dz/len*side*off,z:p0.z+dx/len*side*off};
+     if(!clearDisk(p,.60)||!offPath(p,.58,pts))continue;
+     const g=ground(p);mesh(new T.CylinderGeometry(.36,.48,.88,12),0x74533a,p,g+.44);
+     const top=mesh(new T.CircleGeometry(.35,14),0xc4a173,p,g+.884);top.rotation.x=-Math.PI/2;
+     obstacle(p,.48,"logging-stump");features.push({kind:"logging-stump",...p});placed=true;
+    }
+   }}break;}
  case "cassava-edge":case "cassava-patch":{const pts=route(cfg.feature+"-lane",.53,0x947d59);
   if(pts)for(const s of [-3.4,-2.1,2.1,3.4])for(const d of [11,14,17])cassava(s,d,pts);break;}
  case "canopy-crossing":{const pts=route("canopy-trail",.58,0x807956);
@@ -119,6 +144,8 @@ function decorate(ctx,cfg){
    const g=ground(p);cylinderBetween({x:p.x,y:g,z:p.z},{x:p.x,y:g+1.21,z:p.z},.065,.065,0x75634e);
    mesh(new T.BoxGeometry(.65,.26,.085),0xd8d3bc,p,g+1.14);obstacle(p,.09,"trail-marker");features.push({kind:"trail-marker",...p});}}break;}
  }
+ const focusKind={"salt-lick":"mineral-rock","logging-fork":"logging-stump","clinic-trail":"trail-marker"}[cfg.feature];
+ if(focusKind)features.sort((a,b)=>Number(b.kind===focusKind)-Number(a.kind===focusKind));
 }
 function accept({features},cfg){
  const n=k=>features.filter(f=>f.kind===k).length;
