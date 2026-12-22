@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitorHabitat,visitorTerrain,visitorCover,visitorEntry} from "../src/v4Habitat.js";
+import {visitorHabitat,visitorTerrain,visitorCover,visitorEntry,visitorLandscapeProps} from "../src/v4Habitat.js";
 import {visitorDecision} from "../src/v4WildlifeFoundation.js";
 test("every visitor region has distinct real encounter bounds and bounded relief",()=>{
  const profiles=Array.from({length:7},(_,i)=>visitorHabitat(i));
@@ -29,4 +29,23 @@ test("individual routines remain within expanded scene boundaries",()=>{
   const v=visitorDecision({seed:"a".repeat(32),step,type:"deer",at:20,lastMeal:20,lastDrink:20,lastRest:20,position:{x:25,z:-57},habitat});
   if(v.goal){assert.ok(Math.abs(v.goal.x)<=habitat.half);assert.ok(v.goal.z>=-habitat.far&&v.goal.z<=-10);}
  }
+});
+
+test("each expanded region has deep physical cover, distinct densities and dry lanes",()=>{
+ for(let region=0;region<7;region++){
+  const p=visitorHabitat(region),props=visitorLandscapeProps(p,region),wet=region===2||region>3;
+  assert.ok(p.half>=36&&p.far>=73);
+  assert.ok(props.length>90&&props.length<250);
+  assert.deepEqual(props,visitorLandscapeProps(p,region));
+  for(const kind of ["rock","brush"])for(let band=0;band<3;band++){
+   const lo=p.near+(p.far-p.near)*band/3,hi=p.near+(p.far-p.near)*(band+1)/3;
+   assert.ok(props.some(o=>o.kind===kind&&-o.z>=lo&&-o.z<=hi));
+  }
+  for(const o of props){
+   assert.ok(Math.abs(o.x)+o.r<p.half&&-o.z>=p.near&&-o.z<=p.far);
+   assert.ok((o.x/(wet?24:10))**2+((o.z+(wet?24:26))/7)**2>1.16);
+  }
+ }
+ const brush=i=>visitorLandscapeProps(visitorHabitat(i),i).filter(o=>o.kind==="brush").length;
+ assert.ok(brush(5)>brush(0)&&brush(4)>brush(3));
 });

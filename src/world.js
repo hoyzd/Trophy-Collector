@@ -1,6 +1,6 @@
 import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
-import {visitorHabitat,visitorTerrain,visitorCover} from "./v4Habitat.js";
+import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps} from "./v4Habitat.js";
 
 export function light(scene) {
   scene.add(new T.HemisphereLight(0xfff5df, 0xb59886, 1.65));
@@ -24,7 +24,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   scene.fog = new T.FogExp2(sky, habitat?.fog??(forest ? 0.029 : 0.017));
   scene.background = new T.Color(sky);
   const rand = habitat ? randomStream("regional-habitat/"+c) : Math.random;
-  let dome = new T.SphereGeometry(145, 32, 28),
+  let dome = new T.SphereGeometry(habitat?165:145, 32, 28),
     colors = [];
   for (let i = 0; i < dome.attributes.position.count; i++) {
     new T.Color(sky)
@@ -69,7 +69,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   const height=(x,z)=>habitat?visitorTerrain(habitat,c,x,z):c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
   const obstacles=[];
   let ground = new T.Mesh(
-    new T.PlaneGeometry(200, 200,habitat||c===6?160:1,habitat||c===6?160:1),
+    new T.PlaneGeometry(habitat?280:200, habitat?280:200,habitat?180:c===6?160:1,habitat?180:c===6?160:1),
     new T.MeshStandardMaterial({ map }),
   );
   if(habitat||c===6){
@@ -116,17 +116,18 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   batch(new T.IcosahedronGeometry(1, 1), 66, () => [
     (rand() - 0.5) * 175,
     -2,
-    -54 - rand() * 25,
+    -(habitat?habitat.far+29:54) - rand() * 25,
     12 + rand() * 22,
     4 + rand() * (c === 1 ? 26 : 10),
     12,
     0x746856,
   ]);
+  const solidWater=(x,z)=>(x/(wet?24:10))**2+((z+(wet?24:26))/7)**2<=1.12;
   let trees = Array.from({ length: forest ? 155 : 38 }, (_, i) => [
-    (rand() - 0.5) * 99,
+    (rand() - 0.5) * (habitat?habitat.half*2+10:99),
     2 + rand() * (forest ? 11 : 5),
-    -29 - rand() * 31,
-  ]);
+    habitat?-(20+rand()*(habitat.far-17)):-29-rand()*31,
+  ]).filter(([x,h,z])=>!habitat||!solidWater(x,z));
   if(habitat)for(const t of visitorCover(habitat))trees.push([t.x,t.h,t.z]);
   trees.push([-10, 5, -15], [13, 6, -17]);
   for(const [x,h,z] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*.057,tree:true});
@@ -186,7 +187,15 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       rand() - 0.5,
     ];
   });
-  const rocks=batch(new T.IcosahedronGeometry(1), 150, () => {const rock=[
+  const solid=habitat?visitorLandscapeProps(habitat,c):null;
+  const rockProps=solid?.filter(o=>o.kind==="rock");
+  const rocks=batch(new T.IcosahedronGeometry(1), rockProps?.length??150, i => {
+    if(rockProps){
+      const {x,z,r,h}=rockProps[i];
+      obstacles.push({x,z,r:r*.8});
+      return [x,h*.18,z,r,h,r,0x68604e];
+    }
+    const rock=[
     (rand() - 0.5) * 52,
     0,
     -18 - rand() * 18,
@@ -198,6 +207,15 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   if(clearChannel&&Math.abs(rock[0])<8&&rock[2]>-26)rock[2]-=12;
   if(rock[4]>.33&&rock[2]>-(habitat?.far??26))obstacles.push({x:rock[0],z:rock[2],r:.76});return rock});
   const cover=[];
+  if(solid){
+    const brushProps=solid.filter(o=>o.kind==="brush");
+    const brush=batch(new T.IcosahedronGeometry(1,1),brushProps.length,i=>{
+      const {x,z,r,h}=brushProps[i];
+      obstacles.push({x,z,r:r*.78});
+      return [x,h*.38,z,r,h*.62,r,forest?0x40562a:c===3?0x817047:0x696d36];
+    });
+    cover.push(brush);
+  }
   function prop(asset,x,z,width,h,depth,yaw){
     if(!asset)return;
     const m=new T.Mesh(asset.geometry,asset.material);
