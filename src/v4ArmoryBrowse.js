@@ -5,7 +5,7 @@ import {specialists,marsh} from "./specialists.js";
 
 // Presentation-only catalog navigation. Never purchases or equips a weapon.
 export function browseWeapon(raw,free){
- if(typeof raw!=="string"||!/^\\d+$/.test(raw))return null;
+ if(typeof raw!=="string"||!/^[0-9]+$/.test(raw))return null;
  const id=Number(raw);
  return Number.isSafeInteger(id)&&String(id)===raw&&id>=0&&id<(free?rifles.length:repeater)?id:null;
 }

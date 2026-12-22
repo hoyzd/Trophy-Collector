@@ -14,3 +14,8 @@ test("catalog browsing preserves career boundaries and never mutates either acco
  assert.ok(renderBrowse(a,true,11).includes('value="11" selected'));
  assert.equal(JSON.stringify(s),before);
 });
+
+test("every valid catalog ID is navigable and literal nonnumeric text is rejected",()=>{
+ for(let id=0;id<rifles.length;id++)assert.equal(browseWeapon(String(id),true),id);
+ for(const raw of ["d","dd",String.fromCharCode(92)+"d"," 1","1 ","1e1","0x1","１２"])assert.equal(browseWeapon(raw,true),null);
+});
