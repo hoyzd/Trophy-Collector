@@ -1,6 +1,6 @@
 """Exercise candidate adapter with actual game species, genes, studio and terrain."""
 from pathlib import Path
-import json
+import json, os
 from playwright.sync_api import sync_playwright
 
 out=Path("candidate-review")
@@ -11,14 +11,15 @@ with sync_playwright() as pw:
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto("http://127.0.0.1:3000/style.css")
-    report=page.evaluate("""async()=>{
+    mobile=os.environ.get("CROC_MOBILE")=="1"
+    report=page.evaluate("""async mobile=>{
         const T=await import('/vendor/three.module.min.js');
         const {GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
         const {genetics}=await import('/src/genetics.js');
         const {species}=await import('/src/game.js');
         const {studio}=await import('/src/studio.js');
         const {candidateCrocodile}=await import('/dev/model-intake/crocodile-candidate.mjs');
-        const asset=await new GLTFLoader().loadAsync('/dev/model-intake/candidates/crocodile-archive-rig-v2.glb');
+        const asset=await new GLTFLoader().loadAsync('/dev/model-intake/candidates/crocodile-archive-rig-v2'+(mobile?'-mobile':'')+'.glb');
         const spec=species.find(s=>s.name==='Crocodile');
         if(!spec)throw Error('Species missing');
         const build=(...args)=>candidateCrocodile(asset,...args);
@@ -58,8 +59,8 @@ with sync_playwright() as pw:
           view.dispose();
         }
         return rows;
-    }""")
+    }""",mobile)
     assert not errors,errors
-    page.locator("main").screenshot(path=str(out/"crocodile-field.jpg"))
-    (out/"field-report.json").write_text(json.dumps(report,indent=2))
+    page.locator("main").screenshot(path=str(out/("crocodile-field-mobile.jpg" if mobile else "crocodile-field.jpg")))
+    (out/("field-mobile-report.json" if mobile else "field-report.json")).write_text(json.dumps(report,indent=2))
     browser.close()
