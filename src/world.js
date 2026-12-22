@@ -32,12 +32,41 @@ function needleCrown(layers=10,sides=18){
  g.setAttribute("position",new T.Float32BufferAttribute(xyz,3));g.computeVertexNormals();
  return g;
 }
-function distantRidges(scene,profile){
+// Derive a neutral rock-detail map from the existing, credited CC0 stone
+// albedo. Mirrored wrapping avoids hard seams. Never mutate the cached prop
+// map; a missing optional source falls back to vertex-colored mountain rock.
+function atlasRockDetail(source){
+ if(!source?.image)return null;
+ const canvas=document.createElement("canvas");canvas.width=canvas.height=256;
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});
+ if(!ctx)return null;
+ try{
+  ctx.drawImage(source.image,0,0,256,256);
+  const pixels=ctx.getImageData(0,0,256,256);
+  for(let i=0;i<pixels.data.length;i+=4){
+   const v=.2126*pixels.data[i]+.7152*pixels.data[i+1]+.0722*pixels.data[i+2];
+   const gray=Math.round(140+v*.45);
+   pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=gray;pixels.data[i+3]=255;
+  }
+  ctx.putImageData(pixels,0,0);
+  const tex=new T.CanvasTexture(canvas);
+  tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
+  tex.anisotropy=4;return tex;
+ }catch{return null;}
+}
+function distantRidges(scene,profile,scenery){
+ const atlasSite=profile.id==="colorado"&&profile.site===0;
+ const detail=atlasSite?atlasRockDetail(scenery?.stone?.material?.map):null;
  for(const {rows,band,color} of skylineRidges(profile)){
   const atlas=profile.id==="colorado"&&profile.site===0;
-  const positions=[],colors=[],base=new T.Color(atlas?0x74726a:color).lerp(new T.Color(profile.sky),atlas?.12+band*.22:.26+band*.15);
+  const positions=[],colors=[],uvs=[],base=new T.Color(atlas?0x8c8577:color).lerp(new T.Color(profile.sky),atlas?.12+band*.22:.26+band*.15);
   const snow=new T.Color(0xe0e7ec).lerp(new T.Color(profile.sky),band*.12);
-  const add=(p,light)=>{positions.push(p.x,p.y,p.z);const c=base.clone().multiplyScalar(p.shade*light).lerp(snow,p.snow*.79);colors.push(c.r,c.g,c.b);};
+  const add=(p,light)=>{
+   positions.push(p.x,p.y,p.z);
+   const c=base.clone().multiplyScalar(p.shade*light).lerp(snow,p.snow*.79);
+   colors.push(c.r,c.g,c.b);
+   if(detail)uvs.push(p.x/31+(p.z+profile.far)*.012,(p.y-.28*p.z)/24);
+  };
   const sunDir=new T.Vector3(-.45,.74,.49).normalize();
   const triangle=(a,b,c)=>{const n=new T.Vector3(b.x-a.x,b.y-a.y,b.z-a.z).cross(new T.Vector3(c.x-a.x,c.y-a.y,c.z-a.z)).normalize();if(n.y<0)n.negate();const light=atlas?.62+.61*Math.max(0,n.dot(sunDir)):.82+.33*Math.max(0,n.dot(sunDir));add(a,light);add(b,light);add(c,light);};
   for(let j=0;j<rows.length-1;j++)for(let i=0;i<rows[j].length-1;i++){
@@ -47,7 +76,10 @@ function distantRidges(scene,profile){
   const g=new T.BufferGeometry();
   g.setAttribute("position",new T.Float32BufferAttribute(positions,3));
   g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-  scene.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false})));
+  if(detail)g.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
+  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,map:detail}));
+  if(atlas)mesh.name="atlas-colorado-rock-ridge-"+band;
+  scene.add(mesh);
  }
 }
 export function world(scene, c, mission, clearChannel=false, scenery, expanded=false, field=null) {
@@ -223,7 +255,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     scene.add(mesh);
     return mesh;
   }
-  if(extra)distantRidges(scene,extra);
+  if(extra)distantRidges(scene,extra,scenery);
   batch(new T.IcosahedronGeometry(1, 1), 66, () => [
     (rand() - 0.5) * (extra?Math.max(175,extra.half*3.8):175),
     -2,
