@@ -38,9 +38,9 @@ test("both reserve racks use the measured paths and preserve the harvest revisio
 test("every playable species and regional boss has a model review disposition",()=>{
   const deer=["Whitetail","Albino whitetail","Mule"];
   const antelope=["Impala","Gazelle","Springbok","Lechwe","Waterbuck","Bongo","Oryx","Kudu","Sitatunga","Eland","Duiker"];
-  const heavy=["Wildebeest","Warthog","Cheetah","Lion","Zebra","Hippo","Rhino","Elephant","Okapi","Elk","Giraffe","Ostrich","Moose"];
+  const heavy=["Wildebeest","Warthog","Cheetah","Lion","Zebra","Hippo","Rhino","Elephant","Okapi","Elk","Giraffe","Ostrich","Moose","Leopard"];
   const canids=["Coyote","Silver-phase red fox"];
-  const pending=`Buffalo Leopard Crocodile Bushpig`.split(" ");
+  const pending=`Buffalo Crocodile Bushpig`.split(" ");
   pending.push("Eastern wild turkey","Feral hog");
   const current=species.filter(supported).map(s=>s.name);
   assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy,...antelope]));
@@ -211,4 +211,23 @@ test("protected cat and hoofed sightings preview the same individual as the dedi
       }
     }
   }
+});
+
+test("new leopard harvests retain their body revision without rewriting legacy trophies",()=>{
+ const save=fresh(),spec=species.find(s=>s.name==="Leopard");
+ const region=regions.findIndex(pool=>pool.includes(spec));
+ assert.ok(region>=0);
+ const h=plan(save,region,[],0);
+ assert.ok(deploy(save.freeHunt,h));
+ assert.ok(h.species.includes(spec));
+ for(const [seed,bodyVersion] of [["c1".repeat(16),undefined],["d2".repeat(16),"leopard-2"]]){
+  const genes=genetics(spec,seed,0,false,{months:72,sex:"Male"});
+  const report=harvest(save.freeHunt,h,{spec,genes,bodyVersion,zones:["Body"]},24);
+  assert.ok(report);
+  assert.equal(report.bodyVersion,bodyVersion);
+ }
+ const restored=restore(JSON.stringify(save)).freeHunt;
+ assert.deepEqual(restored.harvests,save.freeHunt.harvests);
+ assert.equal(restored.harvests.at(-2).bodyVersion,undefined);
+ assert.equal(restored.harvests.at(-1).bodyVersion,"leopard-2");
 });
