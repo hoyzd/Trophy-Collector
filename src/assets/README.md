@@ -155,3 +155,8 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Moose
 
 `moose.glb` adapts [Mint Cow Moose](https://mint.gg/free-3d-models/cow-moose) under CC0 1.0. Pinned source SHA-256: `3d674a471903ae8bffe0d319b0646677211632e3f82ff0fd62f293438c62c278`. Antlerless donor, 19-joint skeleton and compressed maps; individual antlers are generated and measured in game. Reproduce with `python dev/moose.py dev/model-intake/candidates/moose-cow.glb`. Donor is a cow body: mature bull morphology and trophy geometry remain follow-up art work.
+
+
+### Leopard revision 2 (integration review)
+
+`leopard-v2.glb` is the original 4,892-triangle, 47-joint [Leopard Animation Run](https://sketchfab.com/3d-models/leopard-animation-run-5a36868106f843d4a24d87334f1550fe) by [GremorySaiyan](https://sketchfab.com/GremorySaiyan), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Embedded GLB credits record the same license, author and source. The immutable donor blob is `51dfe1ecea8fdf42f48f0c6e2f73e18876d9f7e4`. The game changes the neutral stance, blends authored gallop with articulated walking, drinking, resting and collapse, and applies individual genetic proportions and texture pigmentation. No endorsement implied. Legacy trophies without a revision continue to use their original classic body. Release requires final visual approval and field/mobile/offline verification.
