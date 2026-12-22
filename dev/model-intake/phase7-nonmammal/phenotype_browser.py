@@ -9,6 +9,7 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(args=['--enable-unsafe-swiftshader','--no-sandbox'])
     page=browser.new_page(viewport={'width':844,'height':390},has_touch=True,is_mobile=True,service_workers='block')
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('console',lambda m:errors.append(m.text) if m.type=='error' and ('Shader Error' in m.text or 'VALIDATE_STATUS' in m.text) else None)
     page.goto(os.getenv('GAME_URL','http://127.0.0.1:3000/'))
     for row in rows:
         result=page.evaluate("""async row=>{
