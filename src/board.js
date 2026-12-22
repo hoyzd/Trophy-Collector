@@ -8,9 +8,18 @@ const button=(text,action,cls="")=>`<button data-action="${action}" class="${cls
 export function boardLink(c){
   return button(`<span class="hexIcon">?</span> Regional Trophy Board <small>${names[c]} ›</small>`,"board"+c,"atlasLink");
 }
-function art(c,i,e){
+function legacyArt(c,i,e){
   if(c===ohio)return i===4?'<span class="ghostPrint"></span>':`<img src="src/story/${e.art}.webp" alt="">`;
   return `<span class="platePrint" style="background-position:${i*25}% ${c*100/6}%"></span>`;
+}
+function art(c,i,e,report){
+  const legacy=legacyArt(c,i,e);
+  const name=e.animal==="Albino whitetail"?"Whitetail":e.animal;
+  // The report's saved rig and genes take precedence over representative art.
+  if(!report||(!report.genes&&!report.rig)||(!report.rig&&!species.some(s=>s.name===name)))return legacy;
+  const record={genes:report.genes,bodyVersion:report.bodyVersion,rig:report.rig};
+  const data=encodeURIComponent(JSON.stringify(record)).replaceAll("'","%27");
+  return legacy.replace(/^(<img|<span)/,'$1 data-atlas-species="'+name+'" data-atlas-trophy="'+data+'"');
 }
 export function board(state,c,selected){
   const a=state.freeHunt,p=progress(a,c),entries=cases(c),won=file(a,c).trophies.slice();
@@ -27,7 +36,7 @@ export function board(state,c,selected){
     const status=earned?item.name:["Unknown","Rumored","Investigating","Unlocked"][stage];
     return `<button class="plaque ${i===4?"crown":""} ${earned?"won":""}" data-action="plaque${i}"
       aria-label="${i===4?"Regional legend":"Trophy "+(i+1)} · ${status}" aria-pressed="${!classic&&active===i}">
-      <span class="medal"><span>${earned?art(c,i,item):"?"}</span></span>
+      <span class="medal"><span>${earned?art(c,i,item,won[i]):"?"}</span></span>
       <span class="engraving">${earned?"✓ ":""}${!earned&&!stage&&i===4?"Regional legend":status}</span></button>`;
   }
   const [name,role]=guides[e.guide];
@@ -35,13 +44,13 @@ export function board(state,c,selected){
   if(classic){
     const r=history,animal=finale.animal.name,print=entries.findIndex(item=>item.animal===animal);
     panel=`<small>✓ Classic campaign · ${animal}</small><h3>${finale.title}</h3>
-      <div class="mounted">${print<0?"":art(c,print,entries[print])}</div>
+      <div class="mounted">${print<0?"":art(c,print,entries[print],r)}</div>
       <strong>${r.genes?r.genes.score+" pts · ":""}+${r.reward} CR</strong>
       <p>${r.zones.join(" → ")} · First harvest</p>
       ${r.genes?button("Inspect 3D","inspectc"+state.reports.indexOf(r),"gold"):""}
       ${button("Return to regional story","board"+c)}`;
   }else if(prize){
-    const photo=prize.rig&&e.camera?'<img src="src/story/fence1.webp" alt="Scragg on the ridge camera">':art(c,active,e);
+    const photo=prize.rig&&e.camera?'<img src="src/story/fence1.webp" alt="Scragg on the ridge camera">':art(c,active,e,prize);
     panel=`<small>✓ Trophy secured · ${e.animal}</small><h3>${e.name}</h3>
       <div class="mounted">${photo}</div>
       <strong>${prize.genes?prize.genes.score+" pts · "+prize.genes.coat:e.weight+" lbs · "+e.age+" yr · "+e.detail}</strong>
