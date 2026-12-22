@@ -44,7 +44,7 @@ test("road surfaces have distinct dual ruts and physical traversable center; esc
   const s=riftLandmarkScene(scene,w,site,labels[site]);assert.ok(s);
   const path=s.paths.find(p=>p.kind===kind);assert.ok(path?.points.length>10);
   assert.equal(s.paths.filter(p=>p.kind===kind+"-rut").length,2);
-  for(let i=1;i<path.points.length;i++)assert.ok(navigationSegmentClear(path.points[i-1],path.points[i],space,path.half));
+  for(let i=1;i<path.points.length;i++)assert.ok(navigationSegmentClear(path.points[i-1],path.points[i],{...space,obstacles:s.world.obstacles},path.half));
   paths.push(path.points);s.dispose();
  }
  assert.notDeepEqual(paths[0],paths[1]);

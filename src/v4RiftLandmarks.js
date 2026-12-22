@@ -52,7 +52,7 @@ function decorate(ctx,cfg){
    const line=points.map((p,i)=>{const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,n=Math.hypot(dx,dz)||1;return {x:p.x-dz/n*width*.55*side,z:p.z+dx/n*width*.55*side};});
    ribbon(line,.11,0x8b775e,kind+"-rut");
   }
-  return true;
+  return points;
  };
  switch(cfg.feature){
  case "dry-pass":
@@ -62,13 +62,23 @@ function decorate(ctx,cfg){
   thorn(-4.5,12,3.8,1.25);thorn(4.5,15,4.6,1.5);thorn(-6,22,4.1,1.35);thorn(6.5,24,3.5,1.1);break;
  case "salt-truck-bend":
   road([[-5,10],[-2.5,13],[1.5,15],[2.5,18],[.5,22],[-3,25]],1.08,"salt-truck-bend");
-  rock(-5,19,.65,.65,false);rock(4.8,23,.8,.85,false);break;
+  break;
  case "lookout-grove":
   thorn(-5.5,12,5.4,1.7);thorn(5.5,16,5.6,1.8);thorn(-6.5,21,4.9,1.7);
   cliff(6.5,23,1.1,1.4);break;
- case "bus-road":
-  road([[-4.5,9],[-2.5,14],[-.5,19],[1.5,25],[3,30]],1.2,"bus-road");
-  rock(-5.5,20,.65,.72,false);rock(6,25,.95,1.1,false);break;
+ case "bus-road":{
+  const lane=road([[0,8],[.8,11],[1.6,15],[2.3,19],[3,23]],1.2,"bus-road");
+  // Stone roadside delineators, placed only on clear dry shoulders. These
+  // are physically solid and provide an honest identifiable route landmark.
+  if(!lane)break;
+  for(const side of [-1,1]){
+   let p;for(const depth of [9,10,11,12,13,14,15]){const q=find(side*3.8,depth,.38);if(q&&lane.every(v=>distance(v,q)>1.56)){p=q;break;}}if(!p)continue;
+   const g=ground(p);
+   mesh(new T.BoxGeometry(.28,.92,.30),0xc9ba9b,p,g+.42,1,1,1,side*.13);
+   mesh(new T.BoxGeometry(.31,.22,.33),0x817461,p,g+.78,1,1,1,side*.13);
+   obstacle(p,.24,"roadside-stone");features.push({kind:"roadside-stone",...p});
+  }
+  break;}
  case "escarpment":
   cliff(-5.5,11,1.6,3.6);cliff(5.4,15,1.7,4.3);cliff(-7.2,22,1.4,3.4);cliff(7.3,25,1.7,4.6);break;
  }
@@ -80,7 +90,7 @@ function accept({features},cfg){
  case "thorn-trees":return n("thorn-tree")>=3;
  case "salt-truck-bend":return n("salt-truck-bend")===1&&n("salt-truck-bend-rut")===2;
  case "lookout-grove":return n("thorn-tree")>=2&&n("escarpment-rock")>=1;
- case "bus-road":return n("bus-road")===1&&n("bus-road-rut")===2;
+ case "bus-road":return n("bus-road")===1&&n("bus-road-rut")===2&&n("roadside-stone")>=1;
  case "escarpment":return n("escarpment-rock")>=3;
  }
  return false;
