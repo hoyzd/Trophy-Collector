@@ -128,11 +128,13 @@ with sync_playwright() as pw:
         return Math.abs(min);
       };
       let maxGroundError=0;
-      for(let i=0;i<40;i++){
+      const steps=[],trail={step(a,p,t){steps.push({position:p.toArray(),t})}};
+      for(let i=0;i<100;i++){
         actor.root.position.x+=.02;actor.root.rotation.y+=.015;
-        field.fieldPose(actor,1/60,null,i/60,terrain);
+        field.fieldPose(actor,1/60,trail,i/60,terrain);
         maxGroundError=Math.max(maxGroundError,groundError());
       }
+      const fieldScalePass=Math.abs(field.root.scale.x-adultGenes.unit)<1e-8&&steps.length>=2&&steps.every(s=>s.position.every(Number.isFinite)&&Math.abs(s.position[0]-14)<5&&Math.abs(s.position[2]+26)<5);
       actor.mode="drink";actor.velocity=0;
       for(let i=0;i<90;i++)field.fieldPose(actor,1/60,null,i/60,terrain);
       maxGroundError=Math.max(maxGroundError,groundError());
@@ -141,13 +143,14 @@ with sync_playwright() as pw:
       maxGroundError=Math.max(maxGroundError,groundError());
       const terrainPass=actor.settled&&maxGroundError<.005&&Math.abs(actor.root.position.x-positionBefore.x)<1e-6&&Math.abs(actor.root.position.z-positionBefore.z)<1e-6&&Math.abs(actor.root.rotation.y-yawBefore)<1e-6;
       field.dispose();
-      const result={standingHead,drinkingHead,drinkingPass,collapsePass,appearancePass,terrainPass,maxGroundError,coatVariants:variants.map(({image,...v})=>v),largeSize:largeSize.toArray(),smallSize:smallSize.toArray(),ground,roll,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
+      const result={standingHead,drinkingHead,drinkingPass,collapsePass,appearancePass,terrainPass,fieldScalePass,steps:steps.length,maxGroundError,coatVariants:variants.map(({image,...v})=>v),largeSize:largeSize.toArray(),smallSize:smallSize.toArray(),ground,roll,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
       a.dispose();b.dispose();renderer.dispose();return result;
     }""")
     assert not errors,errors
     page.locator("main").screenshot(path=str(out/"leopard-motion.jpg"))
     (out/"leopard-report.json").write_text(json.dumps(report,indent=2))
     browser.close()
+    assert report['fieldScalePass'], f"Leopard scale or paw contact failed: {report['steps']}"
     assert report['terrainPass'], f"Leopard field grounding failed: {report['maxGroundError']}"
     assert report['appearancePass'], 'Leopard genetic appearance or rendering failed'
     assert report['collapsePass'], f"Terminal collapse invalid: {report['ground']} {report['roll']}"
