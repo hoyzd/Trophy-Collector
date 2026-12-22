@@ -32,6 +32,9 @@ with sync_playwright() as pw:
         rows.push({label,size:size.toArray(),min:box.min.toArray()});
       };
       await capture('Neutral standing side',0);await capture('Neutral standing three quarter',.75);
+      const head=a.meshes[0].skeleton.bones.find(x=>x.name==='Bip01_HeadNub_012');
+      if(!head)throw Error('Head missing');
+      const standingHead=head.getWorldPosition(new T.Vector3()).y;
       const paw=a.meshes[0].skeleton.bones.find(x=>x.name==="Bip01_L_Hand_022");
       if(!paw)throw Error("Paw missing");
       const positions=[];
@@ -46,6 +49,8 @@ with sync_playwright() as pw:
       for(let i=0;i<15;i++)a.pose(1/60,.48,"walk");
       await capture('Four-beat walk phase B',.75);
       for(let i=0;i<150;i++)a.pose(1/60,0,"drink");
+      const drinkingHead=head.getWorldPosition(new T.Vector3()).y;
+      if(!(drinkingHead<standingHead-.025))throw Error('Drinking does not lower head '+standingHead+' '+drinkingHead);
       await capture('Drinking candidate pose',0);
       for(let i=0;i<180;i++)a.pose(1/60,0,"rest");
       await capture('Rest candidate pose',.75);
@@ -64,7 +69,7 @@ with sync_playwright() as pw:
       if(state.weight<.99)throw Error('Gallop failed to engage');
       for(let i=0;i<120;i++)state=clock(1/60,0,'watch');
       if(state.weight>1e-5)throw Error('Gallop failed to disengage');
-      const result={walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
+      const result={standingHead,drinkingHead,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
       a.dispose();b.dispose();renderer.dispose();return result;
     }""")
     assert not errors,errors
