@@ -13,7 +13,8 @@ export function candidateMammalShape(name,genes){
   frame:clamp(finite(genes?.frame,1),.7,1.3),
   chest:clamp(finite(genes?.chest,1),.65,1.4),
   head:[1+.045*young+(heavy?.06:.025)*male,1+.18*young+.025*male,1+.21*young+(heavy?.08:.035)*male],
-  ear:1+.1*young
+  ear:1+.1*young,
+  ...(name==="Bighorn sheep"?{neckWidth:1+.07*male-.17*(genes?.sex==="Female"?adult:0)-.09*young}:{})
  };
 }
 export function candidateCubSpots(name,genes){

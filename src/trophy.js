@@ -1,3 +1,4 @@
+import {bighornReviewParts,bighornReviewScore,bighornReviewRadius} from "./v4BighornReviewHorn.js";
 import {pronghornSheathPair,pronghornSheathStage} from "./v4ExpansionPronghorn.js";
 import {profiles} from "./profiles.js";
 import {decode,randomStream,odds} from "./dna.js";
@@ -259,6 +260,7 @@ function whitetail(g,d,side){
 }
 
 export function boneRadius(p,t){
+  if(p.bighornHornRevision===1)return bighornReviewRadius(p,t);
   const beam=p.kind==="Beam", tip=p.tip??.047;
   const taper=beam?1-.186*t-.814*t**4.9:(1-t)**.63;
   const burr=beam? .327*Math.exp(-(((t-.037)/.027)**2)):.35*Math.exp(-((t/.16)**2));
@@ -324,6 +326,7 @@ function secondBeam(parts,g,side){
 }
 export function formation(spec,g,onlySide){
   if(!g.development)return [];
+  if(spec.name==="Bighorn sheep"&&g.bighornHornRevision===1)return bighornReviewParts(g,onlySide);
   if(spec.name==="Pronghorn"&&g.sheathRevision===1){
     const roots={[-1]:[-2*g.unit,8*g.unit,-4.8*g.unit*g.chest],[1]:[-2*g.unit,8*g.unit,4.8*g.unit*g.chest]};
     return pronghornSheathPair({...g,development:g.sheathLength},roots).filter(p=>!onlySide||p.side===onlySide);
@@ -347,6 +350,18 @@ export function measure(parts){
     segments:parts.map((p,i)=>[p.side,p.kind,round(lengths[i]),!!p.broken])};
 }
 export function develop(spec,g,d,reference,quality,condition){
+  if(spec.name==="Bighorn sheep"&&spec.reviewOnly===true){
+    // Permanent horns accumulate from birth, not annual shedding. Fixed
+    // inherited target and age curve avoid reroll/shrink on season switches.
+    // Future persistent damage/nutrition snapshots remain a release gate.
+    const female=g.sex==="Female",age=Math.max(0,g.age),limit=female?4.5:8;
+    const growth=Math.min(1.04,(1-Math.exp(-Math.max(0,age-.14)/(female?1.65:2.85)))/(1-Math.exp(-(limit-.14)/(female?1.65:2.85))));
+    g.bighornHornRevision=1;g.feature="Horn";g.stage="Permanent";g.form="Permanent";
+    g.symmetry=.92+.08*d.balance;g.girth=.82+.37*d.mass+.14*quality;g.curve=.80+.37*d.curl;
+    g.branching=0;g.development=reference*(.69+.40*d.beam+.18*quality)*growth*(female?.285:1);
+    if(g.development>0){const m=measure(formation(spec,g));g.metrics=m;g.length=m.length;g.scale=m.length/(female?25:reference);g.score=bighornReviewScore(m,g.sex);}
+    return;
+  }
   if(spec.name==="Pronghorn"){
     // Annual keratin sheath is a species-specific extension of the
     // canonical physical phenotype → measured geometry → score path.

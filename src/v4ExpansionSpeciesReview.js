@@ -3,9 +3,10 @@
 // same shared population, DNA and grade pipeline when evaluated in QA.
 export const expansionSpeciesReview=Object.freeze({
  Pronghorn:Object.freeze({name:"Pronghorn",type:"antelope",size:.96,color:"#bb8c51",speed:9,hostile:false,horn:true,physicalModel:true,reviewOnly:true}),
+ "Bighorn sheep":Object.freeze({name:"Bighorn sheep",type:"ram",size:1.02,color:"#806449",speed:6,hostile:false,horn:true,physicalModel:true,reviewOnly:true}),
  Marmot:Object.freeze({name:"Marmot",type:"small",size:.27,color:"#a58451",speed:3,hostile:false,horn:false,physicalModel:true,reviewOnly:true})
 });
 export const expansionSpeciesReviewTraits=Object.freeze({
- Pronghorn:Object.freeze([51,13,36]),Marmot:Object.freeze([3.2,12])
+ Pronghorn:Object.freeze([51,13,36]),"Bighorn sheep":Object.freeze([85,15,90]),Marmot:Object.freeze([3.2,12])
 });
-export const expansionSpeciesReviewGroups=Object.freeze({Pronghorn:25,Marmot:6});
+export const expansionSpeciesReviewGroups=Object.freeze({Pronghorn:25,"Bighorn sheep":12,Marmot:6});

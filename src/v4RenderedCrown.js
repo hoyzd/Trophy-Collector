@@ -1,3 +1,4 @@
+import {bighornPartMetadata} from "./v4BighornReviewHorn.js";
 // Evidence is attached only by successful renderer construction. A WeakMap
 // avoids serializing it into Three userData or retaining disposed models.
 const stamps=new WeakMap(),validated=new WeakSet();
@@ -9,13 +10,15 @@ export function immutableCrownPaths(paths){
  if(!Array.isArray(paths)||paths.length>100)return null;
  const parts=[];
  for(const p of paths){
+  const hornMeta=bighornPartMetadata(p);if(!hornMeta)return null;
+  if(hornMeta.annuli)Object.freeze(hornMeta.annuli);
   if(!p||![-1,1].includes(p.side)||!kinds.has(p.kind)||!finite(p.radius)||p.radius<=0||
      (p.tip!==undefined&&(!finite(p.tip)||p.tip<0||p.tip>1))||
      (p.palm!==undefined&&typeof p.palm!=="boolean")||
      !Array.isArray(p.path)||p.path.length<2||p.path.length>512||
      !Array.from(p.path).every(v=>Array.isArray(v)&&v.length===3&&Array.from(v).every(finite)))return null;
   parts.push(Object.freeze({side:p.side,kind:p.kind,radius:p.radius,broken:p.broken===true,
-   ...(p.tip!==undefined?{tip:p.tip}:{}),...(p.palm!==undefined?{palm:p.palm}:{}),
+   ...(p.tip!==undefined?{tip:p.tip}:{}),...(p.palm!==undefined?{palm:p.palm}:{}),...hornMeta,
    path:Object.freeze(p.path.map(v=>Object.freeze([...v])))}));
  }
  validated.add(parts);

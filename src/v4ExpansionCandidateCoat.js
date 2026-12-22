@@ -14,11 +14,11 @@ export function candidateCoatShader(material,genes,height,species){
  material.color.setScalar(.94+.03*shade);
  material.onBeforeCompile=shader=>{
   shader.uniforms.candidateJuvenile={value:candidateCubSpots(species,genes)};shader.uniforms.candidateCoat={value:kind};shader.uniforms.candidateHeight={value:height};
-  shader.uniforms.candidateBear={value:species==="Black bear"?1:0};
+  shader.uniforms.candidateBear={value:species==="Black bear"?1:0};shader.uniforms.candidateBighorn={value:species==="Bighorn sheep"?1:0};
   shader.uniforms.candidatePhase={value:marks.phase};shader.uniforms.candidateOffset={value:marks.offset};
   shader.uniforms.candidateScale={value:marks.scale};shader.uniforms.candidateContrast={value:marks.contrast};
   shader.vertexShader="varying vec3 candidateRest;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\ncandidateRest=position;");
-  shader.fragmentShader="varying vec3 candidateRest; uniform float candidateCoat; uniform float candidateHeight; uniform float candidateBear; uniform float candidatePhase; uniform float candidateOffset; uniform float candidateScale; uniform float candidateContrast; uniform float candidateJuvenile;\n"+`
+  shader.fragmentShader="varying vec3 candidateRest; uniform float candidateCoat; uniform float candidateHeight; uniform float candidateBear; uniform float candidateBighorn; uniform float candidatePhase; uniform float candidateOffset; uniform float candidateScale; uniform float candidateContrast; uniform float candidateJuvenile;\n"+`
     float patchHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
     float patchNoise(vec3 p){
       vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -46,6 +46,12 @@ export function candidateCoatShader(material,genes,height,species){
     float shape=.77*patchNoise(patchSpace)+.23*patchNoise(patchSpace*2.8+vec3(7.3,2.1,9.));
     if(candidateCoat==5.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.73,.64)*textureDetail,w*smoothstep(.59,.64,shape));
     if(candidateCoat==0.)diffuseColor.rgb*=1.+.045*hair*(candidateContrast-1.)*sin(candidateRest.x*15.+candidateOffset);
+    // Short hollow bighorn coat: subtle elongated original-space microfur,
+    // excluding muzzle/eyes and hooves. Stable on the same moving surface.
+    float sheepFur=candidateBighorn*hair*(1.-smoothstep(.33,.49,candidateRest.x));
+    vec3 furSpace=vec3(candidateRest.x*155.,candidateRest.y*58.,candidateRest.z*155.);
+    float furGrain=.65*patchNoise(furSpace)+.35*patchNoise(furSpace*1.75+vec3(11.,7.,3.));
+    diffuseColor.rgb*=1.+sheepFur*.22*(furGrain-.5);
     // Cougar cubs show temporary darker spots; this fades with age rather
     // than being mislabelled as an inherited permanent coat mutation.
     vec3 cellSpace=candidateRest/max(.15,candidateHeight)*8.5+vec3(candidatePhase,candidateOffset,0.);

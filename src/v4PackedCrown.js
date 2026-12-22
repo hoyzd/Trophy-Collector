@@ -1,3 +1,4 @@
+import {bighornPartMetadata} from "./v4BighornReviewHorn.js";
 // Lossless binary path storage for future archived crowns. Float64 preserves
 // exact coordinates; metadata retains taper, palm and damaged tip flags.
 const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -21,7 +22,7 @@ function decode(s,length){
  }
  return encode(bytes)===s?bytes:null;
 }
-const validPart=p=>!!p&&[-1,1].includes(p.side)&&typeof p.kind==="string"&&p.kind.length>0&&
+const validPart=p=>!!p&&!!bighornPartMetadata(p)&&[-1,1].includes(p.side)&&typeof p.kind==="string"&&p.kind.length>0&&
  Number.isFinite(p.radius)&&p.radius>0&&(p.tip===undefined||Number.isFinite(p.tip)&&p.tip>=0&&p.tip<=1)&&
  (p.palm===undefined||typeof p.palm==="boolean")&&(p.broken===undefined||typeof p.broken==="boolean");
 export function packCrown(parts){

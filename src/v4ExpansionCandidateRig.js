@@ -41,7 +41,11 @@ export function expansionCandidateModel(asset,scene,name,genes={},reviewRevision
  if(!head||!neck||!mesh?.isSkinnedMesh||!bone("Spine"))throw Error("Invalid candidate skeleton");
  const shape=candidateMammalShape(name,genes),{unit,frame,chest}=shape;
  body.scale.set(frame,1,chest);root.scale.setScalar(unit);
- head.scale.set(...shape.head);
+ // Review-only Bighorn sexual dimorphism: rams have thick necks, ewes
+ // and lambs slimmer. Counter-scale the head so its exact measured horn
+ // socket geometry stays anchored in the physical reference frame.
+ if(name==="Bighorn sheep"&&shape.neckWidth){neck.scale.z=shape.neckWidth;head.scale.set(shape.head[0],shape.head[1],shape.head[2]/shape.neckWidth);}
+ else head.scale.set(...shape.head);
  for(const suffix of ["L","R"]){const ear=bone("Ear"+suffix);if(ear)ear.scale.setScalar(shape.ear);}
  mesh.castShadow=true;mesh.receiveShadow=true;
  // Real inherited coat variants share the source texture. Require separate
