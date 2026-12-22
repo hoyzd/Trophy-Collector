@@ -18,9 +18,9 @@ with sync_playwright() as pw:
           let path=row.path;
           if(row.lod){
             const {reviewAdultFlightVariant}=await import('/dev/model-intake/phase7-bird-flight/adult_variant.mjs');
-            const species=row.id.startsWith('mallard-')?'mallard-duck':'canada-goose';
+            const species=row.id.startsWith('mallard-')?'mallard-duck':row.id.startsWith('rock-ptarmigan')?'rock-ptarmigan':'canada-goose';
             const identity={seed:'ab'.repeat(16),dna:'aa'.repeat(46),sex:row.sex==='Female'?'Female':'Male',months:36};
-            const resolved=reviewAdultFlightVariant(species,identity);
+            const resolved=reviewAdultFlightVariant(species,identity,row.season==='Winter'?0:undefined);
             if(!resolved||resolved.path!==path||resolved.releaseReady||resolved.identity!==identity.seed)throw Error('Wrong reviewed adult sex/identity candidate '+row.id);
             path=resolved.path;
           }

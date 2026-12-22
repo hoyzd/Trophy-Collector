@@ -49,5 +49,22 @@
     "sha256": "cdbaced76892d5b0e55f1c934782e329ee582d3b134fa43f4369fa71c3081eb4",
     "credit": "\"Canada Goose\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Modified: triangle decimation.",
     "releaseReady": false
+  },
+  {
+    "id": "rock-ptarmigan",
+    "triangles": 12530,
+    "joints": 52,
+    "clips": {
+      "Call": 49,
+      "Fly": 31,
+      "Glide": 14,
+      "Idle": 19,
+      "Peck": 14,
+      "Walk": 16
+    },
+    "lod": true,
+    "sha256": "129127bf42adbbbb8759ae844f89738c0e06f2230c9204e122fdff49d17c634a",
+    "credit": "\"Rock Ptarmigan\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Modified: triangle decimation.",
+    "releaseReady": false
   }
 ]

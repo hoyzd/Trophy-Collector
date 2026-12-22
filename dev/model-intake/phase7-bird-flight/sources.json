@@ -1,5 +1,55 @@
 [
-  {"id":"mallard-hen","title":"Female Mallard Duck","species":"Anas platyrhynchos","sex":"Female","landing":"https://vinish.dev/free-3d-models/chickens-ducks-and-geese","url":"https://vinish-models.pages.dev/chickens-ducks-and-geese/female-mallard-duck.glb","sha256":"083a8899b0c79ede00b0f0169c3091061d318ee8e9b81127d6f0bb50d1cd768e","bytes":2362792,"joints":53,"license":"CC BY 4.0","releaseReady":false},
-  {"id":"mallard-drake","title":"Mallard Duck","species":"Anas platyrhynchos","sex":"Male","landing":"https://vinish.dev/free-3d-models/birds","url":"https://vinish-models.pages.dev/birds/mallard-duck.glb","sha256":"687585beb7f2ceb5cfa90b2053731ad33ec8aed21a1530303ac7af557420c68b","bytes":2408260,"joints":53,"license":"CC BY 4.0","releaseReady":false},
-  {"id":"canada-goose","title":"Canada Goose","species":"Branta canadensis","sex":"Unspecified adult","landing":"https://vinish.dev/free-3d-models/chickens-ducks-and-geese","url":"https://vinish-models.pages.dev/chickens-ducks-and-geese/canada-goose.glb","sha256":"c73bcf3723192ea71590207e8a1b4d009642d3a44e74424cf3d630384507ed2a","bytes":2386684,"joints":55,"license":"CC BY 4.0","releaseReady":false}
+  {
+    "id": "mallard-hen",
+    "title": "Female Mallard Duck",
+    "species": "Anas platyrhynchos",
+    "sex": "Female",
+    "landing": "https://vinish.dev/free-3d-models/chickens-ducks-and-geese",
+    "url": "https://vinish-models.pages.dev/chickens-ducks-and-geese/female-mallard-duck.glb",
+    "sha256": "083a8899b0c79ede00b0f0169c3091061d318ee8e9b81127d6f0bb50d1cd768e",
+    "bytes": 2362792,
+    "joints": 53,
+    "license": "CC BY 4.0",
+    "releaseReady": false
+  },
+  {
+    "id": "mallard-drake",
+    "title": "Mallard Duck",
+    "species": "Anas platyrhynchos",
+    "sex": "Male",
+    "landing": "https://vinish.dev/free-3d-models/birds",
+    "url": "https://vinish-models.pages.dev/birds/mallard-duck.glb",
+    "sha256": "687585beb7f2ceb5cfa90b2053731ad33ec8aed21a1530303ac7af557420c68b",
+    "bytes": 2408260,
+    "joints": 53,
+    "license": "CC BY 4.0",
+    "releaseReady": false
+  },
+  {
+    "id": "canada-goose",
+    "title": "Canada Goose",
+    "species": "Branta canadensis",
+    "sex": "Unspecified adult",
+    "landing": "https://vinish.dev/free-3d-models/chickens-ducks-and-geese",
+    "url": "https://vinish-models.pages.dev/chickens-ducks-and-geese/canada-goose.glb",
+    "sha256": "c73bcf3723192ea71590207e8a1b4d009642d3a44e74424cf3d630384507ed2a",
+    "bytes": 2386684,
+    "joints": 55,
+    "license": "CC BY 4.0",
+    "releaseReady": false
+  },
+  {
+    "id": "rock-ptarmigan",
+    "title": "Rock Ptarmigan",
+    "species": "Lagopus muta",
+    "sex": "Male",
+    "season": "Winter",
+    "landing": "https://vinish.dev/free-3d-models/arctic-animals",
+    "url": "https://vinish-models.pages.dev/arctic-animals/rock-ptarmigan.glb",
+    "sha256": "d17167752b721428d173020f3c17158dc0acf083550a26185951e983cf7193b3",
+    "bytes": 2242952,
+    "joints": 52,
+    "license": "CC BY 4.0",
+    "releaseReady": false
+  }
 ]

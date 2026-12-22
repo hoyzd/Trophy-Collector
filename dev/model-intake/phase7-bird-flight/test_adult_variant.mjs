@@ -24,3 +24,10 @@ test("juvenile, invalid and unrelated animals have no adult stand-in",()=>{
  assert.equal(reviewAdultFlightVariant("mallard-duck",{}),null);
  assert.equal(reviewAdultFlightVariant("canada-goose",i("Male",24)).id,"canada-goose");
 });
+
+test("winter male rock ptarmigan is never an all-season, female, or immature substitute",()=>{
+ for(const m of [11,0,1])assert.equal(reviewAdultFlightVariant("rock-ptarmigan",i("Male",12),m).id,"rock-ptarmigan");
+ for(const m of [2,3,4,5,6,7,8,9,10,-1,12,undefined])assert.equal(reviewAdultFlightVariant("rock-ptarmigan",i("Male",12),m),null);
+ assert.equal(reviewAdultFlightVariant("rock-ptarmigan",i("Female",12),0),null);
+ assert.equal(reviewAdultFlightVariant("rock-ptarmigan",i("Male",4),0),null);
+});

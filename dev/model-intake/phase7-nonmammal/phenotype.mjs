@@ -10,6 +10,7 @@ export const candidateSpecies=fixed({
  "green-iguana":form(1.50,1.6,1.30,36,.18,4.2,2.7,180,"iguanaYoung",["Albino","Leucistic","Melanistic"]),
  "mallard-duck":form(.59,.59,.56,12,.11,1.1,.92,144,"drake",["Albino","Leucistic","Piebald"]),
  "canada-goose":form(.97,1.0,.92,24,.17,4.3,3.5,240,"goose",["Albino","Leucistic","Piebald"]),
+ "rock-ptarmigan":form(.35,.36,.33,12,.075,.56,.48,144,"ptarmigan",["Albino","Leucistic"]),
  "wild-turkey":form(.90,.95,.78,12,.13,8.0,4.0,144,"tom",["Albino","Leucistic","Piebald"]),
  "burmese-python":form(3.80,2.8,4.0,42,.52,22,45,300,"python",["Albino","Leucistic","Piebald","Melanistic"]),
  "green-anaconda":form(4.60,2.9,4.8,48,.70,17,75,300,"anaconda",["Albino","Leucistic","Melanistic"])
@@ -31,7 +32,7 @@ export function candidatePhenotype(id,identity){
  const adult=male?c.male:c.female;
  const growth=Math.pow(unit(identity.months/c.matureMonths),.70);
  // Older reptiles grow incrementally beyond typical maturity; birds do not.
- const reptile=!["drake","goose","tom"].includes(c.marking);
+ const reptile=!["drake","goose","tom","ptarmigan"].includes(c.marking);
  const post=reptile?1+.10*unit((identity.months-c.matureMonths)/(c.maximumMonths-c.matureMonths)):1;
  const maturityLength=(c.hatch+(adult-c.hatch)*growth)*post;
  const length=maturityLength*(.90+.24*axes.body);
@@ -44,6 +45,7 @@ export function candidatePhenotype(id,identity){
  const blockers=[];
  // Do not silently use a drake or tom mesh as a female/juvenile stand-in.
  if((c.marking==="drake"||c.marking==="tom")&&(!male||juvenile>.01))blockers.push("distinct female/juvenile plumage and model required");
+ if(c.marking==="ptarmigan")blockers.push("winter adult male model only; distinct female, juvenile and seasonal plumage pending");
  if(c.marking==="goose"&&juvenile>.01)blockers.push("juvenile feather/down structure required");
  if(c.marking==="iguanaYoung")blockers.push("sex-specific dewlap, crest and head anatomy not yet validated");
  if(c.marking==="crocBands")blockers.push("sex/age head proportions and real longitudinal surface detail pending");

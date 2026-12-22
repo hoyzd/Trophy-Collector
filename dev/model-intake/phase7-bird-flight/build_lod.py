@@ -29,5 +29,7 @@ def build(row,source,dest):
     write_meta(path,row)
     print(row['id'],before,len(mesh.data.polygons),'retained animation actions',len(bpy.data.actions),flush=True)
 if __name__=='__main__':
-    source,dest=map(lambda p:Path(p).resolve(),sys.argv[sys.argv.index('--')+1:]);dest.mkdir(parents=True,exist_ok=True)
-    for row in json.loads((Path(__file__).parent/'sources.json').read_text()):build(row,source,dest)
+    args=sys.argv[sys.argv.index('--')+1:];source,dest=map(lambda p:Path(p).resolve(),args[:2]);dest.mkdir(parents=True,exist_ok=True)
+    for row in json.loads((Path(__file__).parent/'sources.json').read_text()):
+        if len(args)>2 and row['id']!=args[2]:continue
+        build(row,source,dest)

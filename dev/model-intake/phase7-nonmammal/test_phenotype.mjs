@@ -18,7 +18,7 @@ test("species-specific adult dimorphism reverses for the two giant snakes, juven
   const a=candidatePhenotype(id,identity("Male",c.matureMonths)),f=candidatePhenotype(id,identity("Female",c.matureMonths)),j=candidatePhenotype(id,identity("Male",0));
   assert.ok(j.scale.every((s,i)=>s<a.scale[i]));
   const old=candidatePhenotype(id,identity("Male",c.maximumMonths));
-  if(["drake","goose","tom"].includes(c.marking))assert.equal(old.scale[0],a.scale[0]);else assert.ok(old.scale[0]>a.scale[0]);assert.ok(j.juvenile>a.juvenile);
+  if(["drake","goose","tom","ptarmigan"].includes(c.marking))assert.equal(old.scale[0],a.scale[0]);else assert.ok(old.scale[0]>a.scale[0]);assert.ok(j.juvenile>a.juvenile);
   if(id==="green-anaconda"||id==="burmese-python")assert.ok(f.scale[0]>a.scale[0]);else assert.ok(a.scale[0]>f.scale[0]);
  }
  for(const id of ["mallard-duck","wild-turkey"]){
