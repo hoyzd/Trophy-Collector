@@ -21,11 +21,16 @@ const coloradoDescriptions=Object.freeze(coloradoRows.map(([jobId,region,site,sp
 export const coloradoClueDescriptors=()=>coloradoDescriptions.map(d=>({...d}));
 const canonicalClueSpecies=(desc,label)=>desc.region===8&&label==="Mule deer"?"Mule":label;
 const byJob=new Map([...descriptions,...coloradoDescriptions].map(d=>[d.jobId,d]));
+// Earlier artwork revisions are archive-only. They can validate an exact
+// historic shipped review but never spawn an obsolete prop in live gameplay.
+const coloradoHistory=Object.freeze(coloradoDescriptions.map(d=>Object.freeze({...d,revision:"colorado-clue-1"})));
+const descriptorRevisions=new Map([...descriptions,...coloradoDescriptions,...coloradoHistory].map(d=>[d.jobId+"/"+d.revision,d]));
+export const archivedClueDescriptor=(jobId,revision)=>{const d=descriptorRevisions.get(jobId+"/"+revision);return d?{...d}:null;};
 const witnesses=new WeakMap();
 const finite=n=>typeof n==="number"&&Number.isFinite(n);
 const rev=s=>typeof s==="string"&&/^[a-z0-9.-]{1,80}$/.test(s);
-function requirement(job){
- const desc=byJob.get(job?.id);
+function requirement(job,revision){
+ const desc=revision===undefined?byJob.get(job?.id):descriptorRevisions.get(job?.id+"/"+revision);
  if(!desc||job.region!==desc.region||job.site!==desc.site||job.survey!==true||job.readiness!=="reviewed")return null;
  const matches=job.objective?.requirements?.filter(r=>r.kind==="evidence"&&r.count===1&&r.distinctBy==="evidenceId"&&
    r.where?.evidenceId===desc.id&&canonicalClueSpecies(desc,r.where.species)===desc.species&&r.where.site===desc.site);
@@ -46,10 +51,10 @@ function observerFrame(view){
 // viewpoint pose. This creates a candidate, not a review or a launch grant.
 // Camera lateral movement/aim must not move the artifact.
 export function cluePlacementCandidate(desc,view,terrain){
- if(!desc||byJob.get(desc.jobId)?.id!==desc.id||view?.region!==desc.region||view.site!==desc.site||
+ if(!desc||descriptorRevisions.get(desc.jobId+"/"+desc.revision)?.id!==desc.id||view?.region!==desc.region||view.site!==desc.site||
     !rev(view.revision)||!rev(view.poseRevision)||!observerFrame(view)||
     !finite(view.half)||!finite(view.far)||typeof terrain?.water!=="function"||typeof terrain?.height!=="function")return null;
- const canonical=byJob.get(desc.jobId);
+ const canonical=descriptorRevisions.get(desc.jobId+"/"+desc.revision);
  if(["id","jobId","region","site","species","style","x","z","revision"].some(k=>desc[k]!==canonical[k]))return null;
  const {anchor,focus}=observerFrame(view),dx=focus.x-anchor.x,dz=focus.z-anchor.z,n=Math.hypot(dx,dz);
  if(n<1)return null;
@@ -312,13 +317,13 @@ function buildClue(style){
 }
 
 function proofMatches(proof,job,reviewedSite){
- const desc=requirement(job);
+ const desc=proof&&typeof proof.revision==="string"?requirement(job,proof.revision):null;
  if(!desc||!proof||proof.kind!==desc.kind||proof.id!==desc.id||proof.jobId!==desc.jobId||
     proof.region!==desc.region||proof.site!==desc.site||proof.species!==desc.species||proof.style!==desc.style||
     proof.revision!==desc.revision||
     !finite(proof.distanceM)||proof.distanceM<=0||!finite(proof.witnessFrom)||proof.witnessFrom<0||
     !finite(proof.witnessTo)||proof.witnessTo-proof.witnessFrom<.65)return false;
- const view=reviewedSite(desc.region,desc.site);
+ const view=reviewedSite(desc.region,desc.site,proof.viewRevision,proof.placementRevision,proof.revision);
  const placement=cluePosition(view,desc);
  return !!placement&&proof.viewRevision===view.revision&&Object.entries(placement).every(([key,value])=>proof[key]===value)&&
   (!placement.placementRevision?proof.placementRevision===undefined&&proof.poseRevision===undefined:true);
