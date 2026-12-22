@@ -2,9 +2,12 @@
 // Separate from firearm handling; no persistent inventory or account writes.
 export const archeryStyles=Object.freeze({
   compound:Object.freeze({draw:0.72,reload:0.65,initial:"ready"}),
-  crossbow:Object.freeze({draw:0,reload:1.8,initial:"ready"})
+  crossbow:Object.freeze({draw:0,reload:1.8,initial:"ready"}),
+  recurve:Object.freeze({draw:.84,reload:.62,initial:"ready"}),
+  longbow:Object.freeze({draw:1.02,reload:.78,initial:"ready"})
 });
 
+export const drawStyle=style=>Object.hasOwn(archeryStyles,style)&&style!=="crossbow";
 export function archeryState(style,available=1){
   if(!Object.hasOwn(archeryStyles,style)||!Number.isSafeInteger(available)||available<0)
     throw new TypeError("Invalid archery setup");
@@ -29,15 +32,15 @@ export function archeryState(style,available=1){
   function emit(){
     if(!rounds)return null;
     rounds--;sequence++;reset("spent");
-    return Object.freeze({style,sequence,projectile:style==="compound"?"arrow":"bolt"});
+    return Object.freeze({style,sequence,projectile:drawStyle(style)?"arrow":"bolt"});
   }
   function press(blocked=false){
     if(blocked||phase!=="ready"||!rounds)return null;
-    if(style==="compound"){reset("drawing");return null;}
+    if(drawStyle(style)){reset("drawing");return null;}
     return emit();
   }
   function release(blocked=false){
-    if(style!=="compound")return null;
+    if(!drawStyle(style))return null;
     if(phase==="drawing"||blocked){
       if(phase==="drawing"||phase==="held")reset("ready");
       return null;
@@ -58,10 +61,12 @@ export function archeryState(style,available=1){
 
 // Permanent catalog IDs append to the established 0–8 weapon range.
 // All numbers below are fictional gameplay balance values.
-export const compoundBow=9,crossbow=10;
+export const compoundBow=9,crossbow=10,recurveBow=11,longbow=12;
 export const archeryCatalog=Object.freeze({
   [compoundBow]:Object.freeze({name:"Woodland Compound",role:"Compound bow",style:"compound",price:850,xp:0,power:94,accuracy:48,mag:1,hint:"Hold to draw · Release to shoot",upgradeBand:0}),
-  [crossbow]:Object.freeze({name:"Timber Crossbow",role:"Crossbow",style:"crossbow",price:1700,xp:350,power:126,accuracy:54,mag:1,hint:"Tap to shoot · Reload after each shot",upgradeBand:1})
+  [crossbow]:Object.freeze({name:"Timber Crossbow",role:"Crossbow",style:"crossbow",price:1700,xp:350,power:126,accuracy:54,mag:1,hint:"Tap to shoot · Reload after each shot",upgradeBand:1}),
+  [recurveBow]:Object.freeze({name:"Willow Recurve",role:"Recurve bow",style:"recurve",price:620,xp:0,power:82,accuracy:39,mag:1,hint:"Traditional archery · Hold and release",upgradeBand:0}),
+  [longbow]:Object.freeze({name:"Heritage Longbow",role:"Longbow",style:"longbow",price:1100,xp:200,power:105,accuracy:31,mag:1,hint:"Heritage archery · Hold and release",upgradeBand:1})
 });
 export const archeryWeapon=id=>Object.hasOwn(archeryCatalog,id)?archeryCatalog[id]:null;
 export const archeryAllowed=(id,region,free,story=false)=>!archeryWeapon(id)||(free&&region===7&&!story);
@@ -69,7 +74,7 @@ export const archeryAllowed=(id,region,free,story=false)=>!archeryWeapon(id)||(f
 // Virtual presentation state only: no real equipment specifications.
 export function archerySightState(snapshot,crossbowAim=false,blocked=false){
   if(blocked||!snapshot)return {raise:0,aligned:false};
-  if(snapshot.style==="compound"){
+  if(drawStyle(snapshot.style)){
     if(snapshot.phase==="held")return {raise:1,aligned:true};
     if(snapshot.phase==="drawing")return {raise:Math.max(0,Math.min(1,snapshot.progress)),aligned:false};
   }

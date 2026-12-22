@@ -1,7 +1,7 @@
 // Deliberately arcade-scaled flight in virtual scene units, not real ballistics.
 // The hunt renderer sweeps each interval against actual moving scene geometry.
 export const gameFlightRange=96;
-const durations={compound:.84,crossbow:.62};
+const durations={compound:.84,crossbow:.62,recurve:.95,longbow:1.04};
 export function gameFlight(style){
   if(!Object.hasOwn(durations,style))throw TypeError("Unknown virtual projectile");
   let progress=0,finished=false;

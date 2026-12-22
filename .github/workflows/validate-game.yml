@@ -31,6 +31,7 @@ jobs:
             sleep 1
           done
           python test/gear.py
+          python test/attachment_workshop.py
           python test/archery.py
           python test/atlas_portraits.py
           python test/ohio.py
@@ -48,4 +49,5 @@ jobs:
             ragdoll-review/
             atlas-review/
             archery-review/
+            attachment-review/
           if-no-files-found: warn

@@ -1,0 +1,135 @@
+// Fictional game inventory foundation. Not a real equipment fitment guide.
+// Catalog values are provisional abstract game balance points, not physical
+// performance or engineering specifications. No UI is exposed until the
+// corresponding visual assets and game effects are implemented and tested.
+const define=(id,slot,label,models,price,xp,delta)=>Object.freeze({
+ id,slot,label,models:Object.freeze(models),price,xp,delta:Object.freeze(delta)
+});
+export const gameAttachments=Object.freeze(Object.fromEntries([
+ define("scout-field-stock","stock","Frontier field", [0],320,0,{focus:3,agility:-2}),
+ define("meridian-trail-stock","stock","Meridian trail", [1,5],380,250,{focus:-2,agility:3}),
+ define("woodland-grip","grip","Woodland signature", [9],240,0,{comfort:3,agility:-2}),
+ define("timber-grip","grip","Timber signature", [10],280,350,{comfort:2,agility:-1}),
+ define("field-grip","grip","Field series", [0,1],180,0,{comfort:2,focus:-1}),
+ define("woodland-string","string","Woodland alternate", [9],260,100,{agility:2,comfort:-2}),
+ define("timber-string","string","Timber alternate", [10],320,350,{agility:-2,comfort:3}),
+ define("scout-travel-stock","stock","Frontier travel", [0],280,0,{focus:-2,agility:3}),
+ define("meridian-field-stock","stock","Meridian field", [1,5],460,500,{focus:3,agility:-2}),
+ define("woodland-soft-grip","grip","Woodland soft touch", [9],200,0,{comfort:2,focus:-1}),
+ define("timber-trail-grip","grip","Timber trail", [10],230,350,{comfort:-1,agility:2}),
+ define("woodland-field-string","string","Woodland field", [9],340,200,{agility:-2,comfort:3}),
+ define("timber-field-string","string","Timber field", [10],390,500,{agility:3,comfort:-2}),
+ define("woodland-field-arrow","arrow","Woodland field arrow", [9],190,0,{focus:2,agility:-1}),
+ define("woodland-trail-arrow","arrow","Woodland trail arrow", [9],240,100,{agility:2,focus:-1}),
+ define("timber-field-bolt","bolt","Timber field bolt", [10],210,350,{focus:2,comfort:-1}),
+ define("timber-trail-bolt","bolt","Timber trail bolt", [10],280,500,{comfort:2,focus:-1}),
+ define("willow-field-grip","grip","Willow field", [11],210,0,{comfort:2,focus:-1}),
+ define("willow-trail-grip","grip","Willow trail", [11],250,100,{agility:2,comfort:-1}),
+ define("heritage-field-grip","grip","Heritage field", [12],260,200,{focus:2,agility:-1}),
+ define("heritage-trail-grip","grip","Heritage trail", [12],300,300,{comfort:2,focus:-1}),
+ define("willow-string","string","Willow series", [11],220,0,{comfort:2,agility:-1}),
+ define("heritage-string","string","Heritage series", [12],260,200,{agility:2,comfort:-1}),
+ define("traditional-field-arrow","arrow","Traditional field arrow", [11,12],180,0,{focus:2,agility:-1}),
+ define("traditional-trail-arrow","arrow","Traditional trail arrow", [11,12],240,250,{agility:2,focus:-1})
+].map(item=>[item.id,item])));
+const keys=Object.freeze(["focus","agility","comfort"]);
+const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
+const known=id=>typeof id==="string"&&Object.hasOwn(gameAttachments,id);
+const nat=n=>Number.isSafeInteger(n)&&n>=0;
+const ownedGun=(a,g)=>nat(g)&&Array.isArray(a?.gear?.[g]);
+export function compatibleAttachment(gun,id){
+ return nat(gun)&&known(id)&&gameAttachments[id].models.includes(gun);
+}
+export function validAttachments(a,free){
+ const v=a?.attachments;
+ if(v===undefined)return true;
+ if(!free||!obj(v)||Object.keys(v).some(k=>!["owned","equipped"].includes(k))||
+    !Array.isArray(v.owned)||!obj(v.equipped)||new Set(v.owned).size!==v.owned.length||
+    !v.owned.every(id=>known(id)&&gameAttachments[id].models.some(g=>ownedGun(a,g))))return false;
+ return Object.entries(v.equipped).every(([g,slots])=>String(Number(g))===g&&ownedGun(a,Number(g))&&
+    obj(slots)&&Object.entries(slots).every(([slot,id])=>known(id)&&gameAttachments[id].slot===slot&&
+    v.owned.includes(id)&&compatibleAttachment(Number(g),id)));
+}
+function inventory(a){return a.attachments??{owned:[],equipped:{}};}
+export function attachmentCategories(a,g){
+ if(!ownedGun(a,g)||!validAttachments(a,true))return [];
+ return [...new Set(Object.values(gameAttachments).filter(i=>compatibleAttachment(g,i.id)).map(i=>i.slot))];
+}
+export function attachmentWorkspace(a,g,slot,selection){
+ if(!Array.isArray(a?.harvests)||!attachmentCategories(a,g).includes(slot))return null;
+ const v=inventory(a),current=v.equipped[g]?.[slot]??"factory";
+ const options=Object.values(gameAttachments).filter(i=>i.slot===slot&&compatibleAttachment(g,i.id));
+ const cards=[{id:"factory",label:"Factory",price:0,xp:0,delta:{}},...options].map(i=>{
+  const owned=i.id==="factory"||v.owned.includes(i.id);
+  const equipped=i.id===current;
+  return {...i,owned,equipped,action:equipped?"equipped":owned?"equip":a.xp<i.xp?"locked":a.credits<i.price?"unaffordable":"buy"};
+ });
+ const selected=cards.find(c=>c.id===selection)??cards.find(c=>c.id===current);
+ const installed=cards.find(c=>c.id===current),totals=attachmentGameDeltas(a,g);
+ const projected=Object.fromEntries(keys.map(k=>[k,totals[k]-(installed.delta[k]??0)+(selected.delta[k]??0)]));
+ return {gun:g,slot,current:installed,candidate:selected,cards,totals,projected};
+}
+// Explicit purchase and explicit equip: preview never writes; a purchase never
+// silently equips. Shared purchased items can be reused by compatible models.
+export function commitAttachment(a,g,slot,id,action){
+ if(!nat(a?.credits)||!nat(a?.xp)||!validAttachments(a,true))return false;
+ const view=attachmentWorkspace(a,g,slot,id);
+ if(!view||view.candidate.id!==id||view.candidate.action!==action||
+    !["buy","equip"].includes(action))return false;
+ const v=structuredClone(inventory(a));
+ if(action==="buy")v.owned.push(id);
+ else if(id==="factory"){
+  delete v.equipped[g]?.[slot];
+  if(v.equipped[g]&&!Object.keys(v.equipped[g]).length)delete v.equipped[g];
+ }else (v.equipped[g]??={})[slot]=id;
+ const candidate={...a,attachments:v,credits:a.credits-(action==="buy"?view.candidate.price:0)};
+ if(!validAttachments(candidate,true))return false;
+ a.attachments=v;a.credits=candidate.credits;return true;
+}
+export function attachmentGameDeltas(a,g){
+ const total=Object.fromEntries(keys.map(k=>[k,0]));
+ if(!validAttachments(a,true)||!ownedGun(a,g))return total;
+ for(const id of Object.values(inventory(a).equipped[g]??{}))
+  for(const k of keys)total[k]+=gameAttachments[id].delta[k]??0;
+ return total;
+}
+
+
+// Arcade game balance only. These values affect camera animation and post-action
+// cooldown in the fictional game; they are not physical equipment characteristics.
+export function gameHandling(d){
+ const bounded=n=>Math.max(.76,Math.min(1.24,n));
+ return {drift:bounded(1-d.focus*.035),pan:bounded(1+d.agility*.035),recovery:bounded(1-d.comfort*.035)};
+}
+export function attachmentGameplay(a,g){return gameHandling(attachmentGameDeltas(a,g));}
+
+// Prototype art palettes for the current stylized archery meshes. Do not
+// describe them as finished professional replacement assets.
+const art=Object.freeze({
+ "woodland-grip":{color:0x75533c,style:1},
+ "woodland-soft-grip":{color:0x3f5250,style:2},
+ "timber-grip":{color:0x75533c,style:1},
+ "timber-trail-grip":{color:0x445752,style:2},
+ "woodland-string":{color:0xa9c3b2},"woodland-field-string":{color:0x8c6953},
+ "timber-string":{color:0xa7bbc9},"timber-field-string":{color:0x8c6953},
+ "woodland-field-arrow":{color:0x4f655b},"woodland-trail-arrow":{color:0xb68b5b},
+ "timber-field-bolt":{color:0x657c83},"timber-trail-bolt":{color:0x976746},
+ "willow-field-grip":{color:0x765947,style:1},"willow-trail-grip":{color:0x56645a,style:2},
+ "heritage-field-grip":{color:0x6e4832,style:1},"heritage-trail-grip":{color:0x46423b,style:2},
+ "willow-string":{color:0x9dbaaf},"heritage-string":{color:0xb29b82},
+ "traditional-field-arrow":{color:0x7f6d4f},"traditional-trail-arrow":{color:0x536e62},
+ "field-grip":{color:0x48514a},
+ "scout-field-stock":{color:0x76523d},"scout-travel-stock":{color:0x4f5e5e},
+ "meridian-field-stock":{color:0x68533c},"meridian-trail-stock":{color:0x536154}
+});
+export function attachmentLook(a,g,slot=null,selection=null){
+ if(!ownedGun(a,g)||!validAttachments(a,true))return {};
+ const ids={...(inventory(a).equipped[g]??{})};
+ if(slot){
+  const view=attachmentWorkspace(a,g,slot,selection);
+  if(view?.candidate.id===selection){
+   if(selection==="factory")delete ids[slot];else ids[slot]=selection;
+  }
+ }
+ return Object.fromEntries(Object.entries(ids).filter(([,id])=>Object.hasOwn(art,id)).map(([key,id])=>[key,{id,...art[id]}]));
+}
