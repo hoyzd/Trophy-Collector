@@ -97,5 +97,5 @@ function accept({features},cfg){
 }
 export function riftLandmarkScene(scene,world,site,label,{cover,clearSightline}={}){
  const cfg=riftAuthoredSite(site,label);
- return cfg?composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline,decorate,accept}):null;
+ return cfg?composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline,decorate,accept,authoredFraming:true}):null;
 }

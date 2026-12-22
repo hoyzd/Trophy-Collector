@@ -18,6 +18,10 @@ def review(kind):
         region=2;labels=["Ferry landing","Reed island","Floodplain","Papyrus channel","Termite island","Elephant path"];module_path="./src/v4OkavangoLandmarks.js";function_name="okavangoLandmarkScene";empty_site=2
     elif kind=="kalahari":
         region=3;labels=["Salt pan","Dune crest","Thorn fence","Dry wash","Waterhole","Rock outcrop"];module_path="./src/v4KalahariLandmarks.js";function_name="kalahariLandmarkScene";empty_site=None
+    elif kind=="west-congo":
+        region=4;labels=["Fruit trail","Salt lick","Logging fork","Cassava edge","Canopy crossing","Swamp trail"];module_path="./src/v4CongoLandmarks.js";function_name="westCongoLandmarkScene";empty_site=None
+    elif kind=="east-congo":
+        region=5;labels=["Reed crossing","Cassava patch","Vine thicket","Bridge approach","Forest terrace","Clinic trail"];module_path="./src/v4CongoLandmarks.js";function_name="eastCongoLandmarkScene";empty_site=None
     else:
         raise ValueError("Unknown authored landmark region")
     out=Path(os.getenv(kind.upper()+"_LANDMARK_REVIEW_DIR",kind+"-landmark-review"))

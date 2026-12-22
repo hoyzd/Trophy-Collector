@@ -158,3 +158,44 @@ export function resolveLegacyViewpoint(world,region,id,cover,{clearSightline,cle
  }
  return null; // No random fallback, no unverified unsafe location.
 }
+
+// Optional authored-only observer solver. The generic legacy/default
+// observer is not changed. Prefer a demonstrably visible landmark and an
+// independent open actor lane, over an arbitrary free-hunt anchor.
+export function resolveAuthoredLandmarkViewpoint(baseWorld,world,region,id,cover,features,clearSightline){
+ const profile=legacyViewpointProfile(region,id);
+ if(!profile||profile.site.default||!validTerrain(world,profile)||!Array.isArray(features))return null;
+ const eye=cover==="stand"?3.3:1.46;
+ const visible=(w,o,t)=>typeof clearSightline!=="function"||clearSightline(w,o,t)===true;
+ const targets=features.filter(point).slice(0,6),candidates=[];
+ for(const [i,f] of targets.entries()){
+  for(const d of (region===4||region===5?[6.5,8,10,13,16,20,24]:[10,13,16,20,24]))for(const yaw of [0,-.25,.25,-.5,.5,-.75,.75,-1.0,1.0]){
+   const p={x:f.x+Math.sin(yaw)*d,z:f.z+Math.cos(yaw)*d};
+   if(!clearFootprint(p,world,profile.terrain,2.2))continue;
+   const anchorD=Math.hypot(p.x-profile.anchor.x,p.z-profile.anchor.z);
+   if(anchorD>70)continue;
+   const score=anchorD*.8+i*(targets[0]?.kind==="waterhole"?38:5)+Math.abs(d-(region===4||region===5?9:14))*.6+Math.abs(yaw)*.4;
+   candidates.push({f,p,d,yaw,score});
+  }
+ }
+ candidates.sort((a,b)=>a.score-b.score);
+ for(const {f,p,d,yaw} of candidates){
+  const h=world.height(p.x,p.z),targetHeight=world.height(f.x,f.z);
+  if(!Number.isFinite(h)||!Number.isFinite(targetHeight))continue;
+  const origin={...p,y:h+eye};
+  // Real base-world ray to the landmark's visible silhouette; a landmark
+  // must not be considered seen merely because a generic lane is clear.
+  const isGround=/trail|track|lick|lane/.test(f.kind??"");
+  const featureY=targetHeight+(f.kind?.includes("tree")?2.1:f.kind?.includes("mound")||f.kind?.includes("rock")||f.kind?.includes("marker")||f.kind?.includes("boardwalk")||f.kind?.includes("bridge")?1.2:isGround?.16:.48);
+  if(!visible(baseWorld,origin,{x:f.x,z:f.z,y:featureY}))continue;
+  const lane=[16,23,30].some(range=>[-.30,.30,-.52,.52,-.78,.78,0].some(delta=>{
+   const tYaw=yaw+delta,x=p.x-Math.sin(tYaw)*range,z=p.z-Math.cos(tYaw)*range;
+   if(Math.abs(x)>profile.terrain.half-1||z< -profile.terrain.far+1||z>0||world.water(x,z))return false;
+   return visible(world,origin,{x,z,y:world.height(x,z)+1.1});
+  }));
+  if(!lane)continue;
+  const pitch=clamp(Math.atan2(featureY-origin.y,d),-.24,.18);
+  return {id:profile.site.id,...origin,yaw,pitch,default:false,checkedSightline:typeof clearSightline==="function",framedLandmark:f.kind};
+ }
+ return null;
+}

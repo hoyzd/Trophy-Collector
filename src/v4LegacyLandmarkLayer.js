@@ -2,7 +2,7 @@
 // It owns its supplemental scene, collision/water/sightline composition and
 // cleanup; the existing world and save state remain untouched.
 import * as T from "../vendor/three.module.min.js";
-import {resolveLegacyViewpoint} from "./v4LegacyViewpoints.js";
+import {resolveLegacyViewpoint,resolveAuthoredLandmarkViewpoint} from "./v4LegacyViewpoints.js";
 
 const finite=n=>Number.isFinite(n);
 const point=p=>finite(p?.x)&&finite(p?.z);
@@ -15,7 +15,7 @@ const segmentDistance=(p,a,b)=>{
 };
 const searches=[[0,0],[-1,0],[1,0],[0,1],[0,-1],[-2,1],[2,1],[-3,0],[3,0],[-3,3],[3,3],[0,4],[0,-3],[-4,2],[4,2],[-5,5],[5,5],[0,7],[-6,5],[6,5]];
 
-export function composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline,decorate,accept,allowEmpty=false}={}){
+export function composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline,decorate,accept,allowEmpty=false,authoredFraming=false}={}){
  if(!cfg||!Number.isInteger(cfg.region)||!scene?.isScene||typeof world!=="function"||typeof world.blocked!=="function"||typeof decorate!=="function"||typeof accept!=="function")return null;
  const anchor=resolveLegacyViewpoint(world,cfg.region,cfg.viewpointId);
  if(!anchor)return null;
@@ -138,7 +138,7 @@ export function composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline
   {x:tangible.reduce((x,f)=>x+f.x,0)/tangible.length,z:tangible.reduce((z,f)=>z+f.z,0)/tangible.length},
   ...tangible.map(f=>({x:f.x,z:f.z}))]:[];
  const rayCheck=clearSightline===undefined?undefined:(origin,target)=>clearSightline(animate,origin,target);
- const pose=resolveLegacyViewpoint(animate,cfg.region,cfg.viewpointId,cover,{clearSightline:rayCheck,preferredFocus:focus,clearance:2.15})??
+ const pose=(authoredFraming?resolveAuthoredLandmarkViewpoint(world,animate,cfg.region,cfg.viewpointId,cover,tangible,clearSightline):null)??resolveLegacyViewpoint(animate,cfg.region,cfg.viewpointId,cover,{clearSightline:rayCheck,preferredFocus:focus,clearance:2.15})??
   resolveLegacyViewpoint(animate,cfg.region,cfg.viewpointId,cover,{clearSightline:rayCheck,preferredFocus:focus});
  if(!pose){dispose();return null;}
  let sightlineChecked=pose.checkedSightline;

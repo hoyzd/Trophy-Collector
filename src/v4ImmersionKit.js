@@ -8,7 +8,7 @@ export const makers=[
  {name:"Meridian Sporting",identity:"Traditional sporting craftsmanship"},
  {name:"Apex Expedition",identity:"Specialist expedition equipment"}
 ];
-export function manufacturer(g){return makers[[0,1,2,2,1,1,0,2,0,1,1,1,1,1][g]]??null}
+export function manufacturer(g){return makers[[0,1,2,2,1,1,0,2,0,1,1,1,1,1,2][g]]??null}
 export const heritage=[{gun:0,label:"Frontier Scout · classic field line",target:10},{gun:5,label:"Timber Repeater · heritage action",target:10},{gun:8,label:"Marsh sporting line",target:10}];
 export const finishCatalog=Object.freeze({
  walnut:{label:"Dark walnut",stock:0x8a5737,metal:0x4d555a,minimum:0},

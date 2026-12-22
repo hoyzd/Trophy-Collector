@@ -79,6 +79,7 @@ function decorate(ctx,cfg){
   // nonphysical water body. The original free hunt depression remains intact.
   const p={x:0,z:-26};if(!world.water(p.x,p.z))return false;
   surface(p,9.1,6.35,0x8caaa0,"waterhole",.24);
+  features.push({kind:"waterhole-edge",x:0,z:-20.5},{kind:"waterhole-edge",x:6.5,z:-22},{kind:"waterhole-edge",x:-6.5,z:-22});
   for(const side of [-1,1])thorn(side*4.6,12);
   return true;
  };
@@ -115,5 +116,5 @@ function accept({features},cfg){
 }
 export function kalahariLandmarkScene(scene,world,site,label,{cover,clearSightline}={}){
  const cfg=kalahariAuthoredSite(site,label);
- return cfg?composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline,decorate,accept}):null;
+ return cfg?composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline,decorate,accept,authoredFraming:true}):null;
 }

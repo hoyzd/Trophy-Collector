@@ -15,9 +15,9 @@ const geometry=()=>{
 test("authored indices are explicit, not viewpoint indices, and no candidate grants reviewed access",()=>{
  const catalog=[{id:"serengeti",sites:["Dry wash","Termite flats","Herd crossing","River bank","Acacia ridge","Open savanna"]},
  {id:"rift-valley",sites:["Dry pass","Thorn trees","Salt truck bend","Lookout grove","Bus road","Escarpment"]},
- {id:"okavango",sites:["Ferry landing","Reed island","Floodplain","Papyrus channel","Termite island","Elephant path"]},{id:"kalahari",sites:["Salt pan","Dune crest","Thorn fence","Dry wash","Waterhole","Rock outcrop"]},{id:"reserve",sites:labels}];
+ {id:"okavango",sites:["Ferry landing","Reed island","Floodplain","Papyrus channel","Termite island","Elephant path"]},{id:"kalahari",sites:["Salt pan","Dune crest","Thorn fence","Dry wash","Waterhole","Rock outcrop"]},{id:"west-congo",sites:["Fruit trail","Salt lick","Logging fork","Cassava edge","Canopy crossing","Swamp trail"]},{id:"east-congo",sites:["Reed crossing","Cassava patch","Vine thicket","Bridge approach","Forest terrace","Clinic trail"]},{id:"reserve",sites:labels}];
  const audit=auditLegacyAuthoredSites(catalog);
- assert.equal(audit.length,42);assert.equal(audit.filter(r=>r.viewpointId).length,30);
+ assert.equal(audit.length,42);assert.equal(audit.filter(r=>r.viewpointId).length,42);
  assert.ok(audit.every(r=>r.available===false&&r.reviewed===false));
  assert.equal(legacyAuthoredSiteCandidate(0,0,"Open savanna"),null,"do not infer from same label at misaligned index");
  assert.equal(legacyAuthoredSiteCandidate(0,5,"Open savanna").viewpointId,"serengeti.open-savanna");

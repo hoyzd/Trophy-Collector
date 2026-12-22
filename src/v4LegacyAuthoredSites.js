@@ -79,8 +79,31 @@ export function kalahariAuthoredSite(site,label){
  const value=Number.isInteger(site)&&site>=0&&site<kalahariSites.length?kalahariSites[site]:null;
  return value?.label===label?value:null;
 }
+const congoRows=[
+ [4,"west-congo",[
+ ["Fruit trail","forest-edge","fruit-trail"],
+ ["Salt lick","pool-fringe","salt-lick"],
+ ["Logging fork","western-woodland-lane","logging-fork"],
+ ["Cassava edge","hardwood-fringe","cassava-edge"],
+ ["Canopy crossing","mixed-forest-lane","canopy-crossing"],
+ ["Swamp trail","far-forest-opening","swamp-trail"]]],
+ [5,"east-congo",[
+ ["Reed crossing","forest-interior","reed-crossing"],
+ ["Cassava patch","understory-edge","cassava-patch"],
+ ["Vine thicket","eastern-canopy-break","vine-thicket"],
+ ["Bridge approach","western-grove-gap","bridge-approach"],
+ ["Forest terrace","closed-canopy-lane","forest-terrace"],
+ ["Clinic trail","deep-forest-lane","clinic-trail"]]]
+];
+const congoSites=Object.freeze(congoRows.map(([region,regionId,rows])=>Object.freeze(rows.map(([label,key,feature],site)=>Object.freeze({
+ region,regionId,site,label,viewpointId:regionId+"."+key,feature,revision:regionId+"-authored-landmark-1"
+})))));
+export function congoAuthoredSite(region,site,label){
+ const list=congoSites[region-4],value=Number.isInteger(site)&&site>=0&&site<6?list?.[site]:null;
+ return value?.label===label?value:null;
+}
 export function legacyAuthoredSiteCandidate(region,site,label){
- const row=region===6?reserveAuthoredSite(site,label):region===0?serengetiAuthoredSite(site,label):region===1?riftAuthoredSite(site,label):region===2?okavangoAuthoredSite(site,label):region===3?kalahariAuthoredSite(site,label):null;
+ const row=region===6?reserveAuthoredSite(site,label):region===0?serengetiAuthoredSite(site,label):region===1?riftAuthoredSite(site,label):region===2?okavangoAuthoredSite(site,label):region===3?kalahariAuthoredSite(site,label):region===4||region===5?congoAuthoredSite(region,site,label):null;
  return row&&legacyViewpoint(region,row.viewpointId)?row:null;
 }
 export function auditLegacyAuthoredSites(authoredCatalog){

@@ -1,5 +1,5 @@
 import {stats, cost, buy, rifles} from "./game.js";
-import {marsh} from "./specialists.js";
+import {marsh,fixedSpecialistSlot} from "./specialists.js";
 import {archeryWeapon} from "./v4Archery.js";
 import {scopeWorkspace, renderScopeWorkspace} from "./v4ArmoryOptics.js";
 
@@ -10,7 +10,7 @@ const slots=[
   {id:"capacity",label:"Capacity",stat:"mag",max:3},
   {id:"quiet",label:"Suppressor",stat:"silent",max:1}
 ];
-const slotFor=(gun,id)=>slots.find((slot,i)=>slot.id===id && !(gun===marsh&&i===3) && !(archeryWeapon(gun)&&i>=2));
+const slotFor=(gun,id)=>slots.find((slot,i)=>slot.id===id && !fixedSpecialistSlot(gun,i) && !(gun===marsh&&i===3) && !(archeryWeapon(gun)&&i>=2));
 const owned=(wallet,gun)=>wallet && Array.isArray(wallet.harvests) && !("next" in wallet) &&
   Number.isSafeInteger(gun) && gun>=0 && gun<rifles.length && Array.isArray(wallet.gear?.[gun]) &&
   wallet.gear[gun].length===4 && slots.every((slot,i)=>Number.isSafeInteger(wallet.gear[gun][i]) &&

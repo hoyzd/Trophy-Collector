@@ -113,5 +113,5 @@ function accept({features},cfg){
 }
 export function okavangoLandmarkScene(scene,world,site,label,{cover,clearSightline}={}){
  const cfg=okavangoAuthoredSite(site,label);
- return cfg?composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline,decorate,accept,allowEmpty:cfg.feature==="original-floodplain"}):null;
+ return cfg?composeLegacyLandmarkScene(scene,world,cfg,{cover,clearSightline,decorate,accept,authoredFraming:true,allowEmpty:cfg.feature==="original-floodplain"}):null;
 }

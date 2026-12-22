@@ -10,7 +10,7 @@ import {validMounts} from "./supplies.js";
 import {locations} from "./farm.js";
 import {validTrials} from "./trials.js";
 import {shells,validShell} from "./shells.js";
-import {specialists,marsh} from "./specialists.js";
+import {specialists,marsh,fixedSpecialistSlot} from "./specialists.js";
 import {validSeries,repeater} from "./series.js";
 import {validContact} from "./impact.js";
 import {deer} from "./reserve.js";
@@ -169,7 +169,7 @@ export function stats(s, g = s.gun, shell=s.shell??"slug") {
   if(bow)return {power:bow.power+p*upgradeStep[0],accuracy:Math.min(99,bow.accuracy+a*upgradeStep[1]),mag:1,silent:1};
   const model=specialists[g];
   if(model)return {power:model.power+p*upgradeStep[0]+(g===marsh?shells[shell].bonus:0),accuracy:model.accuracy+a*upgradeStep[1],
-    mag:model.mag+m*upgradeStep[2],silent:q};
+    mag:model.mag+(fixedSpecialistSlot(g,2)?0:m*upgradeStep[2]),silent:fixedSpecialistSlot(g,3)?0:q};
   if(g===repeater)return {power:142+p*upgradeStep[0],accuracy:32+a*upgradeStep[1],
     mag:7+m*upgradeStep[2],silent:q};
   return {
@@ -182,7 +182,7 @@ export function stats(s, g = s.gun, shell=s.shell??"slug") {
 export function cost(s, g, k) {
   const bow=archeryWeapon(g);
   if (!s.gear[g]) return bow?.price??specialists[g]?.price??prices[g]??Infinity;
-  if(bow&&(k===2||k===3))return Infinity;
+  if(bow&&(k===2||k===3)||fixedSpecialistSlot(g,k))return Infinity;
   if (k === undefined) return 0;
   if(g===marsh && k===3)return Infinity;
   return s.gear[g][k] >= (k === 3 ? 1 : 3)
@@ -254,6 +254,7 @@ function validAccount(s,free=false) {
     !s.gear[s.gun] ||
     !s.gear[0] ||
     (s.gear[marsh] && s.gear[marsh][3]!==0) ||
+    Object.entries(specialists).some(([id,model])=>s.gear[id]&&model.fixedSlots?.some(slot=>s.gear[id][slot]!==0)) ||
     Object.keys(archeryCatalog).some(id=>s.gear[id]&&(!free||s.gear[id][2]!==0||s.gear[id][3]!==0)) ||
     (s.shell!==undefined && (!free || !s.gear[marsh] || !validShell(s.shell))) ||
     (s.gear.length !== repeater && !(free && s.gear.length>repeater &&
