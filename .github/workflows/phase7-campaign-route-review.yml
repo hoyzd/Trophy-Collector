@@ -7,6 +7,7 @@ on:
       - 'src/v4Legacy*.js'
       - 'planning/v4Legacy*.js'
       - 'test/phase7-legacy-survey-session.py'
+      - 'test/phase7-legacy-site-session.py'
       - 'src/v4RegionSlots.js'
       - 'src/game.js'
       - 'src/app.js'
@@ -40,6 +41,7 @@ jobs:
           PHASE7_ROUTE_SHOTS=phase7-route-review python test/phase7-route-guard.py
           PHASE7_FIELD_SHOTS=phase7-field-review python test/phase7-field-session.py
           PHASE7_LEGACY_SHOTS=phase7-legacy-survey-review python test/phase7-legacy-survey-session.py
+          PHASE7_LEGACY_SITE_SHOTS=phase7-legacy-site-review python test/phase7-legacy-site-session.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -48,4 +50,5 @@ jobs:
             phase7-route-review/
             phase7-field-review/
             phase7-legacy-survey-review/
+            phase7-legacy-site-review/
           if-no-files-found: warn

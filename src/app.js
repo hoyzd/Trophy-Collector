@@ -806,7 +806,7 @@ async function start(h,expansion=null,legacy=null) {
       host.querySelector("#notice").textContent="Loading wildlife…";
       const cast=expansion?h.species:h.free?regions[h.c]:[...new Set([h.animal,...bystanders(h)])];
       const scenery=expansion||h.regional&&h.c===6;
-      const [build,props]=await Promise.all([fieldBuilder(cast,{strict:!!expansion}),scenery?
+      const [build,props]=await Promise.all([fieldBuilder(cast,{strict:!!(expansion||legacy)}),scenery?
         import("./assets.js").then(({loadScenery,loadExpansionScenery})=>expansion?loadExpansionScenery():loadScenery(["timber.glb","fern.glb","stone.glb"])):
         undefined]);
       h.build=build;

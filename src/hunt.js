@@ -29,6 +29,7 @@ import {captureShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
 import {expansionPhysicalClueField} from "./v4ExpansionPhysicalClue.js";
 import {expansionSceneField} from "./v4ExpansionSceneEvents.js";
+import {createLegacyAuthoredField} from "./v4LegacySiteField.js";
 import {legacySurveyField} from "./v4LegacySurveyField.js";
 import {expansionSurveyField} from "./v4ExpansionSurveyField.js";
 import {expansionHuntField,expansionFreeField} from "./v4ExpansionHuntField.js";
@@ -218,10 +219,13 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
   const cats=h.free&&!farm&&h.species.some(s=>s.type==="cat"||s.type==="mane");
   let nextStalk=0;
-  let nextVisit = h.leads?.length||fieldSession ? 2 : h.free ? waitTime(h) : Infinity;
+  let nextVisit = h.leads?.length||fieldSession||legacySurvey ? 2 : h.free ? waitTime(h) : Infinity;
   let { scene, camera, resize } = setup(el,!!farm||!!fieldSession),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey,h.expansionField??null),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
+  const legacyLandmark=legacySurvey&&h.c!==7?createLegacyAuthoredField(scene,animate,legacySurvey.view,cover):null;
+  if(legacySurvey&&h.c!==7&&!legacyLandmark)throw Error("Unreviewed authored site or physical camera pose");
+  if(legacyLandmark)animate=legacyLandmark.world;
   function syncWound(actor,shot=false){
     if(!recovery||!actor.record||actor.paid||!actor.impacts?.length)return false;
     const prior=actor.record.regionalWound;
@@ -255,7 +259,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   if(expansionEvidence||sceneEvents||physicalClue){const prior=abandonField;abandonField=()=>{expansionEvidence?.dispose();sceneEvents?.dispose();physicalClue?.dispose();prior?.();};}
   const legacyClue=legacySurvey?.requirements.some(r=>r.kind==="evidence")?legacySurvey.clueField(scene,animate):null;
   if(legacySurvey?.requirements.some(r=>r.kind==="evidence")&&!legacyClue)throw Error("Unreviewed legacy physical clue");
-  if(legacySurvey){const prior=abandonField;abandonField=()=>{legacyClue?.dispose();legacyLaunch.abandon();prior?.();};}
+  if(legacySurvey){const prior=abandonField;abandonField=()=>{legacyClue?.dispose();legacyLandmark?.dispose();legacyLaunch.abandon();prior?.();};}
   const terrainIndex=animate.habitat?visitorObstacleIndex(animate.obstacles):null;
   if(animate.habitat&&expandVisitorCensus(wildlife,h.c,h.species))save();
   let visitorSky=animate.habitat?visitorWeather(h.c,wildlife.key,wildlife.seconds,calendar(wildlife).month):null,nextVisitorSky=0;
@@ -304,6 +308,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   if (cover) el.classList.add(cover);
   const viewpointHeight=cover==="stand" ? 3.3 : cover==="blind"&&fieldSession?1.15:1.46;
   camera.position.y = (fieldSession?animate.height(0,0):0)+viewpointHeight;
+  if(legacyLandmark){const {x,y,z}=legacyLandmark.pose;camera.position.set(x,y,z);}
   const shiftLimit=fieldSession?lateralLimit({habitat:animate.habitat,cover}):0;
   let shiftInput=0;
   const shiftControls=el.querySelector("#fieldShift");
@@ -321,8 +326,8 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     kills = [];
   let left = h.time,
     t = 0,
-    pitch = cover==="stand" ? -.15 : -0.039,
-    yaw = 0,
+    pitch = legacyLandmark?.pose.pitch??(cover==="stand" ? -.15 : -0.039),
+    yaw = legacyLandmark?.pose.yaw??0,
     zoom = false,
     glass = false, nextScan = 0,
     ammo = gun.mag,
@@ -815,7 +820,9 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     if (t < nextVisit || herd.length >= rigBudget()) return;
     if(recoverPreviousField()){nextVisit=t+5;return;}
     // Resolve physical availability before marking a resident seen.
-    const rule=fieldSession&&!trophy&&objectiveAttempt++%3!==2?selectOutstandingRule(fieldSession.requirements,fieldSession.progress(),objectiveAttempt):null;
+    const activeObjective=fieldSession??legacySurvey;
+    const legacyProgress=legacySurvey?{progress:(legacySurvey.progress()?.requirements??[]).map(r=>({count:r.completed,required:r.target}))}:null;
+    const rule=activeObjective&&!trophy&&objectiveAttempt++%3!==2?selectOutstandingRule(activeObjective.requirements,legacyProgress??activeObjective.progress(),objectiveAttempt):null;
     const rangeClear=(x,z)=>clearVisitorEntry(x,z)&&(!rule||entryRangeAllowed(x,z,camera.position,rule.where));
     const entry=animate.habitat?concealedVisitorEntry(animate.habitat,Math.random,rangeClear,visitorHidden):null;
     if(animate.habitat&&!entry){nextVisit=t+2;return;}
@@ -841,7 +848,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
         save();break;
       }
     }
-    nextVisit = t + (h.leads?.length||fieldSession ? 10 : waitTime(h)*(animate.habitat?1+visitorPressure(wildlife,h.c)/75:1));
+    nextVisit = t + (h.leads?.length||fieldSession||legacySurvey ? 10 : waitTime(h)*(animate.habitat?1+visitorPressure(wildlife,h.c)/75:1));
   }
   function notify(msg) {
     $("notice").textContent = msg;
@@ -849,7 +856,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   }
   function end(reason) {
     if (ended) return;
-    if(legacySurvey){if(!reason&&legacySurvey.progress()?.complete!==true)reason="Regional objective incomplete";legacyClue?.dispose();if(reason)legacyLaunch.abandon();abandonField=null;}
+    if(legacySurvey){if(!reason&&legacySurvey.progress()?.complete!==true)reason="Regional objective incomplete";legacyClue?.dispose();legacyLandmark?.dispose();if(reason)legacyLaunch.abandon();abandonField=null;}
     if(fieldSession){
       if(!reason&&fieldSession.finish()?.complete!==true)reason="Regional objective incomplete";
       else if(reason)fieldSession.abandon();

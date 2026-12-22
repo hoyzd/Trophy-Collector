@@ -1,6 +1,6 @@
-import {prepareOhioRequiredSurvey} from "./v4LegacySurveyField.js";
+import {prepareOhioRequiredSurvey,prepareRegionalRequiredSurvey} from "./v4LegacySurveyField.js";
 import {createLegacyRequiredCampaignVerifier} from "../planning/v4LegacyEvidenceMigration.js";
-import {legacyCampaignDraft} from "../planning/v4LegacyCampaignData.js";
+import {legacyCampaignDraft,legacyCampaignCatalog,legacySlots} from "../planning/v4LegacyCampaignData.js";
 import {createLegacyClueValidator,consumeLegacyClueWitness,legacyClueField} from "../planning/v4LegacyClueField.js";
 import {commitLegacyReceipt} from "./v4LegacyRequiredReceipt.js";
 import {createLegacyFieldProofSession,createLegacyContractEventValidator} from "../planning/v4LegacyFieldProof.js";
@@ -33,6 +33,16 @@ export function requiredLegacyWeaponClass(state,gun){
 function reviewedContract(job){
  const r=reviewedLegacyRegions.get(job?.region),record=r?.contractEvidence?.[job?.id];
  return !!r&&record?.buildId===r.buildId&&record?.passed===true&&!!record.testRef;
+}
+function reviewedRegion(slot){
+ const r=reviewedLegacyRegions.get(slot),draft=legacyCampaignDraft(slot,compileDraft);
+ if(!r||r.reviewed!==true||!draft||!r.buildId||r.region!==slot||r.regionId!==draft.definition.id||
+  !draft.jobs.every(job=>reviewedContract(job))||!draft.definition.gates.every(g=>{
+   const e=r.trophyEvidence?.[g.trophy];return e?.buildId===r.buildId&&e.passed===true&&!!e.testRef;
+  })||!Array.from({length:6},(_,site)=>reviewedSite(slot,site)).every(Boolean))return false;
+ return ["save-compatibility","touch-layout","offline-reload","all-route-locks","starter-gear-path","unseeded-campaign","site-navigation","wildlife-persistence","genetics-scoring","animation-review","harvest-replay","population-performance"].every(k=>{
+  const e=r.regionEvidence?.[k];return e?.buildId===r.buildId&&e.passed===true&&!!e.testRef;
+ });
 }
 function reviewedSite(region,site,viewRevision,placementRevision,clueRevision){
  const r=reviewedLegacyRegions.get(region),view=r?.sites?.[site];
@@ -90,7 +100,7 @@ export function createLegacyRequiredController(state,species,persist,regionRoste
  let active=null;
  function openContract(slot,id,gun,readSite,hunt=null){
    const step=verifier.next(state),source=legacyCampaignDraft(slot,compileDraft)?.jobs.find(j=>j.id===id),view=reviewedSite(slot,source?.site);
-   if(active||!source||!view||!reviewedContract(source)||step?.region!==slot||step.kind!=="contract"||step.id!==id||
+   if(active||!source||!view||!reviewedRegion(slot)||!reviewedContract(source)||step?.region!==slot||step.kind!=="contract"||step.id!==id||
       typeof readSite!=="function"||readSite()!==source.site||!requiredLegacyWeaponClass(state,gun)||
       (source.requiredClass&&requiredLegacyWeaponClass(state,gun)!==source.requiredClass))return null;
    const job={...source,readiness:"reviewed"},sessionId="legacy-"+(globalThis.crypto?.randomUUID?.()??Date.now()+"-"+Math.random());
@@ -112,12 +122,13 @@ export function createLegacyRequiredController(state,species,persist,regionRoste
   openContract:(slot,id,gun,readSite)=>openContract(slot,id,gun,readSite),
   openSurvey(slot,id,gun,ids=[]){
    const source=legacyCampaignDraft(slot,compileDraft)?.jobs.find(j=>j.id===id),view=reviewedSite(slot,source?.site);
-   if(!source||!view||!reviewedContract(source))return null;
-   const setup=prepareOhioRequiredSurvey(state,{...source,readiness:"reviewed"},view,gun,ids,regionRosters[slot]);
+   if(!source||!view||!reviewedRegion(slot)||!reviewedContract(source))return null;
+   const job={...source,readiness:"reviewed"},label=legacyCampaignCatalog().find(r=>legacySlots[r.id]===slot)?.sites[source.site];
+   const setup=slot===7?prepareOhioRequiredSurvey(state,job,view,gun,ids,regionRosters[slot]):prepareRegionalRequiredSurvey(state,job,view,gun,ids,regionRosters[slot],label);
    return setup?openContract(slot,id,gun,setup.readSite,setup.hunt):null;
   },
   adoptArchivedTrophy(){
-   if(active)return false;const candidate=verifier.proposeArchivedTrophy(state);if(!candidate)return false;
+   if(active)return false;const candidate=verifier.proposeArchivedTrophy(state);if(!candidate||!reviewedRegion(candidate.region))return false;
    const {priorReceiptCount,...receipt}=candidate;
    return commitLegacyReceipt(state,verifier,receipt,persist);
   }
