@@ -12,6 +12,8 @@ out=root/'pose-review';out.mkdir(exist_ok=True)
 if '--serpents' in sys.argv:
     sys.path.insert(0,str(Path(__file__).parent.parent/'phase7-serpents'))
     from build_serpents import CONFIG as profiles
+elif '--dusky-grouse' in sys.argv:
+    profiles={'dusky-grouse-male':{},'dusky-grouse-female':{}}
 elif '--eastern-turkey' in sys.argv:
     profiles={'eastern-wild-turkey':{'fan':True}}
 elif '--flightless' in sys.argv:
@@ -49,17 +51,18 @@ def inspect(name):
     centers=uv[faces].mean(axis=1)
     colors=texture[np.clip((centers[:,1]*texture.shape[0]).astype(int),0,texture.shape[0]-1),np.clip((centers[:,0]*texture.shape[1]).astype(int),0,texture.shape[1]-1)].astype(float)
     def pose(clip=None,frame=0):
-        rotations={};translations={}
+        rotations={};translations={};scales={}
         if clip:
             for c in clip['channels']:
                 target=c['target'];sampler=clip['samplers'][c['sampler']]
                 if target['path']=='rotation':rotations[target['node']]=read(sampler['output'])[frame]
                 elif target['path']=='translation':translations[target['node']]=read(sampler['output'])[frame]
+                elif target['path']=='scale':scales[target['node']]=read(sampler['output'])[frame]
         global_m={}
         def world(i):
             if i not in global_m:
                 m=np.eye(4);m[:3,3]=translations.get(i,nodes[i].get('translation',[0,0,0]))
-                m[:3,:3]=rotation(rotations.get(i,nodes[i].get('rotation',[0,0,0,1])))
+                m[:3,:3]=rotation(rotations.get(i,nodes[i].get('rotation',[0,0,0,1])))@np.diag(scales.get(i,nodes[i].get('scale',[1,1,1])))
                 global_m[i]=world(parents[i])@m if i in parents else m
             return global_m[i]
         matrices=np.stack([world(i) for i in joints])@inv
@@ -68,7 +71,7 @@ def inspect(name):
             result+=np.einsum('nij,nj->ni',matrices[indices[:,k]],hp)[:,:3]*weights[:,k,None]
         return result
     walk=next((c for c in doc['animations'] if c['name'] in ('Walk','Hop','Slither')),None)
-    extra='Run' if '--flightless' in sys.argv else 'Display' if 'fan' in profiles[name] else 'Swim'; swim=next(c for c in doc['animations'] if c['name']==extra)
+    extra='Fly' if '--dusky-grouse' in sys.argv else 'Run' if '--flightless' in sys.argv else 'Display' if 'fan' in profiles[name] else 'Swim'; swim=next(c for c in doc['animations'] if c['name']==extra)
     frames=len(read(walk['samplers'][0]['input']));quarter=(frames-1)//4;half=(frames-1)//2
     move=walk['name']
     samples=[('Neutral side',pose(),0,0),('Neutral overhead',pose(),0,-math.pi/2),
@@ -82,9 +85,17 @@ def inspect(name):
                  ('Folded oblique',pose(idle,0),.68,-.22),('Walk start',pose(walk,0),0,-.15),
                  ('Walk quarter',pose(walk,quarter),.50,-.17),('Walk opposite',pose(walk,half),-.64,-.20),
                  ('Display front oblique',pose(swim,quarter),1.1,-.05),('Display rear oblique',pose(swim,quarter),-1.1,-.15),('Display side',pose(swim,quarter),0,0)]
+    if '--dusky-grouse' in sys.argv:
+        idle=next(c for c in doc['animations'] if c['name']=='Idle');display=next(c for c in doc['animations'] if c['name']==('Display' if name.endswith('male') and not name.endswith('female') else 'Alert'))
+        samples=[('Folded side',pose(idle,0),0,0),('Folded oblique',pose(idle,0),.6,-.25),('Walk',pose(walk,quarter),.5,-.12),(display['name'],pose(display,0),0,-.1),(display['name']+' front',pose(display,quarter),1.1,-.1),(display['name']+' rear',pose(display,half),-1.1,-.2),('Fly high front',pose(swim,0),1.4,-.1),('Fly overhead glide',pose(swim,quarter),0,-math.pi/2),('Fly low front',pose(swim,half),1.4,-.10)]
     edges=np.concatenate([faces[:,[0,1]],faces[:,[1,2]],faces[:,[2,0]]])
     rest=np.linalg.norm(p[edges[:,0]]-p[edges[:,1]],axis=1)
     keep=rest>max(1e-5,np.ptp(p[:,0])*.0005)
+    if '--dusky-grouse' in sys.argv:
+        # Intentional display-sac scale reveal is not a skin stretch defect.
+        sacs=[i for i,j in enumerate(joints) if nodes[j]['name'].startswith('AirSac')]
+        if sacs:
+            sac=np.any(np.isin(indices,sacs)&(weights>.95),axis=1);keep=keep&~sac[edges].any(axis=1)
     worst=0;ground=0
     clip_metrics={}
     # Evaluate every frame of every motion clip, not only the four rendered

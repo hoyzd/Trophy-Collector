@@ -1,0 +1,36 @@
+[
+  {
+    "id": "dusky-grouse-male",
+    "species": "Dendragapus obscurus",
+    "sex": "Male",
+    "path": "dev/model-intake/phase7-dusky-grouse/candidates/dusky-grouse-male.glb",
+    "provenance": "original authored species-specific mesh, feather atlas, skin and animation; no external source mesh or photo",
+    "license": "original-project",
+    "reference": [
+      "https://cpw.state.co.us/species/dusky-grouse",
+      "https://www.allaboutbirds.org/guide/Dusky_Grouse/id"
+    ],
+    "textureFixtureSha256": "02aa6bc58597a71e7df42d3049a32d7204844378bc205ee51943e2a07cce9181",
+    "sha256": "0c076dd2fc72fd70c797968a625d2fd3c6b40daa27c81f3c7e9fb507f25b439b",
+    "bytes": 2074696,
+    "status": "review-only",
+    "releaseReady": false
+  },
+  {
+    "id": "dusky-grouse-female",
+    "species": "Dendragapus obscurus",
+    "sex": "Female",
+    "path": "dev/model-intake/phase7-dusky-grouse/candidates/dusky-grouse-female.glb",
+    "provenance": "original authored species-specific mesh, feather atlas, skin and animation; no external source mesh or photo",
+    "license": "original-project",
+    "reference": [
+      "https://cpw.state.co.us/species/dusky-grouse",
+      "https://www.allaboutbirds.org/guide/Dusky_Grouse/id"
+    ],
+    "textureFixtureSha256": "a85f2dc12dd6481050c6bed8d3e42589effcfa76db84042e0b180f2c868acfba",
+    "sha256": "6f9ca64ba9ce2ca3478814a52b5b42d3c230c9e3280a8a5346d803ffbdcef292",
+    "bytes": 2005920,
+    "status": "review-only",
+    "releaseReady": false
+  }
+]

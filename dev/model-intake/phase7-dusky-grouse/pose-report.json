@@ -1,0 +1,95 @@
+[
+  {
+    "species": "dusky-grouse-male",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.071,
+    "lowestVertexM": 0,
+    "bindHeightM": 0.332,
+    "bindProjectedLengthM": 0.469,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.01,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.013,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.071,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Fly": {
+        "edgeStretchP99": 1.01,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Glide": {
+        "edgeStretchP99": 1.01,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Peck": {
+        "edgeStretchP99": 1.154,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Display": {
+        "edgeStretchP99": 1.071,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  },
+  {
+    "species": "dusky-grouse-female",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.071,
+    "lowestVertexM": 0,
+    "bindHeightM": 0.279,
+    "bindProjectedLengthM": 0.413,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.01,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.013,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.071,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Fly": {
+        "edgeStretchP99": 1.01,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Glide": {
+        "edgeStretchP99": 1.01,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Peck": {
+        "edgeStretchP99": 1.154,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  }
+]

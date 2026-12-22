@@ -1,0 +1,61 @@
+name: Phase 7 original Dusky grouse sex and flight review
+on:
+  pull_request:
+    paths:
+      - 'dev/model-intake/phase7-dusky-grouse/**'
+      - 'dev/model-intake/phase7-nonmammal/render_review.py'
+      - 'dev/model-intake/phase7-nonmammal/phenotype.mjs'
+      - '.github/workflows/phase7-dusky-grouse-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install numpy pillow playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify exact original-model pins, sex anatomy, skin/flight clips and all actual poses
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          rows=json.loads(Path('dev/model-intake/phase7-dusky-grouse/manifest.json').read_text())
+          assert {r['sex'] for r in rows}=={'Male','Female'}
+          for r in rows:
+              p=Path(r['path'])
+              assert p.parts[:3]==('dev','model-intake','phase7-dusky-grouse') and not r['releaseReady']
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==r['sha256']
+          PY
+          python dev/model-intake/phase7-dusky-grouse/test_candidate.py dev/model-intake/phase7-dusky-grouse/candidates
+          node --test dev/model-intake/phase7-dusky-grouse/test_variant.mjs
+          python dev/model-intake/phase7-nonmammal/render_review.py dev/model-intake/phase7-dusky-grouse/candidates --dusky-grouse
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          rows=json.loads(Path('dev/model-intake/phase7-dusky-grouse/candidates/pose-review/pose-report.json').read_text())
+          assert len(rows)==2
+          for r in rows:assert not r['releaseReady'] and not r['numericRepairFlag']
+          PY
+      - name: Render actual sex-specific grouse with bilateral horizontal flight and male display at mobile landscape sizes
+        run: |
+          python -m http.server 3000 >/tmp/phase7-dusky-grouse-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
+          python dev/model-intake/phase7-dusky-grouse/browser_review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7-dusky-grouse-actual-renders
+          path: |
+            dev/model-intake/phase7-dusky-grouse/candidates/pose-review/
+            phase7-dusky-grouse-review/
+          if-no-files-found: warn
