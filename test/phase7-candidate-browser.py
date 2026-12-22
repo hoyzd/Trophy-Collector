@@ -119,4 +119,49 @@ with sync_playwright() as pw:
       data=hornless.pop("img")
       (out/(asset_name+"-seating-review.jpeg")).write_bytes(base64.b64decode(data.split(",",1)[1]))
       (out/(asset_name+"-seating-report.json")).write_text(json.dumps(hornless,indent=2))
+    pronghorn=page.evaluate("""async()=>{
+      const T=await import('/vendor/three.module.min.js'),{GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
+      const {authoredWildlife}=await import('/src/authoredWildlife.js'),{pronghornSheathPair}=await import('/src/v4ExpansionPronghorn.js');
+      const {skin}=await import('/src/bone.js'),{measure}=await import('/src/trophy.js');
+      const asset=await new GLTFLoader().loadAsync('/candidate-output/pronghorn-review/pronghorn-original.glb');
+      const scene=new T.Scene(),renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+      scene.background=new T.Color('#39463c');scene.add(new T.HemisphereLight(0xfff1da,0x798a74,2.4));
+      const sun=new T.DirectionalLight(0xffedce,2.3);sun.position.set(3,4,5);scene.add(sun);
+      const genes={reviewOnly:true,unit:1,frame:1,chest:1,sex:'Male',shade:2,coat:'Natural',seed:'ab'.repeat(16),maturity:1};
+      let denied=false;try{authoredWildlife(asset,scene,{name:'Pronghorn',type:'antelope'},false,{...genes,reviewOnly:false});}catch{denied=true;}
+      if(!denied)throw Error('Unapproved original model accepted');
+      const a=authoredWildlife(asset,scene,{name:'Pronghorn',type:'antelope'},false,genes);
+      if(!a.reviewOnly||a.crownRoot)throw Error('Unapproved regional crown assigned');
+      const positions=a.meshes[0].geometry.attributes.position,roots={};
+      // Derive base center height from actual authored skull surface around
+      // each explicit temple location rather than substitute generic deer rack.
+      for(const side of [-1,1]){
+        let y=-Infinity;for(let i=0;i<positions.count;i++){
+          if(Math.abs(positions.getX(i)-.51)<.022&&Math.abs(positions.getZ(i)-side*.048)<.018)y=Math.max(y,positions.getY(i));
+        }
+        if(!Number.isFinite(y))throw Error('Missing actual pronghorn socket');
+        roots[side]=[-2,(y-1.08-.008)*100,side*4.8];
+      }
+      const paths=pronghornSheathPair({month:8,sex:'Male',development:37,symmetry:.94,maturity:1,girth:1,curve:1},roots),horns=new T.Group();
+      horns.scale.setScalar(.01);a.head.add(horns);
+      for(const side of [-1,1])horns.add(new T.Mesh(skin(paths.filter(p=>p.side===side),false,false,false),new T.MeshStandardMaterial({color:0x29241f,roughness:.8})));
+      const sheet=document.createElement('canvas');sheet.width=840;sheet.height=900;const ctx=sheet.getContext('2d'),seen=new Set();
+      renderer.setSize(420,300,false);const camera=new T.OrthographicCamera(-1,1,.72,-.72,.03,15);
+      let steps=0;
+      for(let i=0;i<6;i++){
+        Object.assign(a,{velocity:i<2?0:i<4?1:3.5,mode:i===1?'alert':i<2?'idle':i<4?'walk':'flee',phase:0,hurt:0,impacts:[]});
+        for(let j=0;j<10;j++)a.fieldPose(a,.045,{step(){steps++;}},i*.45+j*.045,()=>0);
+        camera.position.set(i%2?2.5:.5,1.03,3.1);camera.lookAt(.03,.73,0);
+        renderer.render(scene,camera);renderer.getContext().finish();
+        const x=i%2*420,y=Math.floor(i/2)*300;ctx.drawImage(renderer.domElement,x,y);ctx.fillStyle='#fff';ctx.font='14px sans-serif';ctx.fillText(i<2?'Neutral and alert':i<4?'Actual walk':'Actual run',x+8,y+20);
+        seen.add(renderer.domElement.toDataURL());
+      }
+      const img=sheet.toDataURL('image/jpeg',.94);
+      for(const h of horns.children){h.geometry.dispose();h.material.dispose();}a.dispose();renderer.dispose();
+      return {reviewOnly:true,liveRegistration:false,rootsHeadCm:roots,measures:measure(paths),steps,distinctPoses:seen.size,img};
+    }""")
+    assert not errors,errors
+    data=pronghorn.pop("img")
+    (out/"pronghorn-original-review.jpeg").write_bytes(base64.b64decode(data.split(",",1)[1]))
+    (out/"pronghorn-original-review.json").write_text(json.dumps(pronghorn,indent=2))
     browser.close()

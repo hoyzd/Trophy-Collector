@@ -16,7 +16,51 @@ export function generate(name){
  const blade=(a,b,c,w,key,hex,bend=.016)=>blades.push({a,b,c,w,key,color:rgb(hex),bend});
  const rng=(()=>{let s=316263;return()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)})();
  const mammal=name!=="Ostrich",buff=name==="Buffalo";
- if(mammal){
+ if(name==="Pronghorn"){
+  // Original species-specific body, not an African antelope reskin.
+  // Male neutral donor, permanent sockets only; pronged annual sheaths
+  // are deliberately absent until the staged genetics integration.
+  const spine=bone("Spine",[0,.72,0]),neck=bone("Neck",[.31,.87,0],spine),head=bone("Head",[.53,1.08,0],neck),
+    tail=bone("Tail",[-.50,.78,0],spine),brush=bone("Brush",[-.59,.73,0],tail);
+  ell([-.09,.72,0],[.45,.194,.173],spine,"be8e52",-.045,.033);
+  ell([-.38,.75,0],[.225,.205,.176],spine,"c19355",.14,.031);
+  ell([.23,.76,0],[.26,.235,.169],spine,"bf8f52",-.13,.033);
+  ell([.23,.65,0],[.20,.113,.139],spine,"e7ded0",-.30,.023);
+  ell([.10,.625,0],[.30,.095,.125],spine,"e9e1d2",.025,.019);
+  ell([.34,.85,0],[.166,.218,.125],neck,"c1965c",-.37,.032);
+  chain([[.34,.85,0],[.40,.98,0],[.50,1.075,0]],[.113,.092,.078],[neck,neck],"c49c67",.027);
+  ell([.53,1.08,0],[.108,.097,.089],head,"b98f5c",-.13,.020);
+  ell([.62,1.048,0],[.118,.072,.066],head,"b28c62",-.35,.018);
+  ell([.706,1.005,0],[.071,.051,.055],head,"e1d5bc",-.26,.012);
+  ell([.744,1.008,0],[.036,.025,.054],head,"332b26",-.15,.009);
+  ell([.651,.982,0],[.094,.034,.060],head,"e0d3bd",-.19,.008);
+  seg([-.50,.782,0],[-.588,.731,0],.026,.019,tail,"dcd1b9",.010);
+  ell([-.601,.722,0],[.031,.028,.025],brush,"40372b",-.22,.005);
+  for(const sign of [-1,1]){
+   const side=sign>0?"L":"R",ear=bone("Ear"+side,[.455,1.126,sign*.068],head);
+   seg([.466,1.116,sign*.057],[.426,1.163,sign*.118],.033,.028,ear,"b99c72",.016);
+   ell([.423,1.164,sign*.118],[.041,.091,.028],ear,"c4aa83",.51,.010);
+   seg([.431,1.174,sign*.119],[.389,1.242,sign*.164],.035,.007,ear,"b89b6e",.007);
+   ell([.423,1.178,sign*.141],[.024,.065,.010],ear,"e1c4ae",.53,.003);
+   ell([.555,1.093,sign*.079],[.037,.027,.015],head,"4e3626",.12,.008);
+   ell([.559,1.093,sign*.098],[.029,.024,.016],head,"191713",.08,.004);
+   ell([.557,1.100,sign*.111],[.006,.005,.003],head,"b8a58c",0,.0015);
+   ell([.751,1.012,sign*.033],[.009,.007,.014],head,"161612",0,.002);
+   seg([.736,.982,sign*.025],[.662,.972,sign*.049],.0035,.002,head,"564639",.002);
+   for(const fore of [true,false]){
+    const id=(fore?"Fore":"Hind")+side;
+    const hip=fore?[.253,.74,sign*.113]:[-.385,.74,sign*.120];
+    const knee=fore?[.247,.405,sign*.105]:[-.48,.408,sign*.107];
+    const foot=fore?[.277,.052,sign*.106]:[-.401,.052,sign*.108];
+    bone(id,hip,spine);bone(id+"Knee",knee,id);bone(id+"Foot",foot,id+"Knee");
+    ell([hip[0],hip[1]-.051,hip[2]],[fore?.083:.112,.158,.083],id,"b58b53",fore?-.10:.20,.023);
+    seg(hip,knee,fore?.066:.075,.033,id,"c7a16b",.016);
+    ell(knee,[.035,.046,.034],id+"Knee","ad8b5a",.1,.012);
+    seg(knee,foot,.030,.021,id+"Knee","c7a572",.010);
+    for(const split of [-1,1])ell([foot[0]+.012,.035,foot[2]+split*.014],[.035,.029,.015],id+"Foot","332e28",-.08,.003);
+   }
+  }
+ }else if(mammal){
   const spine=bone("Spine",[0,buff?.8:.69,0]),neck=bone("Neck",[buff?.44:.37,buff?.91:.74,0],spine),head=bone("Head",[buff?.82:.58,buff?1.04:.75,0],neck),tail=bone("Tail",[buff?-.66:-.67,buff?.94:.82,0],spine),brush=bone("Brush",[-.79,buff?.40:.57,0],tail);
   if(buff){
    ell([-.12,.79,0],[.60,.303,.301],spine,"34332e");
@@ -146,7 +190,7 @@ export function generate(name){
   if(!s.kind){const dx=x-s.c[0],dy=y-s.c[1],u=dx*s.cs+dy*s.sn,v=-dx*s.sn+dy*s.cs,w=z-s.c[2],a=s.r[0],b=s.r[1],c=s.r[2],k0=Math.sqrt((u/a)**2+(v/b)**2+(w/c)**2),k1=Math.sqrt((u/(a*a))**2+(v/(b*b))**2+(w/(c*c))**2);return k1>1e-8?k0*(k0-1)/k1:-Math.min(a,b,c)}
   const dx=x-s.a[0],dy=y-s.a[1],dz=z-s.a[2],t=clamp((dx*s.ab[0]+dy*s.ab[1]+dz*s.ab[2])/s.len);return Math.hypot(dx-s.ab[0]*t,dy-s.ab[1]*t,dz-s.ab[2]*t)-mix(s.r0,s.r1,t);
  };
- const step=name==="Ostrich"?.0165:.023,lo=[0,1,2].map(i=>Math.floor((Math.min(...shapes.map(s=>s.lo[i]))-.09)/step)*step),hi=[0,1,2].map(i=>Math.ceil((Math.max(...shapes.map(s=>s.hi[i]))+.09)/step)*step);
+ const step=name==="Pronghorn"?.0145:name==="Ostrich"?.0165:.023,lo=[0,1,2].map(i=>Math.floor((Math.min(...shapes.map(s=>s.lo[i]))-.09)/step)*step),hi=[0,1,2].map(i=>Math.ceil((Math.max(...shapes.map(s=>s.hi[i]))+.09)/step)*step);
  const dims=hi.map((x,i)=>Math.round((x-lo[i])/step)+1),[nx,ny,nz]=dims,idx=(x,y,z)=>(x*ny+y)*nz+z;
  const field=new Float32Array(nx*ny*nz);field.fill(1);
  for(const s of shapes){
@@ -163,6 +207,19 @@ export function generate(name){
  const linear=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
  function vertex(p,color,ws){
   const i=verts.length;verts.push(p);const n=.93+.07*Math.sin(p[0]*183+p[1]*127)*Math.sin(p[2]*193-p[1]*81)+.045*Math.sin(p[0]*51-p[1]*27+p[2]*56);
+  if(name==="Pronghorn"){
+   const [x,y,z]=p;
+   const white=rgb("eae3d1"),tan=rgb("c69a5e"),black=rgb("3e322b");
+   const belly=(1-clamp((y-(.625+.025*Math.cos(x*5)))/.045))*clamp((y-.515)/.05)*clamp((.34-x)/.13)*clamp((x+.48)/.1);
+   const rump=clamp((-.36-x)/.09)*clamp((y-.57)/.08)*(1-clamp((y-.89)/.05));
+   const throatLine1=1-clamp(Math.abs(y-(.82+.18*(x-.36)))/.035),throatLine2=1-clamp(Math.abs(y-(.94+.17*(x-.36)))/.035);
+   const front=clamp((x-.35)/.07)*clamp((.575-x)/.09)*clamp((y-.75)/.09);
+   const throat=(Math.max(throatLine1,throatLine2))*front*clamp((x-.32)/.07);
+   const cheek=Math.max(0,1-(((x-.51)/.065)**2+((y-1.012)/.056)**2+((Math.abs(z)-.074)/.05)**2));
+   const whiteMix=Math.max(belly,rump,throat);
+   if(whiteMix>0)color=color.map((v,j)=>mix(v,white[j],whiteMix));
+   if(cheek>0)color=color.map((v,j)=>mix(v,black[j],clamp(cheek*1.2)));
+  }
   colors.push(color.map(x=>linear(clamp(x*n))));
   const ranked=[...ws.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=ranked.reduce((s,r)=>s+r[1],0);
   if(!(sum>0))throw Error("unweighted vertex");joints.push(Array.from({length:4},(_,j)=>ranked[j]?.[0]??0));weights.push(Array.from({length:4},(_,j)=>(ranked[j]?.[1]??0)/sum));return i;

@@ -6,6 +6,8 @@ on:
       - 'dev/model-intake/expansion*'
       - 'dev/model-intake/neutral_foreleg.py'
       - 'dev/model-intake/mountain_goat_hornless.py'
+      - 'dev/model-intake/build_pronghorn.mjs'
+      - 'dev/authoredWildlife.mjs'
       - 'dev/model-intake/*expansion*'
       - '.github/workflows/phase7-model-candidates.yml'
       - 'test/phase7-candidate-browser.py'
@@ -38,6 +40,7 @@ jobs:
           python dev/model-intake/test_mountain_goat_hornless.py
           python dev/model-intake/render_expansion_pose_review.py candidate-output --hornless-goat
           python dev/model-intake/render_expansion_pose_review.py candidate-output --hornless-goat --socket-closeup
+          node dev/model-intake/build_pronghorn.mjs candidate-output/pronghorn-review
       - run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
@@ -59,4 +62,5 @@ jobs:
             candidate-output/pose-review/
             candidate-output/trophy-reconstruction/
             candidate-output/browser-review/
+            candidate-output/pronghorn-review/
           retention-days: 14
