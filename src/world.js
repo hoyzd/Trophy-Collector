@@ -1,6 +1,6 @@
 import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
-import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps,visitorTerrainCandidate} from "./v4Habitat.js";
+import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps,visitorTerrainCandidate,visitorUnderstory,visitorGrassTufts} from "./v4Habitat.js";
 
 export function light(scene) {
   scene.add(new T.HemisphereLight(0xfff5df, 0xb59886, 1.65));
@@ -63,6 +63,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     ctx.fillRect(rand() * 512, rand() * 512, rand() * 5, rand() * 3);
   }
   let map = new T.CanvasTexture(canvas);
+  if(habitat)map.colorSpace=T.SRGBColorSpace;
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.repeat.set(25, 25);
   map.anisotropy = 4;
@@ -167,27 +168,28 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     shade.scale.set(h, h * 0.47, 1);
     shade.material.opacity = 0.19;
   }
-  let tufts = Array.from({ length: 2900 }, () => [
+  let tufts = habitat?visitorGrassTufts(habitat,c):Array.from({ length: 2900 }, () => [
     (rand() - 0.5) * (habitat?habitat.half*2+12:57),
     rand() * -(habitat?habitat.far+8:37),
     0.08 + rand() * 0.32,
   ]);
   const grass=batch(new T.ConeGeometry(1, 1, 3), tufts.length * 4, (i) => {
     let [x, z, h] = tufts[i >> 2];
-    if (z < -16 && z > -31 && Math.abs(x) < (wet ? 22 : 9)) h = 0.001;
+    if (!habitat && z < -16 && z > -31 && Math.abs(x) < (wet ? 22 : 9)) h = 0.001;
     if (z > -16 && Math.abs(x) < 10) h *= 0.48;
     return [
       x + rand() * 0.16,
       h * 0.46,
       z,
-      0.027,
+      habitat?.045:0.027,
       h,
-      0.026,
-      wet ? 0x798437 : 0xd1ae55,
+      habitat?.036:0.026,
+      habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55),
       rand() - 0.5,
     ];
   });
   const solid=habitat?visitorLandscapeProps(habitat,c):null;
+  if(solid)solid.push(...visitorUnderstory(habitat,c,solid));
   const rockProps=solid?.filter(o=>o.kind==="rock");
   const rocks=batch(new T.IcosahedronGeometry(1), rockProps?.length??150, i => {
     if(rockProps){

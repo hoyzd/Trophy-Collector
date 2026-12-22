@@ -24,8 +24,49 @@ jobs:
       - run: npm test
       - uses: actions/configure-pages@v5
       - run: mkdir dist && cp -r index.html style.css savanna.jpg kudu.svg *.png manifest.webmanifest sw.js src vendor dist/
+      # Reruns retain earlier artifacts. Use the same attempt-specific name
+      # for upload and deployment so retries cannot select duplicate metadata.
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare production browser smoke
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/chromium ]; then
+            browser="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            sudo ln -s "$browser" /usr/bin/chromium
+          fi
       - uses: actions/deploy-pages@v4
         id: deploy
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - name: Verify published revision and application shell
+        env:
+          GAME_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          set -eu
+          test -n "$GAME_URL"
+          for file in index.html src/build.js sw.js; do
+            matched=0
+            for attempt in $(seq 1 12); do
+              if curl -fsS --max-time 15 -H 'Cache-Control: no-cache' "${GAME_URL%/}/$file?rev=$GITHUB_SHA" -o /tmp/trophy-published && cmp -s "$file" /tmp/trophy-published; then
+                matched=1
+                break
+              fi
+              sleep 5
+            done
+            if [ "$matched" -ne 1 ]; then
+              echo "Published payload differs or is unavailable: $file"
+              exit 1
+            fi
+          done
+          echo "Verified published revision $(cat src/build.js)"
+      - name: Production browser smoke in fresh isolated session
+        env:
+          GAME_URL: ${{ steps.deploy.outputs.page_url }}
+        run: python test/gear.py

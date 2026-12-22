@@ -139,6 +139,53 @@ export function visitorLandscapeProps(profile,region){
  }
  return items;
 }
+// Additional near/midground shrub islands fill the previously bare
+// foreground without placing solid walls across the observer's view.
+// Keep separate from the deep structure generator for stable old props.
+export function visitorUnderstory(profile,region,existing=visitorLandscapeProps(profile,region)){
+ if(!profile)return [];
+ const rng=randomStream("regional-understory/"+region),wet=region===2||region>3;
+ const target=[10,16,22,14,33,42,29][region]??0;
+ const placed=[];
+ const pool=(x,z)=>(x/(wet?24:10))**2+((z+(wet?24:26))/7)**2<=1.22;
+ for(let i=0;i<target;i++){
+  const side=i%2?1:-1;
+  for(let attempt=0;attempt<24;attempt++){
+   const r=.65+1.15*rng(),h=.75+1.05*rng();
+   const x=side*(5+r+(profile.half-7-2*r)*rng());
+   const z=-(9+r+(Math.min(profile.far*.55,48)-9-2*r)*rng());
+   if(pool(x,z)||Math.abs(x)<5+r||existing.some(o=>Math.hypot(x-o.x,z-o.z)<r+o.r+.35)||
+      placed.some(o=>Math.hypot(x-o.x,z-o.z)<r+o.r+.6))continue;
+   placed.push({kind:"brush",x,z,r,h});break;
+  }
+ }
+ return placed;
+}
+// Rebalance the grass budget toward the visible foreground; patch
+// distribution and height differ by habitat rather than uniform noise.
+export function visitorGrassTufts(profile,region){
+ if(!profile)return [];
+ const rng=randomStream("regional-grass/"+region),wet=region===2||region>3,forest=region>=4;
+ const n=[3400,3250,3750,2800,4000,4300,3900][region]??2900;
+ const patchCount=forest?16:11,patches=[];
+ for(let i=0;i<patchCount;i++)patches.push({x:(rng()*2-1)*(profile.half*.86),z:-(7+rng()*Math.min(profile.far-7,45)),r:2.5+5*rng()});
+ const result=[];
+ for(let i=0;i<n;i++){
+  let x,z;
+  if(i<n*.54){
+   const p=patches[i%patchCount],angle=rng()*2*Math.PI,d=p.r*Math.sqrt(rng());
+   x=clamp(p.x+Math.cos(angle)*d,-profile.half,profile.half);
+   z=clamp(p.z+Math.sin(angle)*d,-profile.far,-3);
+  }else{
+   x=(rng()*2-1)*profile.half;
+   z=-(3+rng()*(profile.far-3));
+  }
+  const water=(x/(wet?24:10))**2+((z+(wet?24:26))/7)**2<=1.04;
+  const h=water?.001:(forest?.18:region===3?.08:.13)+rng()*(forest?.62:region===3?.25:.46);
+  result.push([x,z,h]);
+ }
+ return result;
+}
 export function visitorEntry(profile,random=Math.random,clear=()=>true){
  if(!profile)return null;
  // Retain near opportunities, while allowing actual distant individuals.

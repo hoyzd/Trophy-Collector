@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitorHabitat,visitorTerrain,visitorCover,visitorEntry,visitorLandscapeProps,visitorTerrainCandidate} from "../src/v4Habitat.js";
+import {visitorHabitat,visitorTerrain,visitorCover,visitorEntry,visitorLandscapeProps,visitorTerrainCandidate,visitorUnderstory,visitorGrassTufts} from "../src/v4Habitat.js";
 import {visitorDecision} from "../src/v4WildlifeFoundation.js";
 test("every visitor region has distinct real encounter bounds and bounded relief",()=>{
  const profiles=Array.from({length:7},(_,i)=>visitorHabitat(i));
@@ -57,4 +57,24 @@ test("owner-approved regional dimensions remain fixed and hills can conceal actu
  assert.equal(visitorTerrainCandidate(origin,direction,30,()=>0),false);
  assert.equal(visitorTerrainCandidate(origin,direction,30,(x,z)=>z<-12&&z>-18?3:0),true);
  assert.equal(visitorTerrainCandidate(origin,direction,10,(x,z)=>z<-12?4:0),false);
+});
+
+test("foreground understory is real, dry, varied and preserves central openings",()=>{
+ const counts=[];
+ for(let i=0;i<7;i++){
+  const p=visitorHabitat(i),existing=visitorLandscapeProps(p,i),added=visitorUnderstory(p,i,existing),wet=i===2||i>3;
+  assert.deepEqual(added,visitorUnderstory(p,i,existing));counts.push(added.length);
+  assert.ok(added.length>=6&&added.length<=42);
+  for(const o of added){
+   assert.ok(Math.abs(o.x)>=5+o.r&&Math.abs(o.x)+o.r<p.half&&-o.z>=9&&-o.z<=Math.min(p.far*.55,48));
+   assert.ok((o.x/(wet?24:10))**2+((o.z+(wet?24:26))/7)**2>1.22);
+   assert.ok(existing.every(e=>Math.hypot(o.x-e.x,o.z-e.z)>=o.r+e.r+.35-1e-9));
+  }
+  const grass=visitorGrassTufts(p,i);
+  assert.ok(grass.length>=2800&&grass.length<=4300);
+  assert.deepEqual(grass,visitorGrassTufts(p,i));
+  assert.ok(grass.filter(([x,z,h])=>z>-45&&h>.3).length>100);
+  assert.ok(grass.every(([x,z,h])=>Math.abs(x)<=p.half&&z>=-p.far&&z<=-3&&h>0));
+ }
+ assert.ok(counts[5]>counts[0]&&counts[4]>counts[3]);
 });
