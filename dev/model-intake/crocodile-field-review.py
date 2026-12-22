@@ -29,6 +29,27 @@ with sync_playwright() as pw:
         document.head.append(css);
         const main=document.querySelector('main'),host=document.querySelector('#stage'),trail={step(){}};
         const rows=[],v=new T.Vector3();
+        // Measure actual skinned extents with identical inherited body size.
+        // A frame-only change must lengthen game X, not the lateral Z axis.
+        const g=genetics(spec,'abcdef01'.repeat(4),0,false,{sex:'Male',months:96});
+        const scene=new T.Scene(),make=genes=>build(scene,spec,false,genes);
+        const extent=a=>{
+          a.root.updateMatrixWorld(true);
+          const box=new T.Box3();
+          for(const m of a.meshes){m.skeleton.update();for(let i=0;i<m.geometry.attributes.position.count;i++){
+            m.getVertexPosition(i,v).applyMatrix4(m.matrixWorld);box.expandByPoint(a.root.worldToLocal(v));
+          }}
+          return box.getSize(new T.Vector3());
+        };
+        const standard=make({...g,frame:1,chest:1}),long=make({...g,frame:1.4,chest:1}),wide=make({...g,frame:1,chest:1.4});
+        const baseSize=extent(standard),longSize=extent(long),wideSize=extent(wide);
+        if(longSize.x/baseSize.x<1.15||Math.abs(longSize.z/baseSize.z-1)>.01||wideSize.z/baseSize.z<1.15||Math.abs(wideSize.x/baseSize.x-1)>.01)throw Error('Wrong phenotype axes');
+        const spine=standard.root.getObjectByName('Spine');
+        if(standard.skinZone(spine,standard.torso.position)!=='Torso'||standard.skinZone(standard.head,standard.torso.position)!=='Head'||standard.skinZone(standard.neck,standard.torso.position)!=='Neck')throw Error('Trunk classifier');
+        Object.assign(standard,{spec,genes:g,mode:'walk',velocity:.8,hurt:0});
+        standard.fieldPose(standard,.3,trail,0,()=>0);
+        for(const a of [standard,long,wide])a.dispose();
+
         for(const [label,mode,speed,sex,months,coat] of [
           ['Adult male walk','walk',.8,'Male',96,'Natural'],
           ['Adult female alert','alert',0,'Female',84,'Natural'],
