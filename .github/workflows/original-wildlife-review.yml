@@ -1,0 +1,30 @@
+name: Original wildlife mesh review
+on:
+  push:
+    branches: ["v4/original-wildlife-art-8c1f6c4"]
+    paths: ["dev/model-intake/original-*", ".github/workflows/original-wildlife-review.yml"]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3000 >/tmp/original-wildlife-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python dev/model-intake/original-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-wildlife-review
+          path: candidate-review/
