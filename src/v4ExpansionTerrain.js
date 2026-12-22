@@ -878,7 +878,10 @@ export function expansionSite(id,site){
  const treeHeight=treeKind==="mangrove"?baseHeight*.55:treeKind==="scrub"?baseHeight*.65:baseHeight;
  const dimensions=waterProfiles[id]??[12,7];
  const channel=channels[id]?.[site],marsh=marshes[id]?.includes(site),waterZ=-Math.round(27+view.far*.055+site*1.3);
- const pool=water?{x:Math.round(Math.sin(phase)*Math.min(14,view.half*.25)),
+ const atlasBasin=id==="colorado"&&site===0;
+ // First atlas benchmark: an asymmetric alpine tarn occupies the right-hand
+ // valley floor. Keep the central dry approach and existing viewpoint identity.
+ const pool=atlasBasin?{x:21,z:-46,rx:15,rz:12,kind:"lake",bend:0,phase}:water?{x:Math.round(Math.sin(phase)*Math.min(14,view.half*.25)),
   z:waterZ,rx:channel?channel[0]:dimensions[0]*(shape==="wetland"?1:.75),
   rz:channel?Math.min(channel[1],-waterZ-14):dimensions[1],kind:channel?"channel":marsh?"marsh":"lake",
   bend:channel?.[2]??0,phase}:null;
@@ -913,6 +916,23 @@ export function expansionHeight(p,x,z){
  if(p.shape==="dune")y=amp*reveal*(.5+.45*Math.sin(x*.075+d*.065+q));
  if(p.shape==="wetland")y*=.45;
  if(p.shape==="forest")y*=.8;
+ if(p.id==="colorado"&&p.site===0){
+  // A real enclosing valley, not a background picture: relief grows on
+  // either side of an open, winding valley floor. The near observer remains
+  // level; the same elevation function drives meshes, movement and visibility.
+  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+  const center=-5*Math.sin(d*.023+q);
+  const width=12+14*smooth((d-20)/115);
+  const offset=x-center;
+  const flank=smooth((Math.abs(offset)-width)/(offset<0?30:40));
+  const approach=smooth((d-7)/43);
+  const shoulder=.74+.16*Math.cos(d*.029+q+(offset<0?0:1.3))
+    +.10*Math.sin(d*.071+offset*.055+q);
+  const midBasin=.8+.2*smooth((d-50)/140);
+  const sideRelief=p.relief*1.05*flank*approach*shoulder*midBasin;
+  const valleyFloor=p.relief*.09*approach*(.65+.35*Math.sin(d*.054+q));
+  y=Math.min(p.relief*1.55,y*.66+sideRelief+valleyFloor);
+ }
  if(p.water){const r=waterMetric(p.water,x,z);
   y*=clamp((r-1)/.55,0,1);}
  return Math.max(0,y);
