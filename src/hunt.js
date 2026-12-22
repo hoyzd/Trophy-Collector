@@ -136,7 +136,7 @@ export function classify(hit, s) {
   return rate(zone, s);
 }
 import {visitorDecision,visitorVector,visitorArrival,visitorActivityExpiry} from "./v4WildlifeFoundation.js";
-import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned,visitorGrazeStep} from "./v4Habitat.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned,visitorGrazeStep,visitorPeerObstacles,visitorPace,visitorQualityStep} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,socialLeader} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
@@ -229,7 +229,7 @@ export function play(el, h, s, done, save, review) {
     message = 0,
     finish = 0,
     ended = false;
-  let slowFrames=0,limited=false,visitorCapacity={ceiling:16,stable:0};
+  let slowFrames=0,limited=false,visitorCapacity={ceiling:16,stable:0},visitorQuality={limited:false,stable:0};
   let joy = [0, 0],
     keys = {},
     drag = null;
@@ -1440,7 +1440,7 @@ export function play(el, h, s, done, save, review) {
           // Feed at a fraction of normal species pace; never snap to a patch.
           speed=Math.min(a.spec.speed*.113*.38,gap/dt)*alignment;
           const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
-          const peers=herd.filter(b=>b!==a&&b.mode!=="down"&&b.root.position.distanceTo(p)<4).map(b=>({x:b.root.position.x,z:b.root.position.z,r:b.root.scale.x*.56}));
+          const peers=visitorPeerObstacles(a,herd,4);
           if(speed>0&&Math.abs(next.x)<=animate.habitat.half&&next.z>=-animate.habitat.far&&next.z<=-10&&!animate.water(next.x,next.z)&&visitorPathClear(p,next,local,pad)&&visitorPathClear(p,next,peers,pad)){
             p.x=next.x;p.z=next.z;
           }else speed=0;
@@ -1471,16 +1471,22 @@ export function play(el, h, s, done, save, review) {
         lateral=T.MathUtils.clamp(lateral,-1.65,1.65);
         let heading=Math.atan2(-lateral,route?.x??a.dir);
         const pad=Math.min(.7,.22*a.root.scale.x);
+        const peers=animate.habitat?visitorPeerObstacles(a,herd,Math.max(4,speed*dt+2.4),pursuit?.prey):[];
         if(animate.habitat){
           const goal=pursuit?pursuit.prey.root.position:route?routeGoal:{x:p.x+Math.cos(heading)*3,z:p.z-Math.sin(heading)*3};
-          const clearHeading=visitorHeading(p,goal,localObstacles,pad);
+          const clearHeading=visitorHeading(p,goal,[...localObstacles,...peers],pad);
           if(clearHeading===null){speed=0;if(!fast&&!pursuit)a.timer=0;}
           else heading=clearHeading;
         }
         if(a.departing&&a.exitGoal&&Math.abs(a.exitGoal.x)>=84&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<.85)speed=0;
-        speed*=turn(a.root,heading,dt);
+        const alignment=turn(a.root,heading,dt);
+        if(animate.habitat&&speed>0){
+          speed=visitorPace(a.velocity,speed,dt,fast||evading);
+          if(routeGoal&&!a.departing&&!pursuit&&!fast&&dt>0)speed=Math.min(speed,Math.hypot(routeGoal.x-p.x,routeGoal.z-p.z)/dt);
+        }
+        speed*=alignment;
         const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
-        if(!animate.habitat||visitorPathClear(p,next,localObstacles,pad)){p.x=next.x;p.z=next.z;}
+        if(!animate.habitat||visitorPathClear(p,next,localObstacles,pad)&&visitorPathClear(p,next,peers,pad)){p.x=next.x;p.z=next.z;}
         else speed=0;
         // Unlock only once the protected animal has physically left the sightline.
         if(h.crossing&&!a.target&&p.x>2.65){
@@ -1587,10 +1593,12 @@ export function play(el, h, s, done, save, review) {
       }
     }else if(animate.habitat&&!finish){
       slowFrames=visitorFramePressure(slowFrames,dt);
-      if(slowFrames>=18)limited=true;
+      const priorLimited=limited;
+      visitorQuality=visitorQualityStep(visitorQuality,{dt,pressure:slowFrames,focused:glass||zoom});
+      limited=visitorQuality.limited;
       visitorCapacity=visitorCapacityStep(visitorCapacity,{dt,count:herd.length,pressure:slowFrames,limited,focused:glass||zoom});
-      if(limited){
-        const ratio=Math.min(devicePixelRatio,glass||zoom?1:.85);
+      if(limited||priorLimited){
+        const ratio=Math.min(devicePixelRatio,limited?(glass||zoom?1:.85):1.5);
         if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize()}
       }
     }else if(renderer.getPixelRatio()>1 && !finish){

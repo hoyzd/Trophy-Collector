@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitorPathClear,visitorHeading,visitorEntry,visitorHabitat,visitorGrazeStep} from "../src/v4Habitat.js";
+import {visitorPathClear,visitorHeading,visitorEntry,visitorHabitat,visitorGrazeStep,visitorPeerObstacles,visitorPace} from "../src/v4Habitat.js";
 test("visitor movement checks the entire segment and allows recovery from overlap",()=>{
  const o=[{x:0,z:0,r:1}];
  assert.equal(visitorPathClear({x:-2,z:0},{x:2,z:0},o),false);
@@ -47,4 +47,26 @@ test("grazing does not choose wet, blocked or out-of-bounds destinations",()=>{
  const dry={...input,position:{x:0,z:-20}};
  const solid=Array.from({length:16},(_,i)=>({x:1.1*Math.cos(i*Math.PI/8),z:-20+1.1*Math.sin(i*Math.PI/8),r:.55}));
  assert.equal(visitorGrazeStep(start,{...dry,at,obstacles:solid}).goal,null);
+});
+
+test("live nearby herd members influence navigation rather than being ignored by a destination",()=>{
+ const make=(x,z,scale=1,mode="walk")=>({mode,root:{position:{x,z},scale:{x:scale}}});
+ const actor=make(0,-20),neighbor=make(1.8,-20),far=make(20,-20),down=make(.5,-20,1,"down");
+ const peers=visitorPeerObstacles(actor,[actor,neighbor,far,down],5);
+ assert.deepEqual(peers,[{x:1.8,z:-20,r:.56}]);
+ const goal={x:6,z:-20},angle=visitorHeading(actor.root.position,goal,peers,.35);
+ assert.ok(Number.isFinite(angle)&&Math.abs(angle)>.1);
+ assert.ok(visitorPathClear(actor.root.position,{x:2.4*Math.cos(angle),z:-20-2.4*Math.sin(angle)},peers,.35));
+ assert.equal(visitorPathClear(actor.root.position,{x:2.4,z:-20},peers,.35),false);
+ assert.deepEqual(visitorPeerObstacles(actor,[actor,neighbor],5,neighbor),[]);
+});
+test("regional locomotion accelerates gradually and decelerates without overshoot",()=>{
+ assert.equal(visitorPace(0,1,.1),.22000000000000003);
+ assert.ok(visitorPace(0,3,.1,true)>visitorPace(0,3,.1));
+ let pace=0;
+ for(let i=0;i<60;i++)pace=visitorPace(pace,1.4,1/60);
+ assert.equal(pace,1.4);
+ assert.ok(visitorPace(pace,.4,.1)<pace);
+ assert.equal(visitorPace(pace,0,1),0);
+ assert.equal(visitorPace(1,2,0),0);
 });
