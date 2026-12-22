@@ -44,3 +44,5 @@ test("coverage includes every mandatory class without promoting any unreviewed h
 });
 
 test("double-rifle equipment identity is independent of region approval",()=>{const a=fresh().freeHunt;a.xp=4000;a.credits=5000;assert.equal(contractEquipmentStatus(a,"double-rifle",7,[14]).status,"available");assert.equal(contractEquipmentStatus(a,"double-rifle",7,[]).status,"unreviewed");assert.deepEqual(reviewedClassModels("double-rifle",7,[7]),[]);});
+
+test("an expansion slot is not reported as an available ordinary Free Hunt destination",()=>{assert.equal(equipmentFieldEligible(14,19),false);assert.equal(equipmentFieldEligible(14,19,{story:true}),true);assert.equal(equipmentFieldEligible(14,20,{story:true}),false);});

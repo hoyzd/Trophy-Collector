@@ -1,4 +1,4 @@
-import {rifles,cost,unlocked} from "./game.js";
+import {rifles,cost,unlocked,regions} from "./game.js";
 import {archeryAllowed,compoundBow,crossbow,recurveBow,longbow} from "./v4Archery.js";
 import {repeater} from "./series.js";
 import {alder,bastion,marsh,ranchLever,twinSporting} from "./specialists.js";
@@ -26,8 +26,9 @@ export function equipmentOffer(wallet,id){
 }
 
 export function equipmentFieldEligible(id,region,{story=false}={}){
- return validId(id)&&nat(region)&&region<20&&archeryAllowed(id,region,true,story);
+ return validId(id)&&nat(region)&&region<(story?20:regions.length)&&archeryAllowed(id,region,true,story);
 }
+// Story mode describes candidate compatibility only; the regional engine must separately approve access.
 export function equipmentClassOffers(wallet,kind,region,options={}){
  return equipmentClassModels(kind).map(id=>equipmentOffer(wallet,id)).filter(Boolean).map(offer=>({...offer,fieldEligible:equipmentFieldEligible(offer.id,region,options)}));
 }
