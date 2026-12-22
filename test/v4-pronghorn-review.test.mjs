@@ -23,10 +23,13 @@ test("female sheath respects distinct size and absent expression; juveniles do n
 });
 import {generate} from "../dev/authoredWildlife.mjs";
 import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
 test("authored Pronghorn has one connected hornless anatomical surface and an articulated review skeleton",()=>{
  const {bytes,stats}=generate("Pronghorn"),again=generate("Pronghorn");
  const digest=b=>createHash("sha256").update(b).digest("hex");
  assert.equal(digest(bytes),digest(again.bytes));
+ const manifest=JSON.parse(readFileSync(new URL("../dev/model-intake/pronghorn-original-manifest.json",import.meta.url)));
+ assert.equal(digest(bytes),manifest.sha256);assert.equal(manifest.reviewOnly,true);assert.equal(manifest.liveRegistration,false);
  assert.equal(stats.joints,19);assert.ok(stats.triangles>=20000&&stats.triangles<=48000);
  const buf=Buffer.from(bytes),len=buf.readUInt32LE(12),doc=JSON.parse(buf.subarray(20,20+len).toString()),bin=28+len;
  const m=doc.meshes[0].primitives[0],ix=doc.accessors[m.indices],view=doc.bufferViews[ix.bufferView],first=bin+(view.byteOffset??0)+(ix.byteOffset??0);

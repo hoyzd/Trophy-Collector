@@ -1,0 +1,31 @@
+{
+  "species": "Pronghorn",
+  "vertices": 14136,
+  "triangles": 28272,
+  "joints": 19,
+  "feathers": 0,
+  "bytes": 994692,
+  "bounds": [
+    [
+      -0.6266001816285711,
+      0.7778771528130661
+    ],
+    [
+      0.010615360484817038,
+      1.2393398157373559
+    ],
+    [
+      -0.2027443614359084,
+      0.20274436143590846
+    ]
+  ],
+  "sha256": "9ab05e6b16e8000d8385c4e9d1bda8412890d82c88682fa59312fc978e5a2a85",
+  "reviewOnly": true,
+  "liveRegistration": false,
+  "provenance": "Original Trophy Collector anatomically authored geometry and pigment; no external donor",
+  "generator": "dev/model-intake/build_pronghorn.mjs",
+  "sourcePath": "dev/authoredWildlife.mjs",
+  "sourceCommit": "b6506fd9776874356ebe296217fcefc516ba507b",
+  "licensing": "Original game asset",
+  "visualAcceptance": false
+}
