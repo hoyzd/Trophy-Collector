@@ -63,6 +63,9 @@ with sync_playwright() as pw:
               camera.position.set(0,terrain.height(0,0)+1.46,0);
               camera.rotation.order='YXZ';
               if(id==='colorado'&&site===0){
+                const ridges=scene.children.filter(o=>o.name.startsWith('atlas-colorado-rock-ridge-'));
+                if(ridges.length!==3||ridges.some(o=>!o.material.map||!o.geometry.attributes.uv||o.geometry.attributes.uv.count!==o.geometry.attributes.position.count))throw Error('Missing actual textured mountain faces');
+                if(ridges.some(o=>o.material.map===scenery.stone.material.map))throw Error('Shared rock texture mutated');
                 const w=terrain.habitat.water,origin=camera.position.clone();
                 scene.updateMatrixWorld(true);
                 let visible=0;
