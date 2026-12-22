@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.min.js';
-import {bindSceneEvent,protectedSceneWitness} from '../src/v4ExpansionSceneEvents.js';
+import {bindSceneEvent,protectedSceneWitness,consumeSceneWitness,expansionSceneField} from '../src/v4ExpansionSceneEvents.js';
 const where={species:'Green anaconda',site:1,evidenceId:'brazil.river-interruption.clue'};
 const species=['Green anaconda','Brocket deer'];
 // Synthetic test-only driver and generic meshes exercise only the evidence
@@ -24,11 +24,15 @@ function fixture(){
 test('rendered protected contact and departure must be witnessed, once, not signalled by a timer',()=>{
  const f=fixture();for(let i=0;i<20;i++)assert.equal(f.observe(),null);
  f.move(-18);assert.equal(f.observe(),null);assert.equal(f.observe(),null);
- f.move(-30);assert.equal(f.observe()?.revision,'fixture-1');assert.equal(f.observe(),null);
+ f.move(-30);const proof=f.observe();assert.equal(proof?.revision,'fixture-1');assert.equal(consumeSceneWitness({...proof},f.p),false);assert.equal(consumeSceneWitness(proof,f.p),true);assert.equal(consumeSceneWitness(proof,f.p),false);assert.equal(f.observe(),null);
 });
 test('occlusion, unobserved contact, targetable or detached participants cannot pay',()=>{
  for(const invalidate of [f=>f.block(),f=>{f.actors[0].target=true;},f=>{f.actors[1].root.removeFromParent();}]){
   const f=fixture();invalidate(f);f.move(-18);for(let i=0;i<4;i++)assert.equal(f.observe(),null);f.move(-30);assert.equal(f.observe(),null);
  }
  const f=fixture();f.move(-18);f.observe(false);f.observe(false);f.move(-30);assert.equal(f.observe(),null);f.witness.abandon();assert.equal(f.observe(),null);
+});
+
+test('actual field lifecycle rejects unregistered animation drivers even with a plausible reviewed profile',()=>{
+ const f=fixture();assert.throws(()=>expansionSceneField(f.scene,{blocked:()=>false},[f.p],()=>{},[]),/Unreviewed scripted scene driver/);
 });

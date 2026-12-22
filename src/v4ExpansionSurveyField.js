@@ -1,3 +1,4 @@
+import {consumeSceneWitness} from "./v4ExpansionSceneEvents.js";
 import {regionId} from "./v4RegionSlots.js";
 import {validObjective,recordExpansionSighting,recordExpansionTrack,recordExpansionEvidence,recordExpansionShed} from "./v4ExpansionObjectives.js";
 import {expansionSiteForSlot} from "./v4ExpansionTerrain.js";
@@ -20,6 +21,10 @@ export function expansionSurveyField(h,launch){
   sighting(actor,facts){return !closed&&recordExpansionSighting(session,actor,{...facts,site});},
   track(mark,facts){return !closed&&recordExpansionTrack(session,mark,{...facts,site});},
   evidence(artifact){return !closed&&recordExpansionEvidence(session,artifact,{site,region});},
+  sceneEvidence(proof){
+   const profile=job.sceneEvents?.find(a=>a.id===proof?.id);
+   return !closed&&!!profile&&consumeSceneWitness(proof,profile)&&session.record({kind:"evidence",evidenceId:proof.id,species:proof.species,site,sceneKind:proof.kind,sceneRevision:proof.revision});
+  },
   shed(item,saved){return !closed&&recordExpansionShed(session,item,saved,{site,region});},
   finish(){
    if(closed)return null;

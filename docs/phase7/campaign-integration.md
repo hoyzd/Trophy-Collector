@@ -44,3 +44,7 @@
 ## Published main reconciliation
 - Merged exact main 0571776fe81ef125420ab9081d56ac7a9c2a8a70, retaining Phase 6 traditional archery and shared workshop integration. Only shared field overlap retained the Phase 7 movement before the published camera multiplier; published archery CSS was retained alongside Phase 7 controls. Build files regenerated, no Phase 6 catalog changes made by this branch. Combined build/test 615/615 passes. Exact combined browser CI pending.
 - The 9f336 campaign route browser workflow passed as well. Inspection of prior successful screenshots found obscured/dark binocular presentation and stale private fixture HUD title; gameplay receipt and exact recovery proofs are valid, but screenshots do not qualify as aesthetic or region model approval.
+
+## Protected event field lifecycle
+- Connected compiled protected-scene profiles to real survey launch and field update/disposal, requiring the current actual registered model revision at entry. Runtime witness proof is an issued object consumed once by the bound session, not a copied profile or synthetic proof. Scene actors are separate from persistent wildlife and are never harvest targets. No driver is registered; real production animation still requires approved models, ecologically coherent animation and browser validation.
+- Combined main 0571776 local build/test: 616/616 pass. This staged interface is not an animated scene approval. Next integration: exact terrain scenery assets and canonical legacy source objective evaluator, then trusted legacy field evidence adapter.

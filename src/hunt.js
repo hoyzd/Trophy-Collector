@@ -27,6 +27,7 @@ import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {captureShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
+import {expansionSceneField} from "./v4ExpansionSceneEvents.js";
 import {expansionSurveyField} from "./v4ExpansionSurveyField.js";
 import {expansionHuntField,expansionFreeField} from "./v4ExpansionHuntField.js";
 import {createFieldRecovery} from "./v4FieldRecovery.js";
@@ -245,7 +246,8 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     abandonField=()=>{fieldSession.abandon();const synced=syncFieldWounds();if(discardRecovery()||synced)save();};
   }
   const expansionEvidence=surveyField&&h.expansionArtifacts?.length?expansionEvidenceField(scene,animate,h.expansionArtifacts,h.expansionEvidenceTextures):null;
-  if(expansionEvidence){const prior=abandonField;abandonField=()=>{expansionEvidence.dispose();prior?.();};}
+  const sceneEvents=surveyField&&h.expansionSceneEvents?.length?expansionSceneField(scene,animate,h.expansionSceneEvents,h.build,h.species):null;
+  if(expansionEvidence||sceneEvents){const prior=abandonField;abandonField=()=>{expansionEvidence?.dispose();sceneEvents?.dispose();prior?.();};}
   const terrainIndex=animate.habitat?visitorObstacleIndex(animate.obstacles):null;
   if(animate.habitat&&expandVisitorCensus(wildlife,h.c,h.species))save();
   let visitorSky=animate.habitat?visitorWeather(h.c,wildlife.key,wildlife.seconds,calendar(wildlife).month):null,nextVisitorSky=0;
@@ -841,7 +843,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     if(fieldSession){
       if(!reason&&fieldSession.finish()?.complete!==true)reason="Regional objective incomplete";
       else if(reason)fieldSession.abandon();
-      expansionEvidence?.dispose();
+      expansionEvidence?.dispose();sceneEvents?.dispose();
       syncFieldWounds();discardRecovery();abandonField=null;
     }
     clearProjectile();
@@ -2155,6 +2157,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     breath.step(dt,breathEligible());
     breathHud();
     aim();
+    if(sceneEvents&&!finish){
+      for(const proof of sceneEvents.step(dt,camera,glass))surveyField.sceneEvidence(proof);
+      if(surveyField.progress()?.complete){notify("Survey objective complete");finish=1.42;}
+    }
     if ((glass && t>=nextScan) || (ranging && t>=nextRange)) {
       scan();
       if(film)return;

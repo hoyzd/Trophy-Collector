@@ -5,7 +5,8 @@ import {archeryAllowed} from "./v4Archery.js";
 import {expansionSiteWildlifeWeight} from "./v4ExpansionEcology.js";
 import {expansionGearMatches} from "./v4ExpansionGear.js";
 import {marsh} from "./specialists.js";
-import {supported} from "./wildlife.js";
+import {sceneEventDriver} from "./v4ExpansionSceneEvents.js";
+import {supported,currentBodyVersion} from "./wildlife.js";
 import {regions} from "./game.js";
 export function expansionFieldKit(account,region,roster,ids,gun,site){
  if(!account||!Array.isArray(ids)||!Array.isArray(roster)||!roster.length)return null;
@@ -32,12 +33,13 @@ export function prepareExpansionHunt(state,launch,ids=[]){
  !(job.survey?["sighting","track","shed","evidence"].includes(r.kind):r.kind==="harvest")))return null;
  const trophy=launch.trophy;
  if(trophy&&(!roster.some(spec=>spec.name===trophy.species&&expansionSiteWildlifeWeight(job.region,spec,job.site)>0)||trophy.region!==job.region||trophy.site!==job.site||trophy.id!==job.id||!trophy.models.includes(launch.equipped)))return null;
- const artifacts=job.artifacts??[];
- if(job.objective.requirements.some(r=>r.kind==="evidence"&&!artifacts.some(a=>a.id===r.where.evidenceId&&a.site===job.site)))return null;
+ const artifacts=job.artifacts??[],sceneEvents=job.sceneEvents??[];
+ if(sceneEvents.some(e=>!sceneEventDriver(e.driver)||e.region!==job.region||e.site!==job.site||e.actors.some(a=>!roster.some(s=>s.name===a.species&&currentBodyVersion(s)===a.bodyVersion))))return null;
+ if(job.objective.requirements.some(r=>r.kind==="evidence"&&![...artifacts,...sceneEvents].some(a=>a.id===r.where.evidenceId&&a.site===job.site)))return null;
  const kit=expansionFieldKit(account,job.region,roster,ids,launch.equipped,job.site);if(!kit)return null;
  return {free:true,c:job.region,expansionField:{...field},i:job.site,ohio:false,kit,species:roster.slice(),gun:launch.equipped,
  ...(launch.equipped===marsh?{shell:account.shell??"slug"}:{}),minimum:0,time:trophy?.time??300,title:job.title,...(trophy?{expansionTrophy:trophy,boss:true}:{}),
- expansionArtifacts:artifacts.map(a=>({...a})),expansionLeads:[...new Set(job.objective.requirements.map(r=>r.where.species))]};
+ expansionSceneEvents:sceneEvents.slice(),expansionArtifacts:artifacts.map(a=>({...a})),expansionLeads:[...new Set(job.objective.requirements.map(r=>r.where.species))]};
 }
 
 // Free exploration uses the same real six sites and roster, but no campaign
