@@ -123,6 +123,29 @@ with sync_playwright() as p:
       const neutral=rows.find(r=>r.label==="Adult side"),feed=rows.find(r=>r.label==="Feeding"),drink=rows.find(r=>r.label==="Drinking"),rest=rows.find(r=>r.label==="Resting");
       if(feed.headHeight>=neutral.headHeight-.15||drink.headHeight>=neutral.headHeight-.15)throw Error("No meaningful head reach");
       if(rest.spineHeight>=neutral.spineHeight-.10)throw Error("No meaningful resting crouch");
+      // Verify intermediate frames, not just isolated end poses.
+      const transitionGenes=genetics(spec,"ab".repeat(16),0,false,{sex:"Male",months:84}),transitionScene=new T.Scene();
+      const transition=build(transitionScene,spec,false,transitionGenes);
+      const tm=transition.meshes[0],ground=(x,z)=>.06*x+.025*z;
+      Object.assign(transition,{spec,genes:transitionGenes,mode:"watch",velocity:0,phase:0,hurt:0,impacts:[],dir:1});
+      let elapsed=0,transitionLow=Infinity;
+      for(const [mode,velocity] of [["walk",.9],["rest",0],["graze",0],["alert",0],["flee",3],["watch",0]]){
+        Object.assign(transition,{mode,velocity});
+        for(let i=0;i<45;i++){
+          elapsed+=1/60;
+          transition.fieldPose(transition,1/60,null,elapsed,ground);
+          if(i%15!==14)continue;
+          transition.root.updateMatrixWorld(true);tm.skeleton.update();
+          for(let j=0;j<tm.geometry.attributes.position.count;j+=3){
+            tm.getVertexPosition(j,point).applyMatrix4(tm.matrixWorld);
+            if(!point.toArray().every(Number.isFinite))throw Error("Nonfinite transition "+mode);
+            transitionLow=Math.min(transitionLow,point.y-ground(point.x,point.z));
+          }
+        }
+      }
+      if(transitionLow<-.10)throw Error("Pose transition ground penetration "+transitionLow);
+      transition.dispose();
+      rows.push({label:"Rest-to-run transition",transitionLow});
       // Multiple animals share immutable geometry, not bone or pigment state.
       const herdScene=new T.Scene(),firstGenes=genetics(spec,"11".repeat(16),0,false,{sex:"Male",months:84}),secondGenes=genetics(spec,"22".repeat(16),0,false,{sex:"Female",months:72});
       firstGenes.coat="Natural";secondGenes.coat="Albino";
