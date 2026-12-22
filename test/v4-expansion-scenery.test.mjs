@@ -5,6 +5,7 @@ import {readFileSync} from "node:fs";
 const sourceReport=JSON.parse(readFileSync(new URL("../dev/scenery-intake/pine-card-report.json",import.meta.url)));
 const report=JSON.parse(readFileSync(new URL("../dev/scenery-intake/woodland-card-report.json",import.meta.url)));
 const coastal=JSON.parse(readFileSync(new URL("../dev/scenery-intake/coastal-card-report.json",import.meta.url)));
+const forest=JSON.parse(readFileSync(new URL("../dev/scenery-intake/forest-card-report.json",import.meta.url)));
 test("region pine cards are distinct pinned, licensed alpha WebP derivatives inside mobile transfer budget",()=>{
  assert.equal(report.length,5);
  assert.equal(new Set(sourceReport.map(v=>v.sourceMesh)).size,3);
@@ -15,12 +16,13 @@ test("region pine cards are distinct pinned, licensed alpha WebP derivatives ins
  assert.ok(coastal.every(v=>v.source.startsWith("original generated")));
  const source=readFileSync(new URL("../dev/scenery-intake/sources/coastal-original.png",import.meta.url));
  assert.ok(coastal.every(v=>v.sourceSha256===createHash("sha256").update(source).digest("hex")));
- for(const row of [...report,...coastal]){
+ const forestSource=readFileSync(new URL("../dev/scenery-intake/sources/forest-original.png",import.meta.url));
+ assert.equal(forest.length,4);assert.ok(forest.every(v=>v.sourceSha256===createHash("sha256").update(forestSource).digest("hex")));
+ for(const row of [...report,...coastal,...forest]){
   const data=readFileSync(new URL("../src/assets/"+row.asset,import.meta.url));total+=data.length;
   assert.equal(createHash("sha256").update(data).digest("hex"),row.sha256);
   assert.equal(data.subarray(0,4).toString(),"RIFF");assert.equal(data.subarray(8,12).toString(),"WEBP");
-  assert.equal(data.subarray(12,16).toString(),"VP8X");
-  assert.ok(data[20]&16); // WebP extended header alpha bit
+  if(row.alpha!==false){assert.equal(data.subarray(12,16).toString(),"VP8X");assert.ok(data[20]&16);} // exact alpha cards; bark tiles intentionally opaque
   assert.ok(row.height<=520&&row.width<=340&&row.bytes===data.length);
  }
  assert.ok(total<=320*1024);

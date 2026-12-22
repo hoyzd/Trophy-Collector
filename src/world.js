@@ -1,3 +1,4 @@
+import {cypressKnees,kapokButtressRoots} from "./v4ForestTreeGeometry.js";
 import {sabalPalmCrown,mangrovePropRoots} from "./v4WetlandTreeGeometry.js";
 import {skylineRidges} from "./v4ExpansionSkyline.js";
 import {expansionSite,expansionHeight,expansionWater,expansionWaterBoundary} from "./v4ExpansionTerrain.js";
@@ -219,18 +220,21 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     trees=trees.map(([x,h,z],i)=>i%3===0?[x,Math.min(h*.56,4.2),z,1+(i*7+extra.site)%3]:[x,h,z,4+((i+extra.site)%2)]);
   }
 
-  if(extra?.treeKind==="palm")trees=trees.map(([x,h,z])=>[x,h,z,6]);
+  if(extra?.treeKind==="palm"&&extra.id==="florida")trees=trees.map(([x,h,z])=>[x,h,z,6]);
   if(extra?.treeKind==="mangrove")trees=trees.map(([x,h,z])=>[x,h,z,7]);
+  if(extra?.treeKind==="cypress")trees=trees.map(([x,h,z])=>[x,h,z,8]);
+  if(extra?.treeKind==="tropical")trees=trees.map(([x,h,z])=>[x,h,z,9]);
   const juvenile=card=>card>=1&&card<=3;
-  const cardKey=card=>juvenile(card)?"pine-card-"+card:card===6?"sabal-palm-card":card===7?"red-mangrove-card":"mature-pine-"+(card-3);
-  for(const [x,h,z,card] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*(extra?.treeKind==="mangrove"?.17:juvenile(card)?.022:.057),tree:true});
-  const trunks=batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
+  const cardKey=card=>juvenile(card)?"pine-card-"+card:card===6?"sabal-palm-card":card===7?"red-mangrove-card":card===8?"bald-cypress-card":card===9?"amazon-kapok-card":"mature-pine-"+(card-3);
+  for(const [x,h,z,card] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*(extra?.treeKind==="mangrove"||extra?.treeKind==="tropical"?.17:extra?.treeKind==="cypress"?.09:juvenile(card)?.022:.057),tree:true});
+  const bark=extra?.treeKind==="cypress"?scenery?.["cypress-bark"]:extra?.treeKind==="tropical"?scenery?.["kapok-bark"]:null;
+  const trunks=batch(new T.CylinderGeometry(0.48,1,1,bark?12:7), trees.length, (i) => {
     let [x, h, z, card] = trees[i];
     const texturedTree=card&&scenery?.[cardKey(card)],mature=card===4||card===5,coastal=card>=6&&texturedTree;
-    const trunkH=coastal?h*(card===6?.66:.57):mature&&texturedTree?h*.73:h;
-    const r=h*(juvenile(card)?.022:mature&&texturedTree?.014:card===6&&texturedTree?.035:card===7&&texturedTree?.045:.056);return [x,trunkH/2,z,r,trunkH,r,card===6?0x827663:0x543c28];
-  });
-  if(!["conifer","alpine","palm","mangrove"].includes(extra?.treeKind))batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
+    const trunkH=coastal?h*(card===6?.66:card===8?.65:card===9?.52:.57):mature&&texturedTree?h*.73:h;
+    const r=h*(juvenile(card)?.022:mature&&texturedTree?.014:card===6&&texturedTree?.035:card>=7&&texturedTree?.045:.056);return [x,trunkH/2,z,r,trunkH,r,bark?0xded8cd:card===6?0x827663:0x543c28];
+  },bark?new T.MeshStandardMaterial({map:bark,roughness:.96}):undefined);
+  if(!["conifer","alpine","palm","mangrove"].includes(extra?.treeKind)&&!(extra?.treeKind==="cypress"&&scenery?.["bald-cypress-card"])&&!(extra?.treeKind==="tropical"&&scenery?.["amazon-kapok-card"]))batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
     let [x, h, z] = trees[i >> 2];
     let dir = ((i % 4) - 1.5) * 0.46;
     return [
@@ -246,7 +250,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   });
   const saplingMaterials=[];
   const textured=extra?trees.filter(([, , ,card])=>card&&scenery?.[cardKey(card)]):[];
-  for(let card=1;card<=7;card++){
+  for(let card=1;card<=9;card++){
     const asset=scenery?.[cardKey(card)],set=textured.filter(t=>t[3]===card);
     if(!asset||!set.length)continue;
     const mesh=new T.InstancedMesh(asset.geometry,asset.material.clone(),set.length);
@@ -264,7 +268,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   if(extra?.treeKind==="palm"){
     for(const [tier,detail] of [[closeTree,16],[farTree,8]])for(const variant of [0,1]){
       const set=tier.filter((_,i)=>i%2===variant);
-      if(set.length)batch(sabalPalmCrown(variant,detail),set.length,i=>{
+      if(set.length)batch(sabalPalmCrown(variant+(extra.id==="brazil"?2:0),detail),set.length,i=>{
         const [x,h,z]=set[i];return [x,0,z,h*.85,h,h*.85,extra.foliage];
       },new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true}));
     }
@@ -290,9 +294,13 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
        const [x,h,z]=set[i];return [x,0,z,h,h,h,0x78614a];
       },new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})));
     }
-    if(extra.treeKind==="cypress")batch(new T.CylinderGeometry(.45,1,1,9),trees.length,i=>{
-      const [x,h,z]=trees[i];return [x,h*.09,z,h*.13,h*.18,h*.13,0x6c5640];
-    });
+    if(extra.treeKind==="cypress"||extra.treeKind==="tropical")for(const variant of [0,1]){
+      const set=trees.filter((_,i)=>i%2===variant);
+      const geo=extra.treeKind==="cypress"?cypressKnees(T,variant):kapokButtressRoots(T,variant);
+      if(set.length)rootMeshes.push(batch(geo,set.length,i=>{
+        const [x,h,z]=set[i];return [x,0,z,h,h,h,bark?0xe3dbce:extra.treeKind==="cypress"?0x746755:0x78634c];
+      },new T.MeshStandardMaterial({map:bark??null,vertexColors:true,side:T.DoubleSide,roughness:.98})));
+    }
   }else{
   batch(new T.DodecahedronGeometry(1, 0), trees.length * 14, (i) => {
     let [x, h, z] = trees[Math.floor(i / 14)];
@@ -513,7 +521,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     motes.position.x = Math.sin(t * 0.24) * 2;
     pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
   };
-  return Object.assign(animate,{height,obstacles,habitat,texturedSaplings:textured.filter(t=>juvenile(t[3])).length,texturedMaturePines:textured.filter(t=>t[3]===4||t[3]===5).length,texturedCoastalTrees:textured.filter(t=>t[3]>=6).length,setWeather(sky){if(habitat)skyTarget=sky;},
+  return Object.assign(animate,{height,obstacles,habitat,texturedSaplings:textured.filter(t=>juvenile(t[3])).length,texturedMaturePines:textured.filter(t=>t[3]===4||t[3]===5).length,texturedCoastalTrees:textured.filter(t=>t[3]===6||t[3]===7).length,texturedForestTrees:textured.filter(t=>t[3]>=8).length,setWeather(sky){if(habitat)skyTarget=sky;},
     blocked(ray,distance){
       const old=ray.far;
       ray.far=distance;

@@ -10,7 +10,7 @@ p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('-
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 im=Image.open(a.source).convert('RGBA');assert im.size==(1774,887)
 rows=[]
-for label,box,size in [('sabal-palm',(0,0,760,887),(245,330)),('red-mangrove',(760,0,1774,887),(285,280))]:
+for label,box,size in [('sabal-palm',(0,0,760,887),(220,300)),('red-mangrove',(760,0,1774,887),(255,250))]:
  img=im.crop(box);q=np.array(img).astype(np.float32);rgb=q[:,:,:3];alpha=q[:,:,3]
  # Original renderer had partial-alpha fringe and near-neutral white fill
  # between palm leaflets. Isolate object coverage and color-key pale matte,
@@ -31,7 +31,7 @@ for label,box,size in [('sabal-palm',(0,0,760,887),(245,330)),('red-mangrove',(7
  root=373 if label=='sabal-palm' else 453
  half=max(root-bbox[0],bbox[2]-root)
  img=img.crop((root-half,bbox[1],root+half,bbox[3]));img.thumbnail(size,Image.Resampling.LANCZOS)
- f=a.out/f'{label}-card.webp';img.save(f,'WEBP',quality=79,method=6,exact=True)
+ f=a.out/f'{label}-card.webp';img.save(f,'WEBP',quality=78,method=6,exact=True)
  rows.append({'asset':f.name,'source':'original generated vegetation art; species-specific isolated card','sourceSha256':sha(a.source),'sha256':sha(f),'width':img.width,'height':img.height,'bytes':f.stat().st_size})
  bg=Image.new('RGBA',img.size,(164,188,168,255));bg.alpha_composite(img);bg.convert('RGB').save(a.out/f'{label}-review.jpg',quality=95)
 (a.out/'coastal-card-report.json').write_text(json.dumps(rows,indent=2)+'\n');print([(x['asset'],x['bytes']) for x in rows],sum(x['bytes'] for x in rows))
