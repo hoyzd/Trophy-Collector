@@ -34,7 +34,9 @@ export function authoredWildlife(asset,scene,spec,boss,g){
    shader.fragmentShader="varying vec3 authoredRest;uniform vec4 mark;\n"+shader.fragmentShader.replace("#include <color_fragment>",`
      #include <color_fragment>
      vec3 p=authoredRest;
-     float bodyMask=mark.z==1.?smoothstep(.65,.83,p.y)*(1.-smoothstep(1.30,1.44,p.y))*(1.-smoothstep(.32,.47,p.x)):smoothstep(.10,.20,p.y)*(1.-smoothstep(.90,1.10,p.x));
+     float plumage=smoothstep(.65,.83,p.y)*(1.-smoothstep(1.30,1.44,p.y))*(1.-smoothstep(.32,.47,p.x));
+     float mammalFur=smoothstep(.09,.20,p.y)*(1.-smoothstep(.90,1.10,p.x));
+     float bodyMask=mark.z==1.?plumage:mammalFur;
      float value=dot(diffuseColor.rgb,vec3(.299,.587,.114));
      float variation=.92+.08*sin(p.x*21.+mark.y+sin(p.y*13.));
      float fine=.94+.06*sin(p.x*255.+sin(p.y*169.+mark.y))*sin(p.z*221.-p.y*195.);
@@ -42,9 +44,18 @@ export function authoredWildlife(asset,scene,spec,boss,g){
      if(mark.z==1.&&mark.w>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.155,.112)*(.65+value),.82*bodyMask);
      if(mark.x==1.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.235,.17)*(.45+value),.40*bodyMask);
      if(mark.x==2.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.61,.50)*(.73+.27*value),.82*bodyMask);
-     if(mark.x==3.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.69,.60)*(.79+.21*value),.95*bodyMask);
+     if(mark.x==3.){
+       // Albino feathers/fur lose pigment; bare skin becomes lighter and
+       // warmer while dark eyes and hoof/toe ends keep readable definition.
+       float bare=mark.z==1.?smoothstep(1.38,1.56,p.y)*(1.-smoothstep(1.87,1.94,p.y)):smoothstep(.36,.70,p.y)*smoothstep(.80,1.02,p.x);
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.69,.60)*(.79+.21*value),.95*bodyMask);
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.29,.25)*(.72+.28*value),.65*bare*smoothstep(.035,.10,value));
+     }
      if(mark.x==4.)diffuseColor.rgb*=1.-.74*bodyMask;
-     if(mark.x==5.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.67,.60,.51),bodyMask*smoothstep(.37,.57,sin(p.x*11.+mark.y+sin(p.y*10.))+.67*cos(p.z*14.)));
+     if(mark.x==5.){
+       float patches=sin(p.x*9.+mark.y+sin(p.y*7.))+.67*cos(p.z*12.+mark.y*.7)+.32*sin(p.y*15.+p.z*8.);
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.67,.60,.51)*(.82+.18*value),bodyMask*smoothstep(.36,.56,patches));
+     }
    `);
  };
  const names=bird?["HindL","HindR"]:["HindL","ForeL","HindR","ForeR"];
