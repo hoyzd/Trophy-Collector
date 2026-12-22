@@ -126,7 +126,7 @@ export function facialPigment(mark,t,angle){
 // Persistent Ohio routes use the farm clock instead. No saved trophy or
 // genetic fields are changed. Scripted encounters keep their authored AI.
 const unit=n=>Math.max(0,Math.min(1,n));
-export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,lastDrink=0,lastRest=0,position,water=()=>false,obstacles=[],group,habitat,sky}){
+export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,lastDrink=0,lastRest=0,position,water=()=>false,obstacles=[],group,habitat,sky,walkSpeed=.65}){
  const r=randomStream(seed+"/visitor/"+step),p=position;
  const hunger=unit((at-lastMeal)/50),thirst=unit((at-lastDrink)*(sky?.thirst??1)/42),fatigue=unit((at-lastRest)/65);
  const predator=["cat","mane","croc"].includes(type);
@@ -144,13 +144,13 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
  }
  const wet=candidates.filter(v=>water(v.x,v.z));
  const dry=candidates.filter(v=>!water(v.x,v.z));
- const travel=goal=>({mode:"walk",duration:5+4*r(),goal});
+ const travel=(goal,purpose)=>{const baseline=5+4*r();return {mode:"walk",duration:purpose?visitorRouteDuration(p,goal,walkSpeed,baseline):baseline,goal,...(purpose?{purpose}:{})};};
  if(thirst>.45&&water(p.x,p.z))return {mode:"drink",duration:6+4*r()};
  if(thirst>.65){
-   if(wet.length)return travel(wet.reduce((best,v)=>Math.hypot(v.x-p.x,v.z-p.z)<Math.hypot(best.x-p.x,best.z-p.z)?v:best));
+   if(wet.length)return travel(wet.reduce((best,v)=>Math.hypot(v.x-p.x,v.z-p.z)<Math.hypot(best.x-p.x,best.z-p.z)?v:best),"water");
    if(thirst>.8){
      const goal=visitorResourceGoal(p,habitat,clear,water);
-     if(goal)return travel(goal);
+     if(goal)return travel(goal,"water");
    }
  }
  if(!predator&&hunger>.4&&!water(p.x,p.z)&&r()<.45+.45*hunger)return {mode:"graze",duration:10+9*r()};
@@ -160,7 +160,7 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
    const sheltered=(x,z)=>!water(x,z)&&obstacles.some(o=>o.tree&&Math.hypot(x-o.x,z-o.z)<4);
    const local=dry.filter(v=>sheltered(v.x,v.z));
    const goal=local[0]??visitorShelterGoal(p,habitat,obstacles,clear,sheltered);
-   if(goal)return travel(goal);
+   if(goal)return travel(goal,"shelter");
  }
  if(group&&Math.hypot(group.x-p.x,group.z-p.z)>2.5&&r()<.55){
    const goal=bounded(group.x,group.z);
@@ -226,4 +226,23 @@ export function visitorShelterGoal(position,habitat,obstacles,clear,sheltered){
   }
  }
  return best??visitorResourceGoal(position,habitat,clear,sheltered);
+}
+
+/** Allow real resource trips enough simulated time to arrive, with a bounded retry. */
+export function visitorRouteDuration(position,goal,speed,baseline){
+ const d=Math.hypot(position.x-goal.x,position.z-goal.z);
+ if(!Number.isFinite(d)||!Number.isFinite(speed)||speed<=0)return baseline;
+ return Math.min(90,Math.max(baseline,d/Math.max(.15,speed)*1.5+3));
+}
+/** Do not stop short of a narrow water edge or shelter band. */
+export function visitorArrival(position,goal,purpose,water,obstacles){
+ if(!goal)return false;
+ const d=Math.hypot(position.x-goal.x,position.z-goal.z);
+ if(!Number.isFinite(d)||d>.75)return false;
+ if(purpose==="water")return water(position.x,position.z)||d<=.12;
+ if(purpose==="shelter"){
+  const covered=!water(position.x,position.z)&&obstacles.some(o=>o.tree&&Math.hypot(position.x-o.x,position.z-o.z)<4);
+  return covered||d<=.12;
+ }
+ return true;
 }

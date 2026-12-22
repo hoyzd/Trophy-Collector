@@ -135,7 +135,7 @@ export function classify(hit, s) {
   }
   return rate(zone, s);
 }
-import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
+import {visitorDecision,visitorVector,visitorArrival} from "./v4WildlifeFoundation.js";
 import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
@@ -1310,10 +1310,10 @@ export function play(el, h, s, done, save, review) {
       const state=a.routine??={step:0,lastMeal:t-24,lastDrink:t-19,lastRest:t-30};
       const friend=parent?.root.position??social?.root.position??(near&&record&&near.record?.herd===record.herd?near.root.position:null);
       const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
-        lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky});
-      a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;
+        lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky,walkSpeed:a.spec.speed*.113*(a.hurt>0?.32:1)*(1-(a.limp??0))});
+      a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;a.roamPurpose=choice.purpose;
       if(choice.mode==="walk"&&choice.goal)a.dir=choice.goal.x>=p.x?1:-1;
-    }else delete a.roamGoal;
+    }else{delete a.roamGoal;delete a.roamPurpose;}
     if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type,fieldPan(p.x,p.z,yaw));
   }
   function move(a, dt) {
@@ -1399,8 +1399,8 @@ export function play(el, h, s, done, save, review) {
         }
         chooseActivity(a);
       }
-      if(!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&Math.hypot(p.x-a.roamGoal.x,p.z-a.roamGoal.z)<.75){
-        a.timer=0;delete a.roamGoal;a.mode="watch";
+      if(!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&visitorArrival(p,a.roamGoal,a.roamPurpose,animate.water,animate.obstacles)){
+        a.timer=0;delete a.roamGoal;delete a.roamPurpose;a.mode="watch";
       }
       if(a.mode==="feed"&&a.feedPrey){
         const q=a.feedPrey.root.position;
