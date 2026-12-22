@@ -111,6 +111,32 @@ with sync_playwright() as p:
         rows.push({label,mode,sex,coat,age,vertices:m.geometry.attributes.position.count,low,bodyVersion:a.bodyVersion,score:g.score,metrics:g.metrics??null});
         view.dispose();
       }
+      // Multiple animals share immutable geometry, not bone or pigment state.
+      const herdScene=new T.Scene(),firstGenes=genetics(spec,"11".repeat(16),0,false,{sex:"Male",months:84}),secondGenes=genetics(spec,"22".repeat(16),0,false,{sex:"Female",months:72});
+      firstGenes.coat="Natural";secondGenes.coat="Albino";
+      const first=build(herdScene,spec,false,firstGenes),second=build(herdScene,spec,false,secondGenes);
+      const fm=first.meshes[0],sm=second.meshes[0];
+      if(fm.geometry!==sm.geometry||fm.skeleton===sm.skeleton||fm.material===sm.material)throw Error("Herd resource isolation");
+      if(fm.skeleton.bones.some((b,i)=>b===sm.skeleton.bones[i]))throw Error("Shared individual bone");
+      Object.assign(first,{spec,genes:firstGenes,mode:"walk",velocity:1.3,phase:0,hurt:0,impacts:[],dir:1});
+      Object.assign(second,{spec,genes:secondGenes,mode:"watch",velocity:0,phase:0,hurt:0,impacts:[],dir:1});
+      first.root.position.set(2,0,1);second.root.position.set(-2,0,1);
+      const terrain=(x,z)=>.09*x-.04*z,tracks=[];
+      second.fieldPose(second,0,null,0,terrain);
+      const secondPose=sm.skeleton.bones.map(b=>b.quaternion.toArray());
+      for(let i=0;i<120;i++)first.fieldPose(first,1/60,{step(actor,p){tracks.push({x:p.x,y:p.y,z:p.z})}},i/60,terrain);
+      if(JSON.stringify(secondPose)!==JSON.stringify(sm.skeleton.bones.map(b=>b.quaternion.toArray())))throw Error("Animating one animal changed another");
+      if(!tracks.length||tracks.some(p=>!Number.isFinite(p.x+p.y+p.z)||p.y<terrain(p.x,p.z)-.10))throw Error("Invalid terrain track contacts");
+      fm.skeleton.update();let slopeLow=Infinity;
+      for(let i=0;i<fm.geometry.attributes.position.count;i++){
+        fm.getVertexPosition(i,point).applyMatrix4(fm.matrixWorld);
+        slopeLow=Math.min(slopeLow,point.y-terrain(point.x,point.z));
+      }
+      if(slopeLow<-.08)throw Error("Uneven terrain penetration "+slopeLow);
+      first.dispose();
+      second.fieldPose(second,1/60,null,2.1,terrain);
+      second.dispose();
+      rows.push({label:"Shared herd / uneven terrain",trackCount:tracks.length,slopeLow});
       const g=genetics(spec,"cd".repeat(16),0,false,{sex:"Male",months:84}),scene=new T.Scene(),a=build(scene,spec,false,g);
       Object.assign(a,{spec,genes:g,mode:"watch",velocity:0,phase:0,hurt:0,impacts:[],dir:1});
       a.fieldPose(a,0,null,0,()=>0);a.root.updateMatrixWorld(true);
