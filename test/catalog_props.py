@@ -1,4 +1,4 @@
-"""Mobile launch and cosmetic preview checks for all thirty-five new game-art candidates."""
+"""Mobile launch, fictional shot/reload and cosmetic preview checks for all thirty-five new game-art candidates."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import os
@@ -32,10 +32,21 @@ with sync_playwright() as p:
         page.wait_for_selector(f'#field[data-weapon="{g}"]')
         page.wait_for_function("text=>document.querySelector('#ammo')?.textContent===text",arg=f"{cap} / {cap}")
         page.screenshot(path=out/f"{g}-field.png")
+        # Use the same disposable virtual sky-facing camera input as the
+        # existing twin sporting browser fixture, with no animal target.
+        page.keyboard.down("ArrowUp")
+        page.wait_for_timeout(2000)
+        page.keyboard.up("ArrowUp")
+        page.tap("#fire")
+        page.wait_for_function("text=>document.querySelector('#ammo')?.textContent===text",arg=f"{cap-1} / {cap}")
+        page.tap("#reload")
+        page.wait_for_function("document.querySelector('#ammo')?.textContent==='Reloading'")
+        page.screenshot(path=out/f"{g}-reload.png")
+        page.wait_for_function("text=>document.querySelector('#ammo')?.textContent===text",arg=f"{cap} / {cap}")
         page.tap("#pause")
         page.tap("#quit")
         page.wait_for_selector("#weapon")
         page.tap("nav [data-action=page2]")
     assert not errors,errors
     browser.close()
-print("Thirty-five new catalog props passed mobile preview, purchase, equip and field launch")
+print("Thirty-five new catalog props passed mobile preview, purchase, equip, field launch, shot and reload")
