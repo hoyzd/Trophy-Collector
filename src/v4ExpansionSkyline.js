@@ -19,7 +19,7 @@ export function skylineRidges(profile){
   const phase=profile.phase+band*1.93,depth=profile.far+132+band*72;
   const height=(profile.relief*.36+profile.far*style.height)*(1+band*.14)*(alpineBenchmark?[1.68,1.55,1.46][band]:1);
   const masses=Array.from({length:6},(_,j)=>({center:-1.20+j*.46+.11*wave(j,1.73,phase),width:.18+.13*(.5+.5*wave(j,1.45,phase+1)),height:.60+.38*(.5+.5*wave(j,2.17,phase+2)),asym:.74+.45*(.5+.5*wave(j,3.1,phase))}));
-  const rows=Array.from({length:13},()=>[]);
+  const rows=Array.from({length:alpineBenchmark?25:13},()=>[]);
   for(let i=0;i<=columns;i++){
    const u=-1+2*i/columns,x=u*span,s=style.complexity;
    // Interacting long crest, secondary saddles, rough shoulder detail. 
@@ -38,8 +38,12 @@ export function skylineRidges(profile){
     const fold=(.075*wave(u,8.6*s,phase+t*3)+.025*wave(u,30*s,phase+t*4.6))*Math.sin(Math.PI*t);
     const shoulder=.085*wave(u,4.6*s,phase+t*2.7)*Math.sin(Math.PI*t);
     const rib=alpineBenchmark?(.045*Math.abs(wave(u,18*s,phase+t*2.2))-.026)*Math.sin(Math.PI*t):0;
-    const y=-3+(crest+3)*Math.pow(t,1.2)+height*(fold+shoulder+rib);
-    const z=-depth+(1-t)*slopeDepth+5*wave(u,8.8*s,phase+t)+2*wave(u,32*s,phase+t*3);
+    // Higher-resolution Colorado faces carry discontinuous-looking but
+    // spatially continuous ribs and erosion channels down the rock.
+    const erosion=alpineBenchmark?(.055*Math.abs(wave(u,34*s,phase+t*4.8))-.035+.014*wave(u,61*s,phase-t*7))*Math.sin(Math.PI*t):0;
+    const y=-3+(crest+3)*Math.pow(t,1.2)+height*(fold+shoulder+rib+erosion);
+    const z=-depth+(1-t)*slopeDepth+5*wave(u,8.8*s,phase+t)+2*wave(u,32*s,phase+t*3)
+      +(alpineBenchmark?7*wave(u,23*s,phase+t*3.8)*Math.sin(Math.PI*t):0);
     const gully=wave(u,30*s,phase+t*4.5)+.38*wave(u,59*s,phase+t*3.4);
     const stratum=wave(u,14*s,phase-t*15)+.45*wave(u,37*s,phase-t*22);
     // Rock remains exposed on the steep faces; snow settles in branching
