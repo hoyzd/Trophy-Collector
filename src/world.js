@@ -7,7 +7,7 @@ import {fieldView,fieldCoordinate} from "./v4FieldScale.js";
 import {fieldSurface,terrainOccludes} from "./v4TerrainSightline.js";
 import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
-import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps,visitorTerrainCandidate,visitorUnderstory,visitorForeground,visitorGrassTufts} from "./v4Habitat.js";
+import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps,visitorTerrainCandidate,visitorUnderstory,visitorForeground,visitorGrassTufts,visitorAtlasShore} from "./v4Habitat.js";
 
 export function light(scene) {
   scene.add(new T.HemisphereLight(0xfff5df, 0xb59886, 1.65));
@@ -371,7 +371,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     ];
   },importedGrass?.material?.clone());
   const solid=habitat?visitorLandscapeProps(habitat,c):null;
-  if(solid){solid.push(...visitorUnderstory(habitat,c,solid));if(extra)solid.push(...visitorForeground(habitat,c,solid));}
+  if(solid){solid.push(...visitorUnderstory(habitat,c,solid));if(extra){solid.push(...visitorForeground(habitat,c,solid));solid.push(...visitorAtlasShore(habitat,solid));}}
   const rockProps=solid?.filter(o=>o.kind==="rock");
   const importedRock=extra?scenery?.stone:null;
   let rocks;
