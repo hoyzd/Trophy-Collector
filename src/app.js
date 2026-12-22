@@ -11,6 +11,7 @@ import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmor
 import {readLocalProfile,exportLocalProfile,installLocalProfile,persistLocalProfile,prepareProfileRelease,saveKey} from "./v4LocalProfile.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
+import {hydrateAtlasAnimals} from "./atlasWildlife.js";
 import {ammoOptions,selectAmmoProfile} from "./v4AmmoProfiles.js";
 import {sightStyle,setSightStyle,sightOptions} from "./v4SightStyle.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
@@ -367,6 +368,7 @@ function render(page = 8) {
       <div class="wallet atlasWallet">${atlasWallet()}</div></header>
       <section class="atlasScreen">${page===12?regionalHub(s,atlasRegion,atlasActivity,atlasMission,atlasGear):
         page===13?regionalSelection(s,lastRegion):expeditionPage(s)}</section>`;
+    if(page===12)hydrateAtlasAnimals(main);
     return;
   }
   current = hunts[Math.min(s.next, 65)];
@@ -380,6 +382,7 @@ function render(page = 8) {
  <div class="wallet">${icon("rank")} <span>Rank ${pad(rank)}</span><i></i>${icon("coin")} ${money(wallet.credits)} <button data-action="page5" class="settings" aria-label="Settings">${icon("settings")}</button></div></header>
  <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article class="page${page}"><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; Rank ${pad(rank)}</small><h2>${titles[page]}</h2>${[2,6,7].includes(page)?accountTabs():""}${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation, fieldBook, boardPage][page]()}</article>`}</section>
  ${page === 8 ? "" : `<nav>${navItem([8, "Camp", "logo"])}${navItem([12,"Region","Campaign"])}${navigation.map(navItem).join("")}</nav>`}`;
+  if(page===11)hydrateAtlasAnimals(main);
   if (tab === 9 && region !== 0 && region !== ohio) {
     const strip=main.querySelector(".destinations");
     const card=strip.querySelector("[aria-pressed=true]");
@@ -943,6 +946,7 @@ function updateAtlasBrief(focus){
   const fragment=document.createRange().createContextualFragment(display);
   const replacement=fragment.querySelector(".atlasBrief");
   map.querySelector(".atlasBrief").replaceWith(replacement);
+  hydrateAtlasAnimals(replacement);
   main.querySelector(".atlasWallet").innerHTML=atlasWallet();
   if(focus==="select")replacement.querySelector("select")?.focus({preventScroll:true});
   if(focus==="gear")replacement.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});

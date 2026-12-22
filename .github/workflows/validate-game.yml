@@ -32,6 +32,7 @@ jobs:
           done
           python test/gear.py
           python test/archery.py
+          python test/atlas_portraits.py
           python test/ohio.py
           python test/whitetail_ragdoll.py
           python test/whitetail_ragdoll_stress.py
@@ -43,5 +44,7 @@ jobs:
         if: always()
         with:
           name: whitetail-ragdoll-sequence
-          path: ragdoll-review/
+          path: |
+            ragdoll-review/
+            atlas-review/
           if-no-files-found: warn
