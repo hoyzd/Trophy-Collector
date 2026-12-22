@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitorDecision,weatherHabitat,visitorVector} from "../src/v4WildlifeFoundation.js";
+import {visitorDecision,weatherHabitat,visitorVector,visitorResourceGoal,visitorShelterGoal} from "../src/v4WildlifeFoundation.js";
 const base={seed:"a".repeat(32),position:{x:0,z:-16},type:"deer",at:100,lastMeal:90,lastDrink:0,lastRest:90};
 test("thirst uses actual water and never drinks on dry ground",()=>{
  const water=(x,z)=>z<-17;
@@ -26,4 +26,41 @@ test("visitor heading moves into depth and can travel straight forward or back",
  assert.deepEqual(visitorVector(p,{x:2,z:-12}),{x:0,z:1});
  assert.equal(visitorVector(p,p),null);
  const v=visitorVector(p,{x:5,z:-20});assert.ok(Math.abs(v.x-.6)<1e-9&&Math.abs(v.z+.8)<1e-9);
+});
+
+test("severe thirst searches beyond the ordinary roaming radius for real water",()=>{
+ const habitat={half:45,far:65},water=(x,z)=>z<=-35;
+ const input={...base,habitat,water};
+ const result=visitorDecision(input);
+ assert.equal(result.mode,"walk");
+ assert.ok(water(result.goal.x,result.goal.z));
+ assert.deepEqual(result,visitorDecision(input));
+});
+test("resource search is bounded and rejects blocked or nonexistent goals",()=>{
+ const p={x:0,z:-16},habitat={half:45,far:65},water=(x,z)=>z<=-35;
+ const goal=visitorResourceGoal(p,habitat,()=>true,water);
+ assert.ok(water(goal.x,goal.z));
+ assert.equal(visitorResourceGoal(p,habitat,()=>false,water),null);
+ assert.equal(visitorResourceGoal(p,{half:15,far:27},()=>true,water),null);
+ assert.equal(visitorResourceGoal(p,habitat,()=>true,()=>false),null);
+});
+test("fatigued visitor can seek distant dry shelter before bedding",()=>{
+ const tree={x:0,z:-36,r:1,tree:true};
+ const input={...base,lastDrink:100,lastMeal:100,lastRest:0,habitat:{half:45,far:65},obstacles:[tree]};
+ const result=visitorDecision(input);
+ assert.equal(result.mode,"walk");
+ const d=Math.hypot(result.goal.x-tree.x,result.goal.z-tree.z);
+ assert.ok(d>=tree.r+.8&&d<4);
+ const arrived=visitorDecision({...input,position:result.goal});
+ assert.equal(arrived.mode,"rest");
+ assert.ok(arrived.duration>=14);
+});
+
+test("narrow tree shelter annulus is sampled directly and blocked cover rejected",()=>{
+ const position={x:0,z:-16},habitat={half:45,far:65},tree={x:0,z:-36,r:1,tree:true};
+ const d=(x,z)=>Math.hypot(x-tree.x,z-tree.z),clear=(x,z)=>d(x,z)>=1.8,shelter=(x,z)=>d(x,z)<4;
+ const goal=visitorShelterGoal(position,habitat,[tree],clear,shelter);
+ assert.ok(goal&&clear(goal.x,goal.z)&&shelter(goal.x,goal.z));
+ assert.equal(visitorShelterGoal(position,habitat,[tree],()=>false,shelter),null);
+ assert.equal(visitorShelterGoal(position,{half:15,far:27},[tree],clear,shelter),null);
 });
