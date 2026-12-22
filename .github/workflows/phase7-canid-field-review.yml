@@ -1,0 +1,40 @@
+name: Independent Ohio canid field review
+on:
+  pull_request:
+    branches: [v4/phase7-wildlife-terrain]
+    paths:
+      - 'test/phase7-canid-field-review.py'
+      - 'src/v4ExpansionCandidateRig.js'
+      - 'src/v4ExpansionMammalModels.js'
+      - 'src/assets/expansion/coyote-1.glb'
+      - 'src/assets/expansion/red-fox-1.glb'
+      - '.github/workflows/phase7-canid-field-review.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright pillow
+          python -m playwright install --with-deps chromium
+          browser="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          echo "CHROMIUM_PATH=$browser" >> "$GITHUB_ENV"
+      - run: |
+          python -m http.server 3000 >/tmp/canid-review-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python test/phase7-canid-field-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ohio-canid-field-review
+          path: canid-field-review/
+          if-no-files-found: warn
