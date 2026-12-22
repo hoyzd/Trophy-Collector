@@ -1,6 +1,6 @@
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
 import {attachCameraPhoto} from "./v4CameraHistory.js";
-import {appearance,fieldPan} from "./v4ImmersionKit.js";
+import {appearance,fieldPan,fieldAudioCue} from "./v4ImmersionKit.js";
 import {annualHunt,preflightTags,inspectionTicket} from "./ohioTags.js";
 import {study,stewardship} from "./v4HerdManagement.js";
 import {ammoProfile,ammoStats,ammoProfiles} from "./v4AmmoProfiles.js";
@@ -175,6 +175,7 @@ export function play(el, h, s, done, save, review) {
     gun=ammoStats(gun,selectedAmmo);
     const badge=document.createElement("span");badge.textContent=" · "+ammoProfiles[selectedAmmo].label;el.querySelector(".weapon")?.append(badge);
   }
+  const wildlifeAudio=(p,kind)=>fieldAudioCue(p,{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y},{kind,sky:visitorSky});
   const trails=[];
   let trail;
   function plotTrail(){
@@ -182,7 +183,7 @@ export function play(el, h, s, done, save, review) {
     if(!trails[i]){
       const layer=new T.Group();
       scene.add(layer);
-      trails[i]={layer,markers:tracks(layer,animate)};
+      trails[i]={layer,markers:tracks(layer,animate,h.free&&!h.ghost?wildlifeAudio:null)};
     }
     for(const item of trails)if(item)item.layer.visible=item===trails[i];
     trail=trails[i].markers;
@@ -1314,7 +1315,12 @@ export function play(el, h, s, done, save, review) {
       a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;a.roamPurpose=choice.purpose;
       if(choice.mode==="walk"&&choice.goal)a.dir=choice.goal.x>=p.x?1:-1;
     }else{delete a.roamGoal;delete a.roamPurpose;}
-    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type,fieldPan(p.x,p.z,yaw));
+    if(Math.random()<.1){
+      if(h.free&&!h.ghost){
+        const cue=wildlifeAudio(p,"call");
+        if(cue.volume>.001)sound("call",cue.volume,a.spec.size,a.spec.name==="Elk"?"elk":a.spec.type,cue.pan);
+      }else sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type,fieldPan(p.x,p.z,yaw));
+    }
   }
   function move(a, dt) {
     if(channel&&a.target&&!channel.ashore){
