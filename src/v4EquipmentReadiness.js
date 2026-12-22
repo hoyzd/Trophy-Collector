@@ -4,14 +4,20 @@ import {repeater} from "./series.js";
 import {alder,bastion,marsh,ranchLever,twinSporting,specialists} from "./specialists.js";
 
 // Canonical game identities, not a region release registry or real equipment guide.
-const classes=Object.freeze({
+const baseClasses={
  rifle:Object.freeze([0,1,2,3,4,repeater,bastion,ranchLever]),
  "lever-action":Object.freeze([repeater,ranchLever]),"double-rifle":Object.freeze([twinSporting]),
  "small-game":Object.freeze([alder]),"heavy-rifle":Object.freeze([bastion]),
  shotgun:Object.freeze([marsh]),bow:Object.freeze([compoundBow,recurveBow,longbow]),
- crossbow:Object.freeze([crossbow]),
- ...Object.fromEntries(Object.entries(specialists).filter(([,model])=>model.classId).map(([id,model])=>[model.classId,Object.freeze([Number(id)])]))
-});
+ crossbow:Object.freeze([crossbow])
+};
+const stagedClasses=Object.create(null);
+for(const [id,model] of Object.entries(specialists)){
+ if(!model.classId)continue;
+ if(Object.hasOwn(baseClasses,model.classId))throw Error("Game equipment class overlaps canonical IDs");
+ (stagedClasses[model.classId]??=[]).push(Number(id));
+}
+const classes=Object.freeze({...baseClasses,...Object.fromEntries(Object.entries(stagedClasses).map(([kind,ids])=>[kind,Object.freeze(ids)]))});
 const validId=id=>Number.isSafeInteger(id)&&id>=0&&typeof rifles[id]==="string";
 export function equipmentClassModels(id){return Object.hasOwn(classes,id)?classes[id].filter(validId):[];}
 export function equipmentClasses(id){return validId(id)?Object.keys(classes).filter(k=>classes[k].includes(id)):[];}

@@ -25,3 +25,10 @@ test("Frontier Whisper candidate preserves catalog and save identity",()=>candid
 test("Meridian Traverse candidate preserves catalog and save identity",()=>candidate(19,"Meridian Traverse","straight-pull","straight"));
 test("Meridian Heritage Block candidate preserves catalog and save identity",()=>candidate(20,"Meridian Heritage Block","falling-block","block"));
 test("Apex Field Sport candidate preserves catalog and save identity",()=>candidate(21,"Apex Field Sport","ar","sport"));
+test("all candidate identities retain distinct class ownership; future classes are not fabricated",()=>{
+ const newIds=Object.entries(specialists).filter(([,m])=>m.prop).map(([id])=>Number(id));
+ assert.deepEqual(newIds,[15,16,17,18,19,20,21]);
+ assert.equal(new Set(newIds.map(id=>specialists[id].classId)).size,7);
+ assert.deepEqual(equipmentClassModels("spear"),[]);
+ assert.deepEqual(equipmentClassModels("slingshot"),[]);
+});
