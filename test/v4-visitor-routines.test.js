@@ -85,3 +85,20 @@ test("resource arrivals require real water or shelter until close enough to repl
  assert.equal(visitorArrival(shelter,shelter,"shelter",dry,[tree]),true);
  assert.equal(visitorArrival({x:0,z:-35.7},shelter,undefined,dry,[]),true);
 });
+
+import {visitorActivityExpiry} from "../src/v4WildlifeFoundation.js";
+test("purposeful trips and sustained activities get bounded completion time",()=>{
+ const expire=(choice,at=90,expires=100)=>visitorActivityExpiry(expires,100,at,choice);
+ assert.equal(expire({mode:"walk",purpose:"water",duration:28}),120);
+ assert.equal(expire({mode:"walk",purpose:"shelter",duration:28}),120);
+ assert.equal(expire({mode:"walk",purpose:"family",duration:28}),120);
+ assert.equal(expire({mode:"rest",duration:30}),122);
+ assert.equal(expire({mode:"drink",duration:14}),106);
+ assert.equal(expire({mode:"graze",duration:14}),106);
+ assert.equal(expire({mode:"watch",duration:30}),100);
+ assert.equal(expire({mode:"walk",purpose:"group",duration:30}),100);
+ assert.equal(expire({mode:"walk",purpose:"water",duration:90},150,155),160);
+ assert.equal(expire({mode:"rest",duration:30},160,160),160);
+ assert.equal(expire({mode:"rest",duration:NaN}),100);
+ assert.equal(visitorActivityExpiry(Infinity,Infinity,90,{mode:"rest",duration:20}),Infinity);
+});
