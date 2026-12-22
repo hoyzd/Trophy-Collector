@@ -467,7 +467,7 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   const [mass,years,length]=traits[spec.name];
   const dna=life.dna??genome(seed),d=decode(dna);
   const r=randomStream(seed+"/body");
-  const prime=years*(.32+.16*d.prime);
+  const prime=spec.name==="Snowshoe hare"?.80+.28*d.prime:years*(.32+.16*d.prime);
   const age=life.months===undefined?Math.round(prime*(.84+r()*.72)*12)/12:life.months/12;
   const maturity=Math.min(1,age/prime),vigor=1-.32*Math.max(0,(age/years-.72)/.28);
   const sex=life.sex||"Male", female=sex==="Female";
@@ -485,16 +485,16 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   const variation=!boss&&axes&&life.mutationVersion===1&&validVariationDNA(life.variationDNA)?life.variationDNA:null;
   const intents=variation?variationIntent(variation,wildlifeFamily(spec,traits[spec.name],sex)):[];
   const frameBoost=intents.includes("Exceptional body frame")?1.08:1;
-  const size=(life.size||1)*frameBoost*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
+  const size=(life.size||1)*frameBoost*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?(spec.name==="Snowshoe hare"?1.04:.89):1);
   const g={unit:(spec.physicalModel===true?1:spec.size)*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
     maturity,vigor,health,nutrition,month:life.month??9,year:(life.year??0)-((life.month??9)<3?1:0),
     kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
   if(spec.name==="Pronghorn")g.year=life.year??0;
-  if(spec.name==="Marmot"){
+  if(spec.name==="Marmot"||spec.name==="Snowshoe hare"){
     // This small adult weighs only a few kg; preserve real individual
     // body differences instead of collapsing all juveniles to 1kg.
-    g.kg=Math.max(.2,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor*10)/10);
+    g.kg=Math.max(spec.name==="Snowshoe hare"?.1:.2,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor*10)/10);
   }
   if(axes&&!boss)g.generatorVersion=wildlifeRevision;
   if(variation){g.mutationVersion=1;g.variationDNA=variation;g.frame*=frameBoost===1?1:1.04;}
