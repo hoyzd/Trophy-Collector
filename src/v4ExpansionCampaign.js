@@ -71,12 +71,12 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
    const entry=ready.get(slot);if(!entry||canLaunch(slot,kind,id)!==true)return null;
    if(kind==="trophy"){
     const p=entry.trophies.find(t=>t.id===id);if(!p)return null;
-    return {kind,title:p.title,requiredClass:p.requiredClass,models:p.models.slice(),reward:p.reward,xp:p.xp};
+    return {kind,title:p.title,site:p.site,requiredClass:p.requiredClass,models:p.models.slice(),reward:p.reward,xp:p.xp};
    }
    const job=entry.draft.jobs.find(j=>j.id===id);if(!job)return null;
    const bound=bindReviewedContract(job,entry.runtime,engine);if(!bound)return null;
    const j=bound.contract;
-   return {kind,title:j.title,task:j.task,intro:j.intro,survey:j.survey,requiredClass:j.requiredClass??null,
+   return {kind,title:j.title,site:j.site,task:j.task,intro:j.intro,survey:j.survey,requiredClass:j.requiredClass??null,
     models:j.requiredClass?(entry.runtime.modelsByClass[j.requiredClass]??[]).slice():[],reward:j.reward,xp:j.xp};
   },
   contract,

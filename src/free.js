@@ -3,6 +3,7 @@ import {expansionHarvestSite,validHarvestRegion} from "./v4ExpansionHarvestRegio
 import {validContact} from "./impact.js";
 import {validGenes} from "./genetics.js";
 import {currentBodyVersion} from "./wildlife.js";
+import {expansionGearMatches} from "./v4ExpansionGear.js";
 import {recordQuality} from "./v4PropertyManagement.js";
 import {annualHunt,settleTag} from "./ohioTags.js";
 import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
@@ -29,9 +30,9 @@ export function fieldValue(spec, genes) {
   const base = tuning.base + tuning.mass * spec.size + (spec.hostile ? tuning.dangerous : 0);
   return Math.round(base * tuning.quality[genes?.tier ?? 0]);
 }
-export function effectiveness(kit,c,spec) {
+export function effectiveness(kit,c,spec,site) {
   const total = Object.values(tuning.weight).reduce((a,b)=>a+b,0);
-  return kit.reduce((sum,item)=>sum+(matches(item,c,spec)?
+  return kit.reduce((sum,item)=>sum+((c>=8?expansionGearMatches(item,c,site,spec):matches(item,c,spec))?
     (tuning.weight[item.slot]||0)*(item.tier===2?1:tuning.fieldStrength):0),0)/total;
 }
 export function plan(state,destination,ids,gun) {

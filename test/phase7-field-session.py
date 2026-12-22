@@ -41,6 +41,7 @@ with sync_playwright() as p:
       const field=document.querySelector('#field');
       field.className='';field.querySelector('#pausePanel').hidden=true;field.querySelector('#collect').hidden=true;
       for(const id of ['fire','scope','reload'])field.querySelector('#'+id).hidden=false;
+      if(!field.querySelector('#fieldShift')){const controls=document.createElement('div');controls.id='fieldShift';controls.hidden=true;controls.innerHTML='<button data-shift="-1">‹</button><button data-shift="1">›</button>';field.append(controls);}
       if(!field.querySelector('#recoverAnimal')){
         const btn=document.createElement('button');btn.id='recoverAnimal';btn.hidden=true;btn.textContent='Recover';
         field.append(btn);
@@ -60,8 +61,9 @@ with sync_playwright() as p:
       if(!window.phase7RayOriginal)window.phase7RayOriginal=T.Raycaster.prototype.setFromCamera;
       T.Raycaster.prototype.setFromCamera=function(coords,camera){
         const f=window.phase7FieldFixture;
-        const actor=f?.observed.find(a=>a.root?.parent&&a.spec&&(!a.paid)&&
-          (f.kind==='harvest'||a.mode!=='down'));
+        if(f&&camera?.isPerspectiveCamera)f.cameraX=camera.position.x;
+        const candidates=f?.observed.filter(a=>a.root?.parent&&a.spec&&!a.paid&&(f.kind==='harvest'||a.mode!=='down'))??[];
+        const actor=f?.kind==='harvest'?(candidates.find(a=>a.mode==='down')??candidates[0]):candidates[Math.floor(performance.now()/1500)%Math.max(1,candidates.length)];
         if(actor&&actor.torso&&camera?.isPerspectiveCamera&&Math.abs(coords.x)<.01&&Math.abs(coords.y)<.01){
           const point=actor.torso.getWorldPosition(new T.Vector3());
           camera.lookAt(point);camera.updateMatrixWorld(true);
@@ -81,11 +83,17 @@ with sync_playwright() as p:
         expect(page.locator("#scope")).to_be_hidden()
         page.wait_for_function("phase7FieldFixture.done || phase7FieldFixture.observed.some(a=>a.spec&&a.root.parent)")
         assert not page.evaluate("phase7FieldFixture.done"),page.evaluate("({error:phase7FieldFixture.error,saveError:phase7FieldFixture.saveError})")
+        expect(page.locator("#fieldShift")).to_be_visible()
+        move=page.locator('#fieldShift [data-shift="1"]').bounding_box()
+        page.mouse.move(move["x"]+move["width"]/2,move["y"]+move["height"]/2)
+        page.mouse.down();page.wait_for_timeout(650);page.mouse.up()
         page.tap("#binoculars")
+        page.screenshot(path=out/"survey-field-entry.png")
         page.wait_for_function("phase7FieldFixture.session.progress()?.complete || phase7FieldFixture.done",timeout=90000)
         page.screenshot(path=out/"survey-actual-render.png")
         page.wait_for_function("phase7FieldFixture.done")
-        sight=page.evaluate("({result:phase7FieldFixture.result,error:phase7FieldFixture.error,saveOk:phase7FieldFixture.saveOk,saveError:phase7FieldFixture.saveError})")
+        sight=page.evaluate("({result:phase7FieldFixture.result,error:phase7FieldFixture.error,saveOk:phase7FieldFixture.saveOk,saveError:phase7FieldFixture.saveError,cameraX:phase7FieldFixture.cameraX})")
+        assert sight["cameraX"]>0,sight
         assert sight["saveOk"] and not sight["error"] and sight["result"]["complete"],sight
         assert len(sight["result"]["proof"]["events"])==1,sight
         page.evaluate(async_setup,"harvest")

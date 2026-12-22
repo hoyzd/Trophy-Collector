@@ -34,6 +34,8 @@ import {selectOutstandingRule,qualifiesResident,entryRangeAllowed} from "./v4Exp
 import {expansionEncounterOrder} from "./v4ExpansionEcology.js";
 import {acceptsRegionalShed} from "./v4ExpansionShedLocation.js";
 import {fieldView} from "./v4FieldScale.js";
+import {lateralLimit,lateralStep} from "./v4FieldReposition.js";
+import {expansionGearMatches} from "./v4ExpansionGear.js";
 import {stalking,openLane,pursuitRole} from "./predators.js";
 import {pose,turn,collapse,woundStyle,woundPace} from "./motion.js";
 import {decode} from "./dna.js";
@@ -189,8 +191,8 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   const variableGlass=h.free&&!h.ghost&&!h.regional;
   let binocularPower = h.framing?.glass??(farm && account.stock.optics ? 12 : 8);
   const glassLevels=binocularPower===12?[2,4,8,12]:[2,4,8];
-  const ranging = farm && equipment("range");
-  const support = farm && equipment("support");
+  const ranging = (farm||fieldSession) && equipment("range");
+  const support = (farm||fieldSession) && equipment("support");
   let powerIndex=0, nextRange=0, lastRange=-Infinity;
   let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
   const cats=h.free&&!farm&&h.species.some(s=>s.type==="cat"||s.type==="mane");
@@ -257,7 +259,18 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     el.dataset.weapon=equipped;
   }).catch(error=>console.warn("Using original field rifle",error));
   if (cover) el.classList.add(cover);
-  camera.position.y = (fieldSession?animate.height(0,0):0)+(cover==="stand" ? 3.3 : cover==="blind"&&fieldSession?1.15:1.46);
+  const viewpointHeight=cover==="stand" ? 3.3 : cover==="blind"&&fieldSession?1.15:1.46;
+  camera.position.y = (fieldSession?animate.height(0,0):0)+viewpointHeight;
+  const shiftLimit=fieldSession?lateralLimit({habitat:animate.habitat,cover}):0;
+  let shiftInput=0;
+  const shiftControls=el.querySelector("#fieldShift");
+  if(shiftControls){
+    shiftControls.hidden=!shiftLimit;
+    for(const button of shiftControls.querySelectorAll("[data-shift]")){
+      button.onpointerdown=e=>{e.preventDefault();button.setPointerCapture(e.pointerId);shiftInput=Number(button.dataset.shift);};
+      button.onpointerup=button.onpointercancel=button.onlostpointercapture=()=>{shiftInput=0;};
+    }
+  }
   camera.rotation.order = "YXZ";
   const ray = new T.Raycaster(),
     zero = new T.Vector2(),
@@ -360,6 +373,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       $("power").hidden=!glass||!variableGlass;
       $("power").textContent=binocularPower+"×";
     }
+    if(fieldSession&&$("rangeRead"))$("rangeRead").hidden=!ranging;
     if(!farm)return;
     $("lessPower").hidden=$("power").hidden||binocularPower===glassLevels[0];
     $("rangeRead").hidden=!ranging;
@@ -472,7 +486,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
   function spawn(spec, index, target,record,entry,trophyActor=false) {
     if(fieldSession)target=freeField?true:huntField?!!(trophy?trophyActor:huntField.target(spec)):false;
     const job=record && racks?.take(record);
-    let genes = trophyActor?JSON.parse(JSON.stringify(trophy.genes)):job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record,fieldSession?h.c:undefined):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec) : 0,target && h.boss));
+    let genes = trophyActor?JSON.parse(JSON.stringify(trophy.genes)):job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record,fieldSession?h.c:undefined):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec,expansionSite) : 0,target && h.boss));
     if(farm && record?.injury?.genes && (record.injury.pendingTag || wildlife.seconds-record.injury.at<recoverySeconds))
       genes=record.injury.genes;
     if (target && index === 0 && h.minimum)
@@ -746,7 +760,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     for(const spec of new Set([first,...candidates])){
       if(!spec)continue;
       if(animate.habitat&&herd.filter(b=>b.spec===spec&&b.mode!=="down").length>=herdGoal(spec))continue;
-      const record=visitor(wildlife,h.c,spec,effectiveness(h.kit,h.c,spec),active,Math.random,rule&&spec.name===rule.where.species?(a,tick)=>qualifiesResident(a,tick,rule.where):undefined,expansionSite);
+      const record=visitor(wildlife,h.c,spec,effectiveness(h.kit,h.c,spec,expansionSite),active,Math.random,rule&&spec.name===rule.where.species?(a,tick)=>qualifiesResident(a,tick,rule.where):undefined,expansionSite);
       if(record){
         const leader=spawn(spec,0,true,record,entry);
         if(animate.habitat&&!lead)for(const companion of visitorCompanions(wildlife,h.c,spec,record,active,Math.min(rigBudget()-herd.length,herdGoal(spec)-herd.filter(b=>b.spec===spec&&b.mode!=="down").length),Math.random,expansionSite))
@@ -1375,7 +1389,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       const order=deer && stewardship(deer,tick);
       const dir=ray.ray.direction,yaw=target.root.rotation.y;
       reader.read(target,t,{special:!!(h.boss||h.ghost||h.trial||h.regional),power:binocularPower,advanced:!!account.stock.optics,ageMonths:residentAge,
-        sky:farm?conditions(wildlife):undefined,distanceM:nearest,rangefinder:!!ranging,
+        sky:farm?conditions(wildlife):fieldSession?visitorSky:undefined,distanceM:nearest,rangefinder:!!ranging,
         broadside:Math.abs(dir.z*Math.cos(yaw)+dir.x*Math.sin(yaw)),
         behavior,watched:!!farm?.watch&&farm.watch===target.record?.seed,
         ticket:annual?()=>inspectionTicket(account,deer):undefined,
@@ -1407,7 +1421,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
     paused = value;
     cancelArcheryView();
     releaseBreath();
-    keys = {};
+    keys = {};shiftInput=0;
     reset();
     drag = null;
     $("pausePanel").hidden = !paused;
@@ -1898,7 +1912,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       const rate=farm && !h.ghost ? ohioRate:1;
       const nextBio=biology(wildlife)+dt*rate;
       if(!h.ghost && nextBio>=(calendar(wildlife).tick+1)*monthSeconds){
-        advance(wildlife,dt,species,active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec):0,rate);
+        advance(wildlife,dt,species,active,(c,spec)=>c===h.c?effectiveness(h.kit,c,spec,expansionSite):0,rate);
         nextFarm=0;
         racks?.clear();
         for(const a of herd){
@@ -1962,6 +1976,14 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
       } else if (reason) return end(reason);
     }
     trail.update(t,dt,farm?herd.filter(visible):herd);
+    if(shiftLimit&&!finish){
+      const previous=camera.position.x,input=shiftInput||((keys.KeyD||0)-(keys.KeyA||0));
+      camera.position.x=lateralStep(previous,input,dt,{limit:shiftLimit,obstacles:animate.obstacles,water:animate.water,z:camera.position.z});
+      camera.position.y=animate.height(camera.position.x,camera.position.z)+viewpointHeight;
+      // Moving outside concealment adds a genuine perception cue, not merely
+      // a camera animation. Blinds hide most of the small permitted shift.
+      pan+=Math.abs(camera.position.x-previous)*(cover==="blind"?.16:.65);
+    }
     let f = dt * s.sensitivity * (glass ? 1.04/binocularPower : zoom ? 1/magnifications[powerIndex] : 1.15);
     yaw = T.MathUtils.clamp(
       yaw -
@@ -2043,7 +2065,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null) {
             ray.set(camera.position,delta.normalize());
             seen=!animate.blocked(ray,distance);
           }
-          const tier=slot=>{const item=equipment(slot);return item&&matches(item,h.c,a.spec)?item.tier:0;};
+          const tier=slot=>{const item=equipment(slot);return item&&(fieldSession?expansionGearMatches(item,h.c,expansionSite,a.spec):matches(item,h.c,a.spec))?item.tier:0;};
           const cue=visitorPerception({x,z,sky:visitorSky,type:a.spec.type,temper:Math.min(1,a.temper+.35*visitorLearned(wildlife,a.record)),cover,camo:tier("camo"),control:tier("control"),moving:sweep,lineOfSight:seen});
           const neighbor=herd.some(b=>b!==a&&b.spec===a.spec&&b.mode==="flee"&&p.distanceToSquared(b.root.position)<64);
           const state=visitorConcern(a.concern,cue,neighbor);

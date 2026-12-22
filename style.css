@@ -2137,3 +2137,5 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 #field #recoverAnimal[hidden],#field:has(#pausePanel:not([hidden])) #recoverAnimal{display:none}
 
 .expansionTrophyBoard{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0;text-align:center}.expansionPlaque{min-height:40px;background:#55452c;border:1px solid #b39a60;border-radius:8px;display:grid;place-items:center}.expansionPlaque.final{grid-column:2/4;grid-row:1}.expansionPlaque:not(.final){grid-row:2}.expansionPlaque span{color:#ebd5a0;font-size:20px}
+
+#fieldShift{position:absolute;left:var(--left);bottom:36%;display:flex;gap:5px;z-index:4;touch-action:none}#fieldShift[hidden],#field:has(#pausePanel:not([hidden])) #fieldShift{display:none}#field #fieldShift button{position:static;width:44px;height:44px;border-radius:8px;font-size:24px;touch-action:none}

@@ -3,13 +3,14 @@ import {validObjective} from "./v4ExpansionObjectives.js";
 import {fieldSupplies,matches,scopeFits} from "./supplies.js";
 import {archeryAllowed} from "./v4Archery.js";
 import {expansionSiteWildlifeWeight} from "./v4ExpansionEcology.js";
+import {expansionGearMatches} from "./v4ExpansionGear.js";
 import {marsh} from "./specialists.js";
 import {supported} from "./wildlife.js";
 import {regions} from "./game.js";
-export function expansionFieldKit(account,region,roster,ids,gun){
+export function expansionFieldKit(account,region,roster,ids,gun,site){
  if(!account||!Array.isArray(ids)||!Array.isArray(roster)||!roster.length)return null;
  const kit=ids.map(id=>fieldSupplies.find(item=>item.id===id));
- if(kit.some(item=>!item||!account.stock?.[item.id]||!roster.some(spec=>matches(item,region,spec))||item.slot==="scope"&&!scopeFits(gun,item.id))||
+ if(kit.some(item=>!item||!account.stock?.[item.id]||!roster.some(spec=>expansionGearMatches(item,region,site,spec))||item.slot==="scope"&&!scopeFits(gun,item.id))||
  new Set(kit.map(item=>item.slot)).size!==kit.length)return null;
  return kit;
 }
@@ -33,7 +34,7 @@ export function prepareExpansionHunt(state,launch,ids=[]){
  if(trophy&&(!roster.some(spec=>spec.name===trophy.species&&expansionSiteWildlifeWeight(job.region,spec,job.site)>0)||trophy.region!==job.region||trophy.site!==job.site||trophy.id!==job.id||!trophy.models.includes(launch.equipped)))return null;
  const artifacts=job.artifacts??[];
  if(job.objective.requirements.some(r=>r.kind==="evidence"&&!artifacts.some(a=>a.id===r.where.evidenceId&&a.site===job.site)))return null;
- const kit=expansionFieldKit(account,job.region,roster,ids,launch.equipped);if(!kit)return null;
+ const kit=expansionFieldKit(account,job.region,roster,ids,launch.equipped,job.site);if(!kit)return null;
  return {free:true,c:job.region,expansionField:{...field},i:job.site,ohio:false,kit,species:roster.slice(),gun:launch.equipped,
  ...(launch.equipped===marsh?{shell:account.shell??"slug"}:{}),minimum:0,time:trophy?.time??300,title:job.title,...(trophy?{expansionTrophy:trophy,boss:true}:{}),
  expansionArtifacts:artifacts.map(a=>({...a})),expansionLeads:[...new Set(job.objective.requirements.map(r=>r.where.species))]};
@@ -45,7 +46,7 @@ export function prepareExpansionFreeHunt(state,slot,site,gun,ids,access){
  if(access?.available!==true||access.complete!==true||slot<8||!Number.isSafeInteger(gun)||!state?.freeHunt?.gear?.[gun]||!archeryAllowed(gun,slot,true))return null;
  const field=expansionSiteForSlot(slot,site),roster=regions[slot];
  if(!field||!roster?.length||roster.some(spec=>!supported(spec)))return null;
- const kit=expansionFieldKit(state.freeHunt,slot,roster,ids,gun);if(!kit)return null;
+ const kit=expansionFieldKit(state.freeHunt,slot,roster,ids,gun,site);if(!kit)return null;
  return {free:true,c:slot,expansionField:{id:field.id,site},expansionFree:true,i:site,ohio:false,kit,species:roster.slice(),gun,
  ...(gun===marsh?{shell:state.freeHunt.shell??"slug"}:{}),minimum:0,time:Infinity,title:field.name};
 }

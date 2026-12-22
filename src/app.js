@@ -278,7 +278,7 @@ try {
   if(remembered!==null && order.includes(Number(remembered)))atlasRegion=Number(remembered);
 } catch {}
 let lastRegion=atlasRegion, atlasActivity, atlasMission, atlasGear;
-let expansionState,expansionController,expansionSlot,activeExpansion;
+let expansionState,expansionController,expansionSlot,activeExpansion,expansionSelection={};
 function campaignExpansion(){
   if(expansionState!==s){
     expansionState=s;
@@ -386,7 +386,7 @@ function render(page = 8) {
       <strong>${icon("logo")} <span>Trophy Collector</span></strong>
       <div class="wallet atlasWallet">${atlasWallet()}</div></header>
       <section class="atlasScreen">${page===12?regionalHub(s,atlasRegion,atlasActivity,atlasMission,atlasGear):
-        page===13?regionalSelection(s,lastRegion,expansionAtlasRows(campaignExpansion())):page===15?expansionSurveyMenu(campaignExpansion(),expansionSlot,s.freeHunt,rifles,toast):expeditionPage(s)}</section>`;
+        page===13?regionalSelection(s,lastRegion,expansionAtlasRows(campaignExpansion())):page===15?expansionSurveyMenu(campaignExpansion(),expansionSlot,s.freeHunt,rifles,toast,expansionSelection):expeditionPage(s)}</section>`;
     if(page===12)hydrateAtlasAnimals(main);
     return;
   }
@@ -760,9 +760,9 @@ async function start(h,expansion=null) {
  ${h.ohio||h.free?'<button id="power" aria-label="Change binocular magnification" hidden></button>':""}
  <button id="breathHold" hidden aria-pressed="false" aria-label="Hold for in-game stability" title="Hold to steady · H">${icon("breath")}<span id="breathCharge">100%</span></button>
  <div id="scopeZoom" hidden><output id="scopeMin"></output><input id="scopeSlider" type="range" min="0" max="0" step="1" value="0" aria-label="Scope magnification"><output id="scopeMax"></output><output id="scopeValue" aria-hidden="true"></output></div>
- ${h.ohio?`<output id="rangeRead" hidden></output><button id="farmButton" title="Property map" aria-label="Property map">${icon("map")}</button><div id="farmMap" hidden></div>`:""}
+ ${h.ohio||expansion?'<output id="rangeRead" hidden></output>':""}${h.ohio?`<button id="farmButton" title="Property map" aria-label="Property map">${icon("map")}</button><div id="farmMap" hidden></div>`:""}
  <button hidden id="lure"></button><button hidden id="collect">Collect</button>${expansion&&!expansion.launch?.contract?.survey?'<button hidden id="recoverAnimal" aria-label="Recover identified animal">Recover</button>':""}<button id="binoculars" aria-label="Binoculars" aria-pressed="false" title="Binoculars">${icon("optics")}<span id="glassBadge">8×</span></button><div id="inspection"></div><button id="receipt" hidden></button><div class="weapon">${icon("Armory")}${rifles[h.free||h.regional?h.gun:s.gun]}</div><div id="reticle"></div><div id="notice"></div><div id="bearing"></div>
- <div id="stick"><i></i></div><button id="scope" aria-label="Scope" aria-pressed="false" title="Scope">${icon("scope")}<span id="scopeBadge">4×</span></button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
+ <div id="stick"><i></i></div>${expansion?'<div id="fieldShift" hidden aria-label="Reposition in cover"><button data-shift="-1" aria-label="Move left">‹</button><button data-shift="1" aria-label="Move right">›</button></div>':""}<button id="scope" aria-label="Scope" aria-pressed="false" title="Scope">${icon("scope")}<span id="scopeBadge">4×</span></button><button id="fire" aria-label="Fire">${icon("aim")}</button><button id="reload" aria-label="Reload">${icon("reload")}<span id="ammo"></span></button>
  <div id="pausePanel" class="modal" hidden><h2>Paused</h2>${slider()}<label>Scope sight picture <select data-sight-style>${sightOptions(s)}</select></label><button id="review" hidden>Review harvest</button><button id="resume" class="gold">Resume</button><button id="quit">Leave hunt</button></div>
  <div class="rotate">Rotate your phone to landscape ${btn("Back", "leave")}</div></div>`;
   try {
@@ -908,6 +908,12 @@ main.onchange = async (e) => {
       save();
     }
     return;
+  }
+  if(tab===15&&["expansionFreeSite","expansionSurveyWeapon"].includes(e.target.id)){
+    expansionSelection={...expansionSelection,kit:[...main.querySelectorAll(".expansionKit")].map(el=>el.value).filter(Boolean)};
+    if(e.target.id==="expansionFreeSite")expansionSelection.site=Number(e.target.value);
+    else expansionSelection.gun=Number(e.target.value);
+    return render(15);
   }
   if(e.target.id==="atlasMission"&&tab===12){
     atlasMission=e.target.value;
@@ -1064,13 +1070,14 @@ async function handleAction(a,e) {
   }
   if(a.startsWith("atlasExpansionRegion")){
     if(tab!==13||!expansionAtlasRows(campaignExpansion()).some(row=>row.slot===n))return;
-    expansionSlot=n;toast="";return render(15);
+    expansionSlot=n;expansionSelection={site:0,gun:s.freeHunt.gun};toast="";return render(15);
   }
   if(a==="atlasExpansionFree"){
     if(tab!==15)return;
     const controller=campaignExpansion(),site=Number(main.querySelector("#expansionFreeSite")?.value),gun=Number(main.querySelector("#expansionSurveyWeapon")?.value);
     if(!Number.isSafeInteger(site)||!Number.isSafeInteger(gun))return;
-    const handle=controller.openFree(expansionSlot,site,gun,[]);
+    const kit=[...main.querySelectorAll(".expansionKit")].map(el=>el.value).filter(Boolean);
+    const handle=controller.openFree(expansionSlot,site,gun,kit);
     return handle?start(handle.hunt,handle):undefined;
   }
   if(a==="atlasExpansionStart"){
@@ -1079,7 +1086,8 @@ async function handleAction(a,e) {
     if(!mission||!["contract","trophy"].includes(mission.kind))return;
     const gun=Number(main.querySelector("#expansionSurveyWeapon")?.value);
     if(!Number.isSafeInteger(gun)||!s.freeHunt.gear[gun])return;
-    const handle=mission.kind==="trophy"?controller.openTrophy(expansionSlot,mission.id,gun,[]):controller.openContract(expansionSlot,mission.id,gun,[]);
+    const kit=[...main.querySelectorAll(".expansionKit")].map(el=>el.value).filter(Boolean);
+    const handle=mission.kind==="trophy"?controller.openTrophy(expansionSlot,mission.id,gun,kit):controller.openContract(expansionSlot,mission.id,gun,kit);
     return handle?start(handle.hunt,handle):undefined;
   }
   if(a.startsWith("atlasRegion"))return openAtlas(n);
