@@ -1,3 +1,4 @@
+import {expansionMammalGroupMax} from "./v4ExpansionMammals.js";
 import {captureHabitat} from "./v4PropertyManagement.js";
 import {archiveRelative,validFarmPedigree,beginFarmYear,recordFarmEvent,validFarmReports,archiveLineage,validLineage} from "./v4FarmEvidence.js";
 import {validStudies} from "./v4HerdManagement.js";
@@ -13,7 +14,7 @@ import {visitorLearned,visitorPressureValid} from "./v4Habitat.js";
 export const monthSeconds=30, capacity=9;
 export const herdTarget=76;
 // Design targets are ecological maxima, not guaranteed simultaneous rigs.
-const groupTargets={Whitetail:15,Mule:12,Elk:25,Moose:2,Zebra:20,Wildebeest:40,Impala:30,Gazelle:24,Buffalo:25,Elephant:12,Lion:8,Leopard:2,Cheetah:3,Kudu:8,Eland:16,Warthog:6,Giraffe:10,Waterbuck:12,Lechwe:20,Hippo:8,Crocodile:2,Oryx:16,Springbok:30,Ostrich:8,Rhino:2,Bongo:3,Okapi:1,Duiker:1,Bushpig:4,Sitatunga:3};
+const groupTargets={Whitetail:15,Mule:12,Elk:25,Moose:2,Zebra:20,Wildebeest:40,Impala:30,Gazelle:24,Buffalo:25,Elephant:12,Lion:8,Leopard:2,Cheetah:3,Kudu:8,Eland:16,Warthog:6,Giraffe:10,Waterbuck:12,Lechwe:20,Hippo:8,Crocodile:2,Oryx:16,Springbok:30,Ostrich:8,Rhino:2,Bongo:3,Okapi:1,Duiker:1,Bushpig:4,Sitatunga:3,...expansionMammalGroupMax};
 export const herdGoal=spec=>groupTargets[typeof spec==="string"?spec:spec?.name]??4;
 export const populationLimit=(c,spec,w)=>+c===ohio?88:w?.visitorCensus?.[c]===1?Math.max(capacity,2*herdGoal(spec)):capacity;
 export const seasonName=month=>["Winter","Spring","Summer","Autumn"][Math.floor(((month+1)%12)/3)];
