@@ -222,6 +222,7 @@ function refreshLoadoutBrief(){
 }
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
+  const selectedGun=archeryAllowed(a.gun,region,true)?a.gun:0;
   const options=fieldSupplies.filter(item=>(region!==ohio||["scope","support","range"].includes(item.slot)||["corn","lure"].includes(item.base))&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
   const destinations=[ohio, ...chapters.map((_,i)=>i).filter(i=>i!==ohio)];
   return `${seriesLink()}<div class="destinations" aria-label="Hunting regions" role="group">
@@ -232,9 +233,9 @@ function preparation() {
   <div id="loadout" class="choices"><label>Region<select id="region">${chapters.map((name,c)=>
     `<option value="${c}" ${c===region?"selected":""}>${name} · ${c+1}</option>`).join("")}</select></label>
   <label>Weapon<select id="weapon">${rifles.map((name,i)=>a.gear[i]&&archeryAllowed(i,region,true)?
-    `<option value="${i}" ${i===a.gun?"selected":""}>${name}</option>`:"").join("")}</select></label>
-  ${a.gear[marsh]?shellSelector(a,a.gun!==marsh):""}
-  <div id="ammoProfileChoice">${ammoSelector(a,a.gun)}</div>
+    `<option value="${i}" ${i===selectedGun?"selected":""}>${name}</option>`:"").join("")}</select></label>
+  ${a.gear[marsh]?shellSelector(a,selectedGun!==marsh):""}
+  <div id="ammoProfileChoice">${ammoSelector(a,selectedGun)}</div>
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
     ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,a.gun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
