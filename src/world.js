@@ -1,5 +1,5 @@
 import {skylineRidges} from "./v4ExpansionSkyline.js";
-import {expansionSite,expansionHeight,expansionWater} from "./v4ExpansionTerrain.js";
+import {expansionSite,expansionHeight,expansionWater,expansionWaterBoundary} from "./v4ExpansionTerrain.js";
 import {fieldView,fieldCoordinate} from "./v4FieldScale.js";
 import {fieldSurface,terrainOccludes} from "./v4TerrainSightline.js";
 import * as T from "../vendor/three.module.min.js";
@@ -169,15 +169,20 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
   // Offset patches keep the reflected highlights inexpensive on mobile.
+  const boundary=extra?expansionWaterBoundary(extra):[];
+  const surfaceGeometry=boundary.length?new T.ShapeGeometry(new T.Shape(boundary.map(([x,z])=>new T.Vector2(x,-z)))):new T.CircleGeometry(1,64);
   let pool = new T.Mesh(
-    new T.CircleGeometry(1, 64),
+    surfaceGeometry,
     new T.MeshStandardMaterial({
       color: wet ? 0x628d84 : 0x958e68,
       roughness: 0.24,
     }),
   );
-  pool.position.set(extra?.water?.x??0, 0.012, extra?.water?.z??-(wet ? 24 : 26));
-  pool.scale.set(extra?.water?.rx??(wet ? 24 : 10), extra?.water?.rz??7, 1);
+  if(boundary.length){pool.position.set(0,.012,0);}
+  else{
+    pool.position.set(extra?.water?.x??0, 0.012, extra?.water?.z??-(wet ? 24 : 26));
+    pool.scale.set(extra?.water?.rx??(wet ? 24 : 10), extra?.water?.rz??7, 1);
+  }
   if(extra&&!extra.water)pool.visible=false;
   pool.rotation.x = -Math.PI / 2;
   scene.add(pool);
@@ -221,10 +226,17 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   ]).filter(([x,h,z])=>!habitat||!solidWater(x,z));
   if(habitat)for(const t of visitorCover(habitat))if(!solidWater(t.x,t.z))trees.push([t.x,extra?Math.min(t.h,extra.treeHeight*1.15):t.h,t.z]);
   if(!extra)trees.push([-10, 5, -15], [13, 6, -17]);
-  for(const [x,h,z] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*.057,tree:true});
+  // Physical sapling placements are deterministic and identical even
+  // without their optional alpha textures. Do not scale a sapling source
+  // into a mature tree: use it for natural understory/young growth only.
+  if(extra&&(extra.treeKind==="conifer"||extra.treeKind==="alpine")){
+    trees=trees.map(([x,h,z],i)=>i%3===0?[x,Math.min(h*.56,4.2),z,1+(i*7+extra.site)%3]:[x,h,z,0]);
+  }
+
+  for(const [x,h,z,card] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*(card?.022:.057),tree:true});
   const trunks=batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
-    let [x, h, z] = trees[i];
-    return [x, h / 2, z, h * 0.056, h, h * 0.056, 0x543c28];
+    let [x, h, z, card] = trees[i];
+    const r=h*(card?.022:.056);return [x, h / 2, z, r, h, r, 0x543c28];
   });
   if(!["conifer","alpine","palm"].includes(extra?.treeKind))batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
     let [x, h, z] = trees[i >> 2];
@@ -240,8 +252,22 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       -dir * 1.1,
     ];
   });
-  const closeTree=extra?trees.filter(([x,h,z])=>Math.abs(x)<45&&z>-75):trees;
-  const farTree=extra?trees.filter(([x,h,z])=>Math.abs(x)>=45||z<=-75):[];
+  const saplingMaterials=[];
+  const textured=extra?trees.filter(([, , ,card])=>card&&scenery?.["pine-card-"+card]):[];
+  for(let card=1;card<=3;card++){
+    const asset=scenery?.["pine-card-"+card],set=textured.filter(t=>t[3]===card);
+    if(!asset||!set.length)continue;
+    const mesh=new T.InstancedMesh(asset.geometry,asset.material.clone(),set.length);
+    set.forEach(([x,h,z],i)=>{
+      dummy.position.set(x,height(x,z)+h*.5,z);dummy.rotation.set(0,Math.atan2(-x,-z),0);
+      dummy.scale.set(h*asset.width,h,1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+      mesh.setColorAt(i,new T.Color(0xf2f0df));
+    });
+    scene.add(mesh);saplingMaterials.push(mesh.material);
+  }
+  const modeled=extra?trees.filter(t=>!t[3]||!scenery?.["pine-card-"+t[3]]):trees;
+  const closeTree=extra?modeled.filter(([x,h,z])=>Math.abs(x)<45&&z>-75):modeled;
+  const farTree=extra?modeled.filter(([x,h,z])=>Math.abs(x)>=45||z<=-75):[];
   if(extra?.treeKind==="palm"){
     batch(palmCrown(),trees.length,i=>{
       const [x,h,z]=trees[i];return [x,0,z,h*.9,h,h*.9,extra.foliage];
@@ -408,7 +434,8 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       (extra?.water?.z??-(wet ? 24 : 26)) + rand() * (extra?.water?extra.water.rz:9) - (extra?.water?extra.water.rz*.5:4),
     );
     o.scale.x = rand() * 1.2;
-    water.add(o);
+    if(!extra||expansionWater(extra,o.position.x,o.position.z))water.add(o);
+    else{o.geometry.dispose();o.material.dispose();}
   }
   let dust = new T.BufferGeometry();
   dust.setAttribute(
@@ -455,6 +482,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       skyTint.copy(skyTarget.night?nightSky:twilight?twilightSky:baseSky);
       scene.fog.color.lerp(skyTint,blend);scene.background.lerp(skyTint,blend);
       domeMesh?.material.color.lerp(groundTint.set(skyTarget.night?0x334666:twilight?0xd9ad87:0xffffff),blend);
+      for(const material of saplingMaterials)material.color.lerp(groundTint.set(skyTarget.night?0x353c52:twilight?0xc5a18b:0xffffff).multiplyScalar(Math.min(1,Math.max(.2,skyTarget.light))),blend);
       ground.material.color.lerp(groundTint.set(skyTarget.season==="Winter"?0xe4eaf0:skyTarget.season==="Autumn"||skyTarget.season==="Dry season"?0xbca681:skyTarget.season==="Spring"||skyTarget.season==="Wet season"?0xbad19f:0xffffff),blend);
     }
     lastWeatherFrame=t;
@@ -487,7 +515,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     motes.position.x = Math.sin(t * 0.24) * 2;
     pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
   };
-  return Object.assign(animate,{height,obstacles,habitat,setWeather(sky){if(habitat)skyTarget=sky;},
+  return Object.assign(animate,{height,obstacles,habitat,texturedSaplings:textured.length,setWeather(sky){if(habitat)skyTarget=sky;},
     blocked(ray,distance){
       const old=ray.far;
       ray.far=distance;

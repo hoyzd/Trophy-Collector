@@ -19,11 +19,11 @@
         12
       ],
       [
-        7,
+        4,
         17
       ],
       [
-        7,
+        5,
         23
       ]
     ],
@@ -65,7 +65,9 @@
       "Review revised body proportions in side and three-quarter views and animated gait"
     ],
     "torsoLengthExtra": 0.2,
-    "gaitScale": 0.83
+    "gaitScale": 0.83,
+    "limbFollowColumns": true,
+    "boundedTailWeights": true
   },
   "dall-sheep": {
     "height": 1.04,
@@ -1001,5 +1003,360 @@
       "Review large furry paws, black ear tufts and short black tail as distinct Canada lynx",
       "Original source had zero-area slivers; remove only validated degenerate triangles"
     ]
+  },
+  "wild-wolverine": {
+    "height": 0.47,
+    "spine": [
+      22,
+      12
+    ],
+    "neck": [
+      31,
+      7
+    ],
+    "head": [
+      40,
+      5
+    ],
+    "hind": [
+      [
+        9,
+        15
+      ],
+      [
+        8,
+        20
+      ],
+      [
+        10,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        31,
+        15
+      ],
+      [
+        32,
+        19
+      ],
+      [
+        33,
+        23
+      ]
+    ],
+    "legStart": 17,
+    "tail": [
+      [
+        8,
+        12
+      ],
+      [
+        3,
+        13
+      ],
+      [
+        1,
+        16
+      ]
+    ],
+    "headStart": 36,
+    "ear": [
+      34,
+      1
+    ],
+    "width": 0.59,
+    "style": "bear",
+    "gaitScale": 0.62,
+    "runGain": 0.72,
+    "blockers": [
+      "Source posture appears unusually short; verify length and stance before field acceptance",
+      "Review plantigrade foot motion and substantial head/cervical shape"
+    ]
+  },
+  "giant-anteater": {
+    "height": 0.97,
+    "spine": [
+      25,
+      11
+    ],
+    "neck": [
+      35,
+      10
+    ],
+    "head": [
+      40,
+      12
+    ],
+    "hind": [
+      [
+        22,
+        15
+      ],
+      [
+        22,
+        19
+      ],
+      [
+        22,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        34,
+        15
+      ],
+      [
+        33,
+        19
+      ],
+      [
+        34,
+        23
+      ]
+    ],
+    "legStart": 17,
+    "tail": [
+      [
+        20,
+        9
+      ],
+      [
+        10,
+        5
+      ],
+      [
+        4,
+        3
+      ]
+    ],
+    "headStart": 37,
+    "ear": [
+      37,
+      8
+    ],
+    "width": 0.67,
+    "style": "bear",
+    "gaitScale": 0.5,
+    "runGain": 0.63,
+    "blockers": [
+      "Review folded foreclaws inside actual donor and tail weight near tail base",
+      "No low-head feeding or juvenile shape yet"
+    ]
+  },
+  "black-tailed-jackrabbit": {
+    "height": 0.5,
+    "spine": [
+      22,
+      15
+    ],
+    "neck": [
+      33,
+      13
+    ],
+    "head": [
+      40,
+      11
+    ],
+    "hind": [
+      [
+        13,
+        17
+      ],
+      [
+        16,
+        21
+      ],
+      [
+        22,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        34,
+        16
+      ],
+      [
+        34,
+        20
+      ],
+      [
+        38,
+        23
+      ]
+    ],
+    "legStart": 18,
+    "tail": [
+      [
+        7,
+        18
+      ],
+      [
+        1,
+        19
+      ]
+    ],
+    "headStart": 37,
+    "ear": [
+      36,
+      4
+    ],
+    "width": 0.57,
+    "style": "hare",
+    "gaitScale": 0.34,
+    "removeDegenerateTriangles": true,
+    "blockers": [
+      "Source shows crouched limbs; inspect separate hop motion rather than substitute snowshoe hare",
+      "Publisher reports two zero-area triangles; remove only validated degenerate geometry"
+    ]
+  },
+  "jaguar": {
+    "height": 0.8,
+    "spine": [
+      22,
+      10
+    ],
+    "neck": [
+      32,
+      7
+    ],
+    "head": [
+      40,
+      4
+    ],
+    "hind": [
+      [
+        12,
+        13
+      ],
+      [
+        11,
+        18
+      ],
+      [
+        13,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        32,
+        13
+      ],
+      [
+        33,
+        18
+      ],
+      [
+        34,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        8,
+        10
+      ],
+      [
+        4,
+        16
+      ],
+      [
+        1,
+        18
+      ]
+    ],
+    "headStart": 36,
+    "ear": [
+      40,
+      1
+    ],
+    "width": 0.62,
+    "style": "feline",
+    "gaitScale": 0.58,
+    "runGain": 0.76,
+    "blockers": [
+      "Review muscular jaguar head and rosettes rather than leopard substitution",
+      "Natural gallop, coat and juvenile shape require visual review"
+    ],
+    "torsoLengthExtra": 0.12
+  },
+  "dingo": {
+    "height": 0.69,
+    "spine": [
+      22,
+      11
+    ],
+    "neck": [
+      33,
+      7
+    ],
+    "head": [
+      40,
+      5
+    ],
+    "hind": [
+      [
+        13,
+        12
+      ],
+      [
+        10,
+        18
+      ],
+      [
+        11,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        31,
+        12
+      ],
+      [
+        32,
+        18
+      ],
+      [
+        33,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        10,
+        8
+      ],
+      [
+        4,
+        9
+      ],
+      [
+        1,
+        9
+      ]
+    ],
+    "headStart": 36,
+    "ear": [
+      40,
+      2
+    ],
+    "width": 0.57,
+    "style": "canid",
+    "gaitScale": 0.6,
+    "runGain": 0.78,
+    "blockers": [
+      "Review distinct naturally erect ear/long tail silhouette and gait",
+      "No substitute wolf or domestic dog body"
+    ],
+    "torsoLengthExtra": 0.16,
+    "tailLengthExtra": 0.12,
+    "tailWarpEndCell": 7.7
   }
 }

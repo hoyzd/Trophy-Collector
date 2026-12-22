@@ -26,8 +26,9 @@ with sync_playwright() as pw:
           const {regionSlot}=await import('./src/v4RegionSlots.js');
           const {fieldView}=await import('./src/v4FieldScale.js');
           const {visitorWeather}=await import('./src/v4Habitat.js');
-          const {loadScenery}=await import('./src/assets.js');
-          const scenery=await loadScenery(['grass.glb','shrub.glb','stone.glb','fern.glb','timber.glb']);
+          const {loadExpansionScenery}=await import('./src/assets.js');
+          const scenery=await loadExpansionScenery();
+          if(!scenery.litter||![1,2,3].every(i=>scenery['pine-card-'+i]))throw Error('Missing source-derived staged habitat textures');
           const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
           renderer.setSize(width,height,false);
           const camera=new T.PerspectiveCamera(43,width/height,.025,fieldView.cameraFar);
@@ -43,6 +44,15 @@ with sync_playwright() as pw:
               const terrain=world(scene,region,0,false,scenery,true,{id,site});
               const {half,far,name,key}=terrain.habitat;
               if(key!==id+'/'+site||terrain.obstacles.length<30)throw Error('Missing cover '+key);
+              if(['conifer','alpine'].includes(terrain.habitat.treeKind)&&terrain.habitat.treeCount>=12&&!terrain.texturedSaplings)throw Error('Textured saplings not used '+key);
+              if(id==='colorado'&&site===0&&width===568){
+                const fallbackScene=new T.Scene(),fallbackScenery=Object.fromEntries(Object.entries(scenery).filter(([key])=>!key.startsWith('pine-card-')));
+                const fallback=world(fallbackScene,region,0,false,fallbackScenery,true,{id,site});
+                if(fallback.texturedSaplings!==0||JSON.stringify(fallback.obstacles)!==JSON.stringify(terrain.obstacles))throw Error('Optional scenery changed physical wildlife cover');
+                for(const x of [-18,0,14])for(const z of [-12,-32,-45])if(fallback.height(x,z)!==terrain.height(x,z))throw Error('Optional scenery changed terrain height');
+                fallbackScene.traverse(o=>{if(!Object.values(scenery).some(a=>a?.geometry===o.geometry))o.geometry?.dispose();if(o.material&&!Object.values(scenery).some(a=>a?.material===o.material))o.material.dispose?.()});
+              }
+
               camera.position.set(0,terrain.height(0,0)+1.46,0);
               camera.rotation.order='YXZ';
               const weather=visitorWeather(region,key,330,6);
@@ -52,7 +62,7 @@ with sync_playwright() as pw:
                 camera.rotation.set(0,yaw,0);
                 renderer.render(scene,camera);renderer.getContext().finish();
                 if(renderer.getContext().isContextLost()||renderer.info.render.triangles<1000)throw Error('Missing geometry '+id);
-                const evidence={site,name,viewWidth:2*half,depth:far,triangles:renderer.info.render.triangles};
+                const evidence={site,name,viewWidth:2*half,depth:far,triangles:renderer.info.render.triangles,texturedSaplings:terrain.texturedSaplings};
                 if(label==='center'){
                   siteMeta.push(evidence);
                   const x=(site%3)*width,y=Math.floor(site/3)*(height+22);

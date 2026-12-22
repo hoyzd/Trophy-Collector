@@ -36,6 +36,8 @@ with sync_playwright() as pw:
         camera.left=-span*.58;camera.right=span*.58;camera.top=span*.34;camera.bottom=-span*.34;camera.updateProjectionMatrix();
         const sheet=document.createElement('canvas');sheet.width=840;sheet.height=750;
         const ctx=sheet.getContext('2d'),images=new Set();
+        const motion=document.createElement('canvas');motion.width=1260;motion.height=500;
+        const motionCtx=motion.getContext('2d'),walkRenders=new Set();
         let steps=0,maxHeight=0;
         const stages=[['Rest',0,'idle'],['Move',1,'walk'],['Fast or alert',a.restOnly?0:3,a.restOnly?'alert':'walk']];
         for(const [i,[label,speed,mode]] of stages.entries()){
@@ -51,11 +53,23 @@ with sync_playwright() as pw:
             if(side===0)images.add(renderer.domElement.toDataURL());
           }
         }
-        const image=sheet.toDataURL('image/jpeg',.91);
+        // Six actual sequential frames at one camera angle. A motion
+        // strip is review evidence, not numerical acceptance.
+        camera.position.copy(center).add(new T.Vector3(.5,.18,4));camera.lookAt(center);
+        Object.assign(a,{velocity:a.restOnly?0:1,mode:a.restOnly?'alert':'walk'});
+        for(let frame=0;frame<6;frame++){
+          for(let j=0;j<5;j++)a.fieldPose(a,.045,{step(){steps++}},frame*.225+j*.045,()=>0);
+          renderer.render(scene,camera);renderer.getContext().finish();
+          const x=frame%3*420,y=Math.floor(frame/3)*250;
+          motionCtx.drawImage(renderer.domElement,x,y);motionCtx.fillStyle='#fff';motionCtx.font='15px sans-serif';
+          motionCtx.fillText((a.restOnly?'Alert ':'Movement ')+(frame*.225).toFixed(2)+'s',x+8,y+20);
+          walkRenders.add(renderer.domElement.toDataURL());
+        }
+        const image=sheet.toDataURL('image/jpeg',.91),motionImage=motion.toDataURL('image/jpeg',.9);
         // Different visible frames and gait events are reported honestly.
         // A source that cannot meet motion criteria remains blocked.
         rows.push({name,slug,bodyRevisionAssigned:false,restOnly:a.restOnly,
-          distinctStageRenders:images.size,steps,maxRootHeight:maxHeight,requiresLocomotionReview:a.restOnly||steps<1,img:image});
+          distinctStageRenders:images.size,distinctSequentialRenders:walkRenders.size,steps,maxRootHeight:maxHeight,requiresLocomotionReview:a.restOnly||steps<1||walkRenders.size<4,img:image,motion:motionImage});
         a.dispose();floor.geometry.dispose();floor.material.dispose();
       }
       renderer.dispose();return rows;
@@ -63,7 +77,46 @@ with sync_playwright() as pw:
     assert len(result)>=10 and not errors,errors
     for r in result:
         data=r.pop("img")
+        motion=r.pop("motion")
         (out/(r["slug"]+".jpeg")).write_bytes(base64.b64decode(data.split(",",1)[1]))
+        (out/(r["slug"]+"-sequence.jpeg")).write_bytes(base64.b64decode(motion.split(",",1)[1]))
     (out/"browser-report.json").write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))
+    for species,asset_name,sizes in [("Mountain goat","mountain-goat-hornless",[12,21,30]),("Wild boar","wild-boar-tuskless",[5,13,22]),("Dall sheep","dall-sheep-hornless",[35,65,95]),("Bighorn sheep","bighorn-sheep-hornless",[40,75,110])]:
+      hornless=page.evaluate("""async({species,assetName,sizes})=>{
+      const T=await import('/vendor/three.module.min.js'),{GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
+      const {expansionCandidateModel}=await import('/src/v4ExpansionCandidateRig.js');
+      const {expansionPermanentPair}=await import('/src/v4ExpansionPermanentGeometry.js');
+      const {skin}=await import('/src/bone.js');
+      const {measure}=await import('/src/trophy.js');
+      const asset=await new GLTFLoader().loadAsync('/candidate-output/trophy-reconstruction/'+assetName+'.glb');
+      const roots=asset.parser.json.asset.extras.reviewRootsHeadCm;
+      if(!roots||roots.length!==2)throw Error('No reviewed reconstructed socket coordinates');
+      const scene=new T.Scene();scene.background=new T.Color('#34443c');
+      scene.add(new T.HemisphereLight(0xeef3ed,0x687a72,2.5));const sun=new T.DirectionalLight(0xffeedd,2.4);sun.position.set(4,4,3);scene.add(sun);
+      const a=expansionCandidateModel(asset,scene,species,{unit:1,frame:1,chest:1,seed:'ab'.repeat(16),shade:2,coat:'Natural',sex:'Male',maturity:1});
+      const camera=new T.PerspectiveCamera(29,1.5,.025,15);
+      const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(420,280,false);
+      const sheet=document.createElement('canvas');sheet.width=840;sheet.height=840;const ctx=sheet.getContext('2d'),scores=[];
+      for(const [i,length] of sizes.entries()){
+        const parts=expansionPermanentPair(species,{development:length,symmetry:.95,girth:1,curve:1,width:1},{'-1':roots[0],'1':roots[1]});
+        if(parts.length!==2)throw Error('Missing measured horn paths');
+        const horns=new T.Group();horns.scale.setScalar(.01);a.head.add(horns);
+        for(const part of parts)horns.add(new T.Mesh(skin([part],false,false,false),new T.MeshStandardMaterial({color:species==='Mountain goat'?0x211f1c:species==='Dall sheep'||species==='Bighorn sheep'?0xb49865:0xd8cfb2,roughness:.78})));
+        scores.push({length,measures:measure(parts)});
+        a.root.updateMatrixWorld(true);const focus=a.head.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.10,0));
+        for(const [j,angle] of [[0,new T.Vector3(.23,.10,1.30)],[1,new T.Vector3(1.05,.23,.8)]]){
+          camera.position.copy(focus).add(angle);camera.lookAt(focus);renderer.render(scene,camera);renderer.getContext().finish();
+          if(renderer.getContext().isContextLost())throw Error('Horn seating render lost');
+          ctx.drawImage(renderer.domElement,j*420,i*280);ctx.fillStyle='#fff';ctx.font='15px sans-serif';ctx.fillText(length+'cm — review only',j*420+8,i*280+22);
+        }
+        horns.removeFromParent();for(const mesh of horns.children){mesh.geometry.dispose();mesh.material.dispose();}
+      }
+      const img=sheet.toDataURL('image/jpeg',.94);a.dispose();renderer.dispose();
+      return {rootCoordinatesHeadCm:roots,bodyRevisionAssigned:false,visualAcceptance:false,scores,img};
+    }""",{"species":species,"assetName":asset_name,"sizes":sizes})
+      assert not errors,errors
+      data=hornless.pop("img")
+      (out/(asset_name+"-seating-review.jpeg")).write_bytes(base64.b64decode(data.split(",",1)[1]))
+      (out/(asset_name+"-seating-report.json")).write_text(json.dumps(hornless,indent=2))
     browser.close()

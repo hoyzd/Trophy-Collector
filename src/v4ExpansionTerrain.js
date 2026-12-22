@@ -837,6 +837,30 @@ const waterProfiles=Object.freeze({
  alaska:[18,6],"australian-outback":[10,7],montana:[13,5],
  siberia:[20,7],louisiana:[24,11],"new-zealand":[14,7],himalayas:[14,5]
 });
+// Physically distinct water features share one continuous metric with
+// the visible shoreline, cover placement, movement and terrain height.
+const channels=Object.freeze({
+ florida:{0:[6,30,0],4:[6,24,8]},brazil:{2:[9,32,9],3:[10,27,9]},
+ canada:{3:[8,30,7]},alaska:{0:[6,32,10]},montana:{3:[6,27,9]},
+ siberia:{2:[11,32,5]},louisiana:{0:[8,32,11],2:[7,28,2]},
+ "new-zealand":{4:[7,30,7]},himalayas:{4:[6,28,6]}
+});
+const marshes=Object.freeze({florida:[1,2],brazil:[1],canada:[2],siberia:[1],louisiana:[1,3,4,5]});
+function waterMetric(w,x,z){
+ const v=(z-w.z)/w.rz;
+ const u=(x-w.x-(w.kind==="channel"?w.bend*Math.sin(Math.PI*v):0))/w.rx;
+ const phi=Math.atan2(v,u),r=w.kind==="marsh"?1+.13*Math.sin(3*phi+w.phase)+.08*Math.cos(5*phi-w.phase):1;
+ return (u*u+v*v)/(r*r);
+}
+export function expansionWaterBoundary(p,segments=96){
+ const w=p?.water;
+ if(!w||!Number.isInteger(segments)||segments<16||segments>512)return [];
+ return Array.from({length:segments},(_,i)=>{
+  const a=i*Math.PI*2/segments,r=w.kind==="marsh"?1+.13*Math.sin(3*a+w.phase)+.08*Math.cos(5*a-w.phase):1;
+  const v=Math.sin(a)*r,u=Math.cos(a)*r;
+  return [w.x+w.rx*u+(w.kind==="channel"?w.bend*Math.sin(Math.PI*v):0),w.z+w.rz*v];
+ });
+}
 export const expansionRegionIds=Object.freeze(data.map(d=>d.id));
 export function expansionSite(id,site){
  const d=byId.get(id);
@@ -853,24 +877,27 @@ export function expansionSite(id,site){
   id==="brazil"&&(site===2||site===4)?"palm":defaultTree;
  const treeHeight=treeKind==="mangrove"?baseHeight*.55:treeKind==="scrub"?baseHeight*.65:baseHeight;
  const dimensions=waterProfiles[id]??[12,7];
+ const channel=channels[id]?.[site],marsh=marshes[id]?.includes(site),waterZ=-Math.round(27+view.far*.055+site*1.3);
  const pool=water?{x:Math.round(Math.sin(phase)*Math.min(14,view.half*.25)),
-  z:-Math.round(27+view.far*.055+site*1.3),rx:dimensions[0]*(shape==="wetland"?1:.75),rz:dimensions[1]}:null;
+  z:waterZ,rx:channel?channel[0]:dimensions[0]*(shape==="wetland"?1:.75),
+  rz:channel?Math.min(channel[1],-waterZ-14):dimensions[1],kind:channel?"channel":marsh?"marsh":"lake",
+  bend:channel?.[2]??0,phase}:null;
  const count=Math.round(72*treeDensity*treeFactor);
  // Actual cover islands at multiple depths; most distant entries remain behind structure.
  const groves=[0,1,2].flatMap(band=>[-1,1].map((side,i)=>({
   x:side*view.half*(.58+.16*Math.sin(phase+band+i)),
   z:-view.far*(.22+.32*band),r:Math.max(3,Math.min(9,treeHeight*.58+treeFactor))
- }))).filter(g=>!pool||Math.hypot((g.x-pool.x)/pool.rx,(g.z-pool.z)/pool.rz)>1.5);
+ }))).filter(g=>!pool||waterMetric(pool,g.x,g.z)>2.25);
  const foreground=count>=12?[-1,1].map((side,i)=>({
   x:side*(12+i*5+Math.sin(phase)*2),z:-Math.min(38,view.far*.24),r:Math.max(3,treeHeight*.35)
- })).filter(g=>!pool||Math.hypot((g.x-pool.x)/pool.rx,(g.z-pool.z)/pool.rz)>1.45):[];
+ })).filter(g=>!pool||waterMetric(pool,g.x,g.z)>2.1025):[];
  return {id,site,key,name,shape,ground,sky,horizon,foliage,grass,rock,phase,
   ...view,near:12,relief:relief*reliefFactor,treeFactor,treeKind,treeHeight,brushDensity,
   treeCount:count,water:pool,groves:count>=12?[...foreground,...groves]:[]};
 }
 export function expansionWater(p,x,z){
  const w=p.water;
- return !!w&&((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<=1;
+ return !!w&&waterMetric(w,x,z)<=1;
 }
 export function expansionHeight(p,x,z){
  const d=-z,q=p.phase;
@@ -886,7 +913,7 @@ export function expansionHeight(p,x,z){
  if(p.shape==="dune")y=amp*reveal*(.5+.45*Math.sin(x*.075+d*.065+q));
  if(p.shape==="wetland")y*=.45;
  if(p.shape==="forest")y*=.8;
- if(p.water){const w=p.water,r=((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2;
+ if(p.water){const r=waterMetric(p.water,x,z);
   y*=clamp((r-1)/.55,0,1);}
  return Math.max(0,y);
 }

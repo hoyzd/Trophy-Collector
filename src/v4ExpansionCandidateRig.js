@@ -20,7 +20,12 @@ const config=Object.freeze({
  "Gray wolf":{file:"gray-wolf",torso:[.02,.48,.32,.19,.14]},
  "Bobcat":{file:"bobcat",torso:[.01,.35,.21,.15,.12]},
  "Raccoon":{file:"raccoon",torso:[.03,.25,.16,.10,.105]},
- "Canada lynx":{file:"canada-lynx",torso:[.025,.39,.24,.17,.105]}
+ "Canada lynx":{file:"canada-lynx",torso:[.025,.39,.24,.17,.105]},
+ "Wolverine":{file:"wild-wolverine",torso:[.01,.26,.16,.12,.11]},
+ "Giant anteater":{file:"giant-anteater",torso:[.04,.49,.25,.18,.11]},
+ "Black-tailed jackrabbit":{file:"black-tailed-jackrabbit",torso:[.018,.16,.105,.09,.08],hop:true},
+ "Jaguar":{file:"jaguar",torso:[.018,.45,.34,.19,.14]},
+ "Dingo":{file:"dingo",torso:[.016,.37,.24,.15,.10]}
 });
 export const expansionCandidateNames=Object.freeze(Object.keys(config));
 export const expansionCandidateFile=name=>config[name]?.file??null;

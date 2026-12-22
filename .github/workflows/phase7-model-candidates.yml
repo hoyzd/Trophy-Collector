@@ -5,6 +5,7 @@ on:
     paths:
       - 'dev/model-intake/expansion*'
       - 'dev/model-intake/neutral_foreleg.py'
+      - 'dev/model-intake/mountain_goat_hornless.py'
       - 'dev/model-intake/*expansion*'
       - '.github/workflows/phase7-model-candidates.yml'
       - 'test/phase7-candidate-browser.py'
@@ -33,6 +34,10 @@ jobs:
           python dev/model-intake/test_expansion_proportions.py
           python dev/model-intake/render_expansion_pose_review.py candidate-output
           python dev/model-intake/audit_trophy_reconstruction.py candidate-output
+          python dev/model-intake/mountain_goat_hornless.py candidate-output
+          python dev/model-intake/test_mountain_goat_hornless.py
+          python dev/model-intake/render_expansion_pose_review.py candidate-output --hornless-goat
+          python dev/model-intake/render_expansion_pose_review.py candidate-output --hornless-goat --socket-closeup
       - run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium

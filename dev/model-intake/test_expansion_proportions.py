@@ -19,6 +19,12 @@ class Proportions(unittest.TestCase):
         self.assertAlmostEqual(warp(.85)[1],1.)
         self.assertGreater(warp(.52)[1],1.)
         self.assertAlmostEqual(warp(-.9)[1],1.)
+    def test_short_tail_warp_preserves_feet_and_skull(self):
+        warp=lambda x:combined_warp(x,-1,1,.26,.62,.16,.69,.83,0.,.16,.12)
+        self.assertAlmostEqual(warp(1)[0]-warp(-1)[0],2*(1+.16+.12))
+        self.assertAlmostEqual(warp(-.6)[1],1.)
+        self.assertAlmostEqual(warp(.9)[1],1.)
+        self.assertGreater(warp(-.84)[1],1.)
     def test_actual_glb_proportions(self):
         root=Path(os.environ.get('PHASE7_CANDIDATE_ROOT','candidate-output'))
         profiles=json.loads((Path(__file__).parent/'expansion-rig-landmarks.json').read_text())
@@ -31,7 +37,7 @@ class Proportions(unittest.TestCase):
                 x,y,z=bounds(root/(name+'.glb'))
                 X,Y,Z=bounds(root/'animated-candidates'/(name+'.glb'))
                 scale=p['height']/y
-                self.assertAlmostEqual(X,z*scale*(1+p.get('torsoLengthExtra',0)+p.get('neckLengthExtra',0)),places=5)
+                self.assertAlmostEqual(X,z*scale*(1+p.get('torsoLengthExtra',0)+p.get('neckLengthExtra',0)+p.get('tailLengthExtra',0)),places=5)
                 self.assertAlmostEqual(Y,p['height'],places=5)
                 self.assertAlmostEqual(Z,x*scale,places=5)
 if __name__=='__main__':unittest.main()

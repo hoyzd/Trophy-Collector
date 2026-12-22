@@ -29,7 +29,7 @@ with sync_playwright() as p:
       const {play,stop}=await import('./src/hunt.js');
       const {fresh,restore,species,regions}=await import('./src/game.js');
       const {fieldBuilder}=await import('./src/wildlife.js');
-      const {loadScenery}=await import('./src/assets.js');
+      const {loadExpansionScenery}=await import('./src/assets.js');
       const {habitat}=await import('./src/population.js');
       const {createExpansionSessionBook,evaluateObjective}=await import('./src/v4ExpansionObjectives.js');
       stop();
@@ -39,7 +39,7 @@ with sync_playwright() as p:
       const state=resume?restore(localStorage.getItem("phase7.test-only.fixture")):fresh();state.freeHunt.gear[0][0]=3;
       habitat(state.freeHunt,8,[spec],"d".repeat(32),true,true);
       const field=document.querySelector('#field');
-      field.className='';field.querySelector('#pausePanel').hidden=true;field.querySelector('#collect').hidden=true;
+      field.className='';field.querySelector('.hud h3').textContent='Colorado · test field';field.querySelector('#pausePanel').hidden=true;field.querySelector('#collect').hidden=true;
       for(const id of ['fire','scope','reload'])field.querySelector('#'+id).hidden=false;
       if(!field.querySelector('#fieldShift')){const controls=document.createElement('div');controls.id='fieldShift';controls.hidden=true;controls.innerHTML='<button data-shift="-1">‹</button><button data-shift="1">›</button>';field.append(controls);}
       if(!field.querySelector('#recoverAnimal')){
@@ -47,7 +47,7 @@ with sync_playwright() as p:
         field.append(btn);
       }
       const observed=[];
-      const [build,scenery]=await Promise.all([fieldBuilder([spec],{strict:true}),loadScenery(['grass.glb','shrub.glb','stone.glb','fern.glb','timber.glb'])]);
+      const [build,scenery]=await Promise.all([fieldBuilder([spec],{strict:true}),loadExpansionScenery()]);
       const fixture={kind,observed,done:false,result:null,state,saveOk:true};
       window.phase7FieldFixture=fixture;
       const objective={protect:kind==='sighting'?[spec.name]:[],requirements:[{kind,count:1,distinctBy:'animalId',where:{site:0,species:spec.name}}]};
@@ -62,8 +62,11 @@ with sync_playwright() as p:
       T.Raycaster.prototype.setFromCamera=function(coords,camera){
         const f=window.phase7FieldFixture;
         if(f&&camera?.isPerspectiveCamera)f.cameraX=camera.position.x;
-        const candidates=f?.observed.filter(a=>a.root?.parent&&a.spec&&!a.paid&&(f.kind==='harvest'||a.mode!=='down'))??[];
-        const actor=f?.kind==='harvest'?(candidates.find(a=>a.mode==='down')??candidates[0]):candidates[Math.floor(performance.now()/1500)%Math.max(1,candidates.length)];
+        const candidates=f?.observed.filter(a=>a.root?.parent&&a.root.visible&&a.spec&&a.record&&a.mode&&!a.paid&&(f.kind==='harvest'||a.mode!=='down'))??[];
+        candidates.sort((a,b)=>a.root.position.distanceTo(camera.position)-b.root.position.distanceTo(camera.position));
+        const active=candidates.filter(a=>a.mode!=='down');
+        const actor=f?.kind==='harvest'?(candidates.find(a=>a.mode==='down')??active.find(a=>a.record.seed===f.preferredSeed)??active[Math.floor(performance.now()/2500)%Math.max(1,active.length)]):active[Math.floor(performance.now()/1500)%Math.max(1,active.length)];
+        if(actor&&f)f.lastRayActor={seed:actor.record.seed,x:actor.root.position.x,z:actor.root.position.z,mode:actor.mode,hp:actor.hp,target:actor.target};
         if(actor&&actor.torso&&camera?.isPerspectiveCamera&&Math.abs(coords.x)<.01&&Math.abs(coords.y)<.01){
           const point=actor.torso.getWorldPosition?actor.torso.getWorldPosition(new T.Vector3()):actor.root.localToWorld(actor.torso.position.clone());
           camera.lookAt(point);camera.updateMatrixWorld(true);
@@ -87,10 +90,10 @@ with sync_playwright() as p:
         move=page.locator('#fieldShift [data-shift="1"]').bounding_box()
         page.mouse.move(move["x"]+move["width"]/2,move["y"]+move["height"]/2)
         page.mouse.down();page.wait_for_timeout(650);page.mouse.up()
-        page.tap("#binoculars")
         page.screenshot(path=out/"survey-field-entry.png")
+        page.tap("#binoculars")
         page.wait_for_function("phase7FieldFixture.session.progress()?.complete || phase7FieldFixture.done",timeout=90000)
-        page.screenshot(path=out/"survey-actual-render.png")
+        page.screenshot(path=out/"survey-proof-hud.png")
         page.wait_for_function("phase7FieldFixture.done")
         sight=page.evaluate("({result:phase7FieldFixture.result,error:phase7FieldFixture.error,saveOk:phase7FieldFixture.saveOk,saveError:phase7FieldFixture.saveError,cameraX:phase7FieldFixture.cameraX})")
         assert sight["cameraX"]>0,sight
@@ -99,11 +102,24 @@ with sync_playwright() as p:
         page.evaluate(async_setup,["harvest",False])
         page.wait_for_function("phase7FieldFixture.done || phase7FieldFixture.observed.some(a=>a.spec&&a.root.parent)")
         assert not page.evaluate("phase7FieldFixture.done"),page.evaluate("({error:phase7FieldFixture.error,saveError:phase7FieldFixture.saveError})")
-        for _ in range(4):
+        # Confirm an actual unobstructed resident with real glass before firing.
+        # Camera assistance alone cannot choose through terrain cover.
+        page.tap("#binoculars")
+        page.wait_for_function("document.querySelector('#inspection').textContent.includes('Mule') && phase7FieldFixture.lastRayActor?.seed")
+        page.evaluate("phase7FieldFixture.preferredSeed=phase7FieldFixture.lastRayActor.seed")
+        page.tap("#binoculars")
+        for attempt in range(8):
             page.tap("#fire")
-            page.wait_for_timeout(800)
-            if page.evaluate("phase7FieldFixture.observed.some(a=>a.mode==='down')"):
+            page.wait_for_timeout(1400)
+            observed = page.evaluate("""()=>({notice:document.querySelector('#notice')?.textContent,ammo:document.querySelector('#ammo')?.textContent,
+                selection:phase7FieldFixture.lastRayActor,actors:phase7FieldFixture.observed.filter(a=>a.record&&a.mode).map(a=>({seed:a.record.seed,hp:a.hp,mode:a.mode,contacts:a.impacts?.length}))})""")
+            print("Actual virtual field attempt",attempt+1,observed,flush=True)
+            if any(a["mode"]=="down" for a in observed["actors"]):
                 break
+            # Preserve genuine contact; if the current selection has no real
+            # contact, allow another natural encounter instead of forcing a hit.
+            if not any(a.get("contacts") for a in observed["actors"]):
+                page.evaluate("phase7FieldFixture.preferredSeed=null")
         page.wait_for_function("phase7FieldFixture.observed.some(a=>a.mode==='down')",timeout=60000)
         # Abandon the actual rendered field before recovery, then reload the
         # exact privately persisted wound. No synthetic hit or corpse data.
@@ -123,7 +139,7 @@ with sync_playwright() as p:
         page.wait_for_function("seed=>phase7FieldFixture.observed.some(a=>a.mode==='down'&&a.record?.seed===seed)",arg=prior["wound"]["seed"],timeout=60000)
         page.tap("#binoculars")
         page.wait_for_selector("#recoverAnimal:not([hidden])",timeout=60000)
-        page.screenshot(path=out/"recover-actual-render.png")
+        page.screenshot(path=out/"recovery-proof-hud.png")
         page.tap("#recoverAnimal")
         page.wait_for_function("phase7FieldFixture.done",timeout=60000)
         result=page.evaluate("""()=>{
@@ -143,7 +159,7 @@ with sync_playwright() as p:
             print("Fixture state:",page.evaluate("""()=>{
               const f=window.phase7FieldFixture;return {clock:document.querySelector('#clock')?.textContent,notice:document.querySelector('#notice')?.textContent,
                 inspection:document.querySelector('#inspection')?.textContent,done:f?.done,error:f?.error,saveError:f?.saveError,
-                progress:f?.session?.progress(),actors:f?.observed?.slice(-8).map(a=>({mode:a.mode,visible:a.root?.visible,site:a.record?.regionalWound?.site,
+                progress:f?.session?.progress(),selection:f?.lastRayActor,ammo:document.querySelector('#ammo')?.textContent,glass:document.querySelector('#binoculars')?.getAttribute('aria-pressed'),actors:f?.observed?.filter(a=>a.record&&a.mode).slice(-12).map(a=>({mode:a.mode,target:a.target,contacts:a.impacts?.length,visible:a.root?.visible,site:a.record?.regionalWound?.site,
                   parent:!!a.root?.parent,x:a.root?.position.x,z:a.root?.position.z,hp:a.hp,settled:a.settled,seed:a.record?.seed}))};
             }"""),flush=True)
         except Exception as diagnostic:

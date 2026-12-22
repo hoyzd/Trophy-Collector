@@ -56,6 +56,10 @@ async function prepare(file) {
         geometry,
         material:new T.MeshBasicMaterial({map:source, alphaTest:.32})
       };
+    } else if(/^pine-card-[123]\.webp$/.test(file)){
+      source.colorSpace=T.SRGBColorSpace;
+      const width=source.image.width/source.image.height;
+      asset={width,geometry:new T.PlaneGeometry(1,1),material:new T.MeshBasicMaterial({map:source,alphaTest:.21,side:T.DoubleSide})};
     } else if(file==="sky.webp" || file==="straw.webp") {
       source.colorSpace=T.SRGBColorSpace;
       source.wrapS=T.RepeatWrapping;
@@ -77,6 +81,12 @@ export function loadOhio() {
     "stone.glb","timber.glb","stump.glb"]);
 }
 
+// Only staged expansion fields request the additional source-derived
+// saplings and terrain textures; legacy Ohio's loading budget is unchanged.
+export function loadExpansionScenery(){
+  return loadScenery(["grass.glb","shrub.glb","stone.glb","fern.glb","timber.glb","litter.jpg",
+     "tree.webp","pine-card-1.webp","pine-card-2.webp","pine-card-3.webp"]);
+}
 export async function loadScenery(files) {
   const assets = {};
   const jobs = files.map(async file => {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {expansionRegionIds,expansionSite,expansionHeight,expansionWater} from "../src/v4ExpansionTerrain.js";
+import {expansionRegionIds,expansionSite,expansionHeight,expansionWater,expansionWaterBoundary} from "../src/v4ExpansionTerrain.js";
 test("12 regions, 72 distinct field identities, bounded deterministic terrain",()=>{
  assert.equal(expansionRegionIds.length,12);
  assert.equal(new Set(expansionRegionIds).size,12);
@@ -48,4 +48,29 @@ test("all new fields populate shared collision cover, dry lanes, and determinist
  assert.equal(signatures.size,72);assert.ok(vegetation.size>=6);
  assert.equal(visitorWeather(regionSlot("florida"),"test",600,6).season,"Wet season");
  assert.equal(visitorWeather(regionSlot("florida"),"test",600,0).season,"Dry season");
+});
+
+test("staged channels, lakes and marshes use bounded physical shoreline geometry",()=>{
+ const kinds=new Set();
+ for(const id of expansionRegionIds)for(let site=0;site<6;site++){
+  const p=expansionSite(id,site),b=expansionWaterBoundary(p);
+  if(!p.water){assert.deepEqual(b,[]);continue;}
+  const w=p.water;kinds.add(w.kind);assert.equal(b.length,96);
+  assert.deepEqual(b,expansionWaterBoundary(p));
+  assert.ok(b.every(([x,z])=>Math.abs(x)<p.half&&-z<p.far&&z<-10));
+  assert.equal(expansionWater(p,w.x,w.z),true);assert.equal(expansionHeight(p,w.x,w.z),0);
+  if(w.kind==="channel"){
+   for(const v of [-.8,-.5,.25,.8]){
+    const z=w.z+v*w.rz,x=w.x+w.bend*Math.sin(Math.PI*v);
+    assert.equal(expansionWater(p,x,z),true);assert.equal(expansionHeight(p,x,z),0);
+    assert.equal(expansionWater(p,x+w.rx*2,z),false);
+   }
+  }
+  for(const i of [0,24,48,72]){
+   const [x,z]=b[i],cx=w.x+(w.kind==="channel"?w.bend*Math.sin(Math.PI*(z-w.z)/w.rz):0);
+   assert.ok(Number.isFinite(cx));
+   if(i%48===0){assert.equal(expansionWater(p,(x+cx)/2,z),true);assert.equal(expansionWater(p,2*x-cx,z),false);}
+  }
+ }
+ assert.deepEqual([...kinds].sort(),["channel","lake","marsh"]);
 });
