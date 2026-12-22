@@ -7,7 +7,7 @@ export function easternAdultMale(identity){
  if(!p||identity.sex!=="Male"||identity.months<24)return null;
  const d=decode(identity.dna),r=randomStream(identity.seed+"/eastern-turkey/appendage");
  const maturity=unit((identity.months-24)/60),beard=.72+.52*maturity+.27*d.tone;
- const spur=.56+.80*maturity+.23*d.mass;
+ const spur=.64+.48*maturity+.17*d.mass;
  // Stable independent asymmetry and body size; no whitetail measurement
  // constants, no reroll, and no trophy rarity derived from numbers alone.
  return {id:p.identity,dna:p.dna,months:p.months,bodyScale:p.scale,

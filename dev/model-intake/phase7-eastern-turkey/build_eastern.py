@@ -32,13 +32,13 @@ def texture_atlas(images):
             # Brown/chestnut tips and dark subterminal band on Eastern rectrices.
             c=np.zeros((h,hi-lo,3));c[:]=[82,54,34];bars=.12*np.sin(v*25*np.pi)
             c*=1+bars[...,None];tip=np.clip((v-.83)/.095,0,1);dark=np.exp(-((v-.80)/.045)**4)
-            c=c*(1-dark[...,None]*.76);c=c*(1-tip[...,None])+np.array([142,85,44])*tip[...,None]
+            c=c*(1-dark[...,None]*.76);c=c*(1-tip[...,None])+np.array([122,77,45])*tip[...,None]
         elif i==1:
             # Primary wing feathers: alternating broad ivory and dark bars,
             # not the narrow white streaks of the Florida subspecies.
-            wave=np.sin(2*np.pi*(v*9+.12*(local-.5)**2))
-            light=1/(1+np.exp(-wave*20.))
-            c=np.array([36,32,28])*(1-light[...,None])+np.array([208,192,159])*light[...,None]
+            wave=np.sin(2*np.pi*(v*9+.12*(local-.5)**2+.035*np.sin(v*37+local*12)))
+            light=1/(1+np.exp(-wave*8.))
+            c=np.array([40,34,29])*(1-light[...,None])+np.array([192,181,158])*light[...,None]
         elif i==2:
             # Dark body cover, beard and rump surfaces. Preserve feather detail.
             c=np.zeros((h,hi-lo,3));c[:]=[54,38,28];c*=1+.12*np.sin(v*42*np.pi)[...,None]
@@ -60,8 +60,8 @@ def maker(src,read,joint):
     bone('Spine',(.04,-.10,0));bone('Neck',(.50,.06,0),'Spine');bone('Head',(.60,.44,0),'Neck')
     for side,sgn in [('L',1),('R',-1)]:
         key='Leg'+side
-        bone(key,(.06,-.58,.17*sgn),'Spine');bone(key+'Hock',(.07,-.73,.17*sgn),key);bone(key+'Foot',(.20,-.87,.17*sgn),key+'Hock')
-        bone('Wing'+side,(.18,.02,.31*sgn),'Spine');bone('Spur'+side,(-.015,-.77,.17*sgn),key+'Hock')
+        bone(key,(.095,-.58,.125*sgn),'Spine');bone(key+'Hock',(.095,-.73,.125*sgn),key);bone(key+'Foot',(.13,-.87,.135*sgn),key+'Hock')
+        bone('Wing'+side,(.18,.02,.31*sgn),'Spine');bone('Spur'+side,(.072,-.765,.116*sgn),key+'Hock')
     bone('FanPivot',(-.40,-.02,0),'Spine')
     for i in range(FEATHER_COUNT):
         angle=math.radians(-89+178*i/(FEATHER_COUNT-1))
@@ -76,7 +76,7 @@ def maker(src,read,joint):
         if t:w[key]=w.get(key,0)+t
     def body_weight(x,y,z):
         w={'Spine':1.}
-        s='L' if z>=0 else 'R';k='Leg'+s;lw=(1-smooth(y,-.64,-.53))*smooth(abs(z),.055,.12)
+        s='L' if z>=0 else 'R';k='Leg'+s;lw=(1-smooth(y,-.64,-.53))*smooth(abs(z),.035,.075)
         mix(w,k,lw);mix(w,k+'Hock',lw*(1-smooth(y,-.76,-.67)));mix(w,k+'Foot',lw*(1-smooth(y,-.88,-.79)))
         t=smooth(x,.29,.49)*smooth(y,-.16,.20);mix(w,'Neck',t);mix(w,'Head',smooth(x,.49,.63)*smooth(y,.25,.43))
         keep=sorted(w.items(),key=lambda a:a[1],reverse=True)[:4];total=sum(v for _,v in keep);return{k:v/total for k,v in keep if v>0}
@@ -121,7 +121,7 @@ def maker(src,read,joint):
     rectrix_vectors=[]
     for i in range(FEATHER_COUNT):
         th=math.radians(-89+178*i/(FEATHER_COUNT-1));name='Rectrix%02d'%i
-        length=.43-.035*abs(math.sin(th));d=np.array([-.11,length*math.cos(th),length*math.sin(th)])
+        length=.43-.035*abs(math.sin(th))+.006*math.sin(i*1.8);d=np.array([-.10-.035*math.cos(th),length*math.cos(th),length*math.sin(th)])
         rectrix_vectors.append(d.tolist());feather(BONES[name],d,.092,0,name,.012)
     # Organic smooth rump cap closes the old cut, with plumage atlas.
     c=world((-.32,.015,0));r=np.array([.091,.125,.145])
@@ -157,8 +157,8 @@ def maker(src,read,joint):
     for side,sgn in [('L',1),('R',-1)]:
         key='Spur'+side;a=BONES[key];steps=12;segments=12;start=len(points)
         for i in range(steps):
-            t=i/(steps-1);center=a+np.array([-.031*t,.009*t*t,.002*sgn*t])
-            radius=.0065*(1-t)**.75+.00015
+            t=i/(steps-1);center=a+np.array([-.021*t,.006*t*t,.0015*sgn*t])
+            radius=.0052*(1-t)**.75+.00015
             for j in range(segments+1):
                 th=2*math.pi*j/segments;n=np.array([0.,math.cos(th),math.sin(th)])
                 row(center+n*radius,n,uv_patch(3,j/segments,t),{key:1.})

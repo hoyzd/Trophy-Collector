@@ -6,9 +6,11 @@
     "path": "dev/model-intake/phase7-eastern-turkey/candidates/eastern-wild-turkey.glb",
     "source": "https://mint.gg/free-3d-models/wild-turkey",
     "sourceSha256": "d9292d36adbb14083f86908a7ecac1e4f2bd8dcd582a1d0476caf932b9a1b55c",
-    "sha256": "03896d913a385149f56ee1197538d5eec485432c0b03b8d3a60f39d7af5b5ab8",
-    "bytes": 3499820,
+    "sha256": "5bc3e5d74800ba7bcd9979af5dd43dbb5d5bca189bb385c409412a55e2c56c5b",
+    "bytes": 3497912,
     "status": "review-only",
-    "releaseReady": false
+    "releaseReady": false,
+    "license": "CC0-1.0",
+    "provenance": "Unclassified same-species CC0 Wild Turkey source body/head/feet; newly authored Eastern adult male art calibration with original feather, beard, spur anatomy and texture atlas; review only, not professional or gameplay approval."
   }
 ]

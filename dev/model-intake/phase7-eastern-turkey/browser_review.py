@@ -34,7 +34,18 @@ with sync_playwright() as pw:
           if(belongs)actual[k].points.push(mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld).toArray());
         }}
         const m=measuredEasternAppendages(p,actual);if(!m||m.trophyScore!==null||m.rarity!==null)throw Error('No physical measurement');
-        return {m,counts:Object.fromEntries(Object.entries(actual).map(([k,s])=>[k,s.points.length]))};
+        const attachmentM={};
+        for(const side of ['L','R']){
+          const key='Spur'+side,anchor=new T.Vector3(...actual[key].anchor),legIDs=[mesh.skeleton.bones.indexOf(bones['Leg'+side]),mesh.skeleton.bones.indexOf(bones['Leg'+side+'Hock']),mesh.skeleton.bones.indexOf(bones['Leg'+side+'Foot'])];
+          let best=Infinity;
+          for(let i=0;i<all;i++){
+            let belongs=false;for(let j=0;j<4;j++)if(legIDs.includes(geom.skinIndex.getComponent(i,j))&&geom.skinWeight.getComponent(i,j)>.2)belongs=true;
+            if(belongs)best=Math.min(best,mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld).distanceTo(anchor));
+          }
+          if(!(best<.012))throw Error('Detached physical spur '+side+' / nearest limb vertex '+best);
+          attachmentM[key]=Math.round(best*10000)/10000;
+        }
+        return {m,counts:Object.fromEntries(Object.entries(actual).map(([k,s])=>[k,s.points.length])),attachmentM};
       }
       const young=measure(pose('Idle',0,24)),old=measure(pose('Idle',0,72));
       for(const k of Object.keys(partIDs))if(!(old.m.actualModelLengthsM[k]>young.m.actualModelLengthsM[k]))throw Error('No actual aged '+k+' growth');
