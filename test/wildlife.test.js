@@ -8,7 +8,7 @@ import {assignment} from "../src/episodes.js";
 import {habitat,visitor,express} from "../src/population.js";
 import {formation,measure} from "../src/trophy.js";
 import {fusedCrown} from "../src/bone.js";
-import {supported} from "../src/wildlife.js";
+import {supported,savedBuilder} from "../src/wildlife.js";
 import {Group} from "../vendor/three.module.min.js";
 
 test("both reserve racks use the measured paths and preserve the harvest revision",()=>{
@@ -287,5 +287,17 @@ test("replacement wildlife removes only the harvested persistent resident and ca
   assert.equal(restored.harvests.at(-1).genes.seed,record.seed);
   assert.equal(restored.harvests.at(-1).bodyVersion,version);
   assert.equal(restored.credits,credits);
+ }
+});
+
+test("archived model revisions cannot be resolved under the wrong species",()=>{
+ const names=["Buffalo","Bushpig","Ostrich","Leopard","Crocodile"];
+ for(const name of names){
+  const spec=species.find(s=>s.name===name);
+  assert.ok(supported(spec));
+  for(const other of names.filter(n=>n!==name)){
+   assert.throws(()=>savedBuilder(spec,other.toLowerCase()+"-2",true),/Unknown model revision/);
+  }
+  assert.throws(()=>savedBuilder(spec,name.toLowerCase()+"-999",true),/Unknown model revision/);
  }
 });
