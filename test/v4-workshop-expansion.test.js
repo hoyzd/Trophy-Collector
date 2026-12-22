@@ -14,3 +14,4 @@ function exercise(gun,id,slot,other){
 }
 test("Expedition workshop",()=>exercise(2,"expedition-field-stock","stock",3));
 test("Phantom workshop",()=>exercise(3,"phantom-trail-stock","stock",2));
+test("Sovereign workshop",()=>exercise(4,"sovereign-grip","grip",3));
