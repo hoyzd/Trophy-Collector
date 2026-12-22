@@ -29,12 +29,14 @@ with sync_playwright() as p:
       for(const [label,mode,speed,sex,age,coat,yaw] of [
         ["Adult side","watch",0,"Male",84,"Natural",0],
         ["Adult three-quarter","watch",0,"Male",84,"Natural",.65],
+        ["Adult front","watch",0,"Male",84,"Natural",Math.PI/2],
+        ["Mature high-quality front","watch",0,"Male",name==="Buffalo"?132:120,"Natural",Math.PI/2],
         ["Walking","walk",.7,"Male",84,"Natural",.15],
         ["Feeding","graze",0,"Male",84,"Natural",.4],
         ["Female / pale","watch",0,"Female",72,"Pale",.55],
         ["Juvenile","watch",0,"Male",15,"Natural",.2]
       ]){
-        const g=genetics(spec,"ab".repeat(16),0,false,{sex,months:age});g.coat=coat;
+        const g=label.startsWith("Mature high-quality")?Array.from({length:32},(_,i)=>genetics(spec,i.toString(16).padStart(32,"0"),0,false,{sex,months:age})).sort((a,b)=>b.score-a.score)[0]:genetics(spec,"ab".repeat(16),0,false,{sex,months:age});g.coat=coat;
         const before=JSON.stringify(g),view=studio(host,spec,g,false,undefined,build),a=view.model;
         if(a.bodyVersion!==version||!a.meshes[0]?.isSkinnedMesh)throw Error("Classic fallback");
         if(g.length){
@@ -54,7 +56,7 @@ with sync_playwright() as p:
         if(JSON.stringify(g)!==before)throw Error("Mutation of phenotype");
         view.frame(yaw,.09);
         const card=document.createElement("section"),img=document.createElement("img");img.src=view.canvas.toDataURL();await img.decode();card.append(img,label);main.append(card);
-        rows.push({label,vertices:m.geometry.attributes.position.count,low,bodyVersion:a.bodyVersion});
+        rows.push({label,vertices:m.geometry.attributes.position.count,low,bodyVersion:a.bodyVersion,score:g.score,metrics:g.metrics??null});
         view.dispose();
       }
       const g=genetics(spec,"cd".repeat(16),0,false,{sex:"Male",months:84}),scene=new T.Scene(),a=build(scene,spec,false,g);

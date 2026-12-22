@@ -52,6 +52,9 @@ export function authoredWildlife(asset,scene,spec,boss,g){
  if(!bird){
   root.updateMatrixWorld(true);
   const anchor=root.worldToLocal(head.getWorldPosition(new T.Vector3()));
+  // The broad frontal bone is slightly behind the old generic skull socket.
+  // Translate the entire pair as a unit, so spread and arc lengths stay exact.
+  if(buff){anchor.x-=.035*length;anchor.y+=.028;}
   crownRoot=crown(head,spec,g,boss);
   // Keep the measured centimeter paths at their original scale, attached
   // to the actual horn/tusk socket. No duplicate fixed donor trophies.
@@ -65,6 +68,11 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   const d=p.clone().sub(torso.position).divide(torso.scale);
   return Math.abs(d.x)<1.12&&Math.abs(d.y)<1.15&&Math.abs(d.z)<1.15?"Torso":"Body";
  }
+ // Only vertices influenced by feet or the terminal leg chain need to be
+ // sampled during normal locomotion. Reuse indices per immutable geometry.
+ const indices=mesh.geometry.attributes.skinIndex,weights=mesh.geometry.attributes.skinWeight,feet=new Set(names.map(n=>joint(n+"Foot"))),supports=[];
+ for(let i=0;i<weights.count;i++){let k=0;for(let j=1;j<4;j++)if(weights.getComponent(i,j)>weights.getComponent(i,k))k=j;if(feet.has(mesh.skeleton.bones[indices.getComponent(i,k)]))supports.push(i);}
+ if(!supports.length)throw Error("Missing planted foot surface");
  const rest=spine.position.y;
  let phase=0,movement=0,feeding=0,bedding=0,alert=0,disposed=false;
  function fieldPose(a,dt,trail,t,height){
@@ -94,7 +102,11 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   // Keep actual deformed feet on the support plane rather than a guessed root
   // offset. The imported mesh is immutable and shared by all actors.
   mesh.skeleton.update();let min=Infinity;
-  for(let i=0;i<mesh.geometry.attributes.position.count;i+=8){mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);min=Math.min(min,point.y-height(point.x,point.z));}
+  // Feeding or bedding can put other body parts near the ground; scan
+  // the full body in those modes. For locomotion check the actual soles.
+  const lowPose=feeding>.1||bedding>.1;
+  if(lowPose){for(let i=0;i<mesh.geometry.attributes.position.count;i+=8){mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);min=Math.min(min,point.y-height(point.x,point.z));}}
+  else for(const i of supports){mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);min=Math.min(min,point.y-height(point.x,point.z));}
   if(!Number.isFinite(min))throw Error("Invalid skin grounding");
   root.position.y-=min;root.updateMatrixWorld(true);
  }

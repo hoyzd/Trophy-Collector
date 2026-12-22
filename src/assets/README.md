@@ -164,10 +164,10 @@ Both source listings and embedded credits identify the authors and CC Attributio
 
 ### Original anatomical wildlife revisions
 
-`buffalo-v2.glb` (Buffalo, 27,512 triangles, 19 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `f087bc2fe7fae192aaf1ddca7dff54179573508d`.
+`buffalo-v2.glb` (Buffalo, 27,216 triangles, 19 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `325ad967b1b55b45cb8fbb270128f9469b8fe838`.
 
-`bushpig-v2.glb` (Bushpig, 27,396 triangles, 19 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, 144 curved feather or bristle surfaces, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `35a5b51448e47b5171e862d80448d8a7cc2048d2`.
+`bushpig-v2.glb` (Bushpig, 31,580 triangles, 19 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, 280 curved feather or bristle surfaces, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `96657dd479b6dfcceda91a284ca27566e7341897`.
 
-`ostrich-v2.glb` (Ostrich, 41,788 triangles, 14 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, 102 curved feather or bristle surfaces, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `a292227cc36ace38cfe35e54f817e049b064d6f8`.
+`ostrich-v2.glb` (Ostrich, 42,304 triangles, 14 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, 148 curved feather or bristle surfaces, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `11d45fa7f023879c062ef11cd0f0a670ade398de`.
 
 Generated trophies continue to use measured in-game crown paths. Earlier reports and `ostrich-1` remain available. These are review candidates until actual field and visual validation passes.
