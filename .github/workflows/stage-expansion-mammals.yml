@@ -1,0 +1,29 @@
+name: Stage exact expansion mammal binaries
+on:
+  push:
+    branches: [v4/twenty-region-terrain]
+    paths:
+      - '.github/workflows/stage-expansion-mammals.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: expansion-batch-01-unreviewed-source
+          run-id: 50921636126
+          github-token: ${{ github.token }}
+          path: downloaded-candidates
+      - run: python3 dev/model-intake/stage_expansion_mammals.py
+      - name: Commit immutable binaries to isolated development branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/assets/expansion/
+          git commit -m "Stage four hash-verified expansion mammal rigs for integration"
+          git push origin HEAD:refs/heads/v4/expansion-mammal-assets
