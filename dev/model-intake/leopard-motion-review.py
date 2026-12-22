@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     report=page.evaluate("""async()=>{
       const T=await import('/vendor/three.module.min.js');
       const {GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
-      const {candidateLeopard,leopardGaitClock}=await import('/dev/model-intake/leopard-candidate.mjs');
+      const {candidateLeopard,candidateLeopardField,leopardGaitClock}=await import('/dev/model-intake/leopard-candidate.mjs');
       const asset=await new GLTFLoader().loadAsync('/dev/model-intake/candidates/leopard-archive-5a368681.glb');
       const scene=new T.Scene();scene.background=new T.Color(0x344840);
       scene.add(new T.HemisphereLight(0xffffff,0x887768,3));
@@ -111,13 +111,44 @@ with sync_playwright() as pw:
       const largeSize=new T.Box3().setFromObject(large.root,true).getSize(new T.Vector3()),smallSize=new T.Box3().setFromObject(small.root,true).getSize(new T.Vector3());
       const appearancePass=variants.every((v,i)=>v.variant===i&&v.materialIsolated)&&new Set(variants.map(v=>v.image)).size===5&&largeSize.x>smallSize.x*1.5&&largeSize.y>smallSize.y*1.5;
       large.dispose();small.dispose();
-      const result={standingHead,drinkingHead,drinkingPass,collapsePass,appearancePass,coatVariants:variants.map(({image,...v})=>v),largeSize:largeSize.toArray(),smallSize:smallSize.toArray(),ground,roll,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
+      // Exercise the actor interface away from the origin and on a real slope.
+      const field=candidateLeopardField(asset,variantScene,adultGenes);
+      const actor={root:field.root,velocity:.48,mode:"walk",hurt:0};
+      const terrain=(x,z)=>.09*x-.06*z+.2;
+      actor.root.position.set(14,0,-26);actor.root.rotation.y=1.1;
+      const worldPoint=new T.Vector3(),groundError=()=>{
+        let min=Infinity;
+        for(const mesh of field.meshes){
+          mesh.skeleton.update();
+          for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+            mesh.getVertexPosition(i,worldPoint).applyMatrix4(mesh.matrixWorld);
+            min=Math.min(min,worldPoint.y-terrain(worldPoint.x,worldPoint.z));
+          }
+        }
+        return Math.abs(min);
+      };
+      let maxGroundError=0;
+      for(let i=0;i<40;i++){
+        actor.root.position.x+=.02;actor.root.rotation.y+=.015;
+        field.fieldPose(actor,1/60,null,i/60,terrain);
+        maxGroundError=Math.max(maxGroundError,groundError());
+      }
+      actor.mode="drink";actor.velocity=0;
+      for(let i=0;i<90;i++)field.fieldPose(actor,1/60,null,i/60,terrain);
+      maxGroundError=Math.max(maxGroundError,groundError());
+      const positionBefore=actor.root.position.clone(),yawBefore=actor.root.rotation.y;
+      for(let i=0;i<100;i++)field.collapse(actor,1/60,terrain);
+      maxGroundError=Math.max(maxGroundError,groundError());
+      const terrainPass=actor.settled&&maxGroundError<.005&&Math.abs(actor.root.position.x-positionBefore.x)<1e-6&&Math.abs(actor.root.position.z-positionBefore.z)<1e-6&&Math.abs(actor.root.rotation.y-yawBefore)<1e-6;
+      field.dispose();
+      const result={standingHead,drinkingHead,drinkingPass,collapsePass,appearancePass,terrainPass,maxGroundError,coatVariants:variants.map(({image,...v})=>v),largeSize:largeSize.toArray(),smallSize:smallSize.toArray(),ground,roll,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
       a.dispose();b.dispose();renderer.dispose();return result;
     }""")
     assert not errors,errors
     page.locator("main").screenshot(path=str(out/"leopard-motion.jpg"))
     (out/"leopard-report.json").write_text(json.dumps(report,indent=2))
     browser.close()
+    assert report['terrainPass'], f"Leopard field grounding failed: {report['maxGroundError']}"
     assert report['appearancePass'], 'Leopard genetic appearance or rendering failed'
     assert report['collapsePass'], f"Terminal collapse invalid: {report['ground']} {report['roll']}"
     assert report['drinkingPass'], f"Drinking does not lower head {report['standingHead']} {report['drinkingHead']}"
