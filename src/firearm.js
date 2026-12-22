@@ -1,6 +1,7 @@
 import * as T from "../vendor/three.module.min.js";
 import {specialists,marsh,ranchLever,twinSporting} from "./specialists.js";
 import {twinProp} from "./v4TwinProp.js";
+import {catalogProp} from "./v4CatalogProp.js";
 import {repeater} from "./series.js";
 import { loadAsset } from "./assets.js";
 import { rod } from "./models.js";
@@ -49,6 +50,12 @@ export function rimLight(scene) {
 }
 
 export async function firearm(index, silent, preview=false, frost=false, custom=null) {
+  if(specialists[index]?.prop){
+    const rig=catalogProp(specialists[index].prop,preview,custom,frost);
+    const flash=preview?null:muzzleFlash();
+    if(flash){flash.scale.setScalar(.13);flash.visible=false;rig.fx.add(flash);}
+    return {...rig,flash};
+  }
   if(index===twinSporting){
     const rig=twinProp(preview,custom,frost);
     const flash=preview?null:muzzleFlash();
@@ -209,7 +216,7 @@ export function poseGun(rig,index,time,shot,reload,aim,aspect,reduced=false) {
   const pull=smooth(progress,.23,.45)-smooth(progress,.6,.84);
   cycle(open,pull,1-smooth(shot,0,.18),reload);
   const lift=Math.sin(Math.PI*reload);
-  const kick=profiles[index][4]*(1-smooth(shot,0,.48));
+  const kick=(specialists[index]?.prop?1:profiles[index][4])*(1-smooth(shot,0,.48));
   const breath=Math.sin(time*2.1)*.003;
   const side=Math.min(1,aspect*.94);
   root.position.set((.118+Math.sin(time*1.26)*.003-.104*aim-.056*lift)*side,
