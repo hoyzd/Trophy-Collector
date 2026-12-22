@@ -12,7 +12,13 @@ export const gameAttachments=Object.freeze(Object.fromEntries([
  define("timber-grip","grip","Timber signature", [10],280,350,{comfort:2,agility:-1}),
  define("field-grip","grip","Field series", [0,1],180,0,{comfort:2,focus:-1}),
  define("woodland-string","string","Woodland alternate", [9],260,100,{agility:2,comfort:-2}),
- define("timber-string","string","Timber alternate", [10],320,350,{agility:-2,comfort:3})
+ define("timber-string","string","Timber alternate", [10],320,350,{agility:-2,comfort:3}),
+ define("scout-travel-stock","stock","Frontier travel", [0],280,0,{focus:-2,agility:3}),
+ define("meridian-field-stock","stock","Meridian field", [1,5],460,500,{focus:3,agility:-2}),
+ define("woodland-soft-grip","grip","Woodland soft touch", [9],200,0,{comfort:2,focus:-1}),
+ define("timber-trail-grip","grip","Timber trail", [10],230,350,{comfort:-1,agility:2}),
+ define("woodland-field-string","string","Woodland field", [9],340,200,{agility:-2,comfort:3}),
+ define("timber-field-string","string","Timber field", [10],390,500,{agility:3,comfort:-2})
 ].map(item=>[item.id,item])));
 const keys=Object.freeze(["focus","agility","comfort"]);
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
