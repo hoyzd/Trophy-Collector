@@ -74,7 +74,17 @@ const attachmentRows=[
  define("upland-field","stock","Upland field",[23],210,1100,{focus:3,agility:-2}),
  define("upland-travel","stock","Upland travel",[23],270,1100,{agility:3,focus:-2}),
  define("solo-field","grip","Solo field",[24],210,500,{focus:3,agility:-2}),
- define("solo-travel","grip","Solo travel",[24],270,500,{agility:3,focus:-2})
+ define("solo-travel","grip","Solo travel",[24],270,500,{agility:3,focus:-2}),
+ define("marshguard-field","stock","Field balance",[25],260,1400,{focus:3,agility:-2}),
+ define("marshguard-travel","stock","Travel balance",[25],320,1400,{agility:3,focus:-2}),
+ define("ridgeair-field","stock","Field balance",[26],262,850,{focus:3,agility:-2}),
+ define("ridgeair-travel","stock","Travel balance",[26],322,850,{agility:3,focus:-2}),
+ define("ridgecompact-field","grip","Field balance",[27],264,1000,{focus:3,agility:-2}),
+ define("ridgecompact-travel","grip","Travel balance",[27],324,1000,{agility:3,focus:-2}),
+ define("summit-field","stock","Field balance",[28],266,2000,{focus:3,agility:-2}),
+ define("summit-travel","stock","Travel balance",[28],326,2000,{agility:3,focus:-2}),
+ define("prairie-field","stock","Field balance",[29],268,1750,{focus:3,agility:-2}),
+ define("prairie-travel","stock","Travel balance",[29],328,1750,{agility:3,focus:-2})
 ];
 const attachmentIDs=attachmentRows.map(item=>item.id);
 if(new Set(attachmentIDs).size!==attachmentIDs.length)throw Error("Duplicate game attachment ID");
@@ -154,6 +164,16 @@ export function attachmentGameplay(a,g){return gameHandling(attachmentGameDeltas
 // Prototype art palettes for the current stylized archery meshes. Do not
 // describe them as finished professional replacement assets.
 const art=Object.freeze({
+ "marshguard-field":{color:7171697},
+ "marshguard-travel":{color:8066578},
+ "ridgeair-field":{color:5068646},
+ "ridgeair-travel":{color:5975813},
+ "ridgecompact-field":{color:6776177},
+ "ridgecompact-travel":{color:7413010},
+ "summit-field":{color:4415305},
+ "summit-travel":{color:5580586},
+ "prairie-field":{color:5263462},
+ "prairie-travel":{color:4597765},
  "reed-field":{color:8873286},
  "reed-travel":{color:5532003},
  "upland-field":{color:9792847},
