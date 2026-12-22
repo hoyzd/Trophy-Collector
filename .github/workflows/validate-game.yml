@@ -33,6 +33,7 @@ jobs:
           python test/gear.py
           python test/attachment_workshop.py
           python test/archery.py
+          python test/credit_lever.py
           python test/atlas_portraits.py
           python test/ohio.py
           python test/whitetail_ragdoll.py
@@ -50,4 +51,5 @@ jobs:
             atlas-review/
             archery-review/
             attachment-review/
+            sporting-review/
           if-no-files-found: warn

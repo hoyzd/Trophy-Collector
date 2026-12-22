@@ -23,7 +23,7 @@ import {board,boardLink,dialogue} from "./board.js";
 import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order,names} from "./story.js";
 import {assignment,stakeoutArt} from "./episodes.js";
 import {shells,validShell} from "./shells.js";
-import {specialists,marsh} from "./specialists.js";
+import {specialists,marsh,fixedSpecialistSlot} from "./specialists.js";
 import {repeater,repeaterCost,redeemRepeater,remainingTargets,series,ghostReport,surveyMask,permitCost,license} from "./series.js";
 import {ready,pursuit} from "./whiteGhost.js";
 import {ohio,locations} from "./farm.js";
@@ -587,6 +587,7 @@ function armory() {
 ${["power", "accuracy", "mag", "silent"]
   .map((k, i) => {
     if(archeryWeapon(g)&&i>=2)return i===2?"<p>Single projectile · reload after each shot</p>":"<p>Quiet archery equipment</p>";
+    if(fixedSpecialistSlot(g,i))return i===2?"<p>Fixed capacity · "+a.mag+"</p>":"<p>Standard configuration</p>";
     if(g===marsh && i===3)return own?shellSelector(s):"<small>Slug · Buckshot included</small>";
     let p = cost(s, g, i),
       delta = a[k] - b[k];
@@ -1176,7 +1177,7 @@ async function handleAction(a,e) {
     if(entry)return dialogue(entry,"intro",()=>start(trialHunt(entry,regions)));
     return;
   }
-  if(a.startsWith("specialist") && freeMode && (tab===10||tab===2||tab===12) && specialists[n]){
+  if(a.startsWith("specialist") && freeMode && (tab===10||tab===2||tab===12) && specialists[n]?.contract){
     g=n;
     if(!s.freeHunt.gear[n])return render(2);
     region=specialists[n].region;
