@@ -19,12 +19,16 @@ const currentOffsets=new Map([
  ["serengeti.red-strap",{x:-2.5,z:-10.5}],
  ["serengeti.bell-buckle",{x:-.5,z:-11.5}]
 ]);
+const otherReviewedOffsets=new Map([
+ ["okavango.rope-hair",{x:0,z:-10}],
+ ["okavango.damaged-hull",{x:.5,z:-12}]
+]);
 const legacyHistory=Object.freeze([
- ...originalDescriptions.filter(d=>d.region===0),
+ ...originalDescriptions.filter(d=>d.region===0||otherReviewedOffsets.has(d.jobId)),
  ...originalDescriptions.filter(d=>previousOffsets.has(d.jobId)).map(d=>Object.freeze({...d,...previousOffsets.get(d.jobId),revision:"legacy-clue-2"}))
 ]);
 const descriptions=Object.freeze(originalDescriptions.map(d=>d.region===0?
- Object.freeze({...d,...(currentOffsets.get(d.jobId)??{}),revision:previousOffsets.has(d.jobId)?"legacy-clue-3":"legacy-clue-2"}):d));
+ Object.freeze({...d,...(currentOffsets.get(d.jobId)??{}),revision:previousOffsets.has(d.jobId)?"legacy-clue-3":"legacy-clue-2"}):otherReviewedOffsets.has(d.jobId)?Object.freeze({...d,...otherReviewedOffsets.get(d.jobId),revision:"legacy-clue-2"}):d));
 // Colorado physical record props reuse the same live ray/dwell witness.
 // Coordinates are staged dry-ground candidates, not a reviewed runtime site.
 const coloradoRows=[
@@ -51,12 +55,26 @@ const floridaRows=[
 ];
 const floridaDescriptions=Object.freeze(floridaRows.map(([jobId,region,site,species,style,x,z])=>
  Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"florida-clue-1"})));
-export const expansionClueDescriptors=region=>[...coloradoDescriptions,...floridaDescriptions].filter(d=>d.region===region).map(d=>({...d}));
-const byJob=new Map([...descriptions,...coloradoDescriptions,...floridaDescriptions].map(d=>[d.jobId,d]));
+// Brazil's protected authored river interruption is deliberately ABSENT.
+// These seven separate physical aftermath/field-record clues never claim
+// a live wake, animal photo, or the completed scripted scene.
+const brazilRows=[
+ ["brazil.red-bank-clue",10,0,"Brocket deer","red-bank-print",1.3,-19],
+ ["brazil.river-wake",10,3,"Green anaconda","brazil-wake-aftermath",-1.5,-18],
+ ["brazil.pale-patch",10,3,"Capybara","river-patch-record",2.2,-20],
+ ["brazil.broken-tusk",10,4,"Collared peccary","river-tusk-fragment",-1.4,-20],
+ ["brazil.rosette-clue",10,5,"Jaguar","rosette-field-record",1.5,-19],
+ ["brazil.river-trace",10,1,"Green anaconda","exposed-river-trace",-1.4,-18],
+ ["brazil.devil-clue",10,3,"Green anaconda","river-debris-record",4,-22]
+];
+const brazilDescriptions=Object.freeze(brazilRows.map(([jobId,region,site,species,style,x,z])=>
+ Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"brazil-clue-1"})));
+export const expansionClueDescriptors=region=>[...coloradoDescriptions,...floridaDescriptions,...brazilDescriptions].filter(d=>d.region===region).map(d=>({...d}));
+const byJob=new Map([...descriptions,...coloradoDescriptions,...floridaDescriptions,...brazilDescriptions].map(d=>[d.jobId,d]));
 // Earlier artwork revisions are archive-only. They can validate an exact
 // historic shipped review but never spawn an obsolete prop in live gameplay.
 const coloradoHistory=Object.freeze(coloradoDescriptions.map(d=>Object.freeze({...d,revision:"colorado-clue-1"})));
-const descriptorRevisions=new Map([...descriptions,...legacyHistory,...coloradoDescriptions,...coloradoHistory,...floridaDescriptions].map(d=>[d.jobId+"/"+d.revision,d]));
+const descriptorRevisions=new Map([...descriptions,...legacyHistory,...coloradoDescriptions,...coloradoHistory,...floridaDescriptions,...brazilDescriptions].map(d=>[d.jobId+"/"+d.revision,d]));
 export const archivedClueDescriptor=(jobId,revision)=>{const d=descriptorRevisions.get(jobId+"/"+revision);return d?{...d}:null;};
 const witnesses=new WeakMap();
 const finite=n=>typeof n==="number"&&Number.isFinite(n);
@@ -470,6 +488,78 @@ function buildClue(style,region){
    rod([.01,.63,.047],[.12,.75,.047],.012,0x745d48);
    for(let i=0;i<4;i++)rod([.014+i*.021,.66+i*.021,.048],[.046+i*.021,.64+i*.021,.048],.005,0x8e795d);
    box(0,.80,.048,.13,.028,.013,steel);
+   break;
+  }
+  case "red-bank-print":{
+   organicPatch(1.14,.88,0x94543d);
+   print(-.20,-.15,.9,.12,0x68412e);print(.19,.20,.87,.06,0x68412e);
+   for(let i=0;i<7;i++){const a=i*1.63;ball(Math.cos(a)*.48,.028,Math.sin(a)*.31,.045,.010,.027,i%2?0xb96c45:0x6e4832);}
+   break;
+  }
+  case "brazil-wake-aftermath":{
+   // Actual flattened shoreline plants only; a static prop is never
+   // evidence that a dynamic protected river interruption took place.
+   organicPatch(1.45,.94,0x71644b);
+   for(let i=0;i<19;i++){
+    const x=-.58+i*.061,z=.1*Math.sin(i*.75);
+    rod([x,.032,-.32+z],[x+.12,.095+(i%3)*.025,.26+z],.011,i%2?0x758555:0x9d9867);
+    if(i%4===0)ball(x+.12,.09,.24+z,.035,.012,.069,0x8c935c);
+   }
+   for(let i=0;i<3;i++)rod([-.42,.029,-.26+i*.12],[.27,.034,-.17+i*.12],.012,0x534b39);
+   break;
+  }
+  case "river-patch-record":{
+   cylinder(0,.31,0,.035,.052,.62,0x716347,0,0,-.04);
+   box(0,.52,0,.32,.24,.05,0x796d53,0,0,.06);
+   box(0,.54,.029,.26,.18,.009,0xd0c2a0,0,0,.06);
+   ball(.035,.555,.042,.092,.048,.008,0x886f56);
+   ball(.054,.565,.049,.034,.022,.006,0xe1d3b5);
+   for(let i=0;i<3;i++)box(-.068,.61-i*.035,.044,.073,.007,.007,0x655f4b);
+   box(0,.64,.046,.10,.032,.011,steel);
+   break;
+  }
+  case "river-tusk-fragment":{
+   organicPatch(.92,.68,0x77604d);
+   const pts=[];for(let i=0;i<=12;i++){const t=i/12;pts.push([-.23+.44*t,.065+.20*Math.sin(t*Math.PI*.73),.03*Math.sin(t*4)]);}
+   for(let i=1;i<pts.length;i++)rod(pts[i-1],pts[i],.042*(1-i/pts.length*.69),i%3?0xd7c4a0:0xbfae8f);
+   ball(pts[0][0],pts[0][1],pts[0][2],.042,.035,.031,0xb9a68d);
+   ball(pts.at(-1)[0],pts.at(-1)[1],pts.at(-1)[2],.014,.016,.014,0xe7d7b6);
+   for(let i=0;i<5;i++)ball(Math.sin(i*1.8)*.37,.031,Math.cos(i*1.8)*.24,.029,.011,.034,0x91806c);
+   break;
+  }
+  case "rosette-field-record":{
+   // Hand-authored field sketch on a protected survey stake, not a photo.
+   box(0,.36,0,.09,.72,.09,wood,0,0,-.05);
+   box(0,.61,0,.39,.29,.058,0x776249,0,0,.03);
+   box(0,.62,.034,.32,.23,.011,0xd9c59a,0,0,.03);
+   for(let i=0;i<6;i++){
+    const x=-.11+(i%3)*.108,y=.57+Math.floor(i/3)*.092;
+    ring(x,y,.046,.028,.006,0x5c4836,0,0,.13*(i%4));
+    if(i%2===0)ball(x,y,.052,.009,.010,.005,0x594431);
+   }
+   box(0,.74,.046,.11,.031,.013,steel);
+   break;
+  }
+  case "exposed-river-trace":{
+   // Exposed damp-bank trace and broken reeds, never a simulated moving
+   // underwater animal or the dynamic protected event itself.
+   organicPatch(1.50,.95,0x776953);
+   let prior;for(let i=0;i<=20;i++){
+    const p=[-.62+i*.062,.031,.10*Math.sin(i*.46)];
+    if(prior)rod(prior,p,.043,0x504635);prior=p;
+   }
+   for(let i=0;i<7;i++){
+    const x=-.43+i*.14;
+    rod([x,.035,-.29],[x+.11,.22+.04*Math.sin(i),-.09],.016,i%2?0x7c8654:0x8d8c5e);
+   }
+   break;
+  }
+  case "river-debris-record":{
+   // Weathered paddle fragment and rope deposited on the bank.
+   rod([-.52,.058,-.12],[.34,.23,.11],.045,0x6b4b35);
+   const blade=ball(.36,.20,.12,.20,.045,.095,0x96734f);blade.rotation.y=-.3;blade.rotation.z=.14;
+   for(let i=0;i<9;i++)ring(-.27+i*.036,.08,.19+Math.sin(i*.7)*.021,.034,.012,0xa79777,0,Math.PI/2,i*.5);
+   for(let i=0;i<4;i++)rod([-.47,.06+i*.012,-.14],[ -.58,.04+i*.014,-.16],.009,0xb89a72);
    break;
   }
   default:return null;
