@@ -355,18 +355,21 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     0.08 + rand() * 0.32,
   ]);
   const importedGrass=extra?scenery?.grass:null,grassCopies=importedGrass?1:4;
+  const atlasMeadow=extra?.id==="colorado"&&extra.site===0;
   const grass=batch(importedGrass?.geometry??new T.ConeGeometry(1, 1, 3), tufts.length * grassCopies, (i) => {
     let [x, z, h] = tufts[Math.floor(i/grassCopies)];
     if (extra?expansionWater(extra,x,z):!habitat && z < -16 && z > -31 && Math.abs(x) < (wet ? 22 : 9)) h = 0.001;
     if (z > -16 && Math.abs(x) < 10) h *= 0.48;
+    const spread=atlasMeadow?1.32:1;
+    const tint=atlasMeadow?new T.Color(0x879c58).lerp(new T.Color(0xc4aa70),.35+.25*Math.sin(x*.43+z*.31)):null;
     return [
       x + rand() * 0.16,
       h * 0.46,
       z,
-      importedGrass?h*(extra&&z>-18?1.03:.78):extra?.055:habitat?.045:0.027,
+      importedGrass?h*(extra&&z>-18?1.03:.78)*spread:extra?.055:habitat?.045:0.027,
       h,
-      importedGrass?h*(extra&&z>-18?.98:.72):extra?.052:habitat?.036:0.026,
-      importedGrass?new T.Color(extra.grass).lerp(new T.Color(0xffffff),z>-18?.42:.62):extra?.grass??(habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55)),
+      importedGrass?h*(extra&&z>-18?.98:.72)*spread:extra?.052:habitat?.036:0.026,
+      importedGrass?tint??new T.Color(extra.grass).lerp(new T.Color(0xffffff),z>-18?.42:.62):extra?.grass??(habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55)),
       rand() - 0.5,
     ];
   },importedGrass?.material?.clone());
