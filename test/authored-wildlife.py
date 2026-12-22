@@ -1,0 +1,86 @@
+"""Render actual authored wildlife field builders and saved trophy rigs."""
+from pathlib import Path
+import json, os
+from playwright.sync_api import sync_playwright
+out=Path("candidate-review")
+out.mkdir(exist_ok=True)
+name=os.environ.get("SPECIES","Buffalo")
+with sync_playwright() as p:
+    browser=p.chromium.launch(args=["--enable-unsafe-swiftshader"])
+    page=browser.new_page(viewport={"width":1280,"height":1080},device_scale_factor=1,service_workers="block")
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    page.goto("http://127.0.0.1:3000/style.css")
+    report=page.evaluate("""async name=>{
+      const T=await import('/vendor/three.module.min.js');
+      const {species,regions,fresh,restore}=await import('/src/game.js');
+      const {genetics}=await import('/src/genetics.js');
+      const {formation,measure}=await import('/src/trophy.js');
+      const {fieldBuilder,savedBuilder}=await import('/src/wildlife.js');
+      const {studio}=await import('/src/studio.js');
+      const {plan,deploy,harvest}=await import('/src/free.js');
+      const {skinHit}=await import('/src/buck/field.js');
+      const {validContact}=await import('/src/impact.js');
+      const spec=species.find(s=>s.name===name),version=name.toLowerCase()+"-2",build=await fieldBuilder([spec]);
+      document.body.innerHTML='<main></main><div id="stage"></div>';
+      const css=document.createElement('style');css.textContent='body{margin:4px;background:#18241f;color:#eee;font:14px sans-serif}main{display:grid;grid-template-columns:repeat(2,620px);gap:8px}#stage{position:fixed;left:-1000px;width:620px;height:320px}img{width:100%;display:block}section{background:#23352e;padding-bottom:6px}';
+      document.head.append(css);
+      const main=document.querySelector("main"),host=document.querySelector("#stage"),point=new T.Vector3(),rows=[];
+      for(const [label,mode,speed,sex,age,coat,yaw] of [
+        ["Adult side","watch",0,"Male",84,"Natural",0],
+        ["Adult three-quarter","watch",0,"Male",84,"Natural",.65],
+        ["Walking","walk",.7,"Male",84,"Natural",.15],
+        ["Feeding","graze",0,"Male",84,"Natural",.4],
+        ["Female / pale","watch",0,"Female",72,"Pale",.55],
+        ["Juvenile","watch",0,"Male",15,"Natural",.2]
+      ]){
+        const g=genetics(spec,"ab".repeat(16),0,false,{sex,months:age});g.coat=coat;
+        const before=JSON.stringify(g),view=studio(host,spec,g,false,undefined,build),a=view.model;
+        if(a.bodyVersion!==version||!a.meshes[0]?.isSkinnedMesh)throw Error("Classic fallback");
+        if(g.length){
+          if(a.crownRoot.children.filter(o=>o.isMesh).length!==formation(spec,g).length)throw Error("Wrong trophy parts");
+          if(JSON.stringify(measure(formation(spec,g)))!==JSON.stringify(g.metrics))throw Error("Trophy measurements changed");
+        }
+        Object.assign(a,{spec,genes:g,mode,velocity:speed,phase:.3,hurt:0,impacts:[],dir:1});
+        for(let i=0;i<60;i++)a.fieldPose(a,1/60,{step(){}},i/60,()=>0);
+        a.root.updateMatrixWorld(true);
+        let low=Infinity;const m=a.meshes[0];m.skeleton.update();
+        for(let i=0;i<m.geometry.attributes.position.count;i++){
+          m.getVertexPosition(i,point).applyMatrix4(m.matrixWorld);
+          if(!point.toArray().every(Number.isFinite))throw Error("Nonfinite skin");
+          low=Math.min(low,point.y);
+        }
+        if(low<-.06)throw Error("Ground penetration "+label+" "+low);
+        if(JSON.stringify(g)!==before)throw Error("Mutation of phenotype");
+        view.frame(yaw,.09);
+        const card=document.createElement("section"),img=document.createElement("img");img.src=view.canvas.toDataURL();await img.decode();card.append(img,label);main.append(card);
+        rows.push({label,vertices:m.geometry.attributes.position.count,low,bodyVersion:a.bodyVersion});
+        view.dispose();
+      }
+      const g=genetics(spec,"cd".repeat(16),0,false,{sex:"Male",months:84}),scene=new T.Scene(),a=build(scene,spec,false,g);
+      Object.assign(a,{spec,genes:g,mode:"watch",velocity:0,phase:0,hurt:0,impacts:[],dir:1});
+      a.fieldPose(a,0,null,0,()=>0);a.root.updateMatrixWorld(true);
+      const ray=new T.Raycaster(a.root.localToWorld(a.torso.position.clone()).add(new T.Vector3(0,0,6)),new T.Vector3(0,0,-1)),hit=ray.intersectObjects(a.meshes,false)[0];
+      if(!hit)throw Error("No actual skin hit");
+      const result=skinHit(a,hit,ray.ray.direction),path=[];
+      for(let n=result.part;n!==a.root;n=n.parent){if(!n.parent)throw Error("Missing anchor");path.unshift(n.parent.children.indexOf(n))}
+      const impact={...result.path,path,point:result.point.toArray(),direction:ray.ray.direction.clone().transformDirection(a.root.matrixWorld.clone().invert()).toArray(),contact:a.root.worldToLocal(hit.point.clone()).toArray()};
+      if(!validContact(impact))throw Error("Invalid contact");
+      const state=fresh(),h=plan(state,regions.findIndex(r=>r.includes(spec)),[],0);
+      if(!deploy(state.freeHunt,h))throw Error("Cannot deploy");
+      a.zones=[impact.zone];a.impacts=[impact];
+      if(!harvest(state.freeHunt,h,a,24))throw Error("Harvest failed");
+      const saved=restore(JSON.stringify(state)).freeHunt.harvests.at(-1);
+      if(saved.bodyVersion!==version||JSON.stringify(saved.impacts)!==JSON.stringify([impact]))throw Error("Saved contact mismatch");
+      const archived=await savedBuilder(spec,version,true),v=studio(host,spec,saved.genes,false,undefined,archived);
+      if(path.reduce((n,i)=>n?.children[i],v.model.root)?.name!==result.part.name)throw Error("Archived rig anchor mismatch");
+      v.dispose();
+      for(let i=0;i<100;i++)a.collapse(a,1/60,()=>0);
+      if(!a.settled)throw Error("Collapse not settled");
+      a.dispose();
+      return rows;
+    }""",name)
+    assert not errors,errors
+    page.locator("main").screenshot(path=str(out/(name.lower()+"-authored.jpg")))
+    (out/(name.lower()+"-authored.json")).write_text(json.dumps(report,indent=2))
+    browser.close()

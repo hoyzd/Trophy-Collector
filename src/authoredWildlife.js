@@ -1,0 +1,103 @@
+// Original anatomical mesh and skin, reproducible by dev/authoredWildlife.mjs.
+import * as T from "../vendor/three.module.min.js";
+import {rigInstance,releaseSkin,groundRig,rollRig,limb} from "./rig.js";
+import {crown} from "./anatomy.js";
+import {randomStream} from "./dna.js";
+const {smoothstep,damp,lerp}=T.MathUtils;
+const configs={
+ Buffalo:{center:[-.06,.82,0],radii:[.64,.35,.31],stride:.67,lift:.08,rest:.13,graze:.97},
+ Bushpig:{center:[-.12,.69,0],radii:[.55,.29,.24],stride:.57,lift:.08,rest:.16,graze:.76},
+ Ostrich:{center:[-.11,1.08,0],radii:[.53,.32,.31],stride:.83,lift:.15,rest:.28,graze:1.15}
+};
+export function authoredWildlife(asset,scene,spec,boss,g){
+ const cfg=configs[spec.name],bird=spec.name==="Ostrich",buff=spec.name==="Buffalo";
+ if(!cfg)throw Error("Unknown authored species");
+ const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(...cfg.center),2.6),scene);
+ const length=.53+.47*g.frame,width=.45+.55*g.chest,unit=g.unit;
+ if(![length,width,unit].every(v=>Number.isFinite(v)&&v>0))throw Error("Invalid inherited dimensions");
+ body.scale.set(length,1,width);root.scale.setScalar(unit);root.add(body);scene.add(root);
+ const joint=name=>body.getObjectByName(name),mesh=joint("Coat");
+ const spine=joint("Spine"),neck=joint("Neck"),head=joint("Head"),tail=joint("Tail"),brush=joint("Brush");
+ if(!mesh?.isSkinnedMesh||mesh.skeleton.bones.length!==(bird?14:19)||!head||!neck||!spine)throw Error("Authored rig mismatch");
+ if(!mesh.geometry.attributes.color)throw Error("Missing original pigment");
+ mesh.castShadow=mesh.receiveShadow=true;
+ const material=mesh.material,variant=["Natural","Pale","Leucistic","Albino","Melanistic","Piebald"].indexOf(g.coat);
+ material.color.setScalar(.94+.045*g.shade);
+ const mark=new T.Vector4(variant,randomStream(g.seed+"/authored-hide")()*6,bird?1:buff?2:3,g.sex==="Female"?1:0);
+ material.onBeforeCompile=shader=>{
+   shader.uniforms.mark={value:mark};
+   shader.vertexShader="varying vec3 authoredRest;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nauthoredRest=position;");
+   // The base pigment is COLOR_0. Apply rare coats after color_fragment,
+   // so genuinely pale animals are not multiplied back into a dark coat.
+   shader.fragmentShader="varying vec3 authoredRest;uniform vec4 mark;\n"+shader.fragmentShader.replace("#include <color_fragment>",`
+     #include <color_fragment>
+     vec3 p=authoredRest;
+     float bodyMask=mark.z==1.?smoothstep(.65,.83,p.y)*(1.-smoothstep(1.30,1.44,p.y))*(1.-smoothstep(.32,.47,p.x)):smoothstep(.10,.20,p.y)*(1.-smoothstep(.90,1.10,p.x));
+     float value=dot(diffuseColor.rgb,vec3(.299,.587,.114));
+     float variation=.92+.08*sin(p.x*21.+mark.y+sin(p.y*13.));
+     float fine=.94+.06*sin(p.x*255.+sin(p.y*169.+mark.y))*sin(p.z*221.-p.y*195.);
+     diffuseColor.rgb*=mix(1.,variation*fine,bodyMask);
+     if(mark.z==1.&&mark.w>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.155,.112)*(.65+value),.82*bodyMask);
+     if(mark.x==1.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.235,.17)*(.45+value),.40*bodyMask);
+     if(mark.x==2.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.61,.50)*(.73+.27*value),.82*bodyMask);
+     if(mark.x==3.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.69,.60)*(.79+.21*value),.95*bodyMask);
+     if(mark.x==4.)diffuseColor.rgb*=1.-.74*bodyMask;
+     if(mark.x==5.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.67,.60,.51),bodyMask*smoothstep(.37,.57,sin(p.x*11.+mark.y+sin(p.y*10.))+.67*cos(p.z*14.)));
+   `);
+ };
+ const names=bird?["HindL","HindR"]:["HindL","ForeL","HindR","ForeR"];
+ const legs=names.map(n=>limb(joint,n)),ears=["EarL","EarR"].map(joint).filter(Boolean),wings=["WingL","WingR"].map(joint).filter(Boolean),mid=joint("NeckMid"),upper=joint("NeckUpper");
+ const point=new T.Vector3(),torso={position:new T.Vector3(cfg.center[0]*length,cfg.center[1],cfg.center[2]),scale:new T.Vector3(cfg.radii[0]*length,cfg.radii[1],cfg.radii[2]*width)};
+ let crownRoot;
+ if(!bird){
+  root.updateMatrixWorld(true);
+  const anchor=root.worldToLocal(head.getWorldPosition(new T.Vector3()));
+  crownRoot=crown(head,spec,g,boss);
+  // Keep the measured centimeter paths at their original scale, attached
+  // to the actual horn/tusk socket. No duplicate fixed donor trophies.
+  crownRoot.matrix.copy(head.matrixWorld.clone().invert().multiply(root.matrixWorld).multiply(new T.Matrix4().compose(anchor,new T.Quaternion(),new T.Vector3().setScalar(.01/unit))));
+  crownRoot.matrixAutoUpdate=false;
+ }
+ function skinZone(part,p){
+  if(part===head||ears.includes(part))return "Head";
+  if(part===neck||part===mid||part===upper)return "Neck";
+  if(part!==spine&&!wings.includes(part))return "Body";
+  const d=p.clone().sub(torso.position).divide(torso.scale);
+  return Math.abs(d.x)<1.12&&Math.abs(d.y)<1.15&&Math.abs(d.z)<1.15?"Torso":"Body";
+ }
+ const rest=spine.position.y;
+ let phase=0,movement=0,feeding=0,bedding=0,alert=0,disposed=false;
+ function fieldPose(a,dt,trail,t,height){
+  if(disposed)throw Error("Disposed authored rig");
+  if(!Number.isFinite(dt)||dt<0||dt>1)throw Error("Invalid field interval");
+  const stationary=["watch","graze","drink","feed","rest","alert"].includes(a.mode);
+  const speed=stationary?0:Math.max(0,a.velocity||0)/unit,run=smoothstep(speed,.7,2.4),stride=cfg.stride+(bird?.66:.44)*run,stance=.64-.22*run;
+  movement=damp(movement,speed>0?1:0,9,dt);feeding=damp(feeding,["graze","drink","feed"].includes(a.mode)?1:0,4,dt);bedding=damp(bedding,a.mode==="rest"?1:0,4,dt);alert=damp(alert,["alert","flee","charge"].includes(a.mode)?1:0,5,dt);
+  const prior=phase;phase+=speed*dt/Math.max(.22,stride*length);const wave=phase*Math.PI*2,clock=t+(a.phase||0);
+  const dip=movement*.022*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+(bird?.09:.025)*feeding;
+  spine.position.y=rest-dip;
+  for(const [i,leg] of legs.entries()){
+   const delay=bird?i*.5:lerp(i/4,[0,.32,.14,.46][i],run);
+   if(movement>.0001||dip>.0001)leg.solve((phase+1-delay)%1,movement,dip,stride,stance,cfg.lift+run*(bird?.12:.06));
+   else{for(const n of [names[i],names[i]+"Knee",names[i]+"Foot"])joint(n).rotation.set(0,0,0);}
+   if(movement>.05&&Math.floor(phase-delay)!==Math.floor(prior-delay)&&trail?.step)trail.step(a,leg.foot.getWorldPosition(point),t);
+  }
+  neck.rotation.z=.014*Math.sin(clock*1.5)-cfg.graze*feeding-.07*bedding+.05*alert;
+  head.rotation.z=(bird?.41:.54)*feeding+.016*Math.cos(clock*2)-.04*alert;
+  head.rotation.y=.15*Math.sin(clock*.86)*(1-movement)*(1-feeding);
+  if(bird){mid.rotation.z=-.83*feeding+.05*Math.sin(clock*1.1);upper.rotation.z=-.60*feeding+.035*Math.cos(clock*.8);head.rotation.z=.59*feeding+.025*Math.cos(clock*1.9);}
+  if(tail){tail.rotation.y=.12*Math.sin(clock*2.5)+.08*movement*Math.sin(wave);tail.rotation.z=(bird?.09:buff?.13:.17)*Math.sin(clock*2);}
+  if(brush)brush.rotation.y=.19*Math.sin(clock*3-1);
+  for(const [i,ear] of ears.entries())ear.rotation.y=(i?1:-1)*(.12*alert+.16*Math.max(0,Math.sin(clock*2+i))**8);
+  for(const [i,wing] of wings.entries())wing.rotation.x=(i?1:-1)*(.11*run+.025*movement*Math.sin(wave));
+  groundRig(a,height);
+  // Keep actual deformed feet on the support plane rather than a guessed root
+  // offset. The imported mesh is immutable and shared by all actors.
+  mesh.skeleton.update();let min=Infinity;
+  for(let i=0;i<mesh.geometry.attributes.position.count;i+=8){mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);min=Math.min(min,point.y-height(point.x,point.z));}
+  if(!Number.isFinite(min))throw Error("Invalid skin grounding");
+  root.position.y-=min;root.updateMatrixWorld(true);
+ }
+ root.updateMatrixWorld(true);
+ return {root,head,neck,meshes:[mesh],torso,crownRoot,skinZone,fieldPose,collapse:rollRig,dispose(){if(disposed)return;disposed=true;for(const o of crownRoot?.children??[])o.geometry?.dispose();releaseSkin(mesh);root.removeFromParent();}};
+}

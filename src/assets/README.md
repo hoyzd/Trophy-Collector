@@ -160,3 +160,14 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Leopard revision 2 (integration review)
 
 `leopard-v2.glb` is the original 4,892-triangle, 47-joint [Leopard Animation Run](https://sketchfab.com/3d-models/leopard-animation-run-5a36868106f843d4a24d87334f1550fe) by [GremorySaiyan](https://sketchfab.com/GremorySaiyan), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Embedded GLB credits record the same license, author and source. The immutable donor blob is `51dfe1ecea8fdf42f48f0c6e2f73e18876d9f7e4`. The game changes the neutral stance, blends authored gallop with articulated walking, drinking, resting and collapse, and applies individual genetic proportions and texture pigmentation. No endorsement implied. Legacy trophies without a revision continue to use their original classic body. Release requires final visual approval and field/mobile/offline verification.
+
+
+### Original anatomical wildlife revisions
+
+`buffalo-v2.glb` (Buffalo, 27,512 triangles, 19 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `f087bc2fe7fae192aaf1ddca7dff54179573508d`.
+
+`bushpig-v2.glb` (Bushpig, 27,396 triangles, 19 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, 144 curved feather or bristle surfaces, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `35a5b51448e47b5171e862d80448d8a7cc2048d2`.
+
+`ostrich-v2.glb` (Ostrich, 41,788 triangles, 14 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, 102 curved feather or bristle surfaces, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `a292227cc36ace38cfe35e54f817e049b064d6f8`.
+
+Generated trophies continue to use measured in-game crown paths. Earlier reports and `ostrich-1` remain available. These are review candidates until actual field and visual validation passes.

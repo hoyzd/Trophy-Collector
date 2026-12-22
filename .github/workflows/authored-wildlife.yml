@@ -1,0 +1,36 @@
+name: Authored wildlife visual and runtime review
+on:
+  push:
+    branches: ["v4/authored-buffalo-bushpig-ostrich-8c1f6c4"]
+    paths: ["src/authoredWildlife.js", "src/wildlife.js", "src/build.js", "src/assets/*-v2.glb", "test/authored-wildlife.py", ".github/workflows/authored-wildlife.yml"]
+  pull_request:
+    paths: ["src/authoredWildlife.js", "src/assets/buffalo-v2.glb", "src/assets/bushpig-v2.glb", "src/assets/ostrich-v2.glb", "test/authored-wildlife.py", ".github/workflows/authored-wildlife.yml"]
+permissions:
+  contents: read
+jobs:
+  wildlife:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        species: [Buffalo, Bushpig, Ostrich]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3000 >/tmp/authored-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          SPECIES=${{ matrix.species }} python test/authored-wildlife.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: authored-${{ matrix.species }}
+          path: candidate-review/

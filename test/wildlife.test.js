@@ -38,9 +38,9 @@ test("both reserve racks use the measured paths and preserve the harvest revisio
 test("every playable species and regional boss has a model review disposition",()=>{
   const deer=["Whitetail","Albino whitetail","Mule"];
   const antelope=["Impala","Gazelle","Springbok","Lechwe","Waterbuck","Bongo","Oryx","Kudu","Sitatunga","Eland","Duiker"];
-  const heavy=["Wildebeest","Warthog","Cheetah","Lion","Zebra","Hippo","Rhino","Elephant","Okapi","Elk","Giraffe","Ostrich","Moose","Leopard"];
+  const heavy=["Wildebeest","Warthog","Cheetah","Lion","Zebra","Hippo","Rhino","Elephant","Okapi","Elk","Giraffe","Ostrich","Moose","Leopard","Buffalo","Bushpig"];
   const canids=["Coyote","Silver-phase red fox"];
-  const pending=`Buffalo Crocodile Bushpig`.split(" ");
+  const pending=`Crocodile`.split(" ");
   pending.push("Eastern wild turkey","Feral hog");
   const current=species.filter(supported).map(s=>s.name);
   assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy,...antelope]));
@@ -230,4 +230,18 @@ test("new leopard harvests retain their body revision without rewriting legacy t
  assert.deepEqual(restored.harvests,save.freeHunt.harvests);
  assert.equal(restored.harvests.at(-2).bodyVersion,undefined);
  assert.equal(restored.harvests.at(-1).bodyVersion,"leopard-2");
+});
+
+test("authored wildlife revisions preserve existing individual trophies and legacy previews",()=>{
+ for(const name of ["Buffalo","Bushpig","Ostrich"]){
+  const save=fresh(),spec=species.find(s=>s.name===name),region=regions.findIndex(r=>r.includes(spec));
+  const h=plan(save,region,[],0);assert.ok(deploy(save.freeHunt,h));
+  for(const [seed,bodyVersion] of [["c1".repeat(16),name==="Ostrich"?"ostrich-1":undefined],["d2".repeat(16),name.toLowerCase()+"-2"]]){
+   const genes=genetics(spec,seed,0,false,{months:72,sex:"Male"});
+   const report=harvest(save.freeHunt,h,{spec,genes,bodyVersion,zones:["Body"]},24);
+   assert.ok(report);assert.equal(report.bodyVersion,bodyVersion);
+   if(genes.length)assert.deepEqual(measure(formation(spec,genes)),genes.metrics);
+  }
+  assert.deepEqual(restore(JSON.stringify(save)).freeHunt.harvests,save.freeHunt.harvests);
+ }
 });
