@@ -12,6 +12,8 @@ out=root/'pose-review';out.mkdir(exist_ok=True)
 if '--serpents' in sys.argv:
     sys.path.insert(0,str(Path(__file__).parent.parent/'phase7-serpents'))
     from build_serpents import CONFIG as profiles
+elif '--eastern-turkey' in sys.argv:
+    profiles={'eastern-wild-turkey':{'fan':True}}
 elif '--flightless' in sys.argv:
     profiles={'australian-emu':{}}
 else:
@@ -74,6 +76,12 @@ def inspect(name):
              (move+' quarter',pose(walk,quarter),0,-.20),(move+' half overhead',pose(walk,half),0,-math.pi/2),
              (extra+' start overhead',pose(swim,0),0,-math.pi/2),(extra+' quarter',pose(swim,quarter),.30,-.35),
              (extra+' half overhead',pose(swim,half),0,-math.pi/2)]
+    if '--eastern-turkey' in sys.argv:
+        idle=next(c for c in doc['animations'] if c['name']=='Idle')
+        samples=[('Folded idle side',pose(idle,0),0,0),('Folded overhead',pose(idle,0),0,-math.pi/2),
+                 ('Folded oblique',pose(idle,0),.68,-.22),('Walk start',pose(walk,0),0,-.15),
+                 ('Walk quarter',pose(walk,quarter),.50,-.17),('Walk opposite',pose(walk,half),-.64,-.20),
+                 ('Display front oblique',pose(swim,quarter),1.1,-.05),('Display rear oblique',pose(swim,quarter),-1.1,-.15),('Display side',pose(swim,quarter),0,0)]
     edges=np.concatenate([faces[:,[0,1]],faces[:,[1,2]],faces[:,[2,0]]])
     rest=np.linalg.norm(p[edges[:,0]]-p[edges[:,1]],axis=1)
     keep=rest>max(1e-5,np.ptp(p[:,0])*.0005)

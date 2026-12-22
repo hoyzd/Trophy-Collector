@@ -11,6 +11,7 @@ export const candidateSpecies=fixed({
  "mallard-duck":form(.59,.59,.56,12,.11,1.1,.92,144,"drake",["Albino","Leucistic","Piebald"]),
  "canada-goose":form(.97,1.0,.92,24,.17,4.3,3.5,240,"goose",["Albino","Leucistic","Piebald"]),
  "rock-ptarmigan":form(.35,.36,.33,12,.075,.56,.48,144,"ptarmigan",["Albino","Leucistic"]),
+ "eastern-wild-turkey":form(.90,.98,.78,12,.13,10.5,4.5,144,"tom",["Albino","Leucistic","Piebald"]),
  "wild-turkey":form(.90,.95,.78,12,.13,8.0,4.0,144,"tom",["Albino","Leucistic","Piebald"]),
  "burmese-python":form(3.80,2.8,4.0,42,.52,22,45,300,"python",["Albino","Leucistic","Piebald","Melanistic"]),
  "green-anaconda":form(4.60,2.9,4.8,48,.70,17,75,300,"anaconda",["Albino","Leucistic","Melanistic"])

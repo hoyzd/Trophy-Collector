@@ -1,0 +1,14 @@
+[
+  {
+    "id": "eastern-wild-turkey",
+    "species": "Meleagris gallopavo",
+    "calibration": "Eastern M. g. silvestris adult male art candidate, source itself unclassified",
+    "path": "dev/model-intake/phase7-eastern-turkey/candidates/eastern-wild-turkey.glb",
+    "source": "https://mint.gg/free-3d-models/wild-turkey",
+    "sourceSha256": "d9292d36adbb14083f86908a7ecac1e4f2bd8dcd582a1d0476caf932b9a1b55c",
+    "sha256": "03896d913a385149f56ee1197538d5eec485432c0b03b8d3a60f39d7af5b5ab8",
+    "bytes": 3499820,
+    "status": "review-only",
+    "releaseReady": false
+  }
+]
