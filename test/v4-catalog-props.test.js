@@ -40,3 +40,29 @@ test("catalog surface art is bounded, deterministic, palette-compatible and shar
  }
  assert.equal(textures.size,catalogPropStyles.length*2);
 });
+
+import {catalogPresentation,poseGun} from "../src/firearm.js";
+import {specialists} from "../src/specialists.js";
+test("all candidate classes have bounded distinct arcade presentation profiles and stable idle poses",()=>{
+ const classes=new Map();
+ for(const [key,model] of Object.entries(specialists)){
+  if(!model.prop)continue;
+  const id=Number(key),motion=catalogPresentation(id),rig=catalogProp(model.prop,false);
+  assert.ok(Object.isFrozen(motion));assert.ok(motion.every(n=>Number.isFinite(n)&&n>=.4&&n<=1.2));
+  classes.set(model.classId,motion.join(","));
+  const pose=(shot,reload,reduced=false)=>{
+   poseGun(rig,id,0,shot,reload,0,2.16,reduced);
+   const coords=[...rig.root.position.toArray(),...rig.root.quaternion.toArray()];
+   assert.ok(coords.every(Number.isFinite));
+   return rig.root.position.clone();
+  };
+  const idle=pose(1,0);
+  const active=pose(0,0),quiet=pose(0,0,true);
+  assert.ok(active.distanceTo(idle)>quiet.distanceTo(idle));
+  assert.ok(pose(1,.5).distanceTo(idle)>.01);
+  assert.deepEqual(pose(1,0).toArray(),idle.toArray());
+ }
+ assert.equal(classes.size,8);
+ assert.equal(new Set(classes.values()).size,8);
+ assert.equal(catalogPresentation(0),null);
+});
