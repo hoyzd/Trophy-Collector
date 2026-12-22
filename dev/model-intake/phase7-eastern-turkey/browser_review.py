@@ -2,9 +2,9 @@
 import base64,json,os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-out=Path('phase7-eastern-turkey-review');out.mkdir(exist_ok=True)
+out=Path(os.getenv('PHASE7_EASTERN_REVIEW_DIR','phase7-eastern-turkey-review'));out.mkdir(exist_ok=True)
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=['--enable-unsafe-swiftshader','--no-sandbox'])
+    b=pw.chromium.launch(executable_path=os.getenv('PHASE7_CHROME'),args=['--enable-unsafe-swiftshader','--no-sandbox'])
     page=b.new_page(viewport={'width':844,'height':390},has_touch=True,is_mobile=True,service_workers='block')
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(os.getenv('GAME_URL','http://127.0.0.1:3000/'))

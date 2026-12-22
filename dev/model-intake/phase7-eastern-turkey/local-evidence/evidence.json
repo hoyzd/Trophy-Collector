@@ -1,0 +1,20 @@
+{
+  "assetSha256": "73e2320aa25b212b74786e3d559b2f8bfbda69433f76fad620ded6dfcd781b27",
+  "browser": "Chrome for Testing 159.0.8154.112 headless software WebGL / Playwright",
+  "viewports": [
+    "844\u00d7390",
+    "568\u00d7320"
+  ],
+  "source": "Actual local game Three/GLTFLoader review executed against this exact asset; no live launch or physical-device claim.",
+  "reportSha256": "baed2f9faca3f130270466a39e513e9a45b821b5284c74215417111133b78fd2",
+  "rawRenderSha256": {
+    "eastern-wild-turkey-568.png": "59d28b453c560edb334a7f3f6aac23167a7a5147eb4191dbe9322a048d6bed01",
+    "eastern-wild-turkey-844.png": "f3d3d6ecdc1560fbed0df15a91bf40ff8950fcf657244d4624164e75d4abdc6b"
+  },
+  "displayedDerivatives": {
+    "spur-close.jpg": "53333c1b1f89387fd15e8d2d058af8384bc820fb16eeb4331d423ded682186a1",
+    "compact.jpg": "59f54ff55a9fbacf7a98aa1ab36eebc8ffec43d74b72cc63d500ab22bc5c1ef7"
+  },
+  "visualReview": "Local tarsal closeup confirms single attached spur per leg and source toes without previously observed giant toe deformation; entire turkey remains stylized and not professionally accepted.",
+  "releaseReady": false
+}

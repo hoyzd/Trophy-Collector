@@ -41,7 +41,7 @@ def texture_atlas(images):
             c=np.array([40,34,29])*(1-light[...,None])+np.array([192,181,158])*light[...,None]
         elif i==2:
             # Dark body cover, beard and rump surfaces. Preserve feather detail.
-            c=np.zeros((h,hi-lo,3));c[:]=[54,38,28];c*=1+.12*np.sin(v*42*np.pi)[...,None]
+            c=np.zeros((h,hi-lo,3));c[:]=[65,45,32];c*=1+.08*np.sin(v*42*np.pi)[...,None];c+=np.array([13,8,4])*np.exp(-((local-.5)/.42)**4)[...,None]
         else:
             c=np.zeros((h,hi-lo,3));c[:]=[119,103,86];c*=1+.18*v[...,None]
         c*=1+.07*ridges[...,None];c+=shaft[...,None]*14; c+=noise[:,lo:hi,None]
@@ -75,7 +75,7 @@ def maker(src,read,joint):
         for k in list(w):w[k]*=1-t
         if t:w[key]=w.get(key,0)+t
     def body_weight(x,y,z):
-        w={'BodyVolume':1.};mix(w,'Spine',1-smooth(x,-.42,-.23));mix(w,'Spine',smooth(x,.47,.63))
+        w={'BodyVolume':1.};mix(w,'Spine',1-smooth(x,-.42,-.23));mix(w,'Spine',smooth(x,.47,.63));mix(w,'Spine',1-smooth(y,-.52,-.40))
         s='L' if z>=0 else 'R';k='Leg'+s;lw=(1-smooth(y,-.64,-.53))*smooth(abs(z),.035,.075)
         mix(w,k,lw);mix(w,k+'Hock',lw*(1-smooth(y,-.76,-.67)));mix(w,k+'Foot',lw*(1-smooth(y,-.88,-.79)))
         t=smooth(x,.29,.49)*smooth(y,-.16,.20);mix(w,'Neck',t);mix(w,'Head',smooth(x,.49,.63)*smooth(y,.25,.43))
@@ -151,10 +151,12 @@ def maker(src,read,joint):
     for side,sgn in [('L',1),('R',-1)]:
         key='Wing'+side
         for band in range(2):
-            for i in range(7):
-                a=world((.38-.065*i,.12-.15*band+.012*i,sgn*(.425+.018*band)))
-                d=np.array([-.085-.013*math.sin(i*.6),-.058-.012*band,.007*sgn])
-                feather(a,d,.057,2,key,.012)
+            for i in range(9):
+                a=world((.40-.052*i+.014*(band%2),.13-.15*band+.010*i+.017*math.sin(i*1.3),sgn*(.425+.016*band)))
+                d=np.array([-.068-.016*math.sin(i*.85+band),-.058-.013*band-.012*math.cos(i*.8),.006*sgn])
+                feather(a,d,.038+.008*math.sin(i*.7+band),2,key,.014)
+        for i in range(3):
+            a=world((.24-.045*i,-.39+.025*i,sgn*.395));feather(a,[-.17,-.055,.010*sgn],.051,1,key,.008)
     # Beard bristles are separate fine tapered surfaces, not a painted black
     # chest patch. Adult eastern male reference; not a score claim.
     rng=np.random.default_rng(139);a0=BONES['Beard']
