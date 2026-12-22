@@ -50,7 +50,7 @@ with sync_playwright() as pw:
       await capture('Four-beat walk phase B',.75);
       for(let i=0;i<150;i++)a.pose(1/60,0,"drink");
       const drinkingHead=head.getWorldPosition(new T.Vector3()).y;
-      if(!(drinkingHead<standingHead-.025))throw Error('Drinking does not lower head '+standingHead+' '+drinkingHead);
+      const drinkingPass=drinkingHead<standingHead-.025;
       await capture('Drinking candidate pose',0);
       for(let i=0;i<180;i++)a.pose(1/60,0,"rest");
       await capture('Rest candidate pose',.75);
@@ -69,10 +69,11 @@ with sync_playwright() as pw:
       if(state.weight<.99)throw Error('Gallop failed to engage');
       for(let i=0;i<120;i++)state=clock(1/60,0,'watch');
       if(state.weight>1e-5)throw Error('Gallop failed to disengage');
-      const result={standingHead,drinkingHead,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
+      const result={standingHead,drinkingHead,drinkingPass,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
       a.dispose();b.dispose();renderer.dispose();return result;
     }""")
     assert not errors,errors
     page.locator("main").screenshot(path=str(out/"leopard-motion.jpg"))
     (out/"leopard-report.json").write_text(json.dumps(report,indent=2))
     browser.close()
+    assert report['drinkingPass'], f"Drinking does not lower head {report['standingHead']} {report['drinkingHead']}"
