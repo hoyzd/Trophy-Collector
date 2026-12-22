@@ -126,7 +126,7 @@ export function facialPigment(mark,t,angle){
 // Persistent Ohio routes use the farm clock instead. No saved trophy or
 // genetic fields are changed. Scripted encounters keep their authored AI.
 const unit=n=>Math.max(0,Math.min(1,n));
-export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,lastDrink=0,lastRest=0,position,water=()=>false,obstacles=[],group,habitat,sky}){
+export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,lastDrink=0,lastRest=0,position,water=()=>false,obstacles=[],group,habitat,sky,walkSpeed=.65}){
  const r=randomStream(seed+"/visitor/"+step),p=position;
  const hunger=unit((at-lastMeal)/50),thirst=unit((at-lastDrink)*(sky?.thirst??1)/42),fatigue=unit((at-lastRest)/65);
  const predator=["cat","mane","croc"].includes(type);
@@ -144,14 +144,29 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
  }
  const wet=candidates.filter(v=>water(v.x,v.z));
  const dry=candidates.filter(v=>!water(v.x,v.z));
- const travel=goal=>({mode:"walk",duration:5+4*r(),goal});
+ const travel=(goal,purpose)=>{const baseline=5+4*r();return {mode:"walk",duration:purpose?visitorRouteDuration(p,goal,walkSpeed,baseline):baseline,goal,...(purpose?{purpose}:{})};};
  if(thirst>.45&&water(p.x,p.z))return {mode:"drink",duration:6+4*r()};
- if(thirst>.65&&wet.length)return travel(wet[Math.floor(r()*wet.length)]);
- if(!predator&&hunger>.4&&!water(p.x,p.z)&&r()<.45+.45*hunger)return {mode:"graze",duration:10+9*r()};
- if((fatigue>.65-seasonalFatigue||(sky?.shelter??0)>.7&&fatigue>.3||restPhase&&fatigue>.25)&&cover&&!water(p.x,p.z))return {mode:"rest",duration:14+10*r()+(restPhase?7:0)};
- if(group&&Math.hypot(group.x-p.x,group.z-p.z)>2.5&&r()<.55){
-   const goal=bounded(group.x,group.z);
-   if(clear(goal.x,goal.z))return travel(goal);
+ if(thirst>.65){
+   if(wet.length)return travel(wet.reduce((best,v)=>Math.hypot(v.x-p.x,v.z-p.z)<Math.hypot(best.x-p.x,best.z-p.z)?v:best),"water");
+   if(thirst>.8){
+     const goal=visitorResourceGoal(p,habitat,clear,water);
+     if(goal)return travel(goal,"water");
+   }
+ }
+ if(!predator&&hunger>.4&&!water(p.x,p.z)&&(!(sky?.shelter>.7&&fatigue>.5)||hunger>.85)&&r()<.45+.45*hunger)return {mode:"graze",duration:10+9*r()};
+ const needsRest=fatigue>.65-seasonalFatigue||(sky?.shelter??0)>.7&&fatigue>.3||restPhase&&fatigue>.25;
+ if(needsRest&&cover&&!water(p.x,p.z))return {mode:"rest",duration:14+10*r()+(restPhase?7:0)};
+ // The same weather/time-of-day rest threshold must apply outside cover.
+ // Seek actual dry shelter instead of waiting for exhaustion in the open.
+ if(needsRest){
+   const sheltered=(x,z)=>!water(x,z)&&obstacles.some(o=>o.tree&&Math.hypot(x-o.x,z-o.z)<4);
+   const local=dry.filter(v=>sheltered(v.x,v.z));
+   const goal=local[0]??visitorShelterGoal(p,habitat,obstacles,clear,sheltered);
+   if(goal)return travel(goal,"shelter");
+ }
+ if(group&&Math.hypot(group.x-p.x,group.z-p.z)>2.5&&(group.family||r()<.55)){
+   const goal=visitorSocialGoal(p,group,habitat,clear,water);
+   if(goal)return travel(goal,group.family?"family":"group");
  }
  if(r()<.18+.3*temper)return {mode:"watch",duration:2+3*r()};
  const sheltered=dry.filter(v=>obstacles.some(o=>o.tree&&Math.hypot(v.x-o.x,v.z-o.z)<4));
@@ -173,4 +188,84 @@ export function visitorVector(position,goal){
  if(!goal)return null;
  const x=goal.x-position.x,z=goal.z-position.z,d=Math.hypot(x,z);
  return Number.isFinite(d)&&d>.01?{x:x/d,z:z/d}:null;
+}
+
+/** Nearest sampled real terrain resource; bounded to the current habitat. */
+export function visitorResourceGoal(position,habitat,clear,resource){
+ const half=habitat?.half??15,far=habitat?.far??27;
+ if(!Number.isFinite(half)||half<=0||!Number.isFinite(far)||far<10)return null;
+ const seen=new Set(),goals=[];
+ // Bounded deterministic search beyond the immediate roaming radius.
+ // Query actual terrain, never synthesize a drinking or bedding location.
+ for(const radius of [8,12,16,20,24])for(let i=0;i<12;i++){
+  const a=i*Math.PI/6,x=Math.max(-half,Math.min(half,position.x+radius*Math.cos(a))),z=Math.max(-far,Math.min(-10,position.z+radius*Math.sin(a)));
+  const key=x.toFixed(3)+":"+z.toFixed(3),distance=Math.hypot(x-position.x,z-position.z);
+  if(seen.has(key)||distance<=1.5)continue;
+  seen.add(key);
+  if(resource(x,z)&&clear(x,z))goals.push({x,z,distance});
+ }
+ goals.sort((a,b)=>a.distance-b.distance);
+ return goals.length?{x:goals[0].x,z:goals[0].z}:null;
+}
+
+/** Search actual sheltered terrain without missing narrow tree-cover bands. */
+export function visitorShelterGoal(position,habitat,obstacles,clear,sheltered){
+ const half=habitat?.half??15,far=habitat?.far??27;
+ if(!Number.isFinite(half)||half<=0||!Number.isFinite(far)||far<10)return null;
+ let best=null,distance=Infinity;
+ // Sample the usable cover annulus around actual trees. Broad radial
+ // samples from the animal can miss a narrow ring between trunk and cover.
+ for(const tree of obstacles){
+  if(!tree.tree||!Number.isFinite(tree.r)||tree.r<0||tree.r+.8>=4)continue;
+  if(Math.hypot(tree.x-position.x,tree.z-position.z)>28)continue;
+  const radius=(tree.r+.8+4)/2;
+  for(let i=0;i<12;i++){
+   const angle=i*Math.PI/6,x=tree.x+radius*Math.cos(angle),z=tree.z+radius*Math.sin(angle);
+   if(x<-half||x>half||z<-far||z>-10)continue;
+   const d=Math.hypot(x-position.x,z-position.z);
+   if(d<=1.5||d>24||d>=distance||!clear(x,z)||!sheltered(x,z))continue;
+   best={x,z};distance=d;
+  }
+ }
+ return best??visitorResourceGoal(position,habitat,clear,sheltered);
+}
+
+/** Allow real resource trips enough simulated time to arrive, with a bounded retry. */
+export function visitorRouteDuration(position,goal,speed,baseline){
+ const d=Math.hypot(position.x-goal.x,position.z-goal.z);
+ if(!Number.isFinite(d)||!Number.isFinite(speed)||speed<=0)return baseline;
+ return Math.min(90,Math.max(baseline,d/Math.max(.15,speed)*1.5+3));
+}
+/** Do not stop short of a narrow water edge or shelter band. */
+export function visitorArrival(position,goal,purpose,water,obstacles){
+ if(!goal)return false;
+ const d=Math.hypot(position.x-goal.x,position.z-goal.z);
+ if(!Number.isFinite(d)||d>.75)return false;
+ if(purpose==="water")return water(position.x,position.z)||d<=.12;
+ if(purpose==="shelter"){
+  const covered=!water(position.x,position.z)&&obstacles.some(o=>o.tree&&Math.hypot(position.x-o.x,position.z-o.z)<4);
+  return covered||d<=.12;
+ }
+ return true;
+}
+
+/** Follow near a companion without walking into its body or a water hazard. */
+export function visitorSocialGoal(position,group,habitat,clear,water){
+ const half=habitat?.half??15,far=habitat?.far??27;
+ const dx=position.x-group.x,dz=position.z-group.z,d=Math.hypot(dx,dz);
+ if(!Number.isFinite(d)||d<=2.5)return null;
+ const radius=group.family?1.6:2.5,base=Math.atan2(dz,dx);
+ for(const angle of [0,.7,-.7,1.4,-1.4,Math.PI]){
+  const x=group.x+radius*Math.cos(base+angle),z=group.z+radius*Math.sin(base+angle);
+  if(x>=-half&&x<=half&&z>=-far&&z<=-10&&clear(x,z)&&!water(x,z))return {x,z};
+ }
+ return null;
+}
+
+/** Finish purposeful activity, without indefinitely extending a visitor's stay. */
+export function visitorActivityExpiry(expires,baseExpiry,at,choice){
+ if(![expires,baseExpiry,at,choice?.duration].every(Number.isFinite)||choice.duration<=0||expires<=at)return expires;
+ const purposeful=choice.mode==="walk"&&["water","shelter","family"].includes(choice.purpose)||["graze","drink","rest"].includes(choice.mode);
+ if(!purposeful)return expires;
+ return Math.max(expires,Math.min(baseExpiry+60,at+choice.duration+2));
 }

@@ -9,7 +9,17 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda error:errors.append(str(error)))
     page.set_default_timeout(60000)
     page.goto(os.getenv("GAME_URL","http://127.0.0.1:3000/"))
-    page.evaluate("navigator.serviceWorker.ready")
+    # A pending service worker promise otherwise blocks this test forever
+    # on a public host where registration or propagation stalls.
+    page.evaluate("""async()=> {
+      let timer;
+      try {
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Service worker did not become ready within 90 seconds')),90000)})
+        ]);
+      } finally {clearTimeout(timer);}
+    }""")
     page.evaluate("""async()=>{
       const {fresh,regions}=await import('./src/game.js');
       const {habitat}=await import('./src/population.js');

@@ -35,7 +35,6 @@ export function xraySkeleton(model,frame,group,rig="buck-1"){
  link(joint("Neck"),joint("Skull"),.018);
  link(joint("Spine"),joint("Tail"),.012);
  }else{
-  // Use the imported rig's own animated links; never substitute deer limbs.
   for(const [a,b] of shotRigLinks(model)){link(a,b,.012);ball(a,.016);}
  }
  // Stylized vertebrae and ribs in the same virtual torso frame.
@@ -48,7 +47,7 @@ export function xraySkeleton(model,frame,group,rig="buck-1"){
    }),.0058);
  }
  curve([point(-.32,-.39,0),point(.04,-.43,0),point(.49,-.37,0)],.008);
- const head=model.bone?.("Skull");
+ const head=deerShotRig(rig)?model.bone?.("Skull"):null;
  if(head){
   const headLocal=inverse.clone().multiply(head.matrixWorld);
   const hp=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(headLocal);

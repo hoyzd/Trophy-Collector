@@ -1,3 +1,12 @@
+import {ohioNavigationSpace,navigationSegmentClear} from "../src/v4Navigation.js";
+// Legacy routes avoid the full grove depth band. Open routes may pass
+// its depth beside real obstacles, but never through the actual grove.
+function checkOpenPosition(r,q){
+ const space=ohioNavigationSpace(r.site);
+ for(const key of ["minX","minZ"])space.bounds[key]-=.45;
+ for(const key of ["maxX","maxZ"])space.bounds[key]+=.45;
+ assert.ok(navigationSegmentClear(q,q,space,.45),JSON.stringify({site:r.site,q,path:r.nav}));
+}
 import test from "node:test";
 import assert from "node:assert/strict";
 import {fresh,restore,regions,species} from "../src/game.js";
@@ -96,7 +105,8 @@ test("individual decisions, linked visits and alarms survive continuous travel",
       if(r.peer && !r.spar && q.resting)seen.add("social");
       if(q.scanning)seen.add("scan");
       if(q.turn===1)seen.add("turn");
-      if(!r.water)assert.ok(habitats[r.site].groves.every(([,d])=>Math.abs(d+q.z)>=3.99));
+      if(r.openNav)checkOpenPosition(r,q);
+      else if(!r.water)assert.ok(habitats[r.site].groves.every(([,d])=>Math.abs(d+q.z)>=3.99));
       if(!r.turn && !r.pause)continue;
       const trip={...r};
       flush({trip},now,3);

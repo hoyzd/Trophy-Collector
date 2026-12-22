@@ -87,3 +87,14 @@ export function contactReplay(r){
  if(!Array.isArray(r?.impacts))return [];
  return r.impacts.flatMap((h,i)=>h&&typeof h.zone==="string"&&Array.isArray(h.contact)&&h.contact.length===3&&h.contact.every(Number.isFinite)?[{index:i,zone:h.zone,contact:h.contact.slice()}]:[]);
 }
+
+// Listener-relative wildlife audio with distance falloff and weather masking.
+export function fieldAudioCue(source,listener,{kind="call",sky=null}={}){
+ if(![source?.x,source?.z,listener?.x,listener?.z,listener?.yaw].every(Number.isFinite))return {volume:0,pan:0};
+ const x=source.x-listener.x,z=source.z-listener.z,distance=Math.hypot(x,z);
+ const call=kind==="call",range=call?85:35;
+ const fade=Math.max(0,Math.min(1,(range-distance)/(range*.35)));
+ const rain=sky?.precipitation==="Rain",snow=sky?.precipitation==="Snow";
+ const weather=rain?(call?.76:.58):snow?(call?.93:.67):1;
+ return {volume:Math.min(call?.6:1,(call?6:5)/Math.max(1,distance))*fade*weather,pan:fieldPan(x,z,listener.yaw)};
+}

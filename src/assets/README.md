@@ -135,3 +135,43 @@ Both source listings and embedded credits identify the authors and CC Attributio
 ### Wildebeest
 
 [wildebeest.glb](wildebeest.glb) adapts [Wildebeest by hendrikReyneke](https://sketchfab.com/3d-models/wildebeest-f01175538f7b4ffe8e2648d772e94c5c), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-107/f01175538f7b4ffe8e2648d772e94c5c.glb). Listing and embedded credit checked. Trophy Collector normalized the head and limb pose, smoothed the shoulder, replaced fixed horns with individually measured ones, compressed maps, weighted 19 bones and animated the animal. Rebuild with ImageMagick and `python -B dev/wildebeest.py original.glb`. Digest pinned. No endorsement implied.
+
+### Okapi candidate revision
+
+`okapi.glb` adapts [Mint's Okapi](https://mint.gg/free-3d-models/okapi), published CC0 1.0. Source digest `b1aee3ce9cb47106ab1f8a7cbfc9ae05eb637ff00ec9ae1ed3e44f3e65fb458b`. Trophy Collector reorients and centers the mesh, adds a 19-joint rig and weights, compresses embedded textures and adapts its coat material and gait. This source retains the donor's small head structures; dedicated sex/age morphs remain a visual-review item. Build with `python dev/okapi.py dev/model-intake/candidates/okapi.glb`. No third-party runtime requests.
+
+### Elk candidate revision
+
+`elk.glb` adapts [Mint's Cow Elk](https://mint.gg/free-3d-models/cow-elk), CC0 1.0. Source SHA-256 `c1118ab11b28760b64535530ecb11fe06afec94a697cbe1e23fcaf16a0cd25c8`. The antlerless body is reoriented, skinned to 19 joints, texture-packed and fitted with the existing individual seasonal measured crown. `python dev/elk.py dev/model-intake/candidates/elk.glb`. The donor is a cow body; male neck and shoulder development need further dedicated morphology review. No remote runtime dependencies.
+
+### Giraffe candidate revision
+
+`giraffe.glb` adapts [Mint's Giraffe](https://mint.gg/free-3d-models/giraffe), CC0 1.0. Source SHA-256 `36e1d03c693e325ea005ef7dec989a66cb6a3be6ac3860ae5abb25ef052765ab`. Reoriented, rigged with 20 joints including two neck segments, compressed textures, flattened donor ossicones and attached individually generated measured ossicones. `python dev/giraffe.py dev/model-intake/candidates/giraffe.glb`. Drinking posture and ossicone seating must pass visual review; no external runtime assets.
+
+### Ostrich
+
+`ostrich.glb` adapts [Mint Ostrich](https://mint.gg/free-3d-models/ostrich) (CC0 1.0), source SHA-256 `35717a309cf7cb9ae4daf352e7a3c1ab4c76335511c19c27f95faf8ed8f25aec`. Adaptation: independent 13-joint biped skeleton, reorientation, embedded texture compression and individual coat variations. The reproducible generator is `python dev/model-intake/batch_rig.py ostrich` when the pinned source is placed at dev/model-intake/candidates/ostrich.glb. Raw source not included in production.
+
+### Moose
+
+`moose.glb` adapts [Mint Cow Moose](https://mint.gg/free-3d-models/cow-moose) under CC0 1.0. Pinned source SHA-256: `3d674a471903ae8bffe0d319b0646677211632e3f82ff0fd62f293438c62c278`. Antlerless donor, 19-joint skeleton and compressed maps; individual antlers are generated and measured in game. Reproduce with `python dev/moose.py dev/model-intake/candidates/moose-cow.glb`. Donor is a cow body: mature bull morphology and trophy geometry remain follow-up art work.
+
+
+### Leopard revision 2 (integration review)
+
+`leopard-v2.glb` is the original 4,892-triangle, 47-joint [Leopard Animation Run](https://sketchfab.com/3d-models/leopard-animation-run-5a36868106f843d4a24d87334f1550fe) by [GremorySaiyan](https://sketchfab.com/GremorySaiyan), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Embedded GLB credits record the same license, author and source. The immutable donor blob is `51dfe1ecea8fdf42f48f0c6e2f73e18876d9f7e4`. The game changes the neutral stance, blends authored gallop with articulated walking, drinking, resting and collapse, and applies individual genetic proportions and texture pigmentation. No endorsement implied. Legacy trophies without a revision continue to use their original classic body. Release requires final visual approval and field/mobile/offline verification.
+
+
+### Crocodile revision 2
+
+`crocodile-v2.glb` adapts [Crocodile by renceed](https://sketchfab.com/3d-models/crocodile-a1477140d1b94982bf37de25c76b9ede), ([embedded source reference](https://sketchfab.com/3d-models/a1477140d1b94982bf37de25c76b9ede)), published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) on the creator's public listing. The listing describes a creature model for a Skyrim mod; original authorship beyond the publisher's grant has not been independently established. Source acquired from the public [Objaverse archive](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-047/a1477140d1b94982bf37de25c76b9ede.glb). Adaptations: 19-joint skeleton, skin weights, normalized orientation, genetic frame/coat variations, articulated locomotion and threat display. Immutable rig blob dde5ac5ced4176b6949bd1fcd7fb0093803be827. No endorsement implied. Legacy reports without a body revision retain the classic renderer. Candidate release requires source-provenance and visual approval.
+
+### Original anatomical wildlife revisions
+
+`buffalo-v2.glb` (Buffalo, 27,228 triangles, 19 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `630ac2453971dec87babad4a6e8ffc0a09990a99`.
+
+`bushpig-v2.glb` (Bushpig, 31,328 triangles, 19 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, 280 curved feather or bristle surfaces, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `bd6d210d12a525aa1a94c0f0e3be04befe5ece3d`.
+
+`ostrich-v2.glb` (Ostrich, 45,084 triangles, 14 articulated joints) is newly authored for Trophy Collector, with a continuous anatomical surface, original vertex pigment, 214 curved feather surfaces, and no external donor geometry. Source generator `dev/authoredWildlife.mjs`; immutable asset blob `9e582cf8592ce6023d5a1b74c975f33dfd48b4ce`.
+
+Generated trophies continue to use measured in-game crown paths. Earlier reports and `ostrich-1` remain available. Reproduce the exact three binary assets with `node dev/build-authored-wildlife.mjs --out candidate-review`; the output manifest records byte counts, rig topology and SHA-256. No rejected donor assets are included. These are review candidates until actual field and visual validation passes.

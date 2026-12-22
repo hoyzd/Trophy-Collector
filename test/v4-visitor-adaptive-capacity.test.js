@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitorCapacityStep,visitorRigBudget} from "../src/v4Habitat.js";
+import {visitorCapacityStep,visitorRigBudget,visitorQualityStep} from "../src/v4Habitat.js";
 const simulate=(state,count,dt=.016,n=510,options={})=>{
  for(let i=0;i<n;i++)state=visitorCapacityStep(state,{dt,count,...options});
  return state;
@@ -29,4 +29,17 @@ test("pressure immediately limits admission, rather than removing already presen
  assert.equal(visitorRigBudget(10,false,24),10);
  assert.equal(visitorRigBudget(18,true,24),8);
  assert.equal(visitorCapacityStep(high,{dt:.016,count:24,limited:true}).stable,0);
+});
+
+test("temporary slow-frame quality limits recover only after sustained genuine headroom",()=>{
+ const normal={limited:false,stable:0},limited=visitorQualityStep(normal,{dt:.06,pressure:18});
+ assert.deepEqual(limited,{limited:true,stable:0});
+ let state=limited;
+ for(let i=0;i<500;i++)state=visitorQualityStep(state,{dt:.02,pressure:0});
+ assert.equal(state.limited,true);
+ assert.equal(visitorQualityStep(state,{dt:.03,pressure:0}).stable,0);
+ assert.equal(visitorQualityStep(state,{dt:.016,pressure:0,focused:true}).stable,0);
+ for(let i=0;i<260;i++)state=visitorQualityStep(state,{dt:.02,pressure:0});
+ assert.deepEqual(state,normal);
+ assert.deepEqual(visitorQualityStep(state,{dt:.06,pressure:18}),limited);
 });

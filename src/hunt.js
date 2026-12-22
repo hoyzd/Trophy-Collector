@@ -1,6 +1,6 @@
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
 import {attachCameraPhoto} from "./v4CameraHistory.js";
-import {appearance,fieldPan} from "./v4ImmersionKit.js";
+import {appearance,fieldPan,fieldAudioCue} from "./v4ImmersionKit.js";
 import {annualHunt,preflightTags,inspectionTicket} from "./ohioTags.js";
 import {study,stewardship} from "./v4HerdManagement.js";
 import {ammoProfile,ammoStats,ammoProfiles} from "./v4AmmoProfiles.js";
@@ -23,7 +23,7 @@ import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {captureShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
 import {stalking,openLane,pursuitRole} from "./predators.js";
-import {pose,turn,collapse} from "./motion.js";
+import {pose,turn,collapse,woundStyle,woundPace} from "./motion.js";
 import {decode} from "./dna.js";
 import {habitat,visitor,advance,calendar,observe,express,monthSeconds,biology,ohioRate} from "./population.js";
 import {shedField} from "./sheds.js";
@@ -135,9 +135,9 @@ export function classify(hit, s) {
   }
   return rate(zone, s);
 }
-import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
-import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned} from "./v4Habitat.js";
-import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated} from "./population.js";
+import {visitorDecision,visitorVector,visitorArrival,visitorActivityExpiry,visitorSocialGoal} from "./v4WildlifeFoundation.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned,visitorGrazeStep,visitorPeerObstacles,visitorPace,visitorQualityStep,visitorDetour} from "./v4Habitat.js";
+import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,socialLeader} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
@@ -175,6 +175,7 @@ export function play(el, h, s, done, save, review) {
     gun=ammoStats(gun,selectedAmmo);
     const badge=document.createElement("span");badge.textContent=" · "+ammoProfiles[selectedAmmo].label;el.querySelector(".weapon")?.append(badge);
   }
+  const wildlifeAudio=(p,kind)=>fieldAudioCue(p,{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y},{kind,sky:visitorSky});
   const trails=[];
   let trail;
   function plotTrail(){
@@ -182,7 +183,7 @@ export function play(el, h, s, done, save, review) {
     if(!trails[i]){
       const layer=new T.Group();
       scene.add(layer);
-      trails[i]={layer,markers:tracks(layer,animate)};
+      trails[i]={layer,markers:tracks(layer,animate,h.free&&!h.ghost?wildlifeAudio:null)};
     }
     for(const item of trails)if(item)item.layer.visible=item===trails[i];
     trail=trails[i].markers;
@@ -228,7 +229,7 @@ export function play(el, h, s, done, save, review) {
     message = 0,
     finish = 0,
     ended = false;
-  let slowFrames=0,limited=false,visitorCapacity={ceiling:16,stable:0};
+  let slowFrames=0,limited=false,visitorCapacity={ceiling:16,stable:0},visitorQuality={limited:false,stable:0};
   let joy = [0, 0],
     keys = {},
     drag = null;
@@ -871,6 +872,7 @@ export function play(el, h, s, done, save, review) {
     a.lastDistance=distance;
     a.bleed=Math.min(16,a.bleed+bleed);
     a.limp=Math.min(.58,a.limp+severity*.23);
+    if(animate.habitat&&!farm&&a.hp>0)a.woundMotion={at:t,style:woundStyle(a.genes.seed,z)};
     if(farm && a.hp>0){
       a.struckAt=t;
       a.reflex=z==="Abdomen"?2:(parseInt(a.genes.seed.slice(-2),16)+a.impacts.length)%3;
@@ -1271,7 +1273,6 @@ export function play(el, h, s, done, save, review) {
     const p=a.root.position,record=a.record;
     const rut=a.genes.stage==="Hard"&&a.genes.month>=8;
     const near=herd.find(b=>b!==a&&b.mode!=="down"&&b.spec===a.spec&&b.root.position.distanceTo(p)<4);
-    const social=animate.habitat?herd.filter(b=>b!==a&&b.spec===a.spec&&b.record?.herd===record?.herd&&!["down","flee","charge"].includes(b.mode)&&b.root.position.distanceTo(p)<13).sort((x,y)=>x.root.position.distanceToSquared(p)-y.root.position.distanceToSquared(p))[0]:null;
     const parent=herd.find(b=>record?.parents[0]===b.genes.seed&&b.mode!=="down");
     const home=parent?.root.position.x??record?.home??0;
     a.dir=Math.abs(p.x-home)>3?Math.sign(home-p.x):Math.random()<.5?1:-1;
@@ -1308,13 +1309,21 @@ export function play(el, h, s, done, save, review) {
     // visitors choose destinations using needs and visible terrain.
     if(animate.habitat&&!a.stalk&&!["spar","rub","trot","charge","flee","alert"].includes(a.mode)){
       const state=a.routine??={step:0,lastMeal:t-24,lastDrink:t-19,lastRest:t-30};
-      const friend=parent?.root.position??social?.root.position??(near&&record&&near.record?.herd===record.herd?near.root.position:null);
+      const date=calendar(wildlife),friend=socialLeader(a,herd,date.tick,date.month);
       const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
-        lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky});
-      a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;
+        lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky,walkSpeed:a.spec.speed*.113*(a.hurt>0?.32:1)*(1-(a.limp??0))});
+      a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;a.roamPurpose=choice.purpose;
+      delete a.grazeCycle;delete a.grazeScan;delete a.detour;
+      a.initialExpiry??=a.expires;
+      a.expires=visitorActivityExpiry(a.expires,a.initialExpiry,t,choice);
       if(choice.mode==="walk"&&choice.goal)a.dir=choice.goal.x>=p.x?1:-1;
-    }else delete a.roamGoal;
-    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type,fieldPan(p.x,p.z,yaw));
+    }else{delete a.roamGoal;delete a.roamPurpose;}
+    if(Math.random()<.1){
+      if(h.free&&!h.ghost){
+        const cue=wildlifeAudio(p,"call");
+        if(cue.volume>.001)sound("call",cue.volume,a.spec.size,a.spec.name==="Elk"?"elk":a.spec.type,cue.pan);
+      }else sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type,fieldPan(p.x,p.z,yaw));
+    }
   }
   function move(a, dt) {
     if(channel&&a.target&&!channel.ashore){
@@ -1328,7 +1337,11 @@ export function play(el, h, s, done, save, review) {
     if(a.mode==="down"){
       if(a.settled)return;
       if(a.collapse)a.collapse(a,dt,animate.height);
-      else if(a.bone)return fall(a,dt,animate.height);
+      else if(a.bone){
+        a.ragdollEnabled=!!(farm&&h.free&&a.spec.name==="Whitetail");
+        if(a.ragdollEnabled&&!a.ragdollObstacles)a.ragdollObstacles=animate.ragdollObstacles?.(a.record.trip.site)??[];
+        return fall(a,dt,animate.height);
+      }
       else collapse(a,dt,animate.height);
     }else{
       if(farm && a.record.injury){
@@ -1399,15 +1412,43 @@ export function play(el, h, s, done, save, review) {
         }
         chooseActivity(a);
       }
-      if(!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&Math.hypot(p.x-a.roamGoal.x,p.z-a.roamGoal.z)<.75){
-        a.timer=0;delete a.roamGoal;a.mode="watch";
+      // A family or bachelor group is moving, not a static waypoint.
+      // Refresh only a purposeful social journey at a bounded cadence.
+      if(animate.habitat&&!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&
+        ["family","group"].includes(a.roamPurpose)&&t>=(a.nextSocialCheck??0)){
+        a.nextSocialCheck=t+1;
+        const date=calendar(wildlife),friend=socialLeader(a,herd,date.tick,date.month);
+        if(!friend){a.timer=0;delete a.roamGoal;delete a.roamPurpose;}
+        else{
+          const clear=(x,z)=>!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.8);
+          const goal=visitorSocialGoal(p,friend,animate.habitat,clear,animate.water);
+          if(goal){
+            if(!a.roamGoal||Math.hypot(a.roamGoal.x-goal.x,a.roamGoal.z-goal.z)>1)a.roamGoal=goal;
+          }else if(Math.hypot(p.x-friend.x,p.z-friend.z)<=2.5){
+            a.timer=0;delete a.roamGoal;delete a.roamPurpose;a.mode="watch";
+          }
+        }
+      }
+      if(!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&visitorArrival(p,a.roamGoal,a.roamPurpose,animate.water,animate.obstacles)){
+        a.timer=0;delete a.roamGoal;delete a.roamPurpose;a.mode="watch";
       }
       if(a.mode==="feed"&&a.feedPrey){
         const q=a.feedPrey.root.position;
         turn(a.root,Math.atan2(p.z-q.z,q.x-p.x),dt);
       }
+      const grazing=animate.habitat&&a.routine&&a.mode==="graze"&&!a.departing&&!a.stalk&&!a.hurt&&!a.bleed;
+      if(grazing){
+        const pad=Math.min(.7,.22*a.root.scale.x);
+        a.grazeCycle=visitorGrazeStep(a.grazeCycle,{seed:a.genes.seed,step:a.routine.step,at:t,position:p,heading:a.root.rotation.y,habitat:animate.habitat,water:animate.water,obstacles:[...(terrainIndex?terrainIndex.near(p.x,p.z,4):animate.obstacles),...visitorPeerObstacles(a,herd,4)],padding:pad});
+        a.grazeScan=a.grazeCycle?.phase==="scan";
+      }else{delete a.grazeCycle;delete a.grazeScan;}
       const walking=fast||a.mode==="walk"||a.mode==="trot";
       let speed=walking?a.spec.speed*(fast?.75:a.mode==="trot"?.32:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
+      if(a.woundMotion){
+        const elapsed=t-a.woundMotion.at;
+        speed*=woundPace(a.woundMotion.style,elapsed);
+        if(elapsed>=a.woundMotion.style.duration)delete a.woundMotion;
+      }
       const dist=Math.hypot(p.x,p.z);
       if(a.mode==="charge"){
         speed*=turn(a.root,Math.atan2(p.z,-p.x),dt);
@@ -1416,6 +1457,20 @@ export function play(el, h, s, done, save, review) {
         }else{
           speed=0;
           if((a.attack+=dt)>1.65&&!finish)return "Overrun by wildlife";
+        }
+      }else if(grazing){
+        const goal=a.grazeCycle?.goal,gap=goal?Math.hypot(goal.x-p.x,goal.z-p.z):0;
+        if(goal&&gap>.09&&dt>0){
+          const pad=Math.min(.7,.22*a.root.scale.x);
+          const local=terrainIndex?terrainIndex.near(p.x,p.z,4):animate.obstacles;
+          const alignment=turn(a.root,Math.atan2(p.z-goal.z,goal.x-p.x),dt);
+          // Feed at a fraction of normal species pace; never snap to a patch.
+          speed=Math.min(a.spec.speed*.113*.38,gap/dt)*alignment;
+          const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
+          const peers=visitorPeerObstacles(a,herd,4);
+          if(speed>0&&Math.abs(next.x)<=animate.habitat.half&&next.z>=-animate.habitat.far&&next.z<=-10&&!animate.water(next.x,next.z)&&visitorPathClear(p,next,local,pad)&&visitorPathClear(p,next,peers,pad)){
+            p.x=next.x;p.z=next.z;
+          }else speed=0;
         }
       }else if(walking){
         const pursuit=!fast&&a.stalk;
@@ -1443,16 +1498,29 @@ export function play(el, h, s, done, save, review) {
         lateral=T.MathUtils.clamp(lateral,-1.65,1.65);
         let heading=Math.atan2(-lateral,route?.x??a.dir);
         const pad=Math.min(.7,.22*a.root.scale.x);
+        const peers=animate.habitat?visitorPeerObstacles(a,herd,Math.max(4,speed*dt+2.4),pursuit?.prey):[];
         if(animate.habitat){
           const goal=pursuit?pursuit.prey.root.position:route?routeGoal:{x:p.x+Math.cos(heading)*3,z:p.z-Math.sin(heading)*3};
-          const clearHeading=visitorHeading(p,goal,localObstacles,pad);
-          if(clearHeading===null){speed=0;if(!fast&&!pursuit)a.timer=0;}
+          const nearby=[...localObstacles,...peers];
+          let clearHeading=visitorHeading(p,goal,nearby,pad);
+          if(route&&!a.departing&&!pursuit&&!fast){
+            const assist=visitorDetour(a.detour,{from:p,goal,at:t,habitat:animate.habitat,padding:pad,blocked:clearHeading===null,
+              obstacles:()=>[...(terrainIndex?terrainIndex.near(p.x,p.z,18):animate.obstacles),...visitorPeerObstacles(a,herd,18)]});
+            a.detour=assist.state;
+            if(assist.goal!==goal)clearHeading=visitorHeading(p,assist.goal,nearby,pad);
+          }else delete a.detour;
+          if(clearHeading===null){speed=0;if(!fast&&!pursuit&&!route)a.timer=0;}
           else heading=clearHeading;
         }
         if(a.departing&&a.exitGoal&&Math.abs(a.exitGoal.x)>=84&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<.85)speed=0;
-        speed*=turn(a.root,heading,dt);
+        const alignment=turn(a.root,heading,dt);
+        if(animate.habitat&&speed>0){
+          speed=visitorPace(a.velocity,speed,dt,fast||evading);
+          if(routeGoal&&!a.departing&&!pursuit&&!fast&&dt>0)speed=Math.min(speed,Math.hypot(routeGoal.x-p.x,routeGoal.z-p.z)/dt);
+        }
+        speed*=alignment;
         const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
-        if(!animate.habitat||visitorPathClear(p,next,localObstacles,pad)){p.x=next.x;p.z=next.z;}
+        if(!animate.habitat||visitorPathClear(p,next,localObstacles,pad)&&visitorPathClear(p,next,peers,pad)){p.x=next.x;p.z=next.z;}
         else speed=0;
         // Unlock only once the protected animal has physically left the sightline.
         if(h.crossing&&!a.target&&p.x>2.65){
@@ -1494,7 +1562,8 @@ export function play(el, h, s, done, save, review) {
       const focusAngle=Math.abs(Math.atan2(-p.x,-p.z)-yaw);
       const focused=(glass||zoom)&&focusAngle<.20;
       const urgent=a.hurt>0||a.bleed>0||a.mode==="charge"||a.mode==="flee";
-      const interval=animate.habitat?visitorPoseInterval({distance:dist,scale:a.root.scale.x,focused,urgent,slow:slowFrames>=10}):(glass||zoom||dist<13*a.root.scale.x?0:.06);
+      const peripheral=animate.habitat&&visitorOutsideView(p,{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,fov:camera.fov,aspect:camera.aspect},Math.max(1.7,a.root.scale.x));
+      const interval=animate.habitat?visitorPoseInterval({distance:dist,scale:a.root.scale.x,focused,urgent,slow:slowFrames>=10,peripheral}):(glass||zoom||dist<13*a.root.scale.x?0:.06);
       a.detailLevel?.(interval===0);
       a.elapsed+=dt;
       if(a.elapsed>=interval){
@@ -1559,10 +1628,12 @@ export function play(el, h, s, done, save, review) {
       }
     }else if(animate.habitat&&!finish){
       slowFrames=visitorFramePressure(slowFrames,dt);
-      if(slowFrames>=18)limited=true;
+      const priorLimited=limited;
+      visitorQuality=visitorQualityStep(visitorQuality,{dt,pressure:slowFrames,focused:glass||zoom});
+      limited=visitorQuality.limited;
       visitorCapacity=visitorCapacityStep(visitorCapacity,{dt,count:herd.length,pressure:slowFrames,limited,focused:glass||zoom});
-      if(limited){
-        const ratio=Math.min(devicePixelRatio,glass||zoom?1:.85);
+      if(limited||priorLimited){
+        const ratio=Math.min(devicePixelRatio,limited?(glass||zoom?1:.85):1.5);
         if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize()}
       }
     }else if(renderer.getPixelRatio()>1 && !finish){
@@ -1634,7 +1705,7 @@ export function play(el, h, s, done, save, review) {
             delete prey.evasion;delete prey.predatorWarning;
             save();notify(cat.spec.name+" caught prey");
             return true;
-          }:undefined);
+          }:undefined,visitorSky);
           nextStalk=t+.35;
         }
       }
