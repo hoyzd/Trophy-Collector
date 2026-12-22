@@ -56,3 +56,11 @@ test("shared part compatibility identifies the actual game models",()=>{
  assert.ok(renderPartWorkspace(view).includes("Timber Repeater · Meridian Ranch"));
  assert.equal(partCompatibility(attachmentWorkspace(a,13,"stock","factory").candidate),"Factory configuration");
 });
+import {handlingDirection,handlingComparison} from "../src/v4AttachmentWorkspace.js";
+test("handling comparison explains the direction of each fictional stat",()=>{
+ const view=attachmentWorkspace(wallet(13).freeHunt,13,"stock","ranch-field-stock");
+ const rows=handlingComparison(view);
+ assert.equal(rows.length,3);
+ assert.ok(rows.every(r=>handlingDirection(r.id).length>10));
+ assert.ok(renderPartWorkspace(view).includes("100% is factory handling"));
+});

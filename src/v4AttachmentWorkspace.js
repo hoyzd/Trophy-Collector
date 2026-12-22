@@ -26,6 +26,7 @@ export function handlingComparison(view){
   id,label,current:Math.round(current[id]*100),candidate:Math.round(candidate[id]*100)
  }));
 }
+export function handlingDirection(id){return id==="pan"?"Higher means quicker camera response":"Lower means less camera drift or shorter reload animation";}
 export function renderPartWorkspace(view){
  if(!view)return "";
  const {candidate,current,slot}=view,enabled=["buy","equip"].includes(candidate.action);
@@ -37,6 +38,6 @@ export function renderPartWorkspace(view){
  <div class="opticCards" role="group" aria-label="Compatible attachments">${view.cards.map(card=>`<button class="opticCard" data-action="partPreview:${esc(card.id)}" aria-pressed="${card.id===candidate.id}"><small>${card.equipped?"EQUIPPED":card.owned?"OWNED":card.action==="locked"?card.xp+" XP":card.price+" CR"}</small><b>${esc(card.label)}</b><span>${Object.entries(card.delta).map(([key,n])=>esc(stats[key])+" "+signed(n)).join(" · ")||"Factory baseline"}</span></button>`).join("")}</div>
  <small aria-label="Compatible game models">${esc(partCompatibility(candidate))}</small>
  <div class="partCompare" aria-label="Complete loadout comparison">${partDifferences(view).map(({label,current,candidate,difference})=>`<span class="${difference>0?"partPositive":difference<0?"partNegative":""}">${label}: ${signed(current)} → ${signed(candidate)} (${signed(difference)})</span>`).join("")}</div>
- <div class="partHandling" aria-label="Game handling comparison">${handlingComparison(view).map(v=>`<span>${v.label}: ${v.current}% → ${v.candidate}%</span>`).join("")}</div>
- <small>${candidate.action==="buy"?`After purchase: ${view.remainingCredits.toLocaleString("en-US")} CR · `:""}Complete loadout · Purchase once, equip separately. Percentages are relative to factory game controls. Prototype part art.</small></div>`;
+ <div class="partHandling" aria-label="Game handling comparison">${handlingComparison(view).map(v=>`<span title="${esc(handlingDirection(v.id))}">${v.label}: ${v.current}% → ${v.candidate}%</span>`).join("")}</div>
+ <small>${candidate.action==="buy"?`After purchase: ${view.remainingCredits.toLocaleString("en-US")} CR · `:""}Complete loadout · Purchase once, equip separately. 100% is factory handling. Lower drift/reload values and higher response values favor those game controls. Prototype part art.</small></div>`;
 }
