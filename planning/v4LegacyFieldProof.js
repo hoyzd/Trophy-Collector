@@ -76,6 +76,18 @@ function resolveArchive(state,source){
  const matches=list.filter(r=>r?.genes&&same(archiveKey(r,source.kind),source.archive));
  return matches.length===1?matches[0]:null;
 }
+// Only an actual newly settled required-field recovery may issue this
+// additive report extension. Historical ordinary harvest reports remain
+// valid outside the campaign, but cannot fabricate exact range/age evidence.
+export function validRequiredFieldEvidence(report,jobId){
+ const e=report?.requiredFieldEvidence;
+ return plain(e)&&e.version===1&&regionIndex(e.region)&&siteIndex(e.site)&&
+  e.region===report.c&&e.site===report.site&&seed(e.animalId)&&e.animalId===report.genes?.seed&&
+  Number.isSafeInteger(e.born)&&nat(e.observedAtTick)&&e.born<=e.observedAtTick&&nat(e.ageMonths)&&
+  e.ageMonths===e.observedAtTick-e.born&&finite(e.distanceM)&&nat(report.distance)&&report.distance===Math.round(e.distanceM)&&
+  id(e.jobId)&&(jobId===undefined||e.jobId===jobId)&&
+  Object.keys(e).length===9;
+}
 function eventFromSource(state,source,sessionId,eventId){
  if(!plain(source)||source.version!==1||!regionIndex(source.region)||!id(source.species)||!validObservation(source.observation))return null;
  const e=base(source,sessionId,eventId);
@@ -102,12 +114,14 @@ function eventFromSource(state,source,sessionId,eventId){
  }
  if(source.kind==="harvest"){
   const r=resolveArchive(state,source),o=source.observation;
-  if(!plain(r)||r.legend!==undefined||r.expansionTrophy!==undefined||r.requiredLegacyTrophy!==undefined||
+  if(!plain(r)||!id(source.jobId)||!validRequiredFieldEvidence(r,source.jobId)||r.legend!==undefined||r.expansionTrophy!==undefined||r.requiredLegacyTrophy!==undefined||
      r.c!==source.region||r.site!==o.site||!nat(r.id)||!nat(r.gun)||!nat(r.date)||!nat(r.distance)||
      !validGenes(r.genes)||!seed(r.genes.seed)||!Array.isArray(r.zones)||!r.zones.length||r.zones.length>32||
      !Array.isArray(r.impacts)||r.impacts.length!==r.zones.length||
      !r.impacts.every((hit,i)=>validContact(hit)&&hit.zone===r.zones[i]&&allowedZones.has(hit.zone))||
-     !finite(source.distanceM)||Math.round(source.distanceM)!==r.distance||!Number.isSafeInteger(source.born)||source.born>o.tick||
+     !finite(source.distanceM)||source.distanceM!==r.requiredFieldEvidence.distanceM||
+     source.born!==r.requiredFieldEvidence.born||o.tick!==r.requiredFieldEvidence.observedAtTick||
+     !Number.isSafeInteger(source.born)||source.born>o.tick||
      source.weapon!==r.gun||!sex(source.sex)||r.genes.sex!==source.sex||typeof source.protected!=="boolean")return null;
   const cameraSites=Array.isArray(r.cameraSites)?[...new Set(r.cameraSites)]:[];
   if(cameraSites.some(i=>!nat(i)||i>=8))return null;
@@ -144,7 +158,7 @@ export function createLegacyContractEventValidator({species,validateArtifact}={}
   const {source,...payload}=event;
   if(!same(expected,payload))return false;
   if(!species.some(s=>s?.name===source.species))return false;
-  if(source.kind==="harvest")return species[source.archive.speciesId]?.name===source.species;
+  if(source.kind==="harvest")return source.jobId===job.id&&species[source.archive.speciesId]?.name===source.species;
   if(source.kind==="shed")return true;
   if(source.kind==="evidence")return validateArtifact(state,job,source.artifact)===true;
   return true;
@@ -242,7 +256,9 @@ export function createLegacyFieldProofSession({state,job,id:sessionId,species,re
    const paid=actor?.mode==="down"&&actor.paid===true&&!actor.naturalLoss;
    if(!c||!paid||!individual||!species.includes(spec)||!seed(individual.seed)||g?.seed!==individual.seed||
       !report||!account.harvests?.includes(report)||report.genes?.seed!==individual.seed||report.id!==species.indexOf(spec)||
-      report.site!==c.observation.site||report.c!==region||harvests.has(individual.seed)||
+      report.site!==c.observation.site||report.c!==region||!id(job.id)||!validRequiredFieldEvidence(report,job.id)||
+      report.requiredFieldEvidence.born!==individual.born||report.requiredFieldEvidence.observedAtTick!==c.observation.tick||
+      report.requiredFieldEvidence.distanceM!==facts.distanceM||harvests.has(individual.seed)||
       c.w.regions?.[region]?.[spec.name]?.some(a=>a.seed===individual.seed)){
     invalidHarvest=true;return false;
    }
@@ -250,7 +266,7 @@ export function createLegacyFieldProofSession({state,job,id:sessionId,species,re
     !job.objective.requirements.some(r=>r.kind==="harvest"&&r.where.species===spec.name);
    if(protectedHit)invalidHarvest=true;
    const ok=record({version:1,kind:"harvest",region,species:spec.name,observation:c.observation,
-    born:individual.born,sex:individual.sex,distanceM:facts.distanceM,weapon:report.gun,
+    jobId:job.id,born:individual.born,sex:individual.sex,distanceM:report.requiredFieldEvidence.distanceM,weapon:report.gun,
     protected:!!protectedHit,archive:archiveKey(report,"harvest")});
    if(!ok)invalidHarvest=true;else harvests.add(individual.seed);
    return ok;

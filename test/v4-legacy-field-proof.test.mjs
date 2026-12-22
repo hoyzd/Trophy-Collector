@@ -20,7 +20,7 @@ function setup(){
 }
 const req=(kind,where={},count=1,distinctBy="animalId")=>({kind,where:{species:"Whitetail",...where},count,distinctBy});
 function session(x,requirements,opts={}){
- const job={region:7,site:x.w.farm.site,readiness:"reviewed",objective:{protect:requirements.some(r=>r.kind==="harvest")?[]:["Whitetail"],requirements}};
+ const job={id:"ohio.fixture-"+serial,region:7,site:x.w.farm.site,readiness:"reviewed",objective:{protect:requirements.some(r=>r.kind==="harvest")?[]:["Whitetail"],requirements}};
  const id="legacy-field-fixture-"+serial++;
  const validateArtifact=opts.validateArtifact??(()=>false);
  const args={state:x.state,job,id,species,readSite:()=>x.w.farm.site,evaluateObjective:evaluateFixture,validateArtifact,consumeArtifactWitness:()=>false,...opts};
@@ -104,24 +104,29 @@ test("successful actual canonical shed collection is required and the exact arch
  archive.side=-1;assert.equal(validate(state,job,proof.events[0]),false);
 });
 
-function recoverFixture(x){
+function recoverFixture(x,job,distance=40,includeEvidence=true){
  const h=plan(x.state,"ohio",[],0);assert.ok(h);h.contract=true;assert.ok(deploy(x.account,h));
  x.w.farm.site=x.record.trip.site;
  const a=x.actor;a.mode="down";a.zones=["Lungs"];
  a.impacts=[{zone:"Lungs",path:[1],point:[1,2,3],direction:[0,0,-1],contact:[.2,.4,.1]}];
- const report=harvest(x.account,h,a,40);assert.ok(report);return report;
+ const report=harvest(x.account,h,a,distance);assert.ok(report);
+ // Exact schema supplied by the forthcoming canonical required recovery
+ // transaction. Fixture tests only the proof verifier, not the writer.
+ const tick=calendar(x.w).tick;
+ if(includeEvidence)report.requiredFieldEvidence={version:1,region:7,site:report.site,animalId:report.genes.seed,born:x.record.born,ageMonths:tick-x.record.born,distanceM:distance,observedAtTick:tick,jobId:job.id};
+ return report;
 }
 test("actual settled archive record proves exact hits; cloned or altered recovery cannot count",()=>{
  let x=setup();x.w.farm.site=x.record.trip.site;
  let {job,b,validate}=session(x,[req("harvest",{site:x.w.farm.site,hits:1})]);
- const report=recoverFixture(x);
+ const report=recoverFixture(x,job);
  assert.equal(b.harvest(x.actor,report,{distanceM:40}),true);
  const proof=b.finish();assert.ok(proof);assert.equal(proof.events[0].hits,1);
  assert.equal(validate(x.state,job,proof.events[0]),true);
  report.gun=4;assert.equal(validate(x.state,job,proof.events[0]),false);
  x=setup();x.w.farm.site=x.record.trip.site;
- ({b}=session(x,[req("harvest",{site:x.w.farm.site,hits:1})]));
- const other=recoverFixture(x);
+ ({b,job}=session(x,[req("harvest",{site:x.w.farm.site,hits:1})]));
+ const other=recoverFixture(x,job);
  assert.equal(b.harvest(x.actor,structuredClone(other),{distanceM:40}),false);
  assert.equal(b.finish(),null);
 });
@@ -129,13 +134,31 @@ test("actual settled archive record proves exact hits; cloned or altered recover
 test("draft launch, wrong site and protected harvest remain closed; no fabricated artifact witnesses",()=>{
  let x=setup();
  assert.equal(createLegacyFieldProofSession({state:x.state,job:{region:7,readiness:"draft"}}),null);
- let {b}=session(x,[req("evidence",{site:0,evidenceId:"ohio.test.clue"},1,"evidenceId")]);
+ let {b,job}=session(x,[req("evidence",{site:0,evidenceId:"ohio.test.clue"},1,"evidenceId")]);
  assert.equal(b.evidence({kind:"field-record",id:"ohio.test.clue",region:7,site:0,species:"Whitetail",distanceM:4}),false);
  assert.equal(b.finish(),null);
  x=setup();x.w.farm.site=x.record.trip.site;
- ({b}=session(x,[req("sighting",{site:x.w.farm.site})]));
+ ({b,job}=session(x,[req("sighting",{site:x.w.farm.site})]));
  for(const now of [0,.35])assert.equal(b.sighting(x.actor,{distanceM:20,clear:true,now}),false);
  assert.equal(b.sighting(x.actor,{distanceM:20,clear:true,now:.7}),true);
- const report=recoverFixture(x);
+ const report=recoverFixture(x,job);
  b.harvest(x.actor,report,{distanceM:40});assert.equal(b.finish(),null);
+});
+
+test("new required receipt binds precise range, month-age and exact job; ordinary historic harvest cannot count",()=>{
+ let x=setup(),{job,b,validate}=session(x,[req("harvest",{site:x.w.farm.site,minDistanceM:39.5})]);
+ const report=recoverFixture(x,job,39.51);assert.equal(report.distance,40);
+ assert.equal(b.harvest(x.actor,report,{distanceM:39.51}),true);
+ const proof=b.finish();assert.ok(proof);const original=proof.events[0];assert.equal(original.distanceM,39.51);
+ const ranged=structuredClone(original);ranged.distanceM=40.49;ranged.source.distanceM=40.49;
+ assert.equal(validate(x.state,job,ranged),false);
+ const aged=structuredClone(original);aged.age+=1;aged.source.born-=12;assert.equal(validate(x.state,job,aged),false);
+ const moved=structuredClone(original);moved.source.observation.tick+=1;assert.equal(validate(x.state,job,moved),false);
+ assert.equal(validate(x.state,{...job,id:"ohio.different-job"},original),false);
+ x=setup();({job,b}=session(x,[req("harvest",{site:x.w.farm.site,minDistanceM:40})]));
+ const near=recoverFixture(x,job,39.51);
+ assert.equal(b.harvest(x.actor,near,{distanceM:40.49}),false);assert.equal(b.finish(),null);
+ x=setup();({job,b}=session(x,[req("harvest",{site:x.w.farm.site})]));
+ const ordinary=recoverFixture(x,job,40,false);assert.equal(b.harvest(x.actor,ordinary,{distanceM:40}),false);assert.equal(b.finish(),null);
+ assert.ok(x.account.harvests.includes(ordinary));assert.equal(ordinary.requiredFieldEvidence,undefined);
 });
