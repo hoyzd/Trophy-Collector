@@ -11,7 +11,7 @@ const configs={
  Buffalo:{center:[-.06,.82,0],radii:[.64,.35,.31],stride:.67,lift:.08,rest:.35,graze:1.23,feedDip:.19},
  Bushpig:{center:[-.12,.69,0],radii:[.55,.29,.24],stride:.57,lift:.08,rest:.29,graze:1.18,feedDip:.16},
  Ostrich:{center:[-.11,1.08,0],radii:[.53,.32,.31],stride:.83,lift:.15,rest:.51,graze:1.15,feedDip:.29},
- Pronghorn:{center:[-.06,.74,0],radii:[.45,.20,.17],stride:.68,lift:.11,rest:.30,graze:1.28,feedDip:.23,reviewOnly:true},
+ Pronghorn:{center:[-.06,.74,0],radii:[.45,.20,.17],stride:.52,strideTrot:.08,runStride:.23,lift:.085,runLift:.04,bodyMotion:.55,rest:.30,graze:1.28,feedDip:.23,reviewOnly:true},
  Marmot:{center:[-.035,.155,0],radii:[.185,.113,.106],stride:.16,strideTrot:.035,runStride:.075,lift:.024,runLift:.018,rest:.047,graze:.48,feedDip:.037,bodyMotion:.23,gaitScale:2.1,reviewOnly:true}
 };
 export function authoredWildlife(asset,scene,spec,boss,g){
@@ -62,7 +62,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
    `);
  };
  const names=bird?["HindL","HindR"]:["HindL","ForeL","HindR","ForeR"];
- const legs=names.map(n=>limb(joint,n)),ears=["EarL","EarR"].map(joint).filter(Boolean),wings=["WingL","WingR"].map(joint).filter(Boolean),mid=joint("NeckMid"),upper=joint("NeckUpper");
+ const legs=names.map(n=>limb(joint,n,{bendFromRest:!!cfg.reviewOnly})),ears=["EarL","EarR"].map(joint).filter(Boolean),wings=["WingL","WingR"].map(joint).filter(Boolean),mid=joint("NeckMid"),upper=joint("NeckUpper");
  const point=new T.Vector3(),torso={position:new T.Vector3(cfg.center[0]*length,cfg.center[1],cfg.center[2]),scale:new T.Vector3(cfg.radii[0]*length,cfg.radii[1],cfg.radii[2]*width)};
  let crownRoot;
  if(!bird&&!cfg.reviewOnly){
