@@ -827,8 +827,8 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const vegetation=Object.freeze({
  colorado:["conifer",9,.85],florida:["cypress",11,1.4],
  brazil:["tropical",15,1.7],canada:["conifer",11,1.15],
- texas:["scrub",5,.7],alaska:["conifer",7,.8],
- "australian-outback":["eucalypt",7,.45],montana:["conifer",10,.9],
+ texas:["scrub",5,1.05],alaska:["conifer",7,.8],
+ "australian-outback":["eucalypt",7,.72],montana:["conifer",10,.9],
  siberia:["conifer",10,1.15],louisiana:["cypress",12,1.45],
  "new-zealand":["beech",8,1.05],himalayas:["alpine",4,.35]
 });

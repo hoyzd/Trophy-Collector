@@ -1,5 +1,6 @@
 """Exercise both archery pilots in an isolated mobile browser profile."""
 import os
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
@@ -24,12 +25,18 @@ with sync_playwright() as pw:
     def hud(text):
         page.wait_for_function("text => document.querySelector('#ammo')?.textContent === text", arg=text)
 
+    out=Path("archery-review");out.mkdir(exist_ok=True)
+
+    def sight(style):
+        page.wait_for_function("style => document.querySelector('#field')?.dataset.archerySight === style",arg=style)
+        assert page.locator("#reticle").is_hidden()
+
     def start(gun):
         page.select_option("#weapon", str(gun))
         page.tap(".depart")
         hud("Ready · 12")
         assert page.get_attribute("#field", "data-weapon") == str(gun)
-        assert page.locator("#scope").is_hidden()
+        assert page.locator("#scope").is_hidden() == (gun == 9)
 
     def leave():
         page.tap("#pause")
@@ -45,6 +52,8 @@ with sync_playwright() as pw:
     start(9)
     page.keyboard.down("Space")
     hud("Release · 12")
+    sight("compound")
+    page.screenshot(path=out/"compound-drawn.png",animations="disabled")
     page.tap("#pause")
     page.keyboard.up("Space")
     page.tap("#resume")
@@ -60,6 +69,11 @@ with sync_playwright() as pw:
     hud("Ready · 11")
     leave()
     start(10)
+    page.tap("#scope")
+    sight("crossbow")
+    page.screenshot(path=out/"crossbow-sight.png",animations="disabled")
+    page.tap("#scope")
+    page.wait_for_function("!document.querySelector('#field')?.dataset.archerySight")
     aim_away()
     page.tap("#fire")
     hud("Reload · 11")

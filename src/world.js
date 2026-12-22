@@ -1,3 +1,4 @@
+import {skylineRidges} from "./v4ExpansionSkyline.js";
 import {expansionSite,expansionHeight,expansionWater} from "./v4ExpansionTerrain.js";
 import {fieldView,fieldCoordinate} from "./v4FieldScale.js";
 import {fieldSurface,terrainOccludes} from "./v4TerrainSightline.js";
@@ -45,35 +46,19 @@ function palmCrown(){
  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(points,3));geo.computeVertexNormals();
  return geo;
 }
-function distantRidges(scene,profile,rand){
- const strength=["colorado","alaska","montana","new-zealand","himalayas"].includes(profile.id)?1:profile.shape==="ridge"?.55:0;
- if(!strength)return;
- for(let band=0;band<2;band++){
-  const xSpan=profile.half*2.8+45,depth=profile.far+28+band*34,points=[],colors=[];
-  const ground=new T.Color(profile.rock),sky=new T.Color(profile.sky);
-  for(let i=0;i<29;i++){
-    const x=-xSpan+2*xSpan*i/28,z=-depth+(rand()-.5)*20;
-    const silhouette=(.16+Math.abs(Math.sin(i*.54+profile.phase))* .84)*(.65+.35*rand());
-    const dramatic=profile.id==="himalayas"?.42:["colorado","alaska","new-zealand"].includes(profile.id)?.28:.19;
-    points.push([x,10+strength*(profile.relief+profile.far*dramatic)*(1+band*.28)*silhouette,z]);
+function distantRidges(scene,profile){
+ for(const {rows,band,color} of skylineRidges(profile)){
+  const positions=[],colors=[],base=new T.Color(color).lerp(new T.Color(profile.sky),.26+band*.15);
+  const snow=new T.Color(0xe0e7ec).lerp(new T.Color(profile.sky),band*.12);
+  const add=p=>{positions.push(p.x,p.y,p.z);const c=base.clone().multiplyScalar(p.shade).lerp(snow,p.snow*.83);colors.push(c.r,c.g,c.b);};
+  for(let j=0;j<rows.length-1;j++)for(let i=0;i<rows[j].length-1;i++){
+   const a=rows[j][i],b=rows[j][i+1],c=rows[j+1][i],d=rows[j+1][i+1];
+   add(a);add(c);add(b);add(b);add(c);add(d);
   }
-  const positions=[];
-  for(let i=0;i<points.length-1;i++){
-    const a=points[i],b=points[i+1],mid=[(a[0]+b[0])/2,Math.min(a[1],b[1])*.76,(a[2]+b[2])/2+8];
-    const lo=[a[0],-3,a[2]+4],ro=[b[0],-3,b[2]+4];
-    const baseColor=ground.clone().lerp(sky,band?.67:.50);
-    const snow=profile.id==="himalayas"||profile.id==="alaska"||profile.id==="new-zealand";
-    for(const [tri,shade] of [[[lo,mid,a],.89],[[mid,b,a],1.2],[[mid,ro,b],1.03],[[lo,ro,mid],.83]]){
-      for(const p of tri){
-        positions.push(...p);const c=baseColor.clone().multiplyScalar(shade);
-        if(snow&&p[1]>profile.far*.13)c.lerp(new T.Color(0xe4e9eb),.60);
-        colors.push(c.r,c.g,c.b);
-      }
-    }
-  }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}));scene.add(mesh);
+  const g=new T.BufferGeometry();
+  g.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+  g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  scene.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false})));
  }
 }
 export function world(scene, c, mission, clearChannel=false, scenery, expanded=false, field=null) {
@@ -134,6 +119,11 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     ctx.fillStyle = i % 2 ? "#462c1240" : "#ffe4ab38";
     ctx.fillRect(rand() * 512, rand() * 512, rand() * 5, rand() * 3);
   }
+  if(extra&&scenery?.litter?.image){
+    ctx.globalCompositeOperation="soft-light";ctx.globalAlpha=.67;
+    ctx.drawImage(scenery.litter.image,0,0,512,512);
+    ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+  }
   let map = new T.CanvasTexture(canvas);
   if(habitat)map.colorSpace=T.SRGBColorSpace;
   map.wrapS = map.wrapT = T.RepeatWrapping;
@@ -144,7 +134,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   const obstacles=[];
   let ground = new T.Mesh(
     new T.PlaneGeometry(extra?240:habitat?280:200, extra?240:habitat?280:200,extra?240:habitat?180:c===6?160:1,extra?240:habitat?180:c===6?160:1),
-    new T.MeshStandardMaterial({ map }),
+    new T.MeshStandardMaterial({ map,vertexColors:!!extra }),
   );
   if(habitat||c===6){
     const pos=ground.geometry.attributes.position;
@@ -155,7 +145,25 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
         ground.geometry.attributes.uv.setXY(i,(x+fieldView.groundHalf)/(2*fieldView.groundHalf),(y+fieldView.groundHalf)/(2*fieldView.groundHalf));
       }else pos.setZ(i,height(pos.getX(i),-pos.getY(i)));
     }
-    if(extra)ground.geometry.computeBoundingSphere();
+    if(extra){
+      ground.geometry.computeBoundingSphere();
+      // Broad terrain patches are world-space, not repeating texture tiles.
+      // These visible changes correspond to actual elevation, water margins
+      // and region-specific ground cover.
+      const shade=[],base=new T.Color(0xffffff),moss=new T.Color(extra.grass),rockTone=new T.Color(extra.rock);
+      const snowSite=(extra.id==="alaska"&&extra.site===3)||(extra.id==="colorado"&&extra.site===5)||
+        extra.id==="himalayas"&&(extra.site===1||extra.site===5)||extra.id==="new-zealand"&&extra.site===3;
+      for(let i=0;i<pos.count;i++){
+        const x=pos.getX(i),z=-pos.getY(i),y=pos.getZ(i),q=extra.phase;
+        const patches=.5+.24*Math.sin(x*.13+z*.07+q)+.18*Math.cos(z*.19-x*.09)+.07*Math.sin(x*.53+z*.43);
+        const v=base.clone().multiplyScalar(.72+.28*patches);
+        if(extra.treeKind==="cypress"||extra.shape==="forest")v.lerp(moss,.16+.13*patches);
+        if(extra.shape==="ridge"||extra.shape==="dune")v.lerp(rockTone,.13*patches);
+        if(snowSite&&y>extra.relief*.12)v.lerp(new T.Color(0xfcffff),Math.min(.72,y/Math.max(1,extra.relief))*(.5+.5*patches));
+        shade.push(v.r,v.g,v.b);
+      }
+      ground.geometry.setAttribute("color",new T.Float32BufferAttribute(shade,3));
+    }
     ground.geometry.computeVertexNormals();
   }
   ground.rotation.x = -Math.PI / 2;
@@ -195,7 +203,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     scene.add(mesh);
     return mesh;
   }
-  if(extra)distantRidges(scene,extra,rand);
+  if(extra)distantRidges(scene,extra);
   batch(new T.IcosahedronGeometry(1, 1), 66, () => [
     (rand() - 0.5) * (extra?Math.max(175,extra.half*3.8):175),
     -2,
