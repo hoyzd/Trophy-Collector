@@ -31,11 +31,54 @@ function requirement(job){
    r.where?.evidenceId===desc.id&&canonicalClueSpecies(desc,r.where.species)===desc.species&&r.where.site===desc.site);
  return matches?.length===1?desc:null;
 }
-function approvedView(view,desc){
- return view?.reviewed===true&&view.region===desc.region&&view.site===desc.site&&rev(view.revision)&&
-  finite(view.half)&&view.half>2&&finite(view.far)&&view.far>=8&&
-  Math.abs(desc.x)<=view.half-2&&desc.z<=-5&&desc.z>=-view.far+2;
+const inBounds=(view,x,z)=>finite(x)&&finite(z)&&Math.abs(x)<=view.half-2&&z<=-2&&z>=-view.far+2;
+const point=p=>finite(p?.x)&&finite(p?.z);
+function observerFrame(view){
+ if(view.pose!==undefined){
+  const pose=view.pose;
+  if(!point(pose)||!finite(pose.yaw)||pose.checkedSightline!==true||!rev(pose.id))return null;
+  const fx=-Math.sin(pose.yaw),fz=-Math.cos(pose.yaw);
+  return {anchor:{x:pose.x,z:pose.z},focus:{x:pose.x+fx*10,z:pose.z+fz*10}};
+ }
+ return point(view.anchor)&&point(view.focus)?{anchor:view.anchor,focus:view.focus}:null;
 }
+// Transform an authored observer-local offset against a fixed physical
+// viewpoint pose. This creates a candidate, not a review or a launch grant.
+// Camera lateral movement/aim must not move the artifact.
+export function cluePlacementCandidate(desc,view,terrain){
+ if(!desc||byJob.get(desc.jobId)?.id!==desc.id||view?.region!==desc.region||view.site!==desc.site||
+    !rev(view.revision)||!rev(view.poseRevision)||!observerFrame(view)||
+    !finite(view.half)||!finite(view.far)||typeof terrain?.water!=="function"||typeof terrain?.height!=="function")return null;
+ const canonical=byJob.get(desc.jobId);
+ if(["id","jobId","region","site","species","style","x","z","revision"].some(k=>desc[k]!==canonical[k]))return null;
+ const {anchor,focus}=observerFrame(view),dx=focus.x-anchor.x,dz=focus.z-anchor.z,n=Math.hypot(dx,dz);
+ if(n<1)return null;
+ const fx=dx/n,fz=dz/n;
+ const x=anchor.x-fz*desc.x-fx*desc.z,z=anchor.z+fx*desc.x-fz*desc.z;
+ if(!inBounds(view,x,z)||terrain.water(x,z)||!finite(terrain.height(x,z)))return null;
+ return Object.freeze({id:desc.id,region:desc.region,site:desc.site,localX:desc.x,localZ:desc.z,x,z,
+   poseRevision:view.poseRevision,viewRevision:view.revision,clueRevision:desc.revision,reviewed:false});
+}
+function cluePosition(view,desc){
+ if(view?.reviewed!==true||view.region!==desc.region||view.site!==desc.site||!rev(view.revision)||
+   !finite(view.half)||view.half<=2||!finite(view.far)||view.far<8)return null;
+ // Backward-compatible origin-frame reviewed views are only for existing
+ // exact fixed-position registries. Any alternate pose requires an explicitly
+ // reviewed immutable placement entry from the same physical site registry.
+ const poseAware=view.pose!==undefined||view.anchor!==undefined||view.focus!==undefined||view.poseRevision!==undefined||view.cluePlacements!==undefined;
+ if(!poseAware)return inBounds(view,desc.x,desc.z)&&desc.z<=-5?{x:desc.x,z:desc.z}:null;
+ const entry=view.cluePlacements?.[desc.id];
+ if(!entry||!point(entry)||entry.reviewed!==true||!rev(entry.placementRevision)||entry.viewRevision!==view.revision||
+    entry.poseRevision!==view.poseRevision||entry.clueRevision!==desc.revision||
+    entry.id!==desc.id||entry.region!==desc.region||entry.site!==desc.site||
+    entry.localX!==desc.x||entry.localZ!==desc.z)return null;
+ // Recompute geometry against the immutable registered pose. A changed
+ // placement cannot be made authoritative by copying the old review flag.
+ const c=cluePlacementCandidate(desc,view,{water:()=>false,height:()=>0});
+ if(!c||Math.abs(c.x-entry.x)>1e-7||Math.abs(c.z-entry.z)>1e-7)return null;
+ return {x:entry.x,z:entry.z,placementRevision:entry.placementRevision,poseRevision:view.poseRevision,localX:desc.x,localZ:desc.z};
+}
+const approvedView=(view,desc)=>!!cluePosition(view,desc);
 export const legacyClueDescriptors=()=>descriptions.map(d=>({...d}));
 
 // Small authored meshes instead of generic pins/placeholder text. Colors and
@@ -222,11 +265,13 @@ function proofMatches(proof,job,reviewedSite){
  const desc=requirement(job);
  if(!desc||!proof||proof.kind!==desc.kind||proof.id!==desc.id||proof.jobId!==desc.jobId||
     proof.region!==desc.region||proof.site!==desc.site||proof.species!==desc.species||proof.style!==desc.style||
-    proof.revision!==desc.revision||proof.x!==desc.x||proof.z!==desc.z||
+    proof.revision!==desc.revision||
     !finite(proof.distanceM)||proof.distanceM<=0||!finite(proof.witnessFrom)||proof.witnessFrom<0||
     !finite(proof.witnessTo)||proof.witnessTo-proof.witnessFrom<.65)return false;
  const view=reviewedSite(desc.region,desc.site);
- return approvedView(view,desc)&&proof.viewRevision===view.revision;
+ const placement=cluePosition(view,desc);
+ return !!placement&&proof.viewRevision===view.revision&&Object.entries(placement).every(([key,value])=>proof[key]===value)&&
+  (!placement.placementRevision?proof.placementRevision===undefined&&proof.poseRevision===undefined:true);
 }
 // For stored evidence replay, use the exact shipped reviewed-view registry;
 // never pass a view built from the saved proof itself.
@@ -245,13 +290,13 @@ export function consumeLegacyClueWitness(proof,job){
 // Spawn under a reviewed physical site, not from an editable objective or
 // save request. The scene owns the mesh; no unseen clue can produce a witness.
 export function legacyClueField({job,view,scene,terrain,readView}={}){
- const desc=requirement(job);
- if(!desc||!approvedView(view,desc)||!scene?.isScene||typeof readView!=="function"||
+ const desc=requirement(job),placement=desc?cluePosition(view,desc):null;
+ if(!desc||!placement||!scene?.isScene||typeof readView!=="function"||
     typeof terrain?.height!=="function"||typeof terrain.water!=="function"||typeof terrain.blocked!=="function"||
-    terrain.water(desc.x,desc.z))return null;
- const height=terrain.height(desc.x,desc.z);if(!finite(height))return null;
+    terrain.water(placement.x,placement.z))return null;
+ const height=terrain.height(placement.x,placement.z),boundViewRevision=view.revision;if(!finite(height))return null;
  const root=buildClue(desc.style);if(!root||!root.children.length)return null;
- root.position.set(desc.x,height+.015,desc.z);scene.add(root);root.updateMatrixWorld(true);
+ root.position.set(placement.x,height+.015,placement.z);scene.add(root);root.updateMatrixWorld(true);
  const ray=new T.Raycaster(),screen=new T.Vector2();
  let since,last,closed=false,witnessed=false;
  function reset(){since=last=undefined;}
@@ -263,17 +308,17 @@ export function legacyClueField({job,view,scene,terrain,readView}={}){
  return Object.freeze({
   reset,
   scan(camera,now,{glass=false}={}){
-   const current=readView();
-   if(closed||witnessed||!approvedView(current,desc)||current.revision!==view.revision||
+   const current=readView(),currentPlacement=cluePosition(current,desc);
+   if(closed||witnessed||!currentPlacement||current.revision!==boundViewRevision||JSON.stringify(currentPlacement)!==JSON.stringify(placement)||
       !glass||!camera?.isCamera||!finite(now)||now<0||root.parent!==scene||!root.visible||
-      root.position.x!==desc.x||root.position.z!==desc.z||Math.abs(root.position.y-height-.015)>.01){reset();return null;}
+      root.position.x!==placement.x||root.position.z!==placement.z||Math.abs(root.position.y-height-.015)>.01){reset();return null;}
    scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
    ray.setFromCamera(screen,camera);
    const hit=ray.intersectObject(root,true).find(h=>h.object.isMesh&&h.object.visible&&h.distance>0);
    if(!hit||terrain.blocked(ray,Math.max(0,hit.distance-.01))){reset();return null;}
    if(since===undefined||now<last||now-last>.45)since=now;
    last=now;if(now-since<.65)return null;
-   const proof=Object.freeze({...desc,viewRevision:view.revision,distanceM:hit.distance,witnessFrom:since,witnessTo:now});
+   const proof=Object.freeze({...desc,...placement,viewRevision:boundViewRevision,distanceM:hit.distance,witnessFrom:since,witnessTo:now});
    witnesses.set(proof,desc);witnessed=true;return proof;
   },
   dispose
