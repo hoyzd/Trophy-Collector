@@ -234,11 +234,9 @@ export function prepareRegionalTagHold(args,ticket){
 // Returns detached candidate report + exact original ledger length. Caller
 // must insert/persist alongside existing wallet/lineage transaction or roll
 // back. A second invocation against the appended archive necessarily fails.
-export function settleRegionalTag({account,h,actor,report,ticket,observation,book,speciesTable,verifyFreeHunt}={}){
+export function prepareRegionalTagRecoveryWitness({account,h,actor,ticket,observation,book,speciesTable,verifyFreeHunt}={}){
  const b=actorBinding(account,h,actor,speciesTable);
- if(!b||!verifyAccess(verifyFreeHunt,h)||actor.mode!=="down"||actor.settled!==true||
-    excludedReport(report)||own(report,"regionalTag")||report?.c!==b.slot||speciesTable[report.id]!==actor.spec||
-    !same(report.genes,b.g)||report.bodyVersion!==actor.bodyVersion||!same(report.impacts,actor.impacts)||!same(report.zones,actor.zones))return null;
+ if(!b||!verifyAccess(verifyFreeHunt,h)||actor.mode!=="down"||actor.settled!==true)return null;
  const held=pendingReceipt(account.wildlife,b.slot,b.name,b.r,book);
  if(held===false)return null;
  let t=ticket;
@@ -255,9 +253,21 @@ export function settleRegionalTag({account,h,actor,report,ticket,observation,boo
     t.site!==b.site||t.regionId!==regionId(b.slot)||t.species!==b.name||t.sex!==b.r.sex||t.born!==b.r.born)return null;
  const key=t.regionId+"/"+t.species+"/"+t.year,row=l.counts.get(key);
  if((row?.[t.kind]??0)>=(policy.allowance[t.kind]??0))return null;
- const tagged={...report,regionalTag:JSON.parse(JSON.stringify(t))};
- if(!verifyRegionalTagReport(tagged,book,speciesTable))return null;
- return {report:tagged,receipt:tagged.regionalTag,priorHarvestCount:account.harvests.length};
+ // Frozen private snapshot, taken while the actual resident still exists.
+ const priorHarvestCount=account.harvests.length,id=speciesTable.indexOf(actor.spec),identity=b.r.seed,region=b.slot;
+ const captured=JSON.parse(JSON.stringify({genes:b.g,bodyVersion:actor.bodyVersion,impacts:actor.impacts,zones:actor.zones,tag:t}));
+ const bindReport=report=>{
+  if(!verifyAccess(verifyFreeHunt,h)||excludedReport(report)||own(report,"regionalTag")||report?.c!==region||report.id!==id||
+   !same(report.genes,captured.genes)||report.bodyVersion!==captured.bodyVersion||!same(report.impacts,captured.impacts)||!same(report.zones,captured.zones))return null;
+  const tagged={...report,regionalTag:JSON.parse(JSON.stringify(captured.tag))};
+  if(!verifyRegionalTagReport(tagged,book,speciesTable))return null;
+  return {report:tagged,receipt:tagged.regionalTag,priorHarvestCount};
+ };
+ return Object.freeze({priorHarvestCount,identity,region,species:b.name,bindReport});
+}
+export function settleRegionalTag(args={}){
+ const witness=prepareRegionalTagRecoveryWitness(args);
+ return witness?.bindReport(args.report)??null;
 }
 // Save validator for additive tagged schema. No tag field in older formats
 // means no retroactive charges. Current production saves do not call this.
