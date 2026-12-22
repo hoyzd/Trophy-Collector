@@ -75,12 +75,15 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     if(/^(buffalo|bushpig|ostrich)-v2\.glb$/.test(file)){
       assert.equal(doc.asset.extras.license,"Original game asset");
       assert.ok(manifest.includes(doc.asset.extras.source));
-      const expected={"buffalo-v2.glb":[27216,19],"bushpig-v2.glb":[31580,19],"ostrich-v2.glb":[42304,14]};
+      const expected={"buffalo-v2.glb":[27228,19],"bushpig-v2.glb":[31328,19],"ostrich-v2.glb":[45084,14]};
       assert.deepEqual([triangles,doc.skins[0].joints.length],expected[file]);
       const p=doc.meshes[0].primitives[0];
       assert.ok(Number.isInteger(p.attributes.COLOR_0));
       const a=doc.accessors[p.attributes.WEIGHTS_0],bv=doc.bufferViews[a.bufferView],start=28+bytes.readUInt32LE(12)+(bv.byteOffset??0)+(a.byteOffset??0);
-      for(let i=0;i<a.count;i++){const w=Array.from({length:4},(_,j)=>bytes.readFloatLE(start+i*16+j*4));assert.ok(w.every(v=>Number.isFinite(v)&&v>=0&&v<=1));assert.ok(Math.abs(w.reduce((x,y)=>x+y,0)-1)<1e-5);}
+      const joints=doc.accessors[p.attributes.JOINTS_0],jb=doc.bufferViews[joints.bufferView],js=28+bytes.readUInt32LE(12)+(jb.byteOffset??0)+(joints.byteOffset??0);
+      assert.equal(joints.componentType,5121);assert.equal(joints.count,a.count);
+      assert.equal(a.count,doc.accessors[p.attributes.POSITION].count);
+      for(let i=0;i<a.count;i++){const w=Array.from({length:4},(_,j)=>bytes.readFloatLE(start+i*16+j*4));assert.ok(w.every(v=>Number.isFinite(v)&&v>=0&&v<=1));assert.ok(Math.abs(w.reduce((x,y)=>x+y,0)-1)<1e-5);assert.ok(Array.from({length:4},(_,j)=>bytes[js+i*4+j]).every(v=>v<doc.skins[0].joints.length));}
       continue;
     }
     if(file==="crocodile-v2.glb"){
