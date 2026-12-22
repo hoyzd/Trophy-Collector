@@ -100,8 +100,9 @@ function checkedDraft(draft,id,seen){
 // Beyond the first blocker, later rows report a conditional lower-bound
 // projection (regular rewards assuming preceding jobs were resolved; missing
 // trophies contribute zero). These are diagnostics, never progression grants.
-export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByClass=expansionWeaponModels(),classMilestones=schedule,modelMilestones={}}={}){
+export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByClass=expansionWeaponModels(),modelsByRegion=new Map(),classMilestones=schedule,modelMilestones={}}={}){
  if(!Array.isArray(drafts)||drafts.length!==20||!Array.isArray(catalog)||catalog.length!==20)throw Error("Expected all 20 regions");
+ if(!(modelsByRegion instanceof Map)||[...modelsByRegion].some(([id,map])=>regionRank(id)<0||!map||typeof map!=="object"||Array.isArray(map)))throw Error("Invalid reviewed regional class map");
  const byId=new Map(drafts.map(d=>[d?.definition?.id,d])),byCatalog=new Map(catalog.map(r=>[r?.id,r]));
  if(byId.size!==20||byCatalog.size!==20)throw Error("Duplicate regions");
  const seen=new Set(),steps=campaignEconomyOrder.flatMap(id=>checkedDraft(byId.get(id),id,seen));
@@ -109,14 +110,15 @@ export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByC
  let wallet=fresh().freeHunt,reachablePrefix=0,spent=0,earned=0,earnedXP=0,open=true;
  const rows=[];
  for(const step of steps){
-  let requirement=step.requiredClass,reward=step.reward,xp=step.xp,profileMissing=false,stepModels=modelsByClass;
+  const localModels=modelsByRegion.get(step.region)??modelsByClass;
+  let requirement=step.requiredClass,reward=step.reward,xp=step.xp,profileMissing=false,stepModels=localModels;
   if(step.kind==="trophy"){
    const authored=byCatalog.get(step.region)?.chapters?.[step.gate]?.trophy;
    if(authored?.id!==step.id)throw Error("Mismatched trophy: "+step.id);
    const p=own(trophyProfiles,step.id)?trophyProfiles[step.id]:null;
    // Do not infer a trophy class from the chapter series or invent payout.
    requirement=authored.requiredClass??p?.requiredClass??null;
-   const declared=own(modelsByClass,p?.requiredClass)?modelsByClass[p.requiredClass]:null;
+   const declared=own(localModels,p?.requiredClass)?localModels[p.requiredClass]:null;
    const liveClasses=expansionWeaponModels(),canonical=own(liveClasses,p?.requiredClass)?liveClasses[p.requiredClass]:null;
    const permitted=p?.permittedModels;
    const profileOk=p?.id===step.id&&p.region===regionSlot(step.region)&&validText(p.requiredClass)&&
@@ -124,7 +126,7 @@ export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByC
      Array.isArray(permitted)&&permitted.length>0&&new Set(permitted).size===permitted.length&&permitted.every(natural)&&
      Array.isArray(declared)&&Array.isArray(canonical)&&permitted.every(id=>declared.includes(id)&&canonical.includes(id));
    profileMissing=!profileOk;
-   if(profileOk)stepModels={...modelsByClass,[p.requiredClass]:permitted.slice()};
+   if(profileOk)stepModels={...localModels,[p.requiredClass]:permitted.slice()};
    reward=profileOk?p.reward:0;xp=profileOk?p.xp:0;
   }
   const before={credits:wallet.credits,xp:wallet.xp};

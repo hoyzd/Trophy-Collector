@@ -109,6 +109,15 @@ test("900 assignments use strict chapter order; no own reward or later reward pa
  assert.equal(blocked.rows[19].conditional,true);
  assert.equal(blocked.ready,false);
 });
+test("reviewed regional class bindings are narrower than global ownership and cannot be bypassed",()=>{
+ const f=fixture();f.drafts[0].jobs[0].requiredClass="rifle";
+ const global=auditCampaignEconomy(f);assert.equal(global.rows[0].reasons.length,0);
+ const narrow=auditCampaignEconomy({...f,modelsByRegion:new Map([["ohio",{}]])});
+ assert.deepEqual(narrow.rows[0].reasons,["missing-runtime-class"]);
+ assert.equal(narrow.rows[0].model,null);assert.equal(narrow.economicallyReachablePrefix,0);
+ assert.equal(narrow.rows[45].conditional,true);
+ assert.throws(()=>auditCampaignEconomy({...f,modelsByRegion:new Map([["wrong-region",{}]])}),/Invalid reviewed regional class map/);
+});
 test("earlier class correction is a staged exact candidate, never a default unlock or unfunded grant",()=>{
  const f=fixture();f.drafts[0].jobs[16].requiredClass="heavy-rifle";
  const before=campaignClassMilestones();
