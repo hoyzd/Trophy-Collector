@@ -15,25 +15,25 @@ const profile=(label,light,fog,wind,water,texture,voice)=>Object.freeze({
 // center Hz, filter Q, max gain. Voice: frequency, time, gain, event type.
 const profiles=Object.freeze({
  serengeti:profile("Open savanna",[0xffedd3,0xbca17a,0xffdfa3],0xebd2a4,[330,.7,.033],[1250,.75,.027],[2700,3,.008],[1740,.19,.011,"chirp"]),
- "rift-valley":profile("Rocky highland",[0xe7e6d1,0xafa485,0xffe2bb],0xdccdb3,[455,.75,.036],[1530,.65,.022],[2190,2.4,.006],[2350,.17,.009,"chirp"]),
+ "rift-valley":profile("Rocky highland",[0xe7e6d1,0xafa485,0xffe2bb],0xdccdb3,[455,.75,.036],[1530,.65,.022],[2190,2.4,.006],[2350,.17,.009,"whistle"]),
  okavango:profile("Floodplain",[0xdde9c9,0x999b76,0xffe5be],0xcadbb5,[260,.65,.024],[910,.9,.038],[3100,3.5,.013],[215,.32,.014,"marsh"]),
- kalahari:profile("Dry scrub",[0xffe5b3,0xbf925d,0xffd294],0xeac49a,[580,.9,.037],[1260,.65,.016],[1880,2,.004],[1290,.16,.006,"chirp"]),
- "west-congo":profile("Humid forest fringe",[0xd5e6c0,0x829477,0xe3d5a7],0xb4ccb0,[215,.7,.021],[870,1,.025],[3440,3.8,.016],[1570,.27,.009,"chirp"]),
+ kalahari:profile("Dry scrub",[0xffe5b3,0xbf925d,0xffd294],0xeac49a,[580,.9,.037],[1260,.65,.016],[1880,2,.004],[1290,.16,.006,"trill"]),
+ "west-congo":profile("Humid forest fringe",[0xd5e6c0,0x829477,0xe3d5a7],0xb4ccb0,[215,.7,.021],[870,1,.025],[3440,3.8,.016],[1570,.27,.009,"trill"]),
  "east-congo":profile("Interior rainforest",[0xcbdcbd,0x71835f,0xd3d9b2],0xa8c4ae,[180,.8,.018],[760,.95,.031],[3970,4.2,.018],[248,.24,.011,"marsh"]),
  reserve:profile("Cervid woods",[0xdde6e0,0x9b927b,0xffe4cb],0xc9d6cc,[350,.6,.028],[1200,.7,.031],[2440,2.2,.008],[1890,.18,.010,"chirp"]),
  ohio:profile("Farm woodland",[0xe6ecdf,0x9f9a7d,0xffe8bf],0xd2dcc5,[320,.55,.030],[1400,.7,.030],[2880,2.6,.010],[2050,.19,.011,"chirp"]),
- colorado:profile("Alpine valley",[0xd0e7f5,0x9b9a88,0xffefd4],0xc0d8e6,[510,.8,.043],[1320,.7,.033],[2240,2.7,.004],[2490,.16,.007,"chirp"]),
+ colorado:profile("Alpine valley",[0xd0e7f5,0x9b9a88,0xffefd4],0xc0d8e6,[510,.8,.043],[1320,.7,.033],[2240,2.7,.004],[2490,.16,.007,"whistle"]),
  florida:profile("Subtropical swamp",[0xdfebcf,0x819675,0xf8e5b1],0xc6dac0,[255,.68,.023],[830,.9,.037],[3900,3.8,.017],[195,.30,.015,"marsh"]),
- brazil:profile("Rainforest river",[0xd6e8c3,0x788f65,0xe3e3b5],0xaecbb1,[190,.77,.021],[770,.9,.040],[4320,4.1,.019],[2110,.30,.010,"chirp"]),
- canada:profile("Boreal wetland",[0xd1e5ec,0x9c9d8c,0xffecd1],0xc3d4dc,[385,.6,.038],[1190,.8,.035],[2730,2.7,.006],[1680,.26,.010,"chirp"]),
- texas:profile("Brush prairie",[0xf4e8c9,0xb5a57e,0xffdea5],0xe0d0ac,[420,.72,.038],[1470,.7,.021],[3200,3.3,.010],[1440,.16,.008,"chirp"]),
- alaska:profile("Subarctic coast",[0xc8e0ef,0x9ca4a4,0xf9ede0],0xc0d4df,[570,.85,.046],[980,.8,.042],[2030,2.1,.002],[1110,.26,.006,"chirp"]),
- "australian-outback":profile("Arid outback",[0xffe4b8,0xc28f61,0xffcf90],0xe9c59b,[640,.95,.043],[1560,.6,.015],[2050,2.2,.004],[980,.32,.008,"chirp"]),
- montana:profile("Mountain woodland",[0xd8e6ec,0x9d947c,0xffe8c4],0xcbd8d8,[470,.75,.041],[1310,.7,.034],[2520,2.5,.005],[2310,.20,.008,"chirp"]),
- siberia:profile("Taiga",[0xd0e0ec,0x909d95,0xf9e9d1],0xc1d1d9,[415,.7,.042],[1090,.65,.028],[2180,2.4,.003],[1510,.22,.007,"chirp"]),
+ brazil:profile("Rainforest river",[0xd6e8c3,0x788f65,0xe3e3b5],0xaecbb1,[190,.77,.021],[770,.9,.040],[4320,4.1,.019],[2110,.30,.010,"trill"]),
+ canada:profile("Boreal wetland",[0xd1e5ec,0x9c9d8c,0xffecd1],0xc3d4dc,[385,.6,.038],[1190,.8,.035],[2730,2.7,.006],[1680,.26,.010,"whistle"]),
+ texas:profile("Brush prairie",[0xf1dfb9,0xc09a62,0xffcf89],0xe0d0ac,[420,.72,.038],[1470,.7,.021],[3200,3.3,.010],[1440,.16,.008,"trill"]),
+ alaska:profile("Subarctic coast",[0xc8e0ef,0x9ca4a4,0xf9ede0],0xc0d4df,[570,.85,.046],[980,.8,.042],[2030,2.1,.002],[1110,.26,.006,"whistle"]),
+ "australian-outback":profile("Arid outback",[0xffe4b8,0xc28f61,0xffcf90],0xe9c59b,[640,.95,.043],[1560,.6,.015],[2050,2.2,.004],[980,.32,.008,"trill"]),
+ montana:profile("Mountain woodland",[0xd8e6ec,0x9d947c,0xffe8c4],0xcbd8d8,[470,.75,.041],[1310,.7,.034],[2520,2.5,.005],[2310,.20,.008,"whistle"]),
+ siberia:profile("Taiga",[0xd0e0ec,0x909d95,0xf9e9d1],0xc1d1d9,[415,.7,.042],[1090,.65,.028],[2180,2.4,.003],[1510,.22,.007,"whistle"]),
  louisiana:profile("Bayou",[0xdde5c7,0x83956c,0xf6e3ad],0xc3d6b5,[235,.68,.026],[820,.92,.041],[3660,3.9,.017],[170,.34,.015,"marsh"]),
- "new-zealand":profile("Highland grassland",[0xd5e7ed,0x9ba18a,0xffeed5],0xc4d7d8,[530,.83,.044],[1590,.75,.035],[2370,2.1,.005],[2660,.18,.008,"chirp"]),
- himalayas:profile("High alpine mountains",[0xcae3f4,0xa5a59d,0xfff1e1],0xc3d7e4,[680,.87,.050],[1500,.72,.030],[2020,2.0,.002],[2730,.15,.005,"chirp"])
+ "new-zealand":profile("Highland grassland",[0xd5e7ed,0x9ba18a,0xffeed5],0xc4d7d8,[530,.83,.044],[1590,.75,.035],[2370,2.1,.005],[2660,.18,.008,"whistle"]),
+ himalayas:profile("High alpine mountains",[0xcae3f4,0xa5a59d,0xfff1e1],0xc3d7e4,[680,.87,.050],[1500,.72,.030],[2020,2.0,.002],[2730,.15,.005,"whistle"])
 });
 export const regionalAtmosphereProfile=id=>typeof id==="string"&&Object.hasOwn(profiles,id)?profiles[id]:null;
 const finite=n=>Number.isFinite(n),clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -109,7 +109,7 @@ export function regionalAmbientFrame(id,sky,listener,environment,seconds,key){
  if(snow)add("snow",[620,.72,.005],1,windPan*.4);
  const [hz,duration,gain,type]=p.voice;
  const wetVoice=type==="marsh";
- const eligible=wetVoice?!!water&&(night||twilight):!night&&!snow;
+ const eligible=wetVoice?!!water&&(night||twilight):type==="trill"?!snow&&(!night||!winter(sky)):!night&&!snow;
  if(eligible&&rng()<(rain?.07:twilight?.25:.17)){
   const a=rng()*Math.PI*2,source={x:listener.x+Math.sin(a)*24,z:listener.z-Math.cos(a)*24};
   const cue=fieldAudioCue(source,listener,{kind:"call",sky});
@@ -127,14 +127,17 @@ export function scheduleRegionalAmbientFrame(context,noiseBuffer,frame,{at=conte
  const handles=[];
  for(const layer of frame.layers){
   const {kind,hz,q,gain:level,pan,duration}=layer;
-  if(!["wind","water","texture","rain","snow","chirp","marsh"].includes(kind)||
+  if(!["wind","water","texture","rain","snow","chirp","marsh","whistle","trill"].includes(kind)||
    ![hz,q,level,pan,duration].every(finite)||hz<50||hz>9000||q<.1||q>10||level<0||level>.08||
    Math.abs(pan)>1||duration<=0||duration>1.5||layer.evidence!==false)continue;
-  const voice=kind==="chirp"||kind==="marsh",source=voice?context.createOscillator():context.createBufferSource();
+  const voice=["chirp","marsh","whistle","trill"].includes(kind),source=voice?context.createOscillator():context.createBufferSource();
   const gain=context.createGain(),filter=context.createBiquadFilter();
   if(voice){
-   source.type=kind==="chirp"?"sine":"triangle";
-   const curve=kind==="chirp"?[hz*.70,hz,hz*1.14,hz*.79]:[hz*.84,hz*1.02,hz*.92,hz*.76];
+   source.type=kind==="marsh"||kind==="trill"?"triangle":"sine";
+   const curve=kind==="chirp"?[hz*.70,hz,hz*1.14,hz*.79]:
+    kind==="whistle"?[hz*.93,hz,hz*.997,hz*1.04,hz*.91]:
+    kind==="trill"?[hz,hz*1.06,hz*.98,hz*1.07,hz*.96,hz*1.04]:
+    [hz*.84,hz*1.02,hz*.92,hz*.76];
    source.frequency.setValueCurveAtTime(Float32Array.from(curve),at,duration);
    filter.type="lowpass";filter.frequency.value=hz*2.1;
   }else{
@@ -142,7 +145,12 @@ export function scheduleRegionalAmbientFrame(context,noiseBuffer,frame,{at=conte
    filter.type="bandpass";filter.frequency.value=hz;filter.Q.value=q;
   }
   gain.gain.setValueAtTime(0,at);
-  gain.gain.linearRampToValueAtTime(level,at+duration*(voice?.20:.38));
+  if(kind==="trill"){
+   for(let i=0;i<4;i++){
+    gain.gain.linearRampToValueAtTime(level*(1-i*.15),at+duration*(i+.24)/4);
+    gain.gain.linearRampToValueAtTime(level*.12,at+duration*(i+.90)/4);
+   }
+  }else gain.gain.linearRampToValueAtTime(level,at+duration*(voice?.20:.38));
   gain.gain.linearRampToValueAtTime(0,at+duration);
   source.connect(filter).connect(gain);
   const stereo=typeof context.createStereoPanner==="function"?context.createStereoPanner():null;

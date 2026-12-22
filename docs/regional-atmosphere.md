@@ -3,7 +3,7 @@ All eight established and twelve exact expansion region IDs have original
 regional lighting palettes and layered ambient synthesis parameter sets.
 These are artistic game profiles, not acoustic measurements or recordings
 of identified species. Audio textures are original procedural filtering and
-broad anonymous chirps/marsh tones using the game's existing WebAudio
+broad anonymous chirps, whistles, trills and marsh tones using the game's existing WebAudio
 context and noise buffer; no third-party assets or licensing obligations.
 Anonymous background events have no wildlife identity, no proof receipt and
 never satisfy scouting or contract objectives.
@@ -37,7 +37,9 @@ Node tests cover all 20 exact IDs, deterministic sound plans, actual physical
 water/cover query, phase/season/precipitation effects, spatial pan, immutable
 weather/light intensity, mute/deduplication and bounded node lifecycle.
 Chromium renders actual stereo PCM with WebAudio for every region and
-explicit water, weather and phase variants, as well as eight actual existing fields including the Ohio reference and 20 controlled identical-geometry color probes. The
+explicit water, weather and phase variants, then separately renders PCM from
+the actual existing terrain water/cover and canonical weather/time for each
+actual field, including Ohio. It also renders eight actual existing fields and 20 controlled identical-geometry color probes. The
 controlled probes isolate regional lighting colors; they are not expansion
 field screenshots. On a combined branch containing actual expansion terrain,
 set EXPANSION_ATMOSPHERE_QA=1 to render the twelve real additional field scenes

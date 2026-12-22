@@ -43,6 +43,10 @@ test("existing weather, season and positional math shape deterministic ambient p
  assert.ok(polar.layers.some(v=>v.kind==="snow"));assert.ok(!polar.layers.some(v=>v.kind==="chirp"));
  const marsh=Array.from({length:80},(_,i)=>regionalAmbientFrame("florida",{...sky,phase:"Night"},listener,wet,i*1.2,"night-wet")).flatMap(f=>f.layers);
  assert.ok(marsh.some(v=>v.kind==="marsh"&&v.evidence===false));
+ const motifs=(id)=>Array.from({length:80},(_,i)=>regionalAmbientFrame(id,sky,listener,dry,i*1.2,"native-motif")).flatMap(f=>f.layers);
+ assert.ok(motifs("colorado").some(v=>v.kind==="whistle"));
+ assert.ok(motifs("australian-outback").some(v=>v.kind==="trill"));
+ assert.ok(motifs("ohio").some(v=>v.kind==="chirp"));
  assert.ok(f.layers.every(v=>v.evidence===false&&v.gain<=.08));
  assert.equal(JSON.stringify(sky),original);
  assert.equal(regionalAmbientFrame("ohio",{...sky,wind:42},listener,dry,1,"world"),null);
