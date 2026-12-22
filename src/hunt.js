@@ -1,5 +1,6 @@
 import {archeryWeapon,archeryState,archeryStyles} from "./v4Archery.js";
 import {archeryModel} from "./v4ArcheryModel.js";
+import {gameFlight,gameFlightRange} from "./v4ArcheryFlight.js";
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
 import {attachCameraPhoto} from "./v4CameraHistory.js";
 import {appearance,fieldPan,fieldAudioCue} from "./v4ImmersionKit.js";
@@ -40,8 +41,9 @@ import { fauna, hunts, bystanders, stats, sway, ratings, rate, alarm } from "./g
 import {firearm,poseGun,rimLight} from "./firearm.js";
 import { sound, outdoors } from "./audio.js";
 import {fieldRacks} from "./buck/fieldRacks.js";
-let renderer, frame, racks, activeArchery;
+let renderer, frame, racks, activeArchery, activeProjectile;
 export function stop() {
+  activeProjectile?.dispose();activeProjectile=null;
   activeArchery?.dispose();activeArchery=null;
   racks?.dispose();
   racks=null;
@@ -363,9 +365,9 @@ export function play(el, h, s, done, save, review) {
     plotTrail();
     sheds.sync();
   }
-  let mapping=false,travelling=false;
+  let mapping=false,travelling=false,projectile=null;
   function openMap(){
-    if(h.ghost||h.regional||paused||ended||travelling)return;
+    if(h.ghost||h.regional||paused||ended||travelling||projectile)return;
     mapping=paused=true;archery?.cancel();releaseBreath();keys={};reset();drag=null;
     const map=$("farmMap");
     map.hidden=false;
@@ -703,6 +705,7 @@ export function play(el, h, s, done, save, review) {
   }
   function end(reason) {
     if (ended) return;
+    clearProjectile();
     ended = true;
     if(h.free)save();
     channel?.dispose();
@@ -759,8 +762,60 @@ export function play(el, h, s, done, save, review) {
     });
   }
   const fireBlocked=()=>glass||paused||travelling||finish||cool>0||reload>0||ended||innerWidth<innerHeight;
+  function clearProjectile(){
+    if(!projectile)return;
+    projectile.flight.cancel();projectile.dispose();projectile=null;activeProjectile=null;
+    delete el.dataset.projectile;
+  }
+  function launchProjectile(){
+    ray.setFromCamera(zero,camera);
+    const origin=ray.ray.origin.clone(),direction=ray.ray.direction.clone();
+    const mesh=new T.Mesh(new T.CylinderGeometry(.025,.025,.62,5),new T.MeshBasicMaterial({color:0xb5ab86}));
+    mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction);
+    mesh.position.copy(origin).addScaledVector(direction,.6);scene.add(mesh);
+    projectile={origin,direction,mesh,flight:gameFlight(bow.style),dispose(){mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();}};
+    activeProjectile=projectile;el.dataset.projectile="flying";
+  }
+  function stepProjectile(dt){
+    if(!projectile)return;
+    const p=projectile,segment=p.flight.step(dt);if(!segment)return clearProjectile();
+    const actors=herd.filter(a=>a.mode!=="down"&&visible(a));
+    for(const a of actors)a.root.updateMatrixWorld(true);
+    const oldNear=ray.near,oldFar=ray.far;
+    let groups,blocked;
+    try{
+      ray.set(p.origin,p.direction);ray.near=Math.max(.01,segment.from);ray.far=segment.to;
+      groups=traceActors(actors,[[0,0]]);
+      const first=groups.values().next().value?.[0]?.nearest.distance??segment.to;
+      // Check actual farm elevation along the traversed section, not just the endpoint.
+      const terrainSamples=Math.max(1,Math.ceil((first-segment.from)/.8));
+      for(let i=1;i<=terrainSamples;i++){
+        const d=segment.from+(first-segment.from)*i/terrainSamples;
+        const pos=p.origin.clone().addScaledVector(p.direction,d);
+        if(pos.y<=animate.height(pos.x,pos.z)){blocked=true;break;}
+      }
+      blocked ||= !groups.size&&animate.blocked(ray,segment.to);
+    }finally{ray.near=oldNear;ray.far=oldFar;}
+    if(blocked){clearProjectile();notify("Projectile blocked");return;}
+    if(groups.size){
+      clearProjectile();
+      const result=annual?preflightTags(account,groups.keys()):null;
+      if(result?.error){notify(result.error);return;}
+      for(const [a,hits] of groups){
+        if(!a.target){notify("Protected wildlife");continue;}
+        const contacts=hits.filter(({nearest})=>!nearest.object.userData.part&&!a.hornAt?.(nearest.face)).map(({nearest,direction})=>contact(a,nearest,direction));
+        if(!contacts.length){notify("Trophy contact");continue;}
+        if(result)a.ticket=result.tickets.get(a);
+        applyShot(a,contacts,1);delete a.ticket;
+        if(ended)return;
+      }
+      return;
+    }
+    p.mesh.position.copy(p.origin).addScaledVector(p.direction,segment.to);
+    if(segment.finished){clearProjectile();notify("Miss");}
+  }
   function fire(input="press") {
-    if(fireBlocked()){if(input==="release")archery?.cancel();return;}
+    if(fireBlocked()||projectile){if(input==="release")archery?.cancel();return;}
     if(archery){
       const phase=archery.snapshot().phase;
       if(bow.style==="compound"){
@@ -790,7 +845,9 @@ export function play(el, h, s, done, save, review) {
       const actors=herd.filter(a=>a.mode!=="down"&&visible(a));
       for(const a of actors)a.root.updateMatrixWorld(true);
       ray.setFromCamera(zero,camera);
-      checked=traceActors(actors,pattern);
+      const previousFar=ray.far;
+      try{if(archery)ray.far=gameFlightRange;checked=traceActors(actors,pattern);}
+      finally{ray.far=previousFar;}
       const result=preflightTags(account,checked.keys());
       if(result.error){archery?.cancel();return notify(result.error);}
       tickets=result.tickets;
@@ -803,7 +860,7 @@ export function play(el, h, s, done, save, review) {
       save();
     }
     cool = cycleTime;
-    sound(gun.silent ? "quiet" : "fire",1,1,model?.report);
+    sound(archery?"archery":gun.silent ? "quiet" : "fire",1,1,bow?.style??model?.report);
     if(mounted && zoom && !reduced){
       const target=el.querySelector(".lens");
       target?.animate?.([{filter:gun.silent?"brightness(1.06)":"brightness(1.42)",transform:"translateY(1.2%)"},
@@ -837,6 +894,7 @@ export function play(el, h, s, done, save, review) {
       else alarmVisitor(a.record,a.root.position.length(),a.limp);
       activeActors.push(a);
     }
+    if(archery){launchProjectile();return;}
     const groups=checked??traceActors(activeActors,pattern);
     if(!groups.size)return notify("Miss");
     for(const a of groups.keys()){
@@ -1872,6 +1930,8 @@ export function play(el, h, s, done, save, review) {
         }
       }
     }
+    stepProjectile(dt);
+    if(ended)return;
     camera.updateProjectionMatrix();
     breath.step(dt,breathEligible());
     breathHud();

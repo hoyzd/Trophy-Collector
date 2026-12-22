@@ -116,3 +116,17 @@ test("archery state survives rapid repeated input and final inventory depletion"
     assert.equal(a.snapshot().rounds,0);
   }
 });
+
+import {gameFlight,gameFlightRange} from "../src/v4ArcheryFlight.js";
+test("virtual flight intervals are contiguous, bounded and finish once",()=>{
+ for(const style of ["compound","crossbow"]){
+  const flight=gameFlight(style);let previous=0,n=0;
+  while(!flight.finished){
+   const step=flight.step(.047);assert.equal(step.from,previous);assert.ok(step.to>=step.from&&step.to<=gameFlightRange);previous=step.to;n++;
+   assert.ok(n<30);
+  }
+  assert.equal(previous,gameFlightRange);assert.equal(flight.step(1),null);
+ }
+ const f=gameFlight("compound");f.step(.1);f.cancel();assert.equal(f.step(.1),null);
+ assert.throws(()=>gameFlight("rifle"));assert.throws(()=>gameFlight("crossbow").step(-1));
+});
