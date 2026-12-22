@@ -57,7 +57,9 @@ export function attachmentWorkspace(a,g,slot,selection){
   return {...i,owned,equipped,action:equipped?"equipped":owned?"equip":a.xp<i.xp?"locked":a.credits<i.price?"unaffordable":"buy"};
  });
  const selected=cards.find(c=>c.id===selection)??cards.find(c=>c.id===current);
- return {gun:g,slot,current:cards.find(c=>c.id===current),candidate:selected,cards};
+ const installed=cards.find(c=>c.id===current),totals=attachmentGameDeltas(a,g);
+ const projected=Object.fromEntries(keys.map(k=>[k,totals[k]-(installed.delta[k]??0)+(selected.delta[k]??0)]));
+ return {gun:g,slot,current:installed,candidate:selected,cards,totals,projected};
 }
 // Explicit purchase and explicit equip: preview never writes; a purchase never
 // silently equips. Shared purchased items can be reused by compatible models.
@@ -87,10 +89,11 @@ export function attachmentGameDeltas(a,g){
 
 // Arcade game balance only. These values affect camera animation and post-action
 // cooldown in the fictional game; they are not physical equipment characteristics.
-export function attachmentGameplay(a,g){
- const d=attachmentGameDeltas(a,g),bounded=n=>Math.max(.76,Math.min(1.24,n));
+export function gameHandling(d){
+ const bounded=n=>Math.max(.76,Math.min(1.24,n));
  return {drift:bounded(1-d.focus*.035),pan:bounded(1+d.agility*.035),recovery:bounded(1-d.comfort*.035)};
 }
+export function attachmentGameplay(a,g){return gameHandling(attachmentGameDeltas(a,g));}
 
 // Prototype art palettes for the current stylized archery meshes. Do not
 // describe them as finished professional replacement assets.

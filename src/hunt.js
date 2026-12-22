@@ -229,7 +229,7 @@ export function play(el, h, s, done, save, review) {
   const activeRenderer=renderer;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const model=specialists[equipped];
-  const cycleTime=(model?.cycle??(equipped===repeater ? .36 : .51))*partProfile.recovery;
+  const cycleTime=model?.cycle??(equipped===repeater ? .36 : .51);
   if(bow)el.dataset.weapon=equipped;
   else if(farm || equipped===repeater || model || appearance(account,equipped)) firearm(equipped,gun.silent,false,!h.trial&&account.field?.frost,h.trial?null:appearance(account,equipped)).then(rig=>{
     if(renderer!==activeRenderer || !el.isConnected)return;
@@ -1042,7 +1042,7 @@ export function play(el, h, s, done, save, review) {
   }
   function reloadSeconds(){
     const base=h.regional||h.ghost?(account.stock.belt?1.136:1.42):reloadTime(account,save);
-    return base*(model?.reload??(equipped===repeater?1.42:1));
+    return base*(model?.reload??(equipped===repeater?1.42:1))*partProfile.recovery;
   }
   function lowerScope(){
     zoom=false;
@@ -1053,7 +1053,7 @@ export function play(el, h, s, done, save, review) {
     if(archery){
       if(fireBlocked()||!archery.reload())return;
       crossbowAim=false;delete el.dataset.archerySight;optics();
-      if(archery.snapshot().phase==="reloading")reload=reloadDuration=archeryStyles[bow.style].reload;
+      if(archery.snapshot().phase==="reloading")reload=reloadDuration=archeryStyles[bow.style].reload*partProfile.recovery;
       return;
     }
     if (!paused && !reload && ammo < gun.mag && !finish && !ended && !travelling) {
@@ -1976,8 +1976,9 @@ export function play(el, h, s, done, save, review) {
     }
     cool = Math.max(0, cool - dt);
     if(archery){
-      const state=archery.tick(dt,!!(glass||travelling||finish||ended));
-      reload=state.phase==="reloading"?Math.max(0,reloadDuration-state.elapsed):0;
+      const reloading=archery.snapshot().phase==="reloading";
+      const state=archery.tick(reloading?dt/partProfile.recovery:dt,!!(glass||travelling||finish||ended));
+      reload=state.phase==="reloading"?Math.max(0,reloadDuration-state.elapsed*partProfile.recovery):0;
       ammo=state.phase==="ready"||state.phase==="drawing"||state.phase==="held"?1:0;
     }else if (reload) {
       reload = Math.max(0, reload - dt);

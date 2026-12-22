@@ -1,4 +1,4 @@
-import {attachmentWorkspace,attachmentCategories} from "./v4AttachmentInventory.js";
+import {attachmentWorkspace,attachmentCategories,gameHandling} from "./v4AttachmentInventory.js";
 
 // A staged workshop panel using the same accessible carousel as the existing
 // armory. All numbers are abstract fictional gameplay points.
@@ -13,9 +13,16 @@ export function partView(a,g,category,selection){return attachmentWorkspace(a,g,
 export function partDifferences(view){
  if(!view)return [];
  return Object.entries(stats).map(([id,label])=>{
-  const current=view.current.delta[id]??0,candidate=view.candidate.delta[id]??0;
+  const current=view.totals[id],candidate=view.projected[id];
   return {id,label,current,candidate,difference:candidate-current};
  });
+}
+export function handlingComparison(view){
+ if(!view)return [];
+ const current=gameHandling(view.totals),candidate=gameHandling(view.projected);
+ return [["drift","Camera drift"],["pan","Camera response"],["recovery","Reload animation"]].map(([id,label])=>({
+  id,label,current:Math.round(current[id]*100),candidate:Math.round(candidate[id]*100)
+ }));
 }
 export function renderPartWorkspace(view){
  if(!view)return "";
@@ -26,6 +33,7 @@ export function renderPartWorkspace(view){
  <div class="opticCompare"><small>Equipped → Preview</small><b>${esc(current.label)} → ${esc(candidate.label)}</b></div>
  <button data-action="partCommit:${candidate.action}:${esc(candidate.id)}" ${enabled?"":"disabled"}>${esc(actionLabels[candidate.action])}</button></div>
  <div class="opticCards" role="group" aria-label="Compatible attachments">${view.cards.map(card=>`<button class="opticCard" data-action="partPreview:${esc(card.id)}" aria-pressed="${card.id===candidate.id}"><small>${card.equipped?"EQUIPPED":card.owned?"OWNED":card.action==="locked"?card.xp+" XP":card.price+" CR"}</small><b>${esc(card.label)}</b><span>${Object.entries(card.delta).map(([key,n])=>esc(stats[key])+" "+signed(n)).join(" · ")||"Factory baseline"}</span></button>`).join("")}</div>
- <div class="partCompare" aria-label="Stat changes">${partDifferences(view).map(({label,current,candidate,difference})=>`<span class="${difference>0?"partPositive":difference<0?"partNegative":""}">${label}: ${signed(current)} → ${signed(candidate)} (${signed(difference)})</span>`).join("")}</div>
- <small>Preview is free. Purchased parts remain owned; equip separately. Only compatible models can use this part. Prototype balance; some weapon-specific replacement art is still under development.</small></div>`;
+ <div class="partCompare" aria-label="Complete loadout comparison">${partDifferences(view).map(({label,current,candidate,difference})=>`<span class="${difference>0?"partPositive":difference<0?"partNegative":""}">${label}: ${signed(current)} → ${signed(candidate)} (${signed(difference)})</span>`).join("")}</div>
+ <div class="partHandling" aria-label="Game handling comparison">${handlingComparison(view).map(v=>`<span>${v.label}: ${v.current}% → ${v.candidate}%</span>`).join("")}</div>
+ <small>Complete loadout · Purchase once, equip separately. Percentages are relative to factory game controls. Prototype part art.</small></div>`;
 }

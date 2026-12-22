@@ -2138,3 +2138,5 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 .partCompare{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:11px;margin:3px 0}
 .partPositive{color:#a8dcb1}.partNegative{color:#f0a49b}
 @media(max-height:460px) and (orientation:landscape){.armoryCategories{max-height:180px;overflow-y:auto}}
+
+.partHandling{display:flex;flex-wrap:wrap;gap:4px 10px;color:#c6c9b9;font-size:10px;margin-bottom:4px}
