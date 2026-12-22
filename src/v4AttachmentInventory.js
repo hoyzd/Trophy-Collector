@@ -5,7 +5,7 @@
 const define=(id,slot,label,models,price,xp,delta)=>Object.freeze({
  id,slot,label,models:Object.freeze(models),price,xp,delta:Object.freeze(delta)
 });
-export const gameAttachments=Object.freeze(Object.fromEntries([
+const attachmentRows=[
  define("scout-field-stock","stock","Frontier field", [0],320,0,{focus:3,agility:-2}),
  define("meridian-trail-stock","stock","Meridian trail", [1,5],380,250,{focus:-2,agility:3}),
  define("woodland-grip","grip","Woodland signature", [9],240,0,{comfort:3,agility:-2}),
@@ -31,12 +31,54 @@ export const gameAttachments=Object.freeze(Object.fromEntries([
  define("heritage-string","string","Heritage series", [12],260,200,{agility:2,comfort:-1}),
  define("traditional-field-arrow","arrow","Traditional field arrow", [11,12],180,0,{focus:2,agility:-1}),
  define("traditional-trail-arrow","arrow","Traditional trail arrow", [11,12],240,250,{agility:2,focus:-1})
-].map(item=>[item.id,item])));
+,
+ define("expedition-field-stock","stock","Expedition field",[2],430,1200,{"focus":3,"agility":-2}),
+ define("expedition-trail-stock","stock","Expedition trail",[2],380,1200,{"focus":-2,"agility":3}),
+ define("expedition-grip","grip","Expedition comfort",[2],270,1200,{"comfort":3,"focus":-1})
+,
+ define("phantom-field-stock","stock","Phantom field",[3],580,2200,{"focus":3,"comfort":-2}),
+ define("phantom-trail-stock","stock","Phantom trail",[3],470,2200,{"agility":3,"focus":-2}),
+ define("phantom-grip","grip","Phantom comfort",[3],350,2200,{"comfort":3,"agility":-2})
+,
+ define("sovereign-field-stock","stock","Sovereign field",[4],760,3600,{"focus":4,"agility":-3}),
+ define("sovereign-trail-stock","stock","Sovereign trail",[4],630,3600,{"agility":3,"focus":-2}),
+ define("sovereign-grip","grip","Sovereign comfort",[4],420,3600,{"comfort":3,"focus":-2})
+,
+ define("ranch-field-stock","stock","Ranch field",[13],390,650,{"focus":3,"agility":-2}),
+ define("heritage-trail-stock","stock","Heritage trail",[5,13],450,650,{"agility":3,"comfort":-2}),
+ define("heritage-lever-grip","grip","Heritage sporting grip",[5,13],260,650,{"comfort":3,"focus":-1}),
+ define("apex-twin-walnut","stock","Apex walnut",[14],510,1200,{focus:3,agility:-2}),
+ define("apex-twin-slate","stock","Apex slate",[14],430,1200,{agility:3,focus:-2}),
+ define("apex-twin-grip","grip","Apex comfort",[14],310,1200,{comfort:3,focus:-1})
+,
+ define("alder-field-stock","stock","Alder field",[6],260,270,{"focus":2,"agility":-1}),
+ define("alder-trail-grip","grip","Alder trail",[6],190,270,{"agility":2,"comfort":-1}),
+ define("bastion-field-stock","stock","Bastion field",[7],480,1800,{"focus":3,"agility":-2}),
+ define("bastion-comfort-grip","grip","Bastion comfort",[7],340,1800,{"comfort":3,"focus":-2}),
+ define("heritage-portrait","stock","Heritage timber",[15],200,450,{focus:2,agility:-1}),
+ define("heritage-forest","stock","Heritage forest",[15],260,450,{comfort:3,focus:-1}),
+ define("compact-umber","grip","Compact umber",[16],200,450,{focus:2,agility:-1}),
+ define("compact-slate","grip","Compact slate",[16],260,450,{comfort:3,focus:-1}),
+ define("trail-russet","grip","Trail russet",[17],200,450,{focus:2,agility:-1}),
+ define("trail-graphite","grip","Trail graphite",[17],260,450,{comfort:3,focus:-1}),
+ define("whisper-moss","stock","Whisper moss",[18],200,450,{focus:2,agility:-1}),
+ define("whisper-ash","stock","Whisper ash",[18],260,450,{comfort:3,focus:-1}),
+ define("traverse-copper","stock","Traverse copper",[19],200,1200,{focus:2,agility:-1}),
+ define("traverse-stone","stock","Traverse stone",[19],260,1200,{comfort:3,focus:-1}),
+ define("block-amber","stock","Block amber",[20],200,1200,{focus:2,agility:-1}),
+ define("block-cedar","stock","Block cedar",[20],260,1200,{comfort:3,focus:-1}),
+ define("sport-slate","stock","Sport slate",[21],200,1200,{focus:2,agility:-1}),
+ define("sport-woodland","stock","Sport woodland",[21],260,1200,{comfort:3,focus:-1})
+];
+const attachmentIDs=attachmentRows.map(item=>item.id);
+if(new Set(attachmentIDs).size!==attachmentIDs.length)throw Error("Duplicate game attachment ID");
+export const gameAttachments=Object.freeze(Object.fromEntries(attachmentRows.map(item=>[item.id,item])));
 const keys=Object.freeze(["focus","agility","comfort"]);
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
 const known=id=>typeof id==="string"&&Object.hasOwn(gameAttachments,id);
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const ownedGun=(a,g)=>nat(g)&&Array.isArray(a?.gear?.[g]);
+const workshopWallet=a=>Array.isArray(a?.harvests)&&Array.isArray(a?.gear)&&nat(a.credits)&&nat(a.xp);
 export function compatibleAttachment(gun,id){
  return nat(gun)&&known(id)&&gameAttachments[id].models.includes(gun);
 }
@@ -56,7 +98,7 @@ export function attachmentCategories(a,g){
  return [...new Set(Object.values(gameAttachments).filter(i=>compatibleAttachment(g,i.id)).map(i=>i.slot))];
 }
 export function attachmentWorkspace(a,g,slot,selection){
- if(!Array.isArray(a?.harvests)||!attachmentCategories(a,g).includes(slot))return null;
+ if(!workshopWallet(a)||!attachmentCategories(a,g).includes(slot))return null;
  const v=inventory(a),current=v.equipped[g]?.[slot]??"factory";
  const options=Object.values(gameAttachments).filter(i=>i.slot===slot&&compatibleAttachment(g,i.id));
  const cards=[{id:"factory",label:"Factory",price:0,xp:0,delta:{}},...options].map(i=>{
@@ -67,7 +109,7 @@ export function attachmentWorkspace(a,g,slot,selection){
  const selected=cards.find(c=>c.id===selection)??cards.find(c=>c.id===current);
  const installed=cards.find(c=>c.id===current),totals=attachmentGameDeltas(a,g);
  const projected=Object.fromEntries(keys.map(k=>[k,totals[k]-(installed.delta[k]??0)+(selected.delta[k]??0)]));
- return {gun:g,slot,current:installed,candidate:selected,cards,totals,projected};
+ return {gun:g,slot,current:installed,candidate:selected,cards,totals,projected,credits:a.credits,remainingCredits:selected.action==="buy"?a.credits-selected.price:a.credits};
 }
 // Explicit purchase and explicit equip: preview never writes; a purchase never
 // silently equips. Shared purchased items can be reused by compatible models.
@@ -118,6 +160,37 @@ const art=Object.freeze({
  "heritage-field-grip":{color:0x6e4832,style:1},"heritage-trail-grip":{color:0x46423b,style:2},
  "willow-string":{color:0x9dbaaf},"heritage-string":{color:0xb29b82},
  "traditional-field-arrow":{color:0x7f6d4f},"traditional-trail-arrow":{color:0x536e62},
+ "expedition-field-stock":{color:0x735a48},
+ "expedition-trail-stock":{color:0x576864},
+ "expedition-grip":{color:0x4a5148},
+ "phantom-field-stock":{color:0x45545c},
+ "phantom-trail-stock":{color:0x4e635c},
+ "phantom-grip":{color:0x3a4145},
+ "sovereign-field-stock":{color:0x65452e},
+ "sovereign-trail-stock":{color:0x535a4e},
+ "sovereign-grip":{color:0x74513b},
+ "ranch-field-stock":{color:0x695039},
+ "heritage-trail-stock":{color:0x6d7560},
+ "heritage-lever-grip":{color:0x6c4d38},
+ "apex-twin-walnut":{color:0x8d5a3a},"apex-twin-slate":{color:0x4f5d5e},"apex-twin-grip":{color:0x6a493a},
+ "heritage-portrait":{color:7951424},
+ "heritage-forest":{color:5990745},
+ "compact-umber":{color:7888976},
+ "compact-slate":{color:5071460},
+ "trail-russet":{color:8739391},
+ "trail-graphite":{color:4542035},
+ "whisper-moss":{color:5466964},
+ "whisper-ash":{color:9077365},
+ "traverse-copper":{color:7952710},
+ "traverse-stone":{color:6450545},
+ "block-amber":{color:9464386},
+ "block-cedar":{color:7558469},
+ "sport-slate":{color:4741215},
+ "sport-woodland":{color:5466964},
+ "alder-field-stock":{color:0x5a7554},
+ "alder-trail-grip":{color:0x4a6351},
+ "bastion-field-stock":{color:0x80553c},
+ "bastion-comfort-grip":{color:0x574d40},
  "field-grip":{color:0x48514a},
  "scout-field-stock":{color:0x76523d},"scout-travel-stock":{color:0x4f5e5e},
  "meridian-field-stock":{color:0x68533c},"meridian-trail-stock":{color:0x536154}
