@@ -161,8 +161,12 @@ export function authoredWildlife(asset,scene,spec,boss,g){
    upper.rotation.z=-.43*feeding+.19*running+.035*Math.cos(clock*.8);
    head.rotation.z=.80*feeding+.24*running+.025*Math.cos(clock*1.9);
   }
-  if(tail){tail.rotation.y=.12*Math.sin(clock*2.5)+.08*movement*Math.sin(wave);tail.rotation.z=(bird?.09:buff?.13:.17)*Math.sin(clock*2);}
-  if(brush)brush.rotation.y=.19*Math.sin(clock*3-1);
+  if(tail){
+   const tuck=bird?0:Math.max(bedding,.55*feeding);
+   tail.rotation.y=.12*Math.sin(clock*2.5)+.08*movement*Math.sin(wave)+.24*tuck;
+   tail.rotation.z=(bird?.09:buff?.13:.17)*Math.sin(clock*2)-.85*tuck;
+  }
+  if(brush){brush.rotation.y=.19*Math.sin(clock*3-1);brush.rotation.z=-.23*bedding;}
   for(const [i,ear] of ears.entries())ear.rotation.y=(i?1:-1)*(.12*alert+.16*Math.max(0,Math.sin(clock*2+i))**8);
   for(const [i,wing] of wings.entries())wing.rotation.x=(i?1:-1)*(.11*run+.025*movement*Math.sin(wave));
   groundRig(a,height);
