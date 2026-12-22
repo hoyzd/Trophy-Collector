@@ -1,3 +1,4 @@
+import {archeryWeapon,archeryAllowed} from "./v4Archery.js";
 import {manufacturer,heritage,selectFinish,appearance,weaponUse,finishWorkspace,renderFinishWorkspace} from "./v4ImmersionKit.js";
 import {lodgeScene} from "./v4LodgeScene.js";
 import {careerGoals,validLegacy,claimLegacy,careerTitles,selectTitle,earnPermit,lodgePrice,expandLodge,lodgeWalls,moveDisplay,toggleHall,selectedHall,relatedTrophies,benchmark,trophyId,individuals} from "./v4Legacy.js";
@@ -208,7 +209,7 @@ function shellSelector(a,hidden=false){
     `<option value="${key}" ${(a.shell??"slug")===key?"selected":""}>${load.label} · ${load.hint}</option>`).join("")}</select></label>`;
 }
 function ammoSelector(a,gun,armory=false){
-  if(!a.gear[gun]||gun===marsh)return "";
+  if(!a.gear[gun]||gun===marsh||archeryWeapon(gun))return "";
   return `<label class="ammoChoice">Game ammunition<select data-ammo-profile="${gun}"${armory?' data-armory-ammo="true"':""}>${ammoOptions(a,gun)}</select></label>`;
 }
 function refreshLoadoutBrief(){
@@ -230,7 +231,7 @@ function preparation() {
       <span>${c===ohio?"Big Buck Farm":chapters[c]}</span></button>`).join("")}</div>
   <div id="loadout" class="choices"><label>Region<select id="region">${chapters.map((name,c)=>
     `<option value="${c}" ${c===region?"selected":""}>${name} · ${c+1}</option>`).join("")}</select></label>
-  <label>Weapon<select id="weapon">${rifles.map((name,i)=>a.gear[i]?
+  <label>Weapon<select id="weapon">${rifles.map((name,i)=>a.gear[i]&&archeryAllowed(i,region,true)?
     `<option value="${i}" ${i===a.gun?"selected":""}>${name}</option>`:"").join("")}</select></label>
   ${a.gear[marsh]?shellSelector(a,a.gun!==marsh):""}
   <div id="ammoProfileChoice">${ammoSelector(a,a.gun)}</div>
@@ -303,7 +304,7 @@ function hub() {
   </div>`;
 }
 
-const rifleTier = i => specialists[i]?.role??(i===repeater?"Field collectible":tiers[rifleTiers[i]]);
+const rifleTier = i => archeryWeapon(i)?.role??specialists[i]?.role??(i===repeater?"Field collectible":tiers[rifleTiers[i]]);
 function nextRifle(s) {
   const i = s.gear.slice(0,repeater).map(Boolean).lastIndexOf(true) + 1;
   if (i >= repeater) return `<p>${money(s.xp)} XP · Endgame rifle owned</p>`;
@@ -507,7 +508,7 @@ function contracts() {
 const armorySize=()=>freeMode?rifles.length:repeater;
 // Transient per-weapon, per-category state; never stored in the save.
 const armoryCategory=new Map(),attachmentSelections=new Map(),attachmentScroll=new Map();
-const categories=()=>freeMode?[...armoryCategories(account(),g),...(finishWorkspace(account(),g)?[{id:"finish",label:"Finishes"}]:[])]:[];
+const categories=()=>freeMode&&!archeryWeapon(g)?[...armoryCategories(account(),g),...(finishWorkspace(account(),g)?[{id:"finish",label:"Finishes"}]:[])]:[];
 function activeCategory(){
   const available=categories(),preferred=armoryCategory.get(g);
   return available.some(c=>c.id===preferred)?preferred:available[0]?.id;
@@ -556,7 +557,7 @@ function armory() {
   let a = stats(s, g),
     b = stats(s),
     own = s.gear[g],
-    model = specialists[g],
+    model = archeryWeapon(g)||specialists[g],
     price = model?.price??prices[g];
   const custom=categories(),customizing=custom.length>0;
   const special=g===repeater,collect=special&&!own;
@@ -564,12 +565,13 @@ function armory() {
   const action=collect?btn("Unlock · "+repeaterCost+" TC · Have "+fieldBalance(),"redeemLever","gold",fieldBalance()<repeaterCost):
     btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(model?.xp??rifleXP[g])+" XP")+" · "+money(price)+" CR",
       "buy","gold",!unlocked(s,g)||(!own && price>s.credits)||g===s.gun);
-  return `${g!==marsh&&s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous weapon" data-action="prev">‹</button>
+  return `${!archeryWeapon(g)&&g!==marsh&&s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous weapon" data-action="prev">‹</button>
   <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3><small>${maker?.name??""} · ${maker?.identity??""}</small></div>
   <button aria-label="Next weapon" data-action="next">›</button></div>
   <div class="armoryPreviewBody">${renderArmoryCategories(custom,activeCategory())}<div id="preview"></div></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
   .map((k, i) => {
+    if(archeryWeapon(g)&&i>=2)return i===2?"<p>Single projectile · reload after each shot</p>":"<p>Quiet archery equipment</p>";
     if(g===marsh && i===3)return own?shellSelector(s):"<small>Slug · Buckshot included</small>";
     let p = cost(s, g, i),
       delta = a[k] - b[k];
@@ -720,6 +722,7 @@ function finishTrial(h,error,hit){
 
 async function start(h) {
   if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
+  if(!archeryAllowed(h.free||h.regional?h.gun:s.gun,h.c,!!h.free,!!(h.regional||h.ghost||h.trial||h.hide||h.survey))){alert("Archery is currently available in Ohio Free Hunt only. Choose a firearm for this mission.");return;}
   rememberRegion(h.c);
   document.body.className = "playing";
   main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
