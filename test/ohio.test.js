@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { fresh, restore, regions, species } from "../src/game.js";
 import { plan, deploy, harvest } from "../src/free.js";
 import { habitat, advance, express } from "../src/population.js";
-import { ohio, configure, updateFarm, position, flush, alertDeer, arrived, farmGrazing, farmDestinationStop } from "../src/farm.js";
+import { ohio, configure, updateFarm, position, flush, alertDeer, arrived, farmGrazing, farmDestinationStop, farmDestinationLane } from "../src/farm.js";
 const fixture = () => {
   const s = fresh(),
     w = habitat(s.freeHunt, ohio, regions[ohio], "7".repeat(32));
@@ -234,4 +234,20 @@ test("an approach to an off-center bedding stop never rises or teleports when re
  const after=position(trip,at);
  assert.equal(after.fold,0);assert.equal(trip.rise,undefined);
  assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<1e-8);
+});
+
+test("Ohio depth destinations respond to physical bedding and feeding locations",async()=>{
+ const {rangeAt,habitats}=await import("../src/landscape.js");
+ for(let site=0;site<habitats.length;site++){
+  const {near,far,bedding}=habitats[site];
+  const lane=farmDestinationLane(site,{rest:true},()=>true,()=>.5);
+  assert.ok(lane>=0&&lane<=1);
+  assert.ok(Math.abs(rangeAt(site,lane)-Math.max(near,Math.min(far,Math.abs(bedding[1]))))<7);
+ }
+ const feeding=farmDestinationLane(0,{hunger:1,caution:0},()=>true,()=>.5);
+ const shelter=farmDestinationLane(0,{hunger:1,caution:0,risk:.8},()=>true,()=>.5);
+ assert.ok(rangeAt(0,shelter)>rangeAt(0,feeding)+40);
+ assert.equal(farmDestinationLane(0,{rest:true},lane=>lane===.5,()=>.5),.5);
+ assert.equal(farmDestinationLane(0,{rest:true},()=>false,()=>.5),null);
+ assert.equal(farmDestinationLane(0,{hunger:1},()=>true,()=>.5),farmDestinationLane(0,{hunger:1},()=>true,()=>.5));
 });

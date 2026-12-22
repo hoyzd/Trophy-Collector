@@ -293,6 +293,24 @@ export function farmDestinationStop(site,span,dir,hunger,caution,risk,rng){
  const x=rng()<refuge?beddingSide*limit*(.48+.52*rng()):(rng()*2-1)*limit;
  return dir*x;
 }
+// Choose an intended physical depth, then reserve the nearest safe strip.
+// Separate the individual destination decision from route geometry so a
+// later 2D path solver can consume the same goal without changing identity.
+export function farmDestinationLane(site,{hunger=0,caution=.5,risk=0,rest=false}={},clear=()=>true,rng=Math.random){
+ const {near,far,bedding}=habitats[site],depth=far-near;
+ const shelter=rest||risk>.35||rng()<unit(.1+.6*caution-.35*hunger);
+ const target=shelter
+  ? Math.max(near,Math.min(far,Math.abs(bedding[1])+(rng()-.5)*depth*.22))
+  : near+depth*(isField(site)&&hunger>.55?.16+.38*rng():.12+.85*rng());
+ let lane=null,best=Infinity;
+ for(let i=0;i<=100;i++){
+  const candidate=i/100;
+  if(!clear(candidate))continue;
+  const error=Math.abs(rangeAt(site,candidate)-target);
+  if(error<best){best=error;lane=candidate;}
+ }
+ return lane;
+}
 function route(w,a,at,first,counts,leader){
   const rng=randomStream(a.seed+"/route/"+at);
   const personality=farmPersonality(a),temper=cautionOf(a);
@@ -349,15 +367,19 @@ function route(w,a,at,first,counts,leader){
     first === undefined
       ? at + 1.8 + rng() * 3.4
       : at - (span + stop) / speed + (first < baseSites ? 0 : 6);
+  const hour=conditions(w,at).hour;
+  const rest=!food && !water && !leader && !a.injury && site>=2 &&
+    pressure(plot,at)<.18 && rng()<habitatRest(plot,habitatTick(w,at),hour>9 && hour<15 ? .47 : .14);
+  if(wideStop&&!leader){
+    const chosen=farmDestinationLane(site,{hunger,caution:temper,risk:pressure(plot,at),rest},space,randomStream(a.seed+"/depth-goal/"+at));
+    if(chosen!==null)lane=chosen;
+  }
   const [low,high]=space(lane)??[0,0];
   const offset=()=>{
     const limit=span*.145;
     const min=Math.max(low,-limit),max=Math.min(high,limit);
     return min+(max-min)*rng();
   };
-  const hour=conditions(w,at).hour;
-  const rest=!food && !water && !leader && !a.injury && site>=2 &&
-    pressure(plot,at)<.18 && rng()<habitatRest(plot,habitatTick(w,at),hour>9 && hour<15 ? .47 : .14);
   a.trip = {
     ...(travel?{travel:true}:{}),
     ...(wideStop?{wideStop:true}:{}),
