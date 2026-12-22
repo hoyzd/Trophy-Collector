@@ -11,8 +11,8 @@
       "https://www.allaboutbirds.org/guide/Dusky_Grouse/id"
     ],
     "textureFixtureSha256": "bcfba1a021b7e3be4d5878c65296fd61ed59a1931ccbd6da2f673a418c3a4f03",
-    "sha256": "eb08279463e3fb5387a01ede833c53881ce3b6e83aa5a6b0276ebf7148ff4645",
-    "bytes": 2607840,
+    "sha256": "9bd78f9bd9030b9a736d1b081c1b36f94dc2b8ac3dd418d5a688d1ef26449502",
+    "bytes": 2607932,
     "status": "review-only",
     "releaseReady": false
   },
@@ -28,8 +28,8 @@
       "https://www.allaboutbirds.org/guide/Dusky_Grouse/id"
     ],
     "textureFixtureSha256": "4308f0d7028c38f057f0d78fbe52f94ebd9ee6af447374ca85363a99d272a3e9",
-    "sha256": "e168f6e235d283d7b680856ccbb3be3bb51b4082fd9941465dae45941d5e3c32",
-    "bytes": 2521824,
+    "sha256": "1f3d2fb321328f0e62baf837698c0bbea411a3cb04ceda61ce754eb2cc971708",
+    "bytes": 2521916,
     "status": "review-only",
     "releaseReady": false
   }

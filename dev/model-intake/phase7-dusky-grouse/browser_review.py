@@ -18,11 +18,14 @@ with sync_playwright() as pw:
           let mesh;model.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o});if(!mesh||mesh.skeleton.bones.length!==(sex==='Male'?54:52)||!mesh.material.map||!mesh.material.normalMap)throw Error('Wrong original grouse');
           mesh.frustumCulled=false;model.scene.scale.set(...p.scale);const bones=Object.fromEntries(mesh.skeleton.bones.map(x=>[x.name,x]));
           const mixer=new T.AnimationMixer(model.scene),v=new T.Vector3(),pos=mesh.geometry.attributes.position,sk=mesh.geometry.attributes.skinIndex,sw=mesh.geometry.attributes.skinWeight;
-          function pose(clip,f){const c=model.animations.find(a=>a.name===clip);if(!c)throw Error('Missing '+clip);mixer.stopAllAction();mixer.clipAction(c).reset().play();mixer.setTime(c.duration*f);scene.updateMatrixWorld(true);mesh.skeleton.update();}
+          function pose(clip,f,travel=false){const c=model.animations.find(a=>a.name===clip);if(!c)throw Error('Missing '+clip);mixer.stopAllAction();mixer.clipAction(c).reset().play();mixer.setTime(c.duration*f);model.scene.position.x=travel?model.asset.extras.walkEvidence.reviewRootTravelMps*p.scale[0]*c.duration*f:0;scene.updateMatrixWorld(true);mesh.skeleton.update();}
           function bounds(){const box=new T.Box3();for(let i=0;i<pos.count;i++)box.expandByPoint(mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld));return box;}
           function sacSpan(){const index=mesh.skeleton.bones.indexOf(bones.AirSacL);if(index<0)return null;const bound=new T.Box3();
             for(let i=0;i<pos.count;i++)for(let j=0;j<4;j++)if(sk.getComponent(i,j)===index&&sw.getComponent(i,j)>.99){bound.expandByPoint(mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld));break;}
             return bound.getSize(new T.Vector3()).length();}
+          const duty=model.asset.extras.walkEvidence.stanceDuty,contact={L:[],R:[]};
+          for(let f=0;f<49;f++){const t=f/48;pose('Walk',t,true);for(const [side,offset] of [['L',0],['R',.5]]){const q=(t+offset)%1;if(q<duty){const v=bones['Leg'+side+'Foot'].getWorldPosition(new T.Vector3());contact[side].push({frame:f,phase:q,x:v.x,y:v.y,z:v.z})}}}
+          const drift={};for(const side of ['L','R']){const segments=[];for(const row of contact[side]){if(!segments.length||row.frame!==segments.at(-1).at(-1).frame+1)segments.push([]);segments.at(-1).push(row)};drift[side]=Math.max(...segments.map(rows=>Math.max(...rows.map(r=>r.x))-Math.min(...rows.map(r=>r.x))));if(drift[side]>.003)throw Error('Grounded stance drift '+side+' '+drift[side])}
           pose('Idle',.2);const hide=sacSpan();pose('Glide',.2);const wingspan=bounds().getSize(new T.Vector3()).z;
           if(wingspan<.45)throw Error('Unrealistically narrow staged flight span '+wingspan);
           pose(sex==='Male'?'Display':'Alert',.2);const reveal=sacSpan();
@@ -48,7 +51,7 @@ with sync_playwright() as pw:
             if(new Set(hashes).size!==hashes.length)throw Error('Frozen actual candidate pose');
             out.push({width,height,png:sheet.toDataURL('image/png'),triangles:renderer.info.render.triangles});
           }
-          renderer.dispose();return {id:p.id,identity:p.identity,wingspan,hide,reveal,proof:out,reviewOnly:true};
+          renderer.dispose();return {id:p.id,identity:p.identity,wingspan,hide,reveal,contact,drift,proof:out,reviewOnly:true};
         }""",sex)
         for r in result.pop('proof'):(out/f"{result['id']}-{r['width']}.png").write_bytes(base64.b64decode(r['png'].split(',',1)[1]))
         reports.append(result)

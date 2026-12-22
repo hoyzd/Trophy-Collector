@@ -8,7 +8,7 @@ from PIL import Image
 ROOT=Path(__file__).parent;sys.path.insert(0,str(ROOT.parent.parent));sys.path.insert(0,str(ROOT.parent/'phase7-nonmammal'))
 from skin import pack,smooth
 from build_candidates import load_glb
-from reptile_gait import quat_between,walk_cycle
+from reptile_gait import quat_between,walk_cycle,ground_cycle
 TAIL=18;PRIMARY=10;ROWS={'dusky-grouse-male':True,'dusky-grouse-female':False}
 def unit(x):
     x=np.asarray(x,float);return x/max(float(np.linalg.norm(x)),1e-12)
@@ -238,19 +238,19 @@ def bake(path,male):
         if kind=='SCALAR':a.update(min=[values[0][0]],max=[values[-1][0]])
         doc['accessors'].append(a);return len(doc['accessors'])-1
     clips=[]
-    for clip,seconds in [('Idle',2.8),('Walk',.95),('Alert',2.2),('Fly',.64),('Glide',1.2),('Peck',1.6)]+([('Display',2.2)] if male else []):
+    for clip,seconds in [('Idle',2.8),('Walk',.85),('Alert',2.2),('Fly',.64),('Glide',1.2),('Peck',1.6)]+([('Display',2.2)] if male else []):
         count=49;phase=np.linspace(0,2*math.pi,count);timeline=put([(seconds*i/(count-1),) for i in range(count)],'SCALAR');samplers=[];channels=[]
         def track(k,rows,prop='rotation'):
             rows=list(rows);rows[-1]=rows[0];i=len(samplers);samplers.append(dict(input=timeline,output=put(rows,'VEC4' if prop=='rotation' else 'VEC3'),interpolation='LINEAR'));channels.append(dict(sampler=i,target=dict(node=names[k],path=prop)))
         def angle(k,rows,axis=2):track(k,[tuple(math.sin(t/2) if j==axis else 0. for j in range(3))+(math.cos(t/2),) for t in rows])
         angle('Neck',[.038*math.sin(t) if clip=='Walk' else -.48*max(0,math.sin(t)) if clip=='Peck' else .18+.025*math.sin(t) if clip in ['Display','Alert'] else .03*math.sin(t) for t in phase]);angle('Head',[.022*math.cos(t) for t in phase])
-        root=doc['nodes'][names['Spine']]['translation'];raise_y=.003 if clip=='Walk' else .035 if clip in ['Fly','Glide'] else 0.
+        root=doc['nodes'][names['Spine']]['translation'];raise_y=-.004 if clip=='Walk' else .035 if clip in ['Fly','Glide'] else 0.
         track('Spine',[(root[0],root[1]+raise_y,root[2])]*count,'translation')
         angle('TailPivot',[.02*math.sin(t) for t in phase])
         for side,offset,sgn in [('L',0.,1),('R',.5,-1)]:
             key='Leg'+side
             if clip=='Walk':
-                a=doc['nodes'][names[key+'Hock']]['translation'];b=doc['nodes'][names[key+'Foot']]['translation'];poses=[walk_cycle(a,b,j/(count-1)+offset,.021,.010,raise_y) for j in range(count)]
+                a=doc['nodes'][names[key+'Hock']]['translation'];b=doc['nodes'][names[key+'Foot']]['translation'];poses=[ground_cycle(a,b,j/(count-1)+offset,.040,.017,raise_y) for j in range(count)]
                 for j,s in enumerate(['','Hock','Foot']):track(key+s,[p[j] for p in poses])
             else:
                 for s,pitch in [('' , -1.10),('Hock',-.55),('Foot',-.40)]:angle(key+s,[pitch if clip in ['Fly','Glide'] else 0.]*count)
@@ -270,7 +270,7 @@ def bake(path,male):
         for i,ray in enumerate(rays):
             q=[0,0,0,1] if clip=='Display' else frame_quat(ray,i);track('Rectrix%02d'%i,[q]*count)
         clips.append(dict(name=clip,samplers=samplers,channels=channels))
-    doc['animations']=clips;binary.extend(bytes(-len(binary)%4));doc['buffers'][0]['byteLength']=len(binary);h=json.dumps(doc,separators=(',',':')).encode();h+=b' '*(-len(h)%4);path.write_bytes(struct.pack('<4sIII4s',b'glTF',2,28+len(h)+len(binary),len(h),b'JSON')+h+struct.pack('<I4s',len(binary),b'BIN\0')+binary)
+    doc['asset'].setdefault('extras',{})['walkEvidence']={'stanceDuty':.64,'strideM':.040,'periodS':.85,'reviewRootTravelMps':.040/(.64*.85)};doc['animations']=clips;binary.extend(bytes(-len(binary)%4));doc['buffers'][0]['byteLength']=len(binary);h=json.dumps(doc,separators=(',',':')).encode();h+=b' '*(-len(h)%4);path.write_bytes(struct.pack('<4sIII4s',b'glTF',2,28+len(h)+len(binary),len(h),b'JSON')+h+struct.pack('<I4s',len(binary),b'BIN\0')+binary)
 def main():
     import argparse
     p=argparse.ArgumentParser();p.add_argument('output',type=Path);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
