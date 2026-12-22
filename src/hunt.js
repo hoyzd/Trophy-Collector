@@ -1,5 +1,6 @@
 import {archeryWeapon,archeryState,archeryStyles,archerySightState} from "./v4Archery.js";
 import {archeryModel} from "./v4ArcheryModel.js";
+import {previewBounds,fitPreview} from "./v4WeaponPreview.js";
 import {gameFlight,gameFlightRange} from "./v4ArcheryFlight.js";
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
 import {attachCameraPhoto} from "./v4CameraHistory.js";
@@ -90,6 +91,7 @@ export function preview(el, g, q, frost=false, finish=null) {
   let model = bow?activeArchery.root:rifle(scene, g, q),
     angle = 0,
     tilt=-.14, magnify=false, startX, startY, prev, prevY;
+  let bounds=previewBounds(model);
   const active=renderer;
   if(bow){el.dataset.asset="archery";el.dataset.rifle=g;}
   else firearm(g,q,true,frost,finish).then(({root})=>{
@@ -98,6 +100,7 @@ export function preview(el, g, q, frost=false, finish=null) {
     scene.remove(model);
     model=root;
     scene.add(model);
+    bounds=previewBounds(model);
     el.dataset.asset="rifle";
     el.dataset.rifle=g;
   }).catch(error=>console.warn("Using original rifle preview",error));
@@ -119,14 +122,14 @@ export function preview(el, g, q, frost=false, finish=null) {
   function loop(t) {
     frame = requestAnimationFrame(loop);
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
-    // Keep the whole barrel in frame even on wide phones and during rotation.
-    const half=Math.max(q?2.12:1.78,.61*camera.aspect)/(magnify?1.85:1);
-    if(display.right!==half || display.top!==half/camera.aspect){
-      display.right=half; display.left=-half;
-      display.top=half/camera.aspect; display.bottom=-display.top;
-      display.updateProjectionMatrix();
-    }
     model.rotation.set(tilt, angle + (motion ? 0.14 * Math.sin(t * 0.0007) : 0), 0.045);
+    // Fit the actual visible model silhouette in either orientation. Only
+    // deliberate user magnification may crop the preview.
+    const fit=fitPreview(bounds,model.quaternion,camera.aspect,magnify);
+    display.position.set(fit.x,fit.y,5);
+    display.right=fit.half; display.left=-fit.half;
+    display.top=fit.half/fit.aspect; display.bottom=-display.top;
+    display.updateProjectionMatrix();
     renderer.clear();
     renderer.render(scene, display);
   }
