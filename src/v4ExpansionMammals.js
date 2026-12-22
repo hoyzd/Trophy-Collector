@@ -11,4 +11,4 @@ export const expansionMammalTraits=Object.freeze({
  "Mountain lion":Object.freeze([62,14]),"Black bear":Object.freeze([135,25]),
  Coyote:Object.freeze([14,12]),"Red fox":Object.freeze([6,9])
 });
-export const expansionMammalGroupMax=Object.freeze({"Mountain lion":1,"Black bear":1,Coyote:4,"Red fox":2});
+export const expansionMammalGroupMax=Object.freeze({"Mountain lion":3,"Black bear":3,Coyote:4,"Red fox":2});

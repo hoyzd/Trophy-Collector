@@ -858,21 +858,29 @@ export function expansionSite(id,site){
   x:side*view.half*(.58+.16*Math.sin(phase+band+i)),
   z:-view.far*(.22+.32*band),r:Math.max(3,Math.min(9,treeHeight*.58+treeFactor))
  }))).filter(g=>!pool||Math.hypot((g.x-pool.x)/pool.rx,(g.z-pool.z)/pool.rz)>1.5);
+ const foreground=count>=12?[-1,1].map((side,i)=>({
+  x:side*(12+i*5+Math.sin(phase)*2),z:-Math.min(38,view.far*.24),r:Math.max(3,treeHeight*.35)
+ })).filter(g=>!pool||Math.hypot((g.x-pool.x)/pool.rx,(g.z-pool.z)/pool.rz)>1.45):[];
  return {id,site,key,name,shape,ground,sky,horizon,foliage,grass,rock,phase,
   ...view,near:12,relief:relief*reliefFactor,treeFactor,treeKind,treeHeight,brushDensity,
-  treeCount:count,water:pool,groves:count>=12?groves:[]};
+  treeCount:count,water:pool,groves:count>=12?[...foreground,...groves]:[]};
 }
 export function expansionWater(p,x,z){
  const w=p.water;
  return !!w&&((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<=1;
 }
 export function expansionHeight(p,x,z){
- const d=-z,t=clamp((d-6)/25,0,1),q=p.phase;
- const wave=.5+.24*Math.sin(x*.083+d*.092+q)+.22*Math.cos(d*.12-x*.067-q);
- let y=p.relief*t*wave;
- if(p.shape==="ridge")y+=p.relief*.55*t*Math.pow(Math.sin(x*.045+d*.042+q),2);
- if(p.shape==="valley")y*=.48+.52*clamp(Math.abs(x)/p.half,0,1);
- if(p.shape==="dune")y=p.relief*t*(.5+.45*Math.sin(x*.075+d*.065+q));
+ const d=-z,q=p.phase;
+ // Keep the observer lane level, then build local rolling structure and
+ // taller distant terrain gradually. Mountain heights close to the eye
+ // used to consume the entire view; lateral ridges now frame a real pass.
+ const reveal=clamp((d-7)/45,0,1),deep=clamp((d/p.far-.14)/.75,0,1);
+ const rise=deep*deep*(3-2*deep),wave=.5+.24*Math.sin(x*.083+d*.092+q)+.22*Math.cos(d*.12-x*.067-q);
+ const amp=p.relief*(.18+.82*rise),side=clamp((Math.abs(x)-5)/(p.half*.55),0,1);
+ let y=amp*reveal*wave;
+ if(p.shape==="ridge")y+=p.relief*.5*reveal*(.25+.75*rise)*side*Math.pow(Math.sin(x*.045+d*.042+q),2);
+ if(p.shape==="valley")y*=.40+.60*clamp(Math.abs(x)/p.half,0,1);
+ if(p.shape==="dune")y=amp*reveal*(.5+.45*Math.sin(x*.075+d*.065+q));
  if(p.shape==="wetland")y*=.45;
  if(p.shape==="forest")y*=.8;
  if(p.water){const w=p.water,r=((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2;

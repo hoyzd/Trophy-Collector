@@ -26,6 +26,8 @@ with sync_playwright() as pw:
           const {regionSlot}=await import('./src/v4RegionSlots.js');
           const {fieldView}=await import('./src/v4FieldScale.js');
           const {visitorWeather}=await import('./src/v4Habitat.js');
+          const {loadScenery}=await import('./src/assets.js');
+          const scenery=await loadScenery(['grass.glb','shrub.glb','stone.glb','fern.glb','timber.glb']);
           const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
           renderer.setSize(width,height,false);
           const camera=new T.PerspectiveCamera(43,width/height,.025,fieldView.cameraFar);
@@ -33,7 +35,7 @@ with sync_playwright() as pw:
           try{
             for(const id of expansionRegionIds){
               const scene=new T.Scene(),region=regionSlot(id),site=0;
-              const terrain=world(scene,region,0,false,undefined,true,{id,site});
+              const terrain=world(scene,region,0,false,scenery,true,{id,site});
               const {half,far,name,key}=terrain.habitat;
               if(key!==id+'/0'||terrain.obstacles.length<30)throw Error('Missing cover '+id);
               camera.position.set(0,terrain.height(0,0)+1.46,0);
@@ -47,7 +49,7 @@ with sync_playwright() as pw:
                 if(renderer.getContext().isContextLost()||renderer.info.render.triangles<1000)throw Error('Missing geometry '+id);
                 output.push({id,name,label,width,height,viewWidth:2*half,depth:far,triangles:renderer.info.render.triangles,png:renderer.domElement.toDataURL('image/png')});
               }
-              scene.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose?.()}});
+              scene.traverse(o=>{if(!Object.values(scenery).some(a=>a?.geometry===o.geometry))o.geometry?.dispose();if(o.material&&!Object.values(scenery).some(a=>a?.material===o.material))o.material.dispose?.()});
             }
             return output;
           }finally{renderer.dispose()}

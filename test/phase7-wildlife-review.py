@@ -59,14 +59,15 @@ with sync_playwright() as pw:
         if(a.head===separate.head||a.meshes[0].material===separate.meshes[0].material)throw Error('Shared candidate state');
         separate.dispose();
         Object.assign(a,{velocity:1,mode:'walk',phase:.1,hurt:0,impacts:[]});
-        const q=a.bone('ForeL').quaternion.clone(),motionHash=new Set();
+        const motionHash=new Set();
+        frame(a);
         let steps=0;
         for(let i=0;i<60;i++){
           if(i===20)a.velocity=3;
           if(i===40){a.velocity=0;a.mode='alert'}
           a.fieldPose(a,.04,{step(){steps++}},i*.04,()=>0);
           if(i%10===9){
-            frame(a);renderer.render(scene,camera);motionHash.add(renderer.domElement.toDataURL());
+            renderer.render(scene,camera);motionHash.add(renderer.domElement.toDataURL());
             const k=Math.floor(i/10),x=(k%2)*420,y=Math.floor(k/2)*270;
             mc.drawImage(renderer.domElement,x,y);mc.fillStyle='#fff';mc.font='16px sans-serif';mc.fillText(i<20?'Walk':i<40?'Run':'Alert',x+10,y+20);
           }
@@ -83,8 +84,29 @@ with sync_playwright() as pw:
         }
         if(!contacts)throw Error('No game-space mesh contacts '+spec.name);
         a.dispose();
-        sheets.push({name:spec.name,coat:sheet.toDataURL('image/png'),motion:motion.toDataURL('image/png')});
-        rows.push({species:spec.name,distinctCoats:image.size,stableIndividualPatterns:turns.size,distinctMotionFrames:motionHash.size,steps,contacts});
+        // Fixed adult framing preserves size differences: a juvenile is not
+        // resized to fill the same image, and both angles show actual silhouette.
+        const ageSheet=document.createElement('canvas');ageSheet.width=840;ageSheet.height=810;
+        const ac=ageSheet.getContext('2d');ac.fillStyle='#303d38';ac.fillRect(0,0,840,810);
+        const profiles=[['Adult male',genes],['Adult female',genetics(spec,'ab'.repeat(16),0,false,{months:84,sex:'Female'})],['Juvenile',genetics(spec,'ab'.repeat(16),0,false,{months:3,sex:'Female'})]];
+        const grown=make(scene,genes);frame(grown);grown.dispose();
+        const dimensions=[],ageHashes=new Set();
+        for(const [index,[label,g]] of profiles.entries()){
+          const p=make(scene,g),box=new T.Box3().setFromObject(p.root),size=box.getSize(new T.Vector3());
+          dimensions.push(size.y);
+          const center=box.getCenter(new T.Vector3());center.y=dimensions[0]*.5;
+          for(const [v,offset] of [[0,new T.Vector3(.7,.26,4)],[1,new T.Vector3(3,.46,-4)]]){
+            camera.position.copy(center).add(offset);camera.lookAt(center);
+            renderer.render(scene,camera);ageHashes.add(renderer.domElement.toDataURL());
+            ac.drawImage(renderer.domElement,v*420,index*270);
+            ac.fillStyle='#fff';ac.font='16px sans-serif';
+            ac.fillText(label,v*420+10,index*270+20);
+          }
+          p.dispose();
+        }
+        if(!(dimensions[0]>dimensions[1]&&dimensions[1]>dimensions[2])||ageHashes.size!==6)throw Error('Age/sex silhouette does not vary '+spec.name);
+        sheets.push({name:spec.name,coat:sheet.toDataURL('image/png'),motion:motion.toDataURL('image/png'),age:ageSheet.toDataURL('image/png')});
+        rows.push({species:spec.name,distinctCoats:image.size,stableIndividualPatterns:turns.size,distinctMotionFrames:motionHash.size,steps,contacts,adultMaleHeight:dimensions[0],adultFemaleHeight:dimensions[1],juvenileHeight:dimensions[2],distinctAgeSexAngles:ageHashes.size});
       }
       if(renderer.getContext().isContextLost())throw Error('Lost WebGL context');
       renderer.dispose();return {rows,sheets};
@@ -92,7 +114,7 @@ with sync_playwright() as pw:
     assert not errors,errors
     for r in rows["sheets"]:
         name=r["name"].lower().replace(" ","-")
-        for key in ("coat","motion"):
+        for key in ("coat","motion","age"):
             (out/f"{name}-{key}.png").write_bytes(base64.b64decode(r[key].split(",",1)[1]))
     (out/"review.json").write_text(json.dumps(rows["rows"],indent=2))
     print(json.dumps(rows["rows"],indent=2))

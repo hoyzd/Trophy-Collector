@@ -1,6 +1,6 @@
 import {expansionSiteForSlot,expansionWater} from "./v4ExpansionTerrain.js";
 import {localMonth} from "./v4RegionalCalendar.js";
-import {regionId} from "./v4RegionSlots.js";
+import {regionId,regionKey,isVisitorSlot} from "./v4RegionSlots.js";
 import {planNavigation} from "./v4Navigation.js";
 import {randomStream} from "./dna.js";
 // Optional plot improvements; all bonuses are bounded game ecology values.
@@ -125,7 +125,7 @@ export function visitorLandscapeProps(profile,region){
   for(let band=0;band<3;band++)for(let i=0;i<count;i++){
    const r=kind==="rock"?.42+1.18*rng():.85+1.05*rng();
    for(let attempt=0;attempt<12;attempt++){
-    let x=(rng()*2-1)*(profile.half-r-1);
+    let x=(rng()*2-1)*(profile.key&&band===0&&i%3===0?Math.min(29,profile.half-r-1):profile.half-r-1);
     const near=profile.near+(profile.far-profile.near)*band/3;
     const far=profile.near+(profile.far-profile.near)*(band+1)/3;
     let z=-(near+r+(far-near-2*r)*rng());
@@ -158,7 +158,7 @@ export function visitorUnderstory(profile,region,existing=visitorLandscapeProps(
   const side=i%2?1:-1;
   for(let attempt=0;attempt<24;attempt++){
    const r=.65+1.15*rng(),h=.75+1.05*rng();
-   const x=side*(5+r+(profile.half-7-2*r)*rng());
+   const x=side*(5+r+((profile.key?Math.min(34,profile.half):profile.half)-7-2*r)*rng());
    const z=-(9+r+(Math.min(profile.far*.55,48)-9-2*r)*rng());
    if(pool(x,z)||Math.abs(x)<5+r||existing.some(o=>Math.hypot(x-o.x,z-o.z)<r+o.r+.35)||
       placed.some(o=>Math.hypot(x-o.x,z-o.z)<r+o.r+.6))continue;
@@ -172,13 +172,13 @@ export function visitorUnderstory(profile,region,existing=visitorLandscapeProps(
 export function visitorGrassTufts(profile,region){
  if(!profile)return [];
  const rng=randomStream("regional-grass/"+(profile.key??region)),wet=region===2||region>3,forest=profile.key?profile.shape==="forest":region>=4;
- const n=profile.key?Math.round(2900+Math.min(1400,800*profile.brushDensity)):[3400,3250,3750,2800,4000,4300,3900][region]??2900;
+ const n=profile.key?Math.round(3450+Math.min(1250,900*profile.brushDensity)):[3400,3250,3750,2800,4000,4300,3900][region]??2900;
  const patchCount=forest?16:11,patches=[];
- for(let i=0;i<patchCount;i++)patches.push({x:(rng()*2-1)*(profile.half*.86),z:-(7+rng()*Math.min(profile.far-7,45)),r:2.5+5*rng()});
+ for(let i=0;i<patchCount;i++)patches.push({x:(rng()*2-1)*(profile.key?Math.min(31,profile.half*.86):profile.half*.86),z:-(7+rng()*Math.min(profile.far-7,45)),r:2.5+5*rng()});
  const result=[];
  for(let i=0;i<n;i++){
   let x,z;
-  if(i<n*.54){
+  if(i<n*(profile.key?.68:.54)){
    const p=patches[i%patchCount],angle=rng()*2*Math.PI,d=p.r*Math.sqrt(rng());
    x=clamp(p.x+Math.cos(angle)*d,-profile.half,profile.half);
    z=clamp(p.z+Math.sin(angle)*d,-profile.far,-3);
@@ -188,7 +188,7 @@ export function visitorGrassTufts(profile,region){
   }
   const water=profile.key?expansionWater(profile,x,z):(x/(wet?24:10))**2+((z+(wet?24:26))/7)**2<=1.04;
   const dry=profile.key?profile.treeKind==="alpine"||profile.treeKind==="eucalypt"||profile.treeKind==="scrub":region===3;
-  const h=water?.001:(forest?.18:dry?.08:.13)+rng()*(forest?.62:dry?.25:.46);
+  const h=water?.001:(forest?.18:dry?.10:.13)+rng()*(forest?.62:dry?.31:.46);
   result.push([x,z,h]);
  }
  return result;
@@ -462,7 +462,7 @@ export function visitorPressure(w,c){
  return clamp(entry.value*Math.exp(-Math.max(0,w.seconds-entry.at)/240),0,100);
 }
 export function disturbVisitor(w,c,amount,residents=[]){
- if(!Number.isInteger(c)||c<0||c>6||!w.regions?.[c]||!Number.isFinite(amount)||amount<=0)return false;
+ if(!isVisitorSlot(c)||!w.regions?.[c]||!Number.isFinite(amount)||amount<=0)return false;
  (w.visitorPressure??={})[c]={value:clamp(visitorPressure(w,c)+amount,0,100),at:w.seconds};
  for(const a of residents)if(a&&typeof a==="object")a.visitorAlarm=w.seconds;
  return true;
@@ -472,7 +472,7 @@ export function visitorLearned(w,a){
 }
 export function visitorPressureValid(w){
  const value=w.visitorPressure;
- return value===undefined||!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.entries(value).every(([c,v])=>/^[0-6]$/.test(c)&&Object.hasOwn(w.regions,c)&&v&&Number.isFinite(v.value)&&v.value>=0&&v.value<=100&&Number.isFinite(v.at)&&v.at>=0&&v.at<=w.seconds+1e-6);
+ return value===undefined||!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.entries(value).every(([c,v])=>isVisitorSlot(regionKey(c))&&Object.hasOwn(w.regions,c)&&v&&Number.isFinite(v.value)&&v.value>=0&&v.value<=100&&Number.isFinite(v.at)&&v.at>=0&&v.at<=w.seconds+1e-6);
 }
 
 // A grazing bout is one activity, not a sequence of unrelated AI decisions.
