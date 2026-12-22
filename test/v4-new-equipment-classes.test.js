@@ -32,3 +32,17 @@ test("all candidate identities retain distinct class ownership; future classes a
  assert.deepEqual(equipmentClassModels("spear"),[]);
  assert.deepEqual(equipmentClassModels("slingshot"),[]);
 });
+import {attachmentWorkspace,attachmentLook,commitAttachment} from "../src/v4AttachmentInventory.js";
+test("all seven candidate models have separate purchaseable visual workshop options",()=>{
+ for(const [id,model] of Object.entries(specialists).filter(([,m])=>m.prop)){
+  const g=Number(id),s=fresh(),a=s.freeHunt;a.credits=10000;a.xp=4000;assert.ok(buy(a,g));
+  const slot=model.catalogGroup==="Handguns"?"grip":"stock",v=attachmentWorkspace(a,g,slot);
+  assert.equal(v.cards.length,3);
+  for(const part of v.cards.filter(c=>c.id!=="factory")){
+   assert.ok(commitAttachment(a,g,slot,part.id,"buy"));
+   assert.ok(commitAttachment(a,g,slot,part.id,"equip"));
+   assert.equal(catalogProp(model.prop,true).setWorkshopLook(attachmentLook(a,g)).palette,true);
+  }
+  assert.deepEqual(restore(JSON.stringify(s)),s);
+ }
+});
