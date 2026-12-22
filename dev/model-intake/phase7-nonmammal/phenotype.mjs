@@ -98,7 +98,7 @@ export function stagedCandidateMaterial(material,p,box){
     if(nmKind==2.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.83,.79,.71)*q,.86*protectedHead);
     if(nmKind==3.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.83,.63)*q,.85*protectedHead);
     if(nmKind==4.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l*.19),.86*protectedHead);
-    if(nmKind==5.){float patch=smoothstep(.19,.47,sin(r.x*31.+nmPhase)*cos(r.z*15.+nmPhase*.7)+sin(r.y*13.+nmPhase));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.87,.81,.70)*q,patch*protectedHead);}
+    if(nmKind==5.){float patchMask=smoothstep(.19,.47,sin(r.x*31.+nmPhase)*cos(r.z*15.+nmPhase*.7)+sin(r.y*13.+nmPhase));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.87,.81,.70)*q,patchMask*protectedHead);}
   `);
  };
  // The review clones share texture bytes but must not share stale custom
