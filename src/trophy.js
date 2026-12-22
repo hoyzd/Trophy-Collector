@@ -1,3 +1,4 @@
+import {caribouAntlerStage,caribouReviewParts,caribouReviewScore} from "./v4CaribouReview.js";
 import {mountainGoatReviewParts,mountainGoatReviewScore} from "./v4MountainGoatReviewHorn.js";
 import {bighornReviewParts,bighornReviewScore,bighornReviewRadius} from "./v4BighornReviewHorn.js";
 import {pronghornSheathPair,pronghornSheathStage} from "./v4ExpansionPronghorn.js";
@@ -327,6 +328,7 @@ function secondBeam(parts,g,side){
 }
 export function formation(spec,g,onlySide){
   if(!g.development)return [];
+  if(spec.name==="Caribou"&&g.caribouAntlerRevision===1)return caribouReviewParts(g,onlySide,curve);
   if(spec.name==="Mountain goat"&&g.mountainGoatHornRevision===1)return mountainGoatReviewParts(g,onlySide);
   if(spec.name==="Bighorn sheep"&&g.bighornHornRevision===1)return bighornReviewParts(g,onlySide);
   if(spec.name==="Pronghorn"&&g.sheathRevision===1){
@@ -352,6 +354,19 @@ export function measure(parts){
     segments:parts.map((p,i)=>[p.side,p.kind,round(lengths[i]),!!p.broken])};
 }
 export function develop(spec,g,d,reference,quality,condition){
+  if(spec.name==="Caribou"&&spec.reviewOnly===true){
+    const female=g.sex==="Female",stage=caribouAntlerStage(g.month,g.sex,g.age);
+    g.caribouAntlerRevision=1;g.feature="Antler";g.stage=stage.stage;
+    const abnormal=!female&&g.age>=2&&randomStream(g.seed+"/rangifer-form")()<odds.abnormal*(.2+1.6*d.abnormal);
+    g.form=abnormal?"Non-typical":"Typical";
+    g.branching=Math.min(1,g.maturity**1.1*stage.growth**1.3);
+    g.symmetry=1-(1-d.balance)*(abnormal?.30:.10);
+    g.girth=(.85+.38*d.mass+.16*quality)*(female?.84:1);g.curve=.80+.40*d.curl;
+    const annual=.95+.10*randomStream(g.seed+"/rangifer-year/"+g.year)();
+    g.development=reference*(.68+.42*d.beam+.35*quality)*condition*Math.min(1,g.maturity**.92)*g.vigor*stage.growth*annual*(female?.47:1);
+    if(g.development){const m=measure(formation(spec,g));g.metrics=m;g.length=m.length;g.scale=m.length/(female?47:reference);g.score=caribouReviewScore(m,g.sex);}
+    return;
+  }
   if(spec.name==="Mountain goat"&&spec.reviewOnly===true){
     const female=g.sex==="Female",age=Math.max(0,g.age),growth=Math.min(1.035,(1-Math.exp(-Math.max(0,age-.14)/1.5))/(1-Math.exp(-(4-.14)/1.5)));
     g.mountainGoatHornRevision=1;g.feature="Horn";g.stage="Permanent";g.form="Permanent";g.branching=0;

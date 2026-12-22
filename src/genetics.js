@@ -1,3 +1,4 @@
+import {caribouAntlerStage,caribouReviewScore} from "./v4CaribouReview.js";
 import {mountainGoatReviewScore} from "./v4MountainGoatReviewHorn.js";
 import {bighornReviewScore} from "./v4BighornReviewHorn.js";
 import {candidateYouth} from "./v4ExpansionMammalShape.js";
@@ -415,7 +416,7 @@ const revisionLimits={
 };
 for(const pair of Object.values(revisionLimits)){for(const row of pair)if(row)Object.freeze(row);Object.freeze(pair)}
 Object.freeze(revisionLimits);
-const cervids=new Set(["Whitetail","Mule","Elk","Moose"]);
+const cervids=new Set(["Whitetail","Mule","Elk","Moose","Caribou"]);
 export function trophyScoreCutoffs(spec,g){
  const name=spec?.name;
  if(!g||!["Male","Female"].includes(g.sex))return null;
@@ -439,6 +440,7 @@ export function trophyTier(entry){
  }
  if(g.version!==2||!Number.isFinite(g.maturity)||g.maturity<.95)return g.tier;
  if(name==="Pronghorn"&&g.stage!=="Hard sheath")return g.tier;
+ if(name==="Caribou"&&g.stage!=="Hard")return Math.min(3,g.tier);
  const cut=trophyScoreCutoffs(entry.spec,g);
  if(!cut||g.farmRack)return g.tier;
  return g.score>=cut[2]?7:g.score>=cut[1]?6:g.score>=cut[0]?5:g.tier;
@@ -485,12 +487,13 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   const variation=!boss&&axes&&life.mutationVersion===1&&validVariationDNA(life.variationDNA)?life.variationDNA:null;
   const intents=variation?variationIntent(variation,wildlifeFamily(spec,traits[spec.name],sex)):[];
   const frameBoost=intents.includes("Exceptional body frame")?1.08:1;
-  const size=(life.size||1)*frameBoost*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?(spec.name==="Snowshoe hare"?1.04:.89):1);
+  const size=(life.size||1)*frameBoost*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?(spec.name==="Snowshoe hare"?1.04:spec.name==="Caribou"?.84:.89):1);
   const g={unit:(spec.physicalModel===true?1:spec.size)*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
     maturity,vigor,health,nutrition,month:life.month??9,year:(life.year??0)-((life.month??9)<3?1:0),
     kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
   if(spec.name==="Pronghorn")g.year=life.year??0;
+  if(spec.name==="Caribou")g.year=(life.year??0)-(g.month<(female?6:3)?1:0);
   if(spec.name==="Marmot"||spec.name==="Snowshoe hare"){
     // This small adult weighs only a few kg; preserve real individual
     // body differences instead of collapsing all juveniles to 1kg.
@@ -571,6 +574,15 @@ export function validGenes(g) {
     ![g.health,g.maturity,g.nutrition,g.vigor].every(n=>nonnegative(n)&&n<=1)||
     !Number.isSafeInteger(g.year)||!Number.isInteger(g.month)||g.month<0||g.month>11||
     !Number.isInteger(g.potential)||!rarities[g.potential])return false;
+  if(g.caribouAntlerRevision!==undefined){
+    const stage=caribouAntlerStage(g.month,g.sex,g.age);
+    if(g.caribouAntlerRevision!==1||g.bighornHornRevision!==undefined||g.mountainGoatHornRevision!==undefined||g.sheathRevision!==undefined||
+       !stage||g.stage!==stage.stage||g.feature!=="Antler"||!["Typical","Non-typical"].includes(g.form)||
+       ![g.development,g.girth,g.curve,g.symmetry,g.branching].every(nonnegative)||g.development>(g.sex==="Female"?70:150)||g.girth>1.6||g.curve>1.3||g.symmetry>1||g.branching>1)return false;
+    if(!g.development)return stage.growth===0&&g.metrics===undefined&&g.length===undefined;
+    if(!stage.growth||!validMetrics(g.metrics)||g.metrics.length!==g.length)return false;
+    const m=measure(formation({name:"Caribou"},g));return g.score===caribouReviewScore(m,g.sex)&&Object.keys(m).every(k=>k==="segments"?JSON.stringify(m[k])===JSON.stringify(g.metrics[k]):m[k]===g.metrics[k]);
+  }
   if(g.mountainGoatHornRevision!==undefined){
     if(g.mountainGoatHornRevision!==1||g.bighornHornRevision!==undefined||g.feature!=="Horn"||g.stage!=="Permanent"||g.form!=="Permanent"||g.branching!==0||
        ![g.development,g.girth,g.curve,g.symmetry].every(nonnegative)||g.development>35||g.girth>1.6||g.curve>1.3||g.symmetry>1)return false;

@@ -1,0 +1,18 @@
+{
+  "sourceHash": "790273bb5c7b9204bf9537013c201c2b233e90db2be15e337f2821f083338ce3",
+  "derivedHash": "55fa0054405dc36f41885f65f25ad3727ebddc69d45df94da2cc04271f6e1e93",
+  "source": "https://tevy.dev/models/reindeer/v1/lod0.glb",
+  "license": "CC0-1.0",
+  "originalSpecies": "Rangifer tarandus",
+  "bodyVertices": 13742,
+  "bodyFaces": 21000,
+  "removedAntlerFaces": 5998,
+  "skinJoints": 29,
+  "animations": [
+    "idle",
+    "graze",
+    "trot",
+    "walk"
+  ],
+  "reviewOnly": true
+}
