@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {expansionRegionIds,expansionSite,expansionWater} from "../src/v4ExpansionTerrain.js";
-import {visitorLandscapeProps,visitorUnderstory,visitorForeground,visitorGrassTufts,visitorHabitat,visitorPathClear} from "../src/v4Habitat.js";
+import {visitorLandscapeProps,visitorUnderstory,visitorForeground,visitorAtlasShore,visitorGrassTufts,visitorHabitat,visitorPathClear} from "../src/v4Habitat.js";
 import {regionSlot} from "../src/v4RegionSlots.js";
 test("expansion foreground solid visual cover is distinct, leaves observer lane, water and legacy sites untouched",()=>{
  const layouts=new Set();let total=0;
@@ -21,4 +21,21 @@ test("expansion foreground solid visual cover is distinct, leaves observer lane,
  }
  assert.equal(layouts.size,72);assert.ok(total>=700);
  for(let region=0;region<7;region++)assert.deepEqual(visitorForeground(visitorHabitat(region),region,[]),[]);
+});
+
+
+test("Colorado shoreline has separate dry physical detail with no overlap or foreground regression",()=>{
+ const p=expansionSite("colorado",0),slot=regionSlot("colorado");
+ const existing=visitorLandscapeProps(p,slot);
+ existing.push(...visitorUnderstory(p,slot,existing));
+ existing.push(...visitorForeground(p,slot,existing));
+ const shore=visitorAtlasShore(p,existing);
+ assert.deepEqual(shore,visitorAtlasShore(p,existing));
+ assert.ok(shore.length>0&&shore.length<=18);
+ for(const o of shore){
+  assert.ok(o.z< -22&&o.z>=-49&&o.x-o.r>=5);
+  for(const [x,z] of [[o.x,o.z],[o.x-o.r,o.z],[o.x+o.r,o.z],[o.x,o.z-o.r],[o.x,o.z+o.r]])assert.equal(expansionWater(p,x,z),false);
+  assert.ok([...existing,...shore].every(q=>o===q||Math.hypot(o.x-q.x,o.z-q.z)>=o.r+q.r+.45));
+ }
+ for(const id of expansionRegionIds)for(let i=0;i<6;i++)if(id!=="colorado"||i!==0)assert.deepEqual(visitorAtlasShore(expansionSite(id,i)),[]);
 });
