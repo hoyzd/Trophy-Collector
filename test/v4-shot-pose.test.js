@@ -44,5 +44,22 @@ test("shared rig replays require the exact saved model revision",()=>{
   assert.equal(restoreShotPose(m,JSON.parse(JSON.stringify(pose))),true);
   assert.ok(Math.abs(m.neck.rotation.z-.37)<.0001);
  }
- const m=fixture();m.bodyVersion="lion-1";assert.equal(captureShotPose(m,30,null),null);
+ const m=fixture();m.bodyVersion="lion-future";assert.equal(captureShotPose(m,30,null),null);
+});
+
+test("imported rig replays preserve their own named joints and animated torso frame",()=>{
+ for(const rig of ["zebra-1","wildebeest-1","warthog-1","lion-1","cheetah-1"]){
+  const m=fixture();m.bodyVersion=rig;m.shotSpine=m.spine;delete m.bone;
+  const before=shotFrameMatrix(m);
+  m.spine.position.y+=.2;m.neck.rotation.z=.4;
+  assert.ok(new T.Vector3().applyMatrix4(before).distanceTo(new T.Vector3().applyMatrix4(shotFrameMatrix(m)))>.1);
+  const pose=captureShotPose(m,32,new T.Vector3(.1,.2,0));
+  assert.ok(validShotPose(pose));assert.equal(pose.rig,rig);
+  m.neck.rotation.z=0;
+  assert.equal(restoreShotPose(m,pose,"buck-1"),false);
+  assert.equal(m.neck.rotation.z,0);
+  assert.ok(restoreShotPose(m,JSON.parse(JSON.stringify(pose))));
+  assert.ok(Math.abs(m.neck.rotation.z-.4)<.0001);
+  assert.equal(shotRigLinks(m).length,1);
+ }
 });

@@ -32,7 +32,7 @@ export function skinHit(a, hit, ray) {
   const normalized=inv?hit.point.clone().applyMatrix4(inv):null;
   const torsoPoint=normalized?normalized.clone().multiply(scale).add(center):p;
   let path = { zone: "Body" };
-  if(a.skinZone)path.zone=a.skinZone(part,p);
+  if(a.skinZone)path.zone=a.skinZone(part,torsoPoint);
   else if (/Skull|Ear/.test(part.name))
     path.zone = a.genes.length && a.genes.feature!=="Horn" ? "Horns" : "Head";
   else if (part.name === "Neck" && p.y > 0.88) path.zone = "Neck";
@@ -263,7 +263,7 @@ export function fall(a, dt, height=level) {
     return;
   }
   a.fall = (a.fall || 0) + dt;
-  const last=a.impacts.at(-1);
+  const last=a.impacts.at(-1)??{};
   const hindFirst=last.zone==="Abdomen" || last.contact?.[0]<-.15;
   const critical=a.record?.trip && ["Neck","Head","Heart"].includes(last.zone);
   const duration=critical?.72:1.03+.16*(.5+.5*Math.sin(a.phase))+.08*(a.genes.unit-1);
@@ -287,7 +287,7 @@ export function fall(a, dt, height=level) {
   }
   a.neck.rotation.z -= bend * 0.71;
   a.root.rotation.x =
-    (a.impacts.at(-1).direction[2] > 0 ? 1 : -1) * roll * 1.53;
+    ((last.direction?.[2]??(a.dir>0?1:-1)) > 0 ? 1 : -1) * roll * 1.53;
   a.root.position.y = 0;
   const drift=Math.min(1.35,a.velocity||0)*dt*(1-roll);
   a.root.position.x+=Math.cos(a.root.rotation.y)*drift;

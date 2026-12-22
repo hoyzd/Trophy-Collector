@@ -1,6 +1,7 @@
 import {visitorGait,importedGaitDelay} from "./motion.js";
 // CC BY 4.0 adaptation of hendrikReyneke's Zebra, Warthog and Wildebeest. See assets/README.md.
 import * as T from "../vendor/three.module.min.js";
+import {bindShotFrame} from "./v4ShotPose.js";
 import {groundRig,rollRig,rigInstance,releaseSkin,limb} from "./rig.js";
 import {crown} from "./anatomy.js";
 import {randomStream} from "./dna.js";
@@ -135,6 +136,7 @@ export function hoofed(asset,scene,spec,boss,g){
     crownRoot.matrixAutoUpdate=false;
   }
   const torso=moose?{position:new T.Vector3(-.02*length,.94,0),scale:new T.Vector3(.50*length,.31,.23*width)}:giraffe?{position:new T.Vector3(-.045*length,1.08,0),scale:new T.Vector3(.39*length,.28,.19*width)}:elk?{position:new T.Vector3(-.012*length,.825,0),scale:new T.Vector3(.46*length,.29,.22*width)}:okapi?{position:new T.Vector3(-.01*length,.85,0),scale:new T.Vector3(.42*length,.27,.21*width)}:hog?{position:new T.Vector3(-.008*length,.65,0),scale:new T.Vector3(.48*length,.256,.228*width)}:{position:new T.Vector3(.027*length,.735,0),scale:new T.Vector3(.49*length,.242,.22*width)};
+  const shotFrame=bindShotFrame(root,spine,torso);
   function skinZone(part,p){
     if(part===head||ears.includes(part))return (elk||moose)&&g.length?"Horns":"Head";
     if(part===neck||part===neckMid)return "Neck";
@@ -187,7 +189,7 @@ export function hoofed(asset,scene,spec,boss,g){
   }
   tail.rotation.z=hog||bull||okapi||elk||giraffe||moose?0:.49;
   root.updateMatrixWorld(true);
-  return {root,head,neck,crownRoot,meshes,torso,fieldPose,skinZone,collapse:rollRig,dispose(){
+  return {root,head,neck,crownRoot,meshes,torso,shotSpine:spine,shotFrame,fieldPose,skinZone,collapse:rollRig,dispose(){
     for(const o of crownRoot?.children??[])o.geometry.dispose();
     releaseSkin(mesh);
   }};
