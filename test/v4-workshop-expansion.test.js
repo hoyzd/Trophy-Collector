@@ -25,3 +25,8 @@ test("invalid catalog and upgrade IDs cannot debit credits or corrupt the wallet
  assert.equal(JSON.stringify(a),before);
  a.credits=NaN;assert.equal(buy(a,0),false);assert.ok(Number.isNaN(a.credits));
 });
+test("an unowned weapon must be purchased before an upgrade action is accepted",()=>{
+ const a=fresh().freeHunt;a.xp=4000;a.credits=20000;const before=JSON.stringify(a);
+ assert.equal(buy(a,13,0),false);assert.equal(JSON.stringify(a),before);
+ assert.ok(buy(a,13));assert.ok(buy(a,13,0));assert.equal(a.gear[13][0],1);
+});

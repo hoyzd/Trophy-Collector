@@ -195,6 +195,7 @@ export function cost(s, g, k) {
 export function buy(s, g, k) {
   const price = cost(s, g, k);
   if (!unlocked(s, g) || !Number.isSafeInteger(s.credits)||s.credits<0||!Number.isFinite(price)||price<0||s.credits < price) return false;
+  if(k!==undefined&&!s.gear[g])return false; // Unlock and upgrade are separate explicit actions.
   s.credits -= price;
   if (!s.gear[g]) {
     // Explicit unowned slots survive JSON round trips and later TC redemption.
