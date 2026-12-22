@@ -249,9 +249,31 @@ export function generate(name){
  const ci=(x,y,z)=>(x*(ny-1)+y)*(nz-1)+z;
  const co=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]],edges=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
  const boneIndex=new Map(bones.map((b,i)=>[b.key,i]));
+ // Source-verified fore shoulder transition. Actual skinned edge
+ // diagnostics locate adjacent vertices in the axilla at x=.17–.28,
+ // y=.52–.57 with discontinuous effective Fore/Spine influence. A
+ // single continuous shoulder envelope removes dependence on the
+ // nearest overlapping implicit surface; lower limb chains stay intact.
+ const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
+ function reviewShoulderWeights(p,prior){
+  if(name!=="Pronghorn")return prior;
+  const [x,y,z]=p,lateral=Math.abs(z);
+  const envelope=smooth(.08,.16,x)*(1-smooth(.33,.42,x))*smooth(.42,.49,y)*(1-smooth(.72,.82,y))*smooth(.015,.05,lateral);
+  if(envelope<.0001)return prior;
+  const weight=(1-smooth(.42,.70,y))*smooth(.02,.075,lateral),spine=boneIndex.get("Spine"),fore=boneIndex.get(z>=0?"ForeL":"ForeR");
+  const total=[...prior.values()].reduce((a,b)=>a+b,0),out=new Map([...prior].map(([k,v])=>[k,v/total*(1-envelope)]));
+  out.set(spine,(out.get(spine)??0)+(1-weight)*envelope);out.set(fore,(out.get(fore)??0)+weight*envelope);
+  return out;
+ }
  const linear=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
+ function furNoise(x,y,z){
+  const hash=(i,j,k)=>((Math.imul(i,73856093)^Math.imul(j,19349663)^Math.imul(k,83492791))>>>0)%104729/104729;
+  const a=[Math.floor(x),Math.floor(y),Math.floor(z)],f=[x-a[0],y-a[1],z-a[2]].map(t=>t*t*(3-2*t));
+  let n=0;for(let i=0;i<2;i++)for(let j=0;j<2;j++)for(let k=0;k<2;k++)n+=hash(a[0]+i,a[1]+j,a[2]+k)*(i?f[0]:1-f[0])*(j?f[1]:1-f[1])*(k?f[2]:1-f[2]);return n;
+ }
  function vertex(p,color,ws){
-  const i=verts.length;verts.push(p);const n=.93+.07*Math.sin(p[0]*183+p[1]*127)*Math.sin(p[2]*193-p[1]*81)+.045*Math.sin(p[0]*51-p[1]*27+p[2]*56);
+  const i=verts.length;verts.push(p);const candidate=name==="Pronghorn"||name==="Marmot";
+  const n=candidate?.89+.14*furNoise(p[0]*62,p[1]*170,p[2]*170)+.035*furNoise(p[0]*14,p[1]*20,p[2]*19):.93+.07*Math.sin(p[0]*183+p[1]*127)*Math.sin(p[2]*193-p[1]*81)+.045*Math.sin(p[0]*51-p[1]*27+p[2]*56);
   if(name==="Marmot"){
    const [x,y,z]=p;
    const warm=rgb("c9a45c"),russet=rgb("99734c"),dark=rgb("554838");
@@ -274,16 +296,23 @@ export function generate(name){
    if(cheek>0)color=color.map((v,j)=>mix(v,black[j],clamp(cheek*1.2)));
   }
   colors.push(color.map(x=>linear(clamp(x*n))));
-  const ranked=[...ws.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=ranked.reduce((s,r)=>s+r[1],0);
+  const ranked=[...reviewShoulderWeights(p,ws).entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=ranked.reduce((s,r)=>s+r[1],0);
   if(!(sum>0))throw Error("unweighted vertex");joints.push(Array.from({length:4},(_,j)=>ranked[j]?.[0]??0));weights.push(Array.from({length:4},(_,j)=>(ranked[j]?.[1]??0)/sum));return i;
  }
  for(let x=0;x<nx-1;x++)for(let y=0;y<ny-1;y++)for(let z=0;z<nz-1;z++){
   const f=co.map(o=>field[idx(x+o[0],y+o[1],z+o[2])]),neg=f.filter(v=>v<0).length;if(neg===0||neg===8)continue;
   let p=[0,0,0],count=0;for(const [a,b] of edges){if((f[a]<0)===(f[b]<0))continue;const t=f[a]/(f[a]-f[b]);p=add(p,co[a].map((v,j)=>mix(v,co[b][j],t)));count++}
   p=p.map((v,i)=>lo[i]+step*(v/count+[x,y,z][i]));
-  let ds=shapes.map(s=>[dist(s,...p),s]).sort((a,b)=>a[0]-b[0]),closest=ds[0][0],color=[0,0,0],tot=0,ws=new Map();
-  for(const [d,s] of ds.slice(0,8)){if(d-closest>.09)break;const w=Math.exp(-(d-closest)/.019),j=boneIndex.get(s.key);ws.set(j,(ws.get(j)??0)+w);tot+=w;color=add(color,mul(s.color,w))}
-  cells[ci(x,y,z)]=vertex(p,mul(color,1/tot),ws);
+  let ds=shapes.map(s=>[dist(s,...p),s]).sort((a,b)=>a[0]-b[0]),closest=ds[0][0],color=[0,0,0],tot=0,colorTot=0,ws=new Map();
+  for(const [d,s] of ds.slice(0,8)){
+   if(d-closest>.09)break;
+   const w=Math.exp(-(d-closest)/.019),j=boneIndex.get(s.key);ws.set(j,(ws.get(j)??0)+w);tot+=w;
+   // Separate localized visible pigment from skin weighting. The previous
+   // shared falloff diluted original tiny dark eyes, nose and hoof marks.
+   const cw=name==="Marmot"?Math.exp(-(d-closest)/.0045):name==="Pronghorn"?Math.exp(-(d-closest)/.009):w;
+   colorTot+=cw;color=add(color,mul(s.color,cw));
+  }
+  cells[ci(x,y,z)]=vertex(p,mul(color,1/colorTot),ws);
  }
  const quad=(a,b,c,d,positive)=>{if(Math.min(a,b,c,d)<0)throw Error("Open body boundary");if(positive)tri.push(a,b,c,a,c,d);else tri.push(a,c,b,a,d,c)};
  for(let x=0;x<nx-1;x++)for(let y=1;y<ny-1;y++)for(let z=1;z<nz-1;z++)if((field[idx(x,y,z)]<0)!==(field[idx(x+1,y,z)]<0))quad(cells[ci(x,y-1,z-1)],cells[ci(x,y,z-1)],cells[ci(x,y,z)],cells[ci(x,y-1,z)],field[idx(x,y,z)]<0);

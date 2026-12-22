@@ -11,7 +11,7 @@ const configs={
  Buffalo:{center:[-.06,.82,0],radii:[.64,.35,.31],stride:.67,lift:.08,rest:.35,graze:1.23,feedDip:.19},
  Bushpig:{center:[-.12,.69,0],radii:[.55,.29,.24],stride:.57,lift:.08,rest:.29,graze:1.18,feedDip:.16},
  Ostrich:{center:[-.11,1.08,0],radii:[.53,.32,.31],stride:.83,lift:.15,rest:.51,graze:1.15,feedDip:.29},
- Pronghorn:{center:[-.06,.74,0],radii:[.45,.20,.17],stride:.52,strideTrot:.08,runStride:.23,lift:.085,runLift:.04,bodyMotion:.55,rest:.30,graze:1.28,feedDip:.23,reviewOnly:true},
+ Pronghorn:{center:[-.06,.74,0],radii:[.45,.20,.17],stride:.52,strideTrot:.08,runStride:.23,lift:.085,runLift:.02,bodyMotion:.45,rest:.30,graze:1.28,feedDip:.23,reviewOnly:true},
  Marmot:{center:[-.035,.155,0],radii:[.185,.113,.106],stride:.16,strideTrot:.035,runStride:.075,lift:.024,runLift:.018,rest:.047,graze:.48,feedDip:.037,bodyMotion:.23,gaitScale:2.1,reviewOnly:true}
 };
 export function authoredWildlife(asset,scene,spec,boss,g){
@@ -28,7 +28,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
  mesh.castShadow=mesh.receiveShadow=true;
  const material=mesh.material,variant=["Natural","Pale","Leucistic","Albino","Melanistic","Piebald"].indexOf(g.coat);
  material.color.setScalar(.94+.045*g.shade);
- const mark=new T.Vector4(variant,randomStream(g.seed+"/authored-hide")()*6,bird?1:buff?2:3,g.sex==="Female"?1:0);
+ const mark=new T.Vector4(variant,randomStream(g.seed+"/authored-hide")()*6,bird?1:buff?2:spec.name==="Pronghorn"?4:spec.name==="Marmot"?5:3,g.sex==="Female"?1:0);
  material.onBeforeCompile=shader=>{
    shader.uniforms.mark={value:mark};
    shader.vertexShader="varying vec3 authoredRest;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nauthoredRest=position;");
@@ -41,8 +41,17 @@ export function authoredWildlife(asset,scene,spec,boss,g){
      float mammalFur=smoothstep(.09,.20,p.y)*(1.-smoothstep(.90,1.10,p.x));
      float bodyMask=mark.z==1.?plumage:mammalFur;
      float value=dot(diffuseColor.rgb,vec3(.299,.587,.114));
+     if(mark.z==5.)bodyMask=smoothstep(.024,.064,p.y)*(1.-smoothstep(.262,.308,p.x));
+     if(mark.z>=4.)bodyMask*=smoothstep(.045,.135,value);
      float variation=.92+.08*sin(p.x*21.+mark.y+sin(p.y*13.));
      float fine=.94+.06*sin(p.x*255.+sin(p.y*169.+mark.y))*sin(p.z*221.-p.y*195.);
+     if(mark.z>=4.){
+       // Directional fur microtexture avoids repeated diagonal checker
+       // bands on small original source bodies. Uneven phases are stable.
+       float off=sin(p.x*81.+sin(p.z*47.+mark.y)*2.7)*1.8+sin(p.y*67.+p.z*39.)*1.1;
+       fine=.91+.06*sin(p.y*430.+off+p.x*35.)+.03*sin(p.z*537.+p.y*131.+off*2.);
+       variation=.96+.04*sin(p.x*26.+sin(p.z*21.+mark.y)*1.9);
+     }
      diffuseColor.rgb*=mix(1.,variation*fine,bodyMask);
      if(mark.z==1.&&mark.w>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.155,.112)*(.65+value),.82*bodyMask);
      if(mark.x==1.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.235,.17)*(.45+value),.40*bodyMask);
