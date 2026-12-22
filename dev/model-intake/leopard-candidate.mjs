@@ -242,7 +242,10 @@ export function candidateLeopardField(asset,scene,genes){
  const mesh=animal.meshes[0],point=new T.Vector3();
  const head=animal.root.getObjectByName("Bip01_Head_011"),neck=animal.root.getObjectByName("Bip01_Neck_09");
  let disposed=false;
- function update(a,dt,height,mode){
+ const paws=[["Bip01_L_Hand_022",.25],["Bip01_L_Foot_036",0],["Bip01_R_Hand_027",.75],["Bip01_R_Foot_040",.5]].map(([name,offset])=>({bone:animal.root.getObjectByName(name),offset}));
+ if(paws.some(p=>!p.bone?.isBone))throw Error("Missing leopard paw");
+ let previousPhase=null;
+ function update(a,dt,height,mode,trail=null,t=0){
   if(disposed)throw Error("Disposed leopard");
   // Reparent without preserving world transforms: the motion rig owns only
   // its local pose; the actor owns its persistent world position and heading.
@@ -260,10 +263,18 @@ export function candidateLeopardField(asset,scene,genes){
   }
   if(!Number.isFinite(min))throw Error("Invalid leopard field ground");
   actor.position.y-=min;actor.updateMatrixWorld(true);
+  if(mode==="walk"&&state.walkWeight>.2&&state.weight<.05&&previousPhase!==null&&trail?.step){
+   const advance=(state.walkPhase-previousPhase+1)%1;
+   for(const {bone,offset} of paws){
+    const prior=(previousPhase+offset)%1;
+    if(advance>0&&prior+advance>=1)trail.step(a,bone.getWorldPosition(point),t);
+   }
+  }
+  previousPhase=mode==="walk"?state.walkPhase:null;
   return state;
  }
  return {root:actor,head,neck,meshes:animal.meshes,appearance,
-  fieldPose(a,dt,trail,t,height){return update(a,dt,height,a.mode);},
+  fieldPose(a,dt,trail,t,height){return update(a,dt,height,a.mode,trail,t);},
   collapse(a,dt,height){const state=update(a,dt,height,"down");a.settled=state.settled;return state;},
   dispose(){if(disposed)return;disposed=true;animal.dispose();actor.removeFromParent();}
  };
