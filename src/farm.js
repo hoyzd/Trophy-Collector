@@ -76,11 +76,12 @@ export function perception(a,plot,sky,x,z,at,seen){
   const caution=.8+.28*cautionOf(a)+((sky.life??at)/30-a.born>=48 ? .12:0)+(learned ? .12:0);
   const angle=sky.wind*Math.PI/4;
   const along=x*Math.sin(angle)-z*Math.cos(angle);
-  const scent=along>0 && along>distance*.9 && distance<42*caution;
+  const scentRange=42*caution*(sky.precipitation==="Rain"?.8:sky.precipitation==="Snow"?.9:1);
+  const scent=along>0 && along>distance*.9 && distance<scentRange;
   const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1)*(sky.precipitation? .84:1)*(sky.night?.55:1);
   return {
     spotted:seen && !plot.blind && distance<sight,
-    scent:scent ? caution*(plot.blind ? .26:plot.stand ? .46:1)*(1.4-distance/60) : 0
+    scent:scent ? caution*(plot.blind ? .26:plot.stand ? .46:1)*(1.4-distance/60)*(sky.precipitation==="Rain"?.78:sky.precipitation==="Snow"?.9:1) : 0
   };
 }
 

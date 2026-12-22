@@ -135,7 +135,7 @@ export function classify(hit, s) {
   }
   return rate(zone, s);
 }
-import {visitorDecision,visitorVector,visitorArrival,visitorActivityExpiry} from "./v4WildlifeFoundation.js";
+import {visitorDecision,visitorVector,visitorArrival,visitorActivityExpiry,visitorSocialGoal} from "./v4WildlifeFoundation.js";
 import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned,visitorGrazeStep,visitorPeerObstacles,visitorPace,visitorQualityStep} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,socialLeader} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
@@ -1407,6 +1407,23 @@ export function play(el, h, s, done, save, review) {
         }
         chooseActivity(a);
       }
+      // A family or bachelor group is moving, not a static waypoint.
+      // Refresh only a purposeful social journey at a bounded cadence.
+      if(animate.habitat&&!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&
+        ["family","group"].includes(a.roamPurpose)&&t>=(a.nextSocialCheck??0)){
+        a.nextSocialCheck=t+1;
+        const date=calendar(wildlife),friend=socialLeader(a,herd,date.tick,date.month);
+        if(!friend){a.timer=0;delete a.roamGoal;delete a.roamPurpose;}
+        else{
+          const clear=(x,z)=>!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.8);
+          const goal=visitorSocialGoal(p,friend,animate.habitat,clear,animate.water);
+          if(goal){
+            if(!a.roamGoal||Math.hypot(a.roamGoal.x-goal.x,a.roamGoal.z-goal.z)>1)a.roamGoal=goal;
+          }else if(Math.hypot(p.x-friend.x,p.z-friend.z)<=2.5){
+            a.timer=0;delete a.roamGoal;delete a.roamPurpose;a.mode="watch";
+          }
+        }
+      }
       if(!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&visitorArrival(p,a.roamGoal,a.roamPurpose,animate.water,animate.obstacles)){
         a.timer=0;delete a.roamGoal;delete a.roamPurpose;a.mode="watch";
       }
@@ -1417,7 +1434,7 @@ export function play(el, h, s, done, save, review) {
       const grazing=animate.habitat&&a.routine&&a.mode==="graze"&&!a.departing&&!a.stalk&&!a.hurt&&!a.bleed;
       if(grazing){
         const pad=Math.min(.7,.22*a.root.scale.x);
-        a.grazeCycle=visitorGrazeStep(a.grazeCycle,{seed:a.genes.seed,step:a.routine.step,at:t,position:p,heading:a.root.rotation.y,habitat:animate.habitat,water:animate.water,obstacles:terrainIndex?terrainIndex.near(p.x,p.z,4):animate.obstacles,padding:pad});
+        a.grazeCycle=visitorGrazeStep(a.grazeCycle,{seed:a.genes.seed,step:a.routine.step,at:t,position:p,heading:a.root.rotation.y,habitat:animate.habitat,water:animate.water,obstacles:[...(terrainIndex?terrainIndex.near(p.x,p.z,4):animate.obstacles),...visitorPeerObstacles(a,herd,4)],padding:pad});
         a.grazeScan=a.grazeCycle?.phase==="scan";
       }else{delete a.grazeCycle;delete a.grazeScan;}
       const walking=fast||a.mode==="walk"||a.mode==="trot";
@@ -1670,7 +1687,7 @@ export function play(el, h, s, done, save, review) {
             delete prey.evasion;delete prey.predatorWarning;
             save();notify(cat.spec.name+" caught prey");
             return true;
-          }:undefined);
+          }:undefined,visitorSky);
           nextStalk=t+.35;
         }
       }

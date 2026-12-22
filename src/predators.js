@@ -29,7 +29,7 @@ export function predatorHungry(cat,t){
 // opportunity than an attentive one. Distance and actual terrain still gate
 // approaches; the score never creates an animal or guarantees a pursuit.
 export function preyOpportunity(prey,gap){
-  const posture=prey.mode==="rest"?.68:prey.mode==="graze"||prey.mode==="drink"?.82:prey.mode==="watch"?1.35:1;
+  const posture=prey.mode==="rest"?.68:prey.grazeScan?1.3:prey.mode==="graze"||prey.mode==="drink"?.82:prey.mode==="watch"?1.35:1;
   return gap*posture*(.9+.2*Math.max(0,Math.min(1,prey.temper??.5)));
 }
 
@@ -92,7 +92,21 @@ export function evasionGoal(animal,predator,profile){
  return {x:bound(p.x+dx/d*12,-profile.half,profile.half),
   z:bound(p.z+dz/d*12,-profile.far,-10)};
 }
-export function stalking(herd,t,obstacles,habitat,onCapture){
+// Weather changes how a real approach is detected, not the animal's
+// eligibility or a guaranteed kill. A head-up grazing scan is attentive.
+export function predatorAwareness(prey,cat,sky){
+ const p=prey.root.position,q=cat.root.position,gap=Math.max(.01,distance(cat,prey)),yaw=prey.root.rotation?.y??0;
+ const facing=((q.x-p.x)*Math.cos(yaw)-(q.z-p.z)*Math.sin(yaw))/gap;
+ const attentive=prey.mode==="watch"||prey.mode==="walk"||prey.grazeScan;
+ const sight=sky?.weather==="Mist"?.56:sky?.night?.58:sky?.precipitation?.78:1;
+ const sound=sky?.precipitation==="Rain"?.55:sky?.precipitation==="Snow"?.73:1;
+ const angle=(sky?.wind??0)*Math.PI/4;
+ const downwind=((p.x-q.x)*Math.sin(angle)-(p.z-q.z)*Math.cos(angle))/gap;
+ const scent=sky&&downwind>.8?(sky.precipitation?.32:.8):0;
+ return (attentive?2.25*Math.max(0,facing)*sight:0)+prey.temper*sound+
+  ((prey.mode==="watch"||prey.grazeScan)?.95*sight:prey.mode==="rest"?-.6:0)+scent;
+}
+export function stalking(herd,t,obstacles,habitat,onCapture,sky){
  if(habitat)for(const animal of herd){
   const warning=animal.predatorWarning;
   if(!warning||warning.at>t)continue;
@@ -116,7 +130,7 @@ export function stalking(herd,t,obstacles,habitat,onCapture){
       for(const b of herd){
         if(b===cat||!suitablePrey(cat,b)||!available(b,t))continue;
         const gap=distance(cat,b);
-        if(gap>=profile.reach||herd.some(other=>other.stalk?.prey===b)||!openLane(cat,b,obstacles))continue;
+        if(gap>=profile.reach*(sky?.weather==="Mist"?.76:sky?.night?.85:1)||herd.some(other=>other.stalk?.prey===b)||!openLane(cat,b,obstacles))continue;
         const opportunity=preyOpportunity(b,gap);
         if(opportunity>=best)continue;
         best=opportunity;prey=b;
@@ -156,10 +170,7 @@ export function stalking(herd,t,obstacles,habitat,onCapture){
     state.pace=profile.pace*(1+Math.min(.46,Math.max(0,gap-profile.breakAt-1)*.13));
     // A cat crossing the animal's forward field is easier to spot than
     // one closing from behind. A feeding animal has its head down.
-    const p=b.root.position,q=cat.root.position,yaw=b.root.rotation?.y??0;
-    const facing=((q.x-p.x)*Math.cos(yaw)-(q.z-p.z)*Math.sin(yaw))/Math.max(.01,gap);
-    const attentive=b.mode==="watch"||b.mode==="walk";
-    const awareness=(attentive?2.25*Math.max(0,facing):0)+b.temper+(b.mode==="watch"?.95:b.mode==="rest"?-.6:0);
+    const awareness=predatorAwareness(b,cat,sky);
     if(gap>profile.breakAt+awareness)continue;
     scatter(b,cat,t);
     if(habitat){

@@ -54,3 +54,12 @@ test("social destinations preserve space, reject water and choose an alternate f
  assert.equal(visitorSocialGoal(p,g,habitat,()=>true,()=>true),null);
  assert.equal(visitorSocialGoal(p,{x:1,z:-20},habitat,()=>true,()=>false),null);
 });
+
+test("moving social targets produce new spaced goals and close companions need no correction",()=>{
+ const p={x:0,z:-20},h={half:40,far:60},clear=()=>true,water=()=>false;
+ const first=visitorSocialGoal(p,{x:8,z:-20,family:true},h,clear,water);
+ const next=visitorSocialGoal(p,{x:12,z:-25,family:true},h,clear,water);
+ assert.ok(Math.hypot(first.x-next.x,first.z-next.z)>3);
+ assert.ok(Math.abs(Math.hypot(next.x-12,next.z+25)-1.6)<1e-8);
+ assert.equal(visitorSocialGoal(p,{x:2,z:-20,family:true},h,clear,water),null);
+});
