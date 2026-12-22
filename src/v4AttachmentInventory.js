@@ -43,6 +43,10 @@ export const gameAttachments=Object.freeze(Object.fromEntries([
  define("sovereign-field-stock","stock","Sovereign field",[4],760,3600,{"focus":4,"agility":-3}),
  define("sovereign-trail-stock","stock","Sovereign trail",[4],630,3600,{"agility":3,"focus":-2}),
  define("sovereign-grip","grip","Sovereign comfort",[4],420,3600,{"comfort":3,"focus":-2})
+,
+ define("ranch-field-stock","stock","Ranch field",[13],390,650,{"focus":3,"agility":-2}),
+ define("heritage-trail-stock","stock","Heritage trail",[5,13],450,650,{"agility":3,"comfort":-2}),
+ define("heritage-field-grip","grip","Heritage sporting grip",[5,13],260,650,{"comfort":3,"focus":-1})
 ].map(item=>[item.id,item])));
 const keys=Object.freeze(["focus","agility","comfort"]);
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
@@ -139,6 +143,9 @@ const art=Object.freeze({
  "sovereign-field-stock":{color:0x65452e},
  "sovereign-trail-stock":{color:0x535a4e},
  "sovereign-grip":{color:0x74513b},
+ "ranch-field-stock":{color:0x695039},
+ "heritage-trail-stock":{color:0x6d7560},
+ "heritage-field-grip":{color:0x6c4d38},
  "field-grip":{color:0x48514a},
  "scout-field-stock":{color:0x76523d},"scout-travel-stock":{color:0x4f5e5e},
  "meridian-field-stock":{color:0x68533c},"meridian-trail-stock":{color:0x536154}
