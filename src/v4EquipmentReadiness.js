@@ -14,8 +14,10 @@ const baseClasses={
 const stagedClasses=Object.create(null);
 for(const [id,model] of Object.entries(specialists)){
  if(!model.classId)continue;
- if(Object.hasOwn(baseClasses,model.classId))throw Error("Game equipment class overlaps canonical IDs");
- (stagedClasses[model.classId]??=[]).push(Number(id));
+ const key=model.classId;
+ const ids=stagedClasses[key]??=[...(baseClasses[key]??[])];
+ if(ids.includes(Number(id)))throw Error("Duplicate game equipment class ID");
+ ids.push(Number(id));
 }
 const classes=Object.freeze({...baseClasses,...Object.fromEntries(Object.entries(stagedClasses).map(([kind,ids])=>[kind,Object.freeze(ids)]))});
 const validId=id=>Number.isSafeInteger(id)&&id>=0&&typeof rifles[id]==="string";
