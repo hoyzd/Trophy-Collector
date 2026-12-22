@@ -94,3 +94,16 @@ test("Colorado atlas benchmark has real dry valley, enclosing relief and connect
  assert.ok(b.every(([x,z])=>x>0&&z<-10));
  for(let i=1;i<=5;i++)assert.equal(expansionSite("colorado",i).water,null);
 });
+
+
+test("Colorado near shore is exposed to the observer by physical terrain, not a painted lake",()=>{
+ const p=expansionSite("colorado",0),w=p.water;
+ assert.ok(w.z+w.rz<-10&&w.z+w.rz>-20);
+ assert.ok(w.x-w.rx>=5);
+ assert.ok(p.groves.some(g=>g.x<-8&&g.z>-25));
+ for(let i=1;i<20;i++){
+  const f=i/20,x=w.x*f,z=w.z*f;
+  assert.ok(expansionHeight(p,x,z)<1.46*(1-f)+.012*f,
+   "terrain hides the actual water surface at "+f);
+ }
+});
