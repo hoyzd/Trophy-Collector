@@ -10,6 +10,7 @@ import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmor
 import {readLocalProfile,exportLocalProfile,installLocalProfile,persistLocalProfile,prepareProfileRelease,saveKey} from "./v4LocalProfile.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
+import {hydrateAtlasAnimals} from "./atlasWildlife.js";
 import {ammoOptions,selectAmmoProfile} from "./v4AmmoProfiles.js";
 import {sightStyle,setSightStyle,sightOptions} from "./v4SightStyle.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
@@ -365,6 +366,7 @@ function render(page = 8) {
       <div class="wallet atlasWallet">${atlasWallet()}</div></header>
       <section class="atlasScreen">${page===12?regionalHub(s,atlasRegion,atlasActivity,atlasMission,atlasGear):
         page===13?regionalSelection(s,lastRegion):expeditionPage(s)}</section>`;
+    if(page===12)hydrateAtlasAnimals(main);
     return;
   }
   current = hunts[Math.min(s.next, 65)];
@@ -939,6 +941,7 @@ function updateAtlasBrief(focus){
   const fragment=document.createRange().createContextualFragment(display);
   const replacement=fragment.querySelector(".atlasBrief");
   map.querySelector(".atlasBrief").replaceWith(replacement);
+  hydrateAtlasAnimals(replacement);
   main.querySelector(".atlasWallet").innerHTML=atlasWallet();
   if(focus==="select")replacement.querySelector("select")?.focus({preventScroll:true});
   if(focus==="gear")replacement.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
