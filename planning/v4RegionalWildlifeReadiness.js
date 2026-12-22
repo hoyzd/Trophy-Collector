@@ -45,17 +45,24 @@ const nonMammalNames=Object.freeze({
  "canada-goose":["Branta canadensis","Canada goose"],
  "wild-turkey":["Meleagris gallopavo","Wild turkey"],
  "eastern-wild-turkey":["Meleagris gallopavo","Eastern wild turkey"],
+ "eastern-turkey-hen":["Meleagris gallopavo","Eastern wild turkey"],
+ "dusky-grouse-male":["Dendragapus obscurus","Dusky grouse"],
+ "dusky-grouse-female":["Dendragapus obscurus","Dusky grouse"],
+ "australian-emu":["Dromaius novaehollandiae","Emu"],
+ "mallard-hen":["Anas platyrhynchos","Mallard"],
+ "mallard-drake":["Anas platyrhynchos","Mallard"],
+ "rock-ptarmigan":["Lagopus muta","Rock ptarmigan"],
  "burmese-python":["Python bivittatus","Burmese python"],
  "green-anaconda":["Eunectes murinus","Green anaconda"]
 });
 const candidateRank={"source-only":1,"review-only":2};
-export function collectWildlifeReviewCandidates({mammalSources=[],stagedMammals=[],nonMammals=[],serpents=[],authoredCandidates=[],easternCandidates=[]}={}){
+export function collectWildlifeReviewCandidates({mammalSources=[],stagedMammals=[],nonMammals=[],serpents=[],authoredCandidates=[],easternCandidates=[],duskyCandidates=[],flightlessCandidates=[],birdFlightSources=[],birdFlightLods=[]}={}){
  const candidates=new Map(),invalid=[],identitiesByChecksum=new Map();
- function add(name,status,source,sha256,sourceRef){
+ function add(name,status,source,sha256,sourceRef,variant=null){
   if(!text(name)||!text(sourceRef)||!hex(sha256)){invalid.push({name,source,reason:"invalid-candidate-manifest"});return;}
   const known=identitiesByChecksum.get(sha256)??new Set();known.add(name);identitiesByChecksum.set(sha256,known);
   const list=candidates.get(name)??[];
-  list.push({name,status,source,sha256,sourceRef});candidates.set(name,list);
+  list.push({name,status,source,sha256,sourceRef,...(variant?{variant}:{})});candidates.set(name,list);
  }
  for(const p of arr(mammalSources)){
   if(!text(p?.species)||!text(p.slug)||!hex(p.sha256)||!text(p.license)||p.status!=="unreviewed-source"){
@@ -71,15 +78,57 @@ export function collectWildlifeReviewCandidates({mammalSources=[],stagedMammals=
   // A body is released only by the exact canonical runtime revision registry.
   add(p.species,"review-only","staged-mammal",p.sha256,p.file);
  }
- for(const [source,rows] of [["nonmammal",nonMammals],["serpent",serpents],["eastern-art",easternCandidates]])for(const p of arr(rows)){
+ for(const [source,rows] of [["nonmammal",nonMammals],["serpent",serpents],["eastern-art",easternCandidates],["dusky-original",duskyCandidates],["flightless",flightlessCandidates]])for(const p of arr(rows)){
   const identity=own(nonMammalNames,p?.id)?nonMammalNames[p.id]:null;
-  const eastern=p?.id==="eastern-wild-turkey";
-  const exactEasternArt=eastern&&source==="eastern-art"&&p.calibration==="Eastern M. g. silvestris adult male art candidate, source itself unclassified"&&p.status==="review-only"&&p.releaseReady===false&&text(p.provenance)&&text(p.license)&&hex(p.sourceSha256);
-  if(!identity||eastern&&!exactEasternArt||source==="eastern-art"&&!exactEasternArt||p.species!==identity[0]||!text(p.path)||!hex(p.sha256)||
+  const eastern=["eastern-wild-turkey","eastern-turkey-hen"].includes(p?.id),dusky=["dusky-grouse-male","dusky-grouse-female"].includes(p?.id),emu=p?.id==="australian-emu";
+  const reviewOnly=p?.status==="review-only"&&p.releaseReady===false;
+  const exactEasternArt=eastern&&source==="eastern-art"&&reviewOnly&&text(p.provenance)&&text(p.license)&&hex(p.sourceSha256)&&
+   (p.id==="eastern-wild-turkey"?p.calibration==="Eastern M. g. silvestris adult male art candidate, source itself unclassified":
+    p.sex==="Female"&&p.calibration==="Eastern M. g. silvestris adult female original torso/feathered neck/gray head and tail; unclassified same-species CC0 donor lower legs only; review-only");
+  const exactDusky=dusky&&source==="dusky-original"&&reviewOnly&&p.license==="original-project"&&text(p.provenance)&&hex(p.textureFixtureSha256)&&
+   p.sex===(p.id==="dusky-grouse-male"?"Male":"Female");
+  const exactEmu=emu&&source==="flightless"&&reviewOnly&&text(p.license)&&text(p.provenance)&&hex(p.sourceSha256);
+  const flightIds=["mallard-hen","mallard-drake","rock-ptarmigan"];
+  if(!identity||eastern&&!exactEasternArt||source==="eastern-art"&&!exactEasternArt||dusky&&!exactDusky||source==="dusky-original"&&!exactDusky||
+    emu&&!exactEmu||source==="flightless"&&!exactEmu||flightIds.includes(p.id)||p.species!==identity[0]||!text(p.path)||!hex(p.sha256)||
     !(text(p.license)&&hex(p.sourceSha256)||text(p.provenance))){
    invalid.push({name:p?.species??null,source,reason:"unrecognized-exact-candidate-identity"});continue;
   }
-  add(identity[1],"review-only",source,p.sha256,p.path);
+  const variant=exactEasternArt?{sex:p.id==="eastern-wild-turkey"?"Male":"Female",age:"Adult",season:null}:
+   exactDusky?{sex:p.sex,age:null,season:null}:null;
+  add(identity[1],"review-only",source,p.sha256,p.path,variant);
+ }
+ // Pair exact licensed adult source with independently generated LOD entry.
+ // Do not interpret a winter male Rock ptarmigan as Willow ptarmigan or as
+ // complete all-sex/all-season coverage. LOD triangle/clip evidence is not
+ // a professional visual review or anatomical acceptance.
+ const flightIdentity={
+  "mallard-hen":["Anas platyrhynchos","Mallard","Female"],
+  "mallard-drake":["Anas platyrhynchos","Mallard","Male"],
+  "canada-goose":["Branta canadensis","Canada goose","Unspecified adult"],
+  "rock-ptarmigan":["Lagopus muta","Rock ptarmigan","Male","Winter"]
+ };
+ const acceptedFlight=new Map(),sourceCounts=new Map();
+ for(const p of arr(birdFlightSources))sourceCounts.set(p?.id,(sourceCounts.get(p?.id)??0)+1);
+ for(const p of arr(birdFlightSources)){
+  const expected=own(flightIdentity,p?.id)?flightIdentity[p.id]:null;
+  if(!expected||sourceCounts.get(p.id)!==1||p.species!==expected[0]||p.sex!==expected[2]||(p.season??null)!==(expected[3]??null)||
+    p.license!=="CC BY 4.0"||p.releaseReady!==false||!hex(p.sha256)||!text(p.url)||!text(p.landing)||!nat(p.joints)||p.joints===0){
+   invalid.push({name:p?.species??null,source:"bird-flight-source",reason:"invalid-exact-sex-season-source"});continue;
+  }
+  const variant={sex:p.sex,age:p.sex==="Unspecified adult"||p.age==="Adult"?"Adult":null,season:p.season??null};
+  acceptedFlight.set(p.id,{p,expected,variant});
+  add(expected[1],"source-only","bird-flight-source",p.sha256,p.url,variant);
+ }
+ const lodCounts=new Map();for(const p of arr(birdFlightLods))lodCounts.set(p?.id,(lodCounts.get(p?.id)??0)+1);
+ for(const p of arr(birdFlightLods)){
+  const entry=acceptedFlight.get(p?.id);
+  if(!entry||lodCounts.get(p.id)!==1||p.releaseReady!==false||p.lod!==true||!hex(p.sha256)||p.joints!==entry.p.joints||
+    !nat(p.triangles)||p.triangles===0||!text(p.credit)||!p.credit.includes(entry.p.license)||
+    !["Call","Fly","Glide","Idle","Peck","Walk"].every(k=>nat(p.clips?.[k])&&p.clips[k]>0)){
+   invalid.push({name:p?.id??null,source:"bird-flight-lod",reason:"invalid-exact-paired-lod"});continue;
+  }
+  add(entry.expected[1],"review-only","bird-flight-lod",p.sha256,p.id+"@"+entry.p.sha256,entry.variant);
  }
  for(const p of arr(authoredCandidates)){
   if(!text(p?.species)||!hex(p.sha256)||p.reviewOnly!==true||p.liveRegistration!==false||
@@ -120,6 +169,14 @@ function manualEvidence(records,{slot,name,bodyVersion,buildId}){
  return arr(records).some(r=>r?.region===slot&&r.species===name&&r.bodyVersion===bodyVersion&&
   text(buildId)&&r.buildId===buildId&&r.approved===true&&r.manual===true&&text(r.reviewRef));
 }
+function candidateCohortCoverage(entries){
+ const reviewed=entries.filter(x=>x.status==="review-only"),variants=reviewed.map(x=>x.variant).filter(Boolean);
+ const unique=a=>[...new Set(a)].sort();
+ return {sexes:unique(variants.filter(x=>["Male","Female"].includes(x.sex)).map(x=>x.sex)),
+  adultSexes:unique(variants.filter(x=>x.age==="Adult"&&["Male","Female"].includes(x.sex)).map(x=>x.sex)),
+  seasonOnly:unique(variants.filter(x=>x.season).map(x=>x.season)),
+  juvenileCandidate:variants.some(x=>x.age==="Juvenile"),visualAcceptance:false};
+}
 function rosterEntry(label,slot,index,visualReviews,registry){
  const runtime=exactRuntime(label),best=bestCandidate(index,runtime.name),related=relatedCandidate(index,runtime.name);
  const familyLabels=reviewFamilies.find(f=>f.includes(runtime.name))??[];
@@ -139,7 +196,7 @@ function rosterEntry(label,slot,index,visualReviews,registry){
   // A current live exact model may be reused but does not grant release
   // readiness for a new region, nor an accepted new campaign roster.
   modelAvailable:!runtime.reason,manualVisualApproved,
-  candidate:best??null,candidateAlternatives:index.get(runtime.name)??[],relatedCandidate:related??null,relatedRuntimeName:relatedRuntime?.name??null};
+  candidate:best??null,candidateAlternatives:index.get(runtime.name)??[],candidateCohorts:candidateCohortCoverage(index.get(runtime.name)??[]),relatedCandidate:related??null,relatedRuntimeName:relatedRuntime?.name??null};
 }
 // Input is the actual staged legacyViewpointProfile() results from the
 // independent physical viewpoint module, not authored campaign labels or a

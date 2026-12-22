@@ -19,7 +19,7 @@ async function inputs(t){
   throw err;
  }
  const manifests=process.env.PHASE7_READINESS_MANIFESTS?JSON.parse(process.env.PHASE7_READINESS_MANIFESTS):{};
- const paths={mammalSources:"../dev/model-intake/expansion-batch-01.json",stagedMammals:"../src/assets/expansion/manifest.json",nonMammals:"../dev/model-intake/phase7-nonmammal/manifest.json",serpents:"../dev/model-intake/phase7-serpents/manifest.json",easternCandidates:"../dev/model-intake/phase7-eastern-turkey/manifest.json",authoredCandidates:["../dev/model-intake/pronghorn-original-manifest.json","../dev/model-intake/marmot-original-manifest.json"]};
+ const paths={mammalSources:"../dev/model-intake/expansion-batch-01.json",stagedMammals:"../src/assets/expansion/manifest.json",nonMammals:"../dev/model-intake/phase7-nonmammal/manifest.json",serpents:"../dev/model-intake/phase7-serpents/manifest.json",easternCandidates:["../dev/model-intake/phase7-eastern-turkey/manifest.json","../dev/model-intake/phase7-eastern-turkey/manifest-hen.json"],duskyCandidates:"../dev/model-intake/phase7-dusky-grouse/manifest.json",flightlessCandidates:"../dev/model-intake/phase7-flightless/manifest.json",birdFlightSources:"../dev/model-intake/phase7-bird-flight/sources.json",birdFlightLods:"../dev/model-intake/phase7-bird-flight/lod-report.json",authoredCandidates:["../dev/model-intake/pronghorn-original-manifest.json","../dev/model-intake/marmot-original-manifest.json"]};
  for(const [key,path] of Object.entries(paths))if(!Object.hasOwn(manifests,key)){
   manifests[key]=[];
   for(const file of Array.isArray(path)?path:[path])try{const manifest=JSON.parse(await readFile(new URL(file,import.meta.url),"utf8"));manifests[key].push(...(Array.isArray(manifest)?manifest:[manifest]));}

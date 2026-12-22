@@ -35,7 +35,7 @@ async function authored(t){
   mammalSources:"../dev/model-intake/expansion-batch-01.json",
   stagedMammals:"../src/assets/expansion/manifest.json",
   nonMammals:"../dev/model-intake/phase7-nonmammal/manifest.json",
-  serpents:"../dev/model-intake/phase7-serpents/manifest.json",easternCandidates:"../dev/model-intake/phase7-eastern-turkey/manifest.json",authoredCandidates:["../dev/model-intake/pronghorn-original-manifest.json","../dev/model-intake/marmot-original-manifest.json"]
+  serpents:"../dev/model-intake/phase7-serpents/manifest.json",easternCandidates:["../dev/model-intake/phase7-eastern-turkey/manifest.json","../dev/model-intake/phase7-eastern-turkey/manifest-hen.json"],duskyCandidates:"../dev/model-intake/phase7-dusky-grouse/manifest.json",flightlessCandidates:"../dev/model-intake/phase7-flightless/manifest.json",birdFlightSources:"../dev/model-intake/phase7-bird-flight/sources.json",birdFlightLods:"../dev/model-intake/phase7-bird-flight/lod-report.json",authoredCandidates:["../dev/model-intake/pronghorn-original-manifest.json","../dev/model-intake/marmot-original-manifest.json"]
  };
  for(const [key,path] of Object.entries(paths))if(!Object.hasOwn(manifests,key)){
   manifests[key]=[];
@@ -168,6 +168,34 @@ test("Eastern adult-male art candidate is distinguished from the generic source,
  assert.equal(collectWildlifeReviewCandidates({nonMammals:[e]}).candidates.size,0);
  const report=auditRegionalWildlifeReadiness(source),row=report.regions.find(r=>r.region==="ohio").roster.find(r=>r.label==="Eastern wild turkey");
  assert.equal(row.status,"review-only-candidate");assert.equal(row.modelAvailable,false);assert.equal(row.manualVisualApproved,false);
- assert.equal(row.candidate.sha256,e.sha256);
+ assert.ok(row.candidateAlternatives.some(x=>x.sha256===e.sha256));
+ if(source.manifests.easternCandidates.length>1){assert.deepEqual(new Set(row.candidateAlternatives.filter(x=>x.source==="eastern-art").map(x=>x.variant.sex)),new Set(["Male","Female"]));assert.equal(report.regions.find(r=>r.region==="ohio").roster.filter(x=>x.canonicalName==="Eastern wild turkey").length,1);assert.deepEqual(row.candidateCohorts.adultSexes,["Female","Male"]);assert.equal(row.candidateCohorts.juvenileCandidate,false);assert.equal(row.candidateCohorts.visualAcceptance,false);}
  assert.equal(report.regions.find(r=>r.region==="florida").roster.find(r=>r.label==="Osceola turkey").modelAvailable,false);
+});
+
+test("exact Dusky sex models, licensed flight LOD pairs and limited winter variant never inflate roster or approve a runtime",async t=>{
+ const source=await authored(t);if(!source)return;
+ const m=source.manifests;
+ if(!m.duskyCandidates?.length||!m.birdFlightSources?.length||!m.birdFlightLods?.length){t.skip("Independent bird variant manifests absent");return;}
+ const a=auditRegionalWildlifeReadiness(source),index=collectWildlifeReviewCandidates(m);
+ assert.deepEqual(new Set(index.candidates.get("Dusky grouse").map(x=>x.variant.sex)),new Set(["Male","Female"]));
+ assert.equal(index.candidates.get("Dusky grouse").every(x=>x.status==="review-only"),true);
+ for(const region of ["colorado","montana"]){
+  const row=a.regions.find(r=>r.region===region).roster.filter(x=>x.label==="Dusky grouse");
+  assert.equal(row.length,1);assert.equal(row[0].status,"review-only-candidate");assert.equal(row[0].modelAvailable,false);assert.equal(row[0].manualVisualApproved,false);assert.deepEqual(row[0].candidateCohorts.sexes,["Female","Male"]);assert.equal(row[0].candidateCohorts.juvenileCandidate,false);
+ }
+ const mallard=index.candidates.get("Mallard").filter(x=>x.source==="bird-flight-lod");
+ assert.deepEqual(new Set(mallard.map(x=>x.variant.sex)),new Set(["Male","Female"]));
+ assert.equal(index.candidates.get("Rock ptarmigan").find(x=>x.source==="bird-flight-lod").variant.season,"Winter");
+ const willow=a.regions.find(r=>r.region==="alaska").roster.find(x=>x.label==="Willow ptarmigan");
+ assert.equal(willow.modelAvailable,false);assert.equal(willow.candidate?.name,undefined);
+ const bad=collectWildlifeReviewCandidates({birdFlightSources:m.birdFlightSources.map((x,i)=>i?x:{...x,species:"Branta canadensis"}),birdFlightLods:m.birdFlightLods});
+ assert.ok(bad.invalid.length>=2);
+ const badSex=collectWildlifeReviewCandidates({duskyCandidates:[{...m.duskyCandidates[0],sex:"Female"}]});assert.equal(badSex.candidates.size,0);
+ if(m.flightlessCandidates?.length){
+  const emu=m.flightlessCandidates[0],row=a.regions.find(r=>r.region==="australian-outback").roster.find(x=>x.label==="Emu");
+  assert.equal(row.modelAvailable,false);
+  if(emu.license&&emu.provenance)assert.equal(row.status,"review-only-candidate");
+  else assert.ok(index.invalid.some(x=>x.source==="flightless"));
+ }
 });
