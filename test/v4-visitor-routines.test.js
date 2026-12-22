@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitorDecision,weatherHabitat,visitorVector,visitorResourceGoal} from "../src/v4WildlifeFoundation.js";
+import {visitorDecision,weatherHabitat,visitorVector,visitorResourceGoal,visitorShelterGoal} from "../src/v4WildlifeFoundation.js";
 const base={seed:"a".repeat(32),position:{x:0,z:-16},type:"deer",at:100,lastMeal:90,lastDrink:0,lastRest:90};
 test("thirst uses actual water and never drinks on dry ground",()=>{
  const water=(x,z)=>z<-17;
@@ -54,4 +54,13 @@ test("fatigued visitor can seek distant dry shelter before bedding",()=>{
  const arrived=visitorDecision({...input,position:result.goal});
  assert.equal(arrived.mode,"rest");
  assert.ok(arrived.duration>=14);
+});
+
+test("narrow tree shelter annulus is sampled directly and blocked cover rejected",()=>{
+ const position={x:0,z:-16},habitat={half:45,far:65},tree={x:0,z:-36,r:1,tree:true};
+ const d=(x,z)=>Math.hypot(x-tree.x,z-tree.z),clear=(x,z)=>d(x,z)>=1.8,shelter=(x,z)=>d(x,z)<4;
+ const goal=visitorShelterGoal(position,habitat,[tree],clear,shelter);
+ assert.ok(goal&&clear(goal.x,goal.z)&&shelter(goal.x,goal.z));
+ assert.equal(visitorShelterGoal(position,habitat,[tree],()=>false,shelter),null);
+ assert.equal(visitorShelterGoal(position,{half:15,far:27},[tree],clear,shelter),null);
 });
