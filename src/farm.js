@@ -6,7 +6,7 @@ import { decode, randomStream } from "./dna.js";
 import {personality,wildlifeRevision,weatherHabitat} from "./v4WildlifeFoundation.js";
 import {recordCameraVisit,validCameraHistory} from "./v4CameraHistory.js";
 import {habitatTick,validHabitatImprovement,habitatAttraction,habitatGrazing,habitatRest,habitatNutrition} from "./v4Habitat.js";
-import {ohioNavigationSpace,planNavigation,navigationSegmentClear,navigationAtX,roundNavigation} from "./v4Navigation.js";
+import {ohioNavigationSpace,planNavigation,navigationSegmentClear,navigationAtX,roundNavigation,navigationLength,navigationPosition} from "./v4Navigation.js";
 export const ohio = 7;
 export const locations = [
   "Crop field",
@@ -329,6 +329,15 @@ function navEndpoints(r){
  const depth=rangeAt(r.site,r.lane);
  return [{x:-r.span*r.dir,z:-depth-r.entry},{x:r.stop*r.dir,z:-depth},{x:r.span*r.dir,z:-depth-r.exit}].sort((a,b)=>a.x-b.x);
 }
+// Versioned opt-in: new routes travel actual metres. Existing saved
+// paths retain their original X-based clock until the next dispatch.
+export function farmPathLengths(r){
+ if(!r.arc||!r.nav)return {inbound:(r.span??12)+r.stop,outbound:(r.span??12)-r.stop};
+ const stop=r.nav.findIndex(p=>Math.abs(p.x-r.stop*r.dir)<1e-7&&Math.abs(p.z+rangeAt(r.site,r.lane))<1e-7);
+ if(stop<=0||stop>=r.nav.length-1)return {inbound:r.span+r.stop,outbound:r.span-r.stop};
+ const left=navigationLength(r.nav.slice(0,stop+1)),right=navigationLength(r.nav.slice(stop));
+ return r.dir===1?{inbound:left,outbound:right}:{inbound:right,outbound:left};
+}
 export function farmRoutePath(r,limits){
  if(!r.wideStop||!r.travel||r.food||r.water||r.peer||!limits||!Number.isFinite(r.entry)||!Number.isFinite(r.exit))return null;
  const area=farmNavSpace(r,limits),[a,stop,b]=navEndpoints(r);
@@ -338,16 +347,17 @@ export function farmRoutePath(r,limits){
  // legs. Their shared stop is never moved by curve smoothing.
  const first=roundNavigation(one,area,{padding:navPadding,maxPoints:10}),last=roundNavigation(two,area,{padding:navPadding,maxPoints:10});
  const path=[...first,...last.slice(1)];
- if(path.length>20||path.some((p,i)=>i&&p.x<=path[i-1].x+.01))return null;
+ if(path.length>20||path.some((p,i)=>i&&Math.hypot(p.x-path[i-1].x,p.z-path[i-1].z)<.01)||navigationLength(path)>r.span*3)return null;
  return path;
 }
 function validFarmNav(r){
- if(r.nav===undefined)return true;
+ if(r.nav===undefined)return r.arc===undefined;
+ if(r.arc!==undefined&&r.arc!==true)return false;
  if(!r.wideStop||r.food||r.water||r.peer||!Array.isArray(r.nav)||r.nav.length<3||r.nav.length>20||!Number.isFinite(r.entry)||!Number.isFinite(r.exit))return false;
  const path=r.nav,expected=navEndpoints(r),depth=rangeAt(r.site,r.lane),h=habitats[r.site];
  const same=(a,b)=>Math.abs(a.x-b.x)<1e-7&&Math.abs(a.z-b.z)<1e-7;
- if(!path.every((p,i)=>p&&Object.keys(p).length===2&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(!i||p.x>path[i-1].x+.01)))return false;
- if(!same(path[0],expected[0])||!same(path.at(-1),expected[2])||!path.some(p=>same(p,expected[1])))return false;
+ if(!path.every((p,i)=>p&&Object.keys(p).length===2&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(!i||(r.arc?Math.hypot(p.x-path[i-1].x,p.z-path[i-1].z)>.009:p.x>path[i-1].x+.01))))return false;
+ if(!same(path[0],expected[0])||!same(path.at(-1),expected[2])||!path.some(p=>same(p,expected[1]))||r.arc&&navigationLength(path)>r.span*3)return false;
  const area=farmNavSpace(r,[h.near-depth,h.far-depth]);
  return path.every((p,i)=>p.z>=-h.far&&p.z<=-h.near&&(!i||navigationSegmentClear(path[i-1],p,area,navPadding)));
 }
@@ -437,7 +447,7 @@ function route(w,a,at,first,counts,leader){
   };
   if(wideStop&&!leader&&!a.injury){
     const path=farmRoutePath(a.trip,[low,high]);
-    if(path)a.trip.nav=path;
+    if(path){a.trip.nav=path;a.trip.arc=true;}
   }
   // Younger animals are more likely to walk straight in. A wary buck
   // checks the clearing before leaving cover, especially after a disturbance.
@@ -505,7 +515,7 @@ export function alertDeer(r,now,duration){
   if(r.graze&&r.graze.stopped===undefined&&now>=r.graze.at&&now<r.graze.at+r.graze.duration)r.graze.stopped=now;
   r.alertUntil=now+duration;
 }
-export const arrived=r=>r.start+((r.span??12)+r.stop)/r.speed+(r.listen?.duration??0);
+export const arrived=r=>r.start+farmPathLengths(r).inbound/r.speed+(r.listen?.duration??0);
 const departure=r=>arrived(r)+r.wait;
 
 // A saved, bounded feeding bout advances along the already reserved dry
@@ -542,7 +552,7 @@ function validGrazing(r,now){
 }
 // Preserve the original site while a resumed rig is queued. The injury
 // resolver retires the animal once. Outside Ohio, keep the normal timeout.
-const finish=r=>r.fade!==undefined ? r.bolt+recoverySeconds : departure(r)+(r.bolt===undefined?0:.275)+((r.span??12)+(r.turn?r.stop:-r.stop))/r.speed+(r.pause?.duration??0);
+const finish=r=>r.fade!==undefined ? r.bolt+recoverySeconds : departure(r)+(r.bolt===undefined?0:.275)+(r.turn?farmPathLengths(r).inbound:farmPathLengths(r).outbound)/r.speed+(r.pause?.duration??0);
 
 // Reassess at the clearing, using conditions on arrival, not on departure
 // from cover. Retain the decision so switching cameras cannot change it.
@@ -617,7 +627,7 @@ export function position(trip, now) {
   const fatigue=braking ? unit((launch-.55-spanTime+braking)/braking) : 0;
   const delay=ramp*(1-ramp/1.1)+.42*braking*fatigue*fatigue;
   const elapsed=now-start-delay-(since>0?Math.min(since,check.duration):0);
-  const approach=(span+stop)/speed;
+  const legs=farmPathLengths(trip),approach=legs.inbound/speed;
   const away=elapsed-approach-wait;
   const stopTime=trip.pause ? away-trip.pause.distance/speed : -1;
   const scanning=listening || (stopTime>=0 && stopTime<trip.pause.duration);
@@ -626,8 +636,8 @@ export function position(trip, now) {
   const inbound=elapsed<approach;
   const distance=speed*(inbound?elapsed:Math.max(0,walked));
   let progress=distance,velocity=trip.bolt===undefined?speed:speed*ramp/.55*(1-.84*fatigue);
-  if(fading && (now>=trip.bolt+trip.fade || !inbound && progress>span-stop)){
-    if(!inbound)progress=Math.min(progress,span-stop);
+  if(fading && (now>=trip.bolt+trip.fade || !inbound && progress>legs.outbound)){
+    if(!inbound)progress=Math.min(progress,legs.outbound);
     velocity=0;
   }
   if(trip.travel && !resting){
@@ -635,7 +645,7 @@ export function position(trip, now) {
     // trapezoidal speed profile gives exactly the scheduled stop distance,
     // even when the player reloads or switches viewpoints mid-stride.
     const pause=inbound?check:trip.pause;
-    const end=inbound||trip.turn?span+stop:span-stop;
+    const end=inbound||trip.turn?legs.inbound:legs.outbound;
     const from=pause && distance>=pause.distance?pause.distance:0;
     const to=pause && !from?pause.distance:end;
     const length=to-from, ramp=Math.min(.92*speed,.22*length);
@@ -651,7 +661,7 @@ export function position(trip, now) {
   if(!inbound&&trip.graze){
     // Start departure at the last feeding position; scale the remaining
     // travel continuously to the original endpoint and finish clock.
-    const length=span-stop;
+    const length=legs.outbound;
     if(away<0){progress=grazing.distance;velocity=grazing.speed;}
     else{progress=grazing.distance+progress*(1-grazing.distance/length);velocity*=1-grazing.distance/length;}
   }
@@ -665,11 +675,14 @@ export function position(trip, now) {
   const angle=delta*scale;
   const depth=rangeAt(site,lane)+offset*.5*(1-Math.cos(angle));
   const slope=offset*.5*dir*scale*Math.sin(angle);
-  const nav=trip.nav?navigationAtX(trip.nav,x):null;
+  const along=inbound?progress:legs.inbound+(trip.turn?-progress:progress);
+  const arcDistance=trip.arc?(dir===1?along:legs.inbound+legs.outbound-along):undefined;
+  const nav=trip.arc?navigationPosition(trip.nav,arcDistance):trip.nav?navigationAtX(trip.nav,x):null;
   return {
-    x,
+    x:trip.arc?nav.x:x,
     z: trip.water ? bank(x) : nav?.z??-depth,
     yaw:nav?.yaw??Math.atan(slope),
+    ...(trip.arc?{arcDistance:Math.max(0,Math.min(legs.inbound+legs.outbound,arcDistance))}:{}),
     turn:turn*turn*(3-2*turn),scanning,
     fold:folded(trip,now),
     resting,
@@ -682,7 +695,7 @@ export function position(trip, now) {
 export function flush(a, now, speed) {
   const trip = a.trip;
   if(trip.until!==undefined)return;
-  const { x,turn } = position(trip, now);
+  const { x,turn,arcDistance } = position(trip, now);
   // The original arrival clock determines the current bedding pose. A
   // reversed stop changes that clock; wake before mirroring the route.
   wake(trip,now);
@@ -694,7 +707,8 @@ export function flush(a, now, speed) {
   }
   for(const key of ["travel","listen","pause","turn","peer","spar","decision","graze"])delete trip[key];
   trip.entered??=trip.start;
-  trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;
+  const travel=trip.arc?(trip.dir===1?arcDistance:navigationLength(trip.nav)-arcDistance):(trip.span??12)+x*trip.dir;
+  trip.start = now - travel / speed;
   trip.wait = trip.rise ? Math.max(0,trip.rise.at+.82-now) : 0;
   delete trip.alertUntil;
   trip.speed = speed;
@@ -822,7 +836,7 @@ export function updateFarm(w, now = w.seconds) {
         // before calculating a second safe strip in the same clearing.
         // The leader has not entered yet; reserve the original narrow
         // family geometry rather than changing a visible path later.
-        delete r.nav;
+        delete r.nav;delete r.arc;
         r.entry*=.04; r.exit*=.04;
         route(w,partner,now,undefined,counts,r);
         if(partner.trip.until===undefined){

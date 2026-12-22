@@ -154,7 +154,7 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
   a.watching=T.MathUtils.damp(a.watching??0,alert?1:0,7,dt);
   const trot=visitor?.trot??smooth(speed,.95,1.65);
   const stride=farm ? .65+.36*trot+.83*a.running : visitor ? .49+.36*trot+.72*a.running : .49+.45*run;
-  const cadence=speed/Math.cos(q.yaw)/(stride*.92*a.genes.unit);
+  const cadence=speed/(trip.arc?1:Math.max(.2,Math.cos(q.yaw)))/(stride*.92*a.genes.unit);
   a.stride=(a.stride??a.phase)+dt*(speed?Math.min(4.8,cadence):1);
   const inertia=T.MathUtils.damp(a.pace??speed,speed,5,dt);
   a.pace=inertia;

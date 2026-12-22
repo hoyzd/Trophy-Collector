@@ -284,3 +284,26 @@ test("Ohio path planning respects exact stop and can reject a blocked reserved r
  assert.equal(farmRoutePath({...trip,water:true},[-9,9]),null);
  assert.equal(farmRoutePath(trip,[0,0]),null);
 });
+
+test("new Ohio paths use real travel distance even when a route doubles back",async()=>{
+ const {farmPathLengths}=await import("../src/farm.js");
+ const {rangeAt}=await import("../src/landscape.js");
+ const z=-rangeAt(0,.5),trip={site:0,span:82,dir:1,speed:1,lane:.5,stop:12,entry:0,exit:0,travel:true,wideStop:true,wait:24,start:0,arc:true,
+ nav:[{x:-82,z},{x:-20,z:z-8},{x:-24,z:z-12},{x:12,z},{x:82,z}]};
+ const lengths=farmPathLengths(trip);
+ assert.ok(lengths.inbound>94);
+ assert.equal(arrived(trip),lengths.inbound);
+ for(let t=3;t<lengths.inbound-3;t+=.2){
+  const p=position(trip,t),q=position(trip,t+.001);
+  assert.ok(Math.hypot(q.x-p.x,q.z-p.z)<.0011);
+  assert.deepEqual(position(JSON.parse(JSON.stringify(trip)),t),p);
+ }
+ const at=63,p=position(trip,at),a={trip};
+ flush(a,at,3);
+ const q=position(trip,at);
+ assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<1e-8);
+});
+test("legacy monotonic route timing remains unchanged until redispatch",()=>{
+ const trip={site:0,span:82,dir:1,speed:1,lane:.5,stop:12,entry:0,exit:0,travel:true,wideStop:true,wait:24,start:0};
+ assert.equal(arrived(trip),94);
+});
