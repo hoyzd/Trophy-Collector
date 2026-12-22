@@ -38,6 +38,7 @@ with sync_playwright() as pw:
           const forms=[['Adult male','Male',cfg.matureMonths,dna],['Adult female','Female',cfg.matureMonths,dna],['Juvenile','Male',Math.max(1,Math.floor(cfg.matureMonths*.12)),dna],['Albino review','Male',cfg.matureMonths,mutation]];
           const outputs=[],views=[];
           const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(568,320,false);renderer.outputColorSpace=T.SRGBColorSpace;
+          renderer.debug.onShaderError=(gl,program,vs,fs)=>{throw Error("Phenotype shader compile: "+gl.getProgramInfoLog(program)+" / "+gl.getShaderInfoLog(vs)+" / "+gl.getShaderInfoLog(fs));};
           const camera=new T.OrthographicCamera(-1,1,1,-1,.01,50);
           const male=candidatePhenotype(row.id,{seed,dna,sex:'Male',months:cfg.matureMonths});
           const female=candidatePhenotype(row.id,{seed,dna,sex:'Female',months:cfg.matureMonths});
@@ -61,7 +62,11 @@ with sync_playwright() as pw:
             if(!measured||measured.trophyScore!==null||measured.rarity!==null)throw Error('No valid measured visible span or fake reward label');
             renderer.render(scene,camera);renderer.getContext().finish();
             if(renderer.getContext().isContextLost()||renderer.info.render.triangles<2000)throw Error('Invalid phenotype draw');
-            views.push({label,png:renderer.domElement.toDataURL()});
+            const evidence=document.createElement("canvas");evidence.width=568;evidence.height=320;
+            const ec=evidence.getContext("2d");ec.drawImage(renderer.domElement,0,0);const pixels=ec.getImageData(0,0,568,320).data;let visible=0;
+            for(let i=0;i<pixels.length;i+=4*7){if(Math.abs(pixels[i]-pixels[0])+Math.abs(pixels[i+1]-pixels[1])+Math.abs(pixels[i+2]-pixels[2])>25)visible++;}
+            if(visible<5)throw Error("No visible phenotype pixels "+row.id+" / "+label);
+            views.push({label,png:evidence.toDataURL()});
             ctx.drawImage(renderer.domElement,x,y);ctx.fillStyle='white';ctx.font='16px sans-serif';ctx.fillText(label+' / '+p.pigment,x+10,y+23);
             ctx.fillText(measured.modelSpanM.map(n=>n.toFixed(2)).join(' × ')+' m / review span',x+10,y+46);
             outputs.push({label,pigment:p.pigment,scale:p.scale,span:measured.modelSpanM});
