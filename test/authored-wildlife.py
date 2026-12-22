@@ -5,6 +5,15 @@ from playwright.sync_api import sync_playwright
 out=Path("candidate-review")
 out.mkdir(exist_ok=True)
 name=os.environ.get("SPECIES","Buffalo")
+# Generate the revised candidate only in the isolated review job; do not
+# replace shipped assets until the rendered mesh has been approved.
+if name not in {"Buffalo","Bushpig","Ostrich"}:
+    raise ValueError("Unsupported authored candidate")
+import subprocess, shutil
+subprocess.run(["node","--input-type=module","-e",
+    "import {generate} from './dev/authoredWildlife.mjs'; import {writeFileSync} from 'node:fs'; const name=process.argv[1]; const result=generate(name); writeFileSync('src/assets/'+name.toLowerCase()+'-v2.glb',result.bytes); console.log(JSON.stringify(result.stats));",
+    name],check=True)
+shutil.copyfile("src/assets/"+name.lower()+"-v2.glb",out/(name.lower()+"-refined.glb"))
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--enable-unsafe-swiftshader"])
     page=browser.new_page(viewport={"width":1280,"height":1080},device_scale_factor=1,service_workers="block")
