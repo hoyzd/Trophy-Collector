@@ -147,10 +147,11 @@ export function createLegacyContractEventValidator({species,validateArtifact}={}
 // Construct exclusively from the reviewed runtime launch with an authoritative
 // current-site getter. Caller wires only existing unobstructed field callbacks;
 // raw payload recording is deliberately not part of the returned interface.
-export function createLegacyFieldProofSession({state,job,id:sessionId,species,readSite,evaluateObjective,validateArtifact}={}){
+export function createLegacyFieldProofSession({state,job,id:sessionId,species,readSite,evaluateObjective,validateArtifact,consumeArtifactWitness}={}){
  if(!plain(state)||state.version!==2||!plain(state.freeHunt)||!job||job.readiness!=="reviewed"||
     !regionIndex(job.region)||!id(sessionId)||!Array.isArray(job.objective?.requirements)||!job.objective.requirements.length||
-    typeof readSite!=="function"||typeof evaluateObjective!=="function"||typeof validateArtifact!=="function")return null;
+     typeof readSite!=="function"||typeof evaluateObjective!=="function"||typeof validateArtifact!=="function"||
+    job.objective.requirements.some(r=>r.kind==="evidence")&&typeof consumeArtifactWitness!=="function")return null;
  const validate=createLegacyContractEventValidator({species,validateArtifact});
  if(!validate)return null;
  const account=state.freeHunt,region=job.region,events=[],harvests=new Set();
@@ -254,7 +255,7 @@ export function createLegacyFieldProofSession({state,job,id:sessionId,species,re
   evidence(artifact){
    const c=context();
    if(closed||!c||!artifact||artifact.region!==region||artifact.site!==c.observation.site||
-      validateArtifact(state,job,artifact)!==true)return false;
+      validateArtifact(state,job,artifact)!==true||typeof consumeArtifactWitness!=="function"||consumeArtifactWitness(artifact,job)!==true)return false;
    return record({version:1,kind:"evidence",region,species:artifact.species,observation:c.observation,artifact});
   },
   finish(){

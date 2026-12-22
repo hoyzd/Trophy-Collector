@@ -41,7 +41,7 @@ function session(x,requirements,opts={}){
  const job={region:7,site:x.w.farm.site,readiness:"reviewed",objective:{protect:requirements.some(r=>r.kind==="harvest")?[]:["Whitetail"],requirements}};
  const id="legacy-field-fixture-"+serial++;
  const validateArtifact=opts.validateArtifact??(()=>false);
- const args={state:x.state,job,id,species,readSite:()=>x.w.farm.site,evaluateObjective:evaluateFixture,validateArtifact,...opts};
+ const args={state:x.state,job,id,species,readSite:()=>x.w.farm.site,evaluateObjective:evaluateFixture,validateArtifact,consumeArtifactWitness:()=>false,...opts};
  return {job,b:createLegacyFieldProofSession(args),validate:createLegacyContractEventValidator({species,validateArtifact})};
 }
 test("only a real live resident with two actual camera exposures satisfies exact age, point and range facts",()=>{
