@@ -19,13 +19,16 @@
       0.20274436143590846
     ]
   ],
-  "sha256": "9ab05e6b16e8000d8385c4e9d1bda8412890d82c88682fa59312fc978e5a2a85",
+  "sha256": "5f2ed19871ffad67dcdef398772337a14bae4f7b6a6c7248c902e9bf4167eb56",
   "reviewOnly": true,
   "liveRegistration": false,
   "provenance": "Original Trophy Collector anatomically authored geometry and pigment; no external donor",
   "generator": "dev/model-intake/build_pronghorn.mjs",
   "sourcePath": "dev/authoredWildlife.mjs",
-  "sourceCommit": "b6506fd9776874356ebe296217fcefc516ba507b",
+  "sourceCommit": "ff4b9a4e32746aca08702a5aec38d9d33ac08861",
   "licensing": "Original game asset",
-  "visualAcceptance": false
+  "visualAcceptance": false,
+  "previousReviewSha256": "9ab05e6b16e8000d8385c4e9d1bda8412890d82c88682fa59312fc978e5a2a85",
+  "previousSourceCommit": "b6506fd9776874356ebe296217fcefc516ba507b",
+  "sourceRevision": "pronghorn-original-review-2"
 }
