@@ -12,6 +12,7 @@ on:
       - 'dev/model-intake/*expansion*'
       - '.github/workflows/phase7-model-candidates.yml'
       - 'test/phase7-candidate-browser.py'
+      - 'test/phase7-rig-review.js'
 permissions:
   contents: read
 jobs:

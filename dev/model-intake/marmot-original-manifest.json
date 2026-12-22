@@ -26,6 +26,7 @@
   "generator": "dev/model-intake/build_marmot.mjs",
   "sourcePath": "dev/authoredWildlife.mjs",
   "sourceRevision": "marmot-original-review-1",
+  "sourceCommit": "fd2b0d4198be726f8e78d56c191f5129127b4a43",
   "licensing": "Original game asset",
   "visualAcceptance": false,
   "alternativeTo": "Existing upright seated Marmot donor; same canonical species"
