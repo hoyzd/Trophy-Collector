@@ -19,11 +19,11 @@
         12
       ],
       [
-        7,
+        4,
         17
       ],
       [
-        7,
+        5,
         23
       ]
     ],
@@ -65,7 +65,9 @@
       "Review revised body proportions in side and three-quarter views and animated gait"
     ],
     "torsoLengthExtra": 0.2,
-    "gaitScale": 0.83
+    "gaitScale": 0.83,
+    "limbFollowColumns": true,
+    "boundedTailWeights": true
   },
   "dall-sheep": {
     "height": 1.04,

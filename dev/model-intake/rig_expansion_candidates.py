@@ -99,7 +99,7 @@ def factory(row,cfg):
             if cfg['style']=='upright' and u>30 and 9<v<16 and abs(z)>half*scale*.19:
                 label='Fore'+side
                 blend(label,smooth(u,30,36));blend(label+'Knee',smooth(v,10,13));blend(label+'Foot',smooth(u,38,43))
-            elif u<cfg['tail'][0][0]-1 and v>cfg['tail'][0][1]-3:
+            elif u<cfg['tail'][0][0]-1 and v>cfg['tail'][0][1]-3 and (not cfg.get('boundedTailWeights') or v<max(t[1] for t in cfg['tail'])+4):
                 blend('Tail',1-smooth(u,cfg['tail'][0][0]-5,cfg['tail'][0][0]+1))
                 if len(cfg['tail'])>1:blend('TailMid',1-smooth(u,cfg['tail'][1][0]-3,cfg['tail'][1][0]+2))
                 if len(cfg['tail'])>2:blend('Brush',1-smooth(u,1,4))
@@ -113,6 +113,15 @@ def factory(row,cfg):
                     label=key.title()+side
                     width=5.5 if cfg['style']=='hare' else 5.
                     column=sum(cell[0] for cell in chain)/3
+                    if cfg.get('limbFollowColumns'):
+                        # Actual hind hooves lie behind the upper anchor;
+                        # following measured longitudinal joint sections
+                        # prevents part of the hoof from clinging to Spine.
+                        for a,b in zip(chain,chain[1:]):
+                            if v<=b[1]:
+                                t=max(0.,min(1.,(v-a[1])/max(1.,b[1]-a[1])))
+                                column=a[0]+(b[0]-a[0])*t;break
+                        else:column=chain[-1][0]
                     influence=1-smooth(abs(u-column),width,width+4)
                     upper=smooth(v,cfg['legStart']-2,cfg['legStart']+3)
                     knee=smooth(v,chain[1][1]-2.5,chain[1][1]+2.5)

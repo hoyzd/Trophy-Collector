@@ -53,4 +53,13 @@ class Reconstruction(unittest.TestCase):
             p=r(m['attributes']['POSITION']);f=r(m['indices']).reshape(-1,3)
             self.assertEqual(len(np.unique(f)),len(p))
             roots=report['reviewRootsHeadCm'];self.assertLess(roots[0][2],-6);self.assertGreater(roots[1][2],6)
+    def test_bighorn_low_hind_leg_never_uses_tail_or_spine(self):
+        root=Path(os.environ.get('PHASE7_CANDIDATE_ROOT','candidate-output'))
+        d,_,r=read_glb(root/'animated-candidates'/'bighorn-sheep.glb')
+        a=d['meshes'][0]['primitives'][0]['attributes'];p=r(a['POSITION']);j=r(a['JOINTS_0']);w=r(a['WEIGHTS_0'])
+        low=(p[:,0]<-.35)&(p[:,1]<.12)
+        self.assertGreater(np.count_nonzero(low),100)
+        names=[d['nodes'][k]['name'] for k in d['skins'][0]['joints']]
+        bad=[i for i,n in enumerate(names) if n.startswith('Tail') or n=='Spine']
+        self.assertFalse(np.any(np.isin(j[low],bad)&(w[low]>1e-5)))
 if __name__=='__main__':unittest.main()
