@@ -230,13 +230,15 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   // without their optional alpha textures. Do not scale a sapling source
   // into a mature tree: use it for natural understory/young growth only.
   if(extra&&(extra.treeKind==="conifer"||extra.treeKind==="alpine")){
-    trees=trees.map(([x,h,z],i)=>i%3===0?[x,Math.min(h*.56,4.2),z,1+(i*7+extra.site)%3]:[x,h,z,0]);
+    trees=trees.map(([x,h,z],i)=>i%3===0?[x,Math.min(h*.56,4.2),z,1+(i*7+extra.site)%3]:[x,h,z,4+((i+extra.site)%2)]);
   }
 
-  for(const [x,h,z,card] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*(card?.022:.057),tree:true});
+  const juvenile=card=>card>=1&&card<=3;
+  const cardKey=card=>juvenile(card)?"pine-card-"+card:"mature-pine-"+(card-3);
+  for(const [x,h,z,card] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*(juvenile(card)?.022:.057),tree:true});
   const trunks=batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
     let [x, h, z, card] = trees[i];
-    const r=h*(card?.022:.056);return [x, h / 2, z, r, h, r, 0x543c28];
+    const r=h*(juvenile(card)?.022:card>=4?.035:.056);return [x, h / 2, z, r, h, r, 0x543c28];
   });
   if(!["conifer","alpine","palm"].includes(extra?.treeKind))batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
     let [x, h, z] = trees[i >> 2];
@@ -253,9 +255,9 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     ];
   });
   const saplingMaterials=[];
-  const textured=extra?trees.filter(([, , ,card])=>card&&scenery?.["pine-card-"+card]):[];
-  for(let card=1;card<=3;card++){
-    const asset=scenery?.["pine-card-"+card],set=textured.filter(t=>t[3]===card);
+  const textured=extra?trees.filter(([, , ,card])=>card&&scenery?.[cardKey(card)]):[];
+  for(let card=1;card<=5;card++){
+    const asset=scenery?.[cardKey(card)],set=textured.filter(t=>t[3]===card);
     if(!asset||!set.length)continue;
     const mesh=new T.InstancedMesh(asset.geometry,asset.material.clone(),set.length);
     set.forEach(([x,h,z],i)=>{
@@ -265,7 +267,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     });
     scene.add(mesh);saplingMaterials.push(mesh.material);
   }
-  const modeled=extra?trees.filter(t=>!t[3]||!scenery?.["pine-card-"+t[3]]):trees;
+  const modeled=extra?trees.filter(t=>!t[3]||!scenery?.[cardKey(t[3])]):trees;
   const closeTree=extra?modeled.filter(([x,h,z])=>Math.abs(x)<45&&z>-75):modeled;
   const farTree=extra?modeled.filter(([x,h,z])=>Math.abs(x)>=45||z<=-75):[];
   if(extra?.treeKind==="palm"){
@@ -515,7 +517,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     motes.position.x = Math.sin(t * 0.24) * 2;
     pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
   };
-  return Object.assign(animate,{height,obstacles,habitat,texturedSaplings:textured.length,setWeather(sky){if(habitat)skyTarget=sky;},
+  return Object.assign(animate,{height,obstacles,habitat,texturedSaplings:textured.filter(t=>juvenile(t[3])).length,texturedMaturePines:textured.filter(t=>!juvenile(t[3])).length,setWeather(sky){if(habitat)skyTarget=sky;},
     blocked(ray,distance){
       const old=ray.far;
       ray.far=distance;

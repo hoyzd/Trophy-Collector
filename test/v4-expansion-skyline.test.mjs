@@ -10,15 +10,15 @@ test("mountain scenery has distinct bounded continuous profiles and snowlines",(
   if(!ridge.length)continue;
   assert.equal(ridge.length,3);
   for(const layer of ridge){
-   assert.equal(layer.rows.length,8);
+   assert.equal(layer.rows.length,13);
    for(const row of layer.rows){
-    assert.equal(row.length,225);
+    assert.equal(row.length,289);
     for(const [i,v] of row.entries()){
      assert.ok(Object.values(v).every(Number.isFinite)&&v.snow>=0&&v.snow<=1);
      assert.ok(v.z<-p.far&&(!i||v.x>row[i-1].x));
     }
    }
-   const crest=layer.rows.at(-1);const max=Math.max(...crest.map(v=>v.y));
+   const crest=layer.rows.at(-1);assert.ok(layer.rows[0].every((v,i)=>v.z-crest[i].z>20));const max=Math.max(...crest.map(v=>v.y));
    assert.ok(crest.every((v,i)=>!i||Math.abs(v.y-crest[i-1].y)<max*.14));
    crests.add(JSON.stringify(crest.map(v=>v.y.toFixed(3))));
   }
