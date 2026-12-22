@@ -24,10 +24,15 @@ const schedule=Object.freeze({
 });
 const regionRank=id=>campaignEconomyOrder.indexOf(id);
 
-export function classMilestonePassed(requiredClass,region,completedGates){
- if(!own(schedule,requiredClass)||!natural(completedGates)||completedGates>5)return false;
- const [unlock,gate]=schedule[requiredClass],here=regionRank(region),there=regionRank(unlock);
+export const campaignClassMilestones=()=>clone(schedule);
+const stableReleasedModelIds=new Set([0,1,2,3,4,5,6,7,8]);
+function milestonePassed(milestone,region,completedGates){
+ if(!Array.isArray(milestone)||milestone.length!==2||!natural(milestone[1])||milestone[1]>5||!natural(completedGates)||completedGates>5)return false;
+ const [unlock,gate]=milestone,here=regionRank(region),there=regionRank(unlock);
  return here>=0&&there>=0&&(there<here||there===here&&gate<=completedGates);
+}
+export function classMilestonePassed(requiredClass,region,completedGates,milestones=schedule){
+ return milestonePassed(own(milestones,requiredClass)?milestones[requiredClass]:null,region,completedGates);
 }
 
 // A conservative, non-mutating wallet witness. Existing legitimate purchases
@@ -35,7 +40,7 @@ export function classMilestonePassed(requiredClass,region,completedGates){
 // For a new purchase we require BOTH the story class milestone and game XP,
 // then use canonical CR pricing and buy. Trophy credits, free grants from the
 // 50-region concept and hypothetical unreleased equipment are never credited.
-export function auditGearAtContract(account,requiredClass,{region,completedGates,modelsByClass=expansionWeaponModels()}={}){
+export function auditGearAtContract(account,requiredClass,{region,completedGates,modelsByClass=expansionWeaponModels(),classMilestones=schedule,modelMilestones={}}={}){
  if(regionRank(region)<0||!natural(completedGates)||completedGates>5)return {ok:false,reason:"invalid-milestone"};
  if(!account||!natural(account.credits)||!natural(account.xp)||!Array.isArray(account.gear)||!Array.isArray(account.harvests))
   return {ok:false,reason:"invalid-account"};
@@ -49,8 +54,15 @@ export function auditGearAtContract(account,requiredClass,{region,completedGates
  if(!compatible.length)return {ok:false,reason:"runtime-launch-restricted"};
  const owned=compatible.filter(id=>!!account.gear[id]);
  if(owned.length)return {ok:true,reason:null,account:clone(account),model:owned[0],spent:0};
- if(!classMilestonePassed(requiredClass,region,completedGates))return {ok:false,reason:own(schedule,requiredClass)?"late-story-unlock":"missing-class-milestone"};
- const prices=compatible.map(id=>({id,price:cost(account,id)})).filter(m=>natural(m.price));
+ if(!classMilestonePassed(requiredClass,region,completedGates,classMilestones))return {ok:false,reason:own(classMilestones,requiredClass)?"late-story-unlock":"missing-class-milestone"};
+ // Existing stable game model IDs retain their established XP/CR purchase rules.
+ // A later added model needs an explicit reviewed story milestone; class
+ // membership alone must not turn a future regional unlock into an early one.
+ const reviewed=compatible.filter(id=>stableReleasedModelIds.has(id)||own(modelMilestones,id));
+ if(!reviewed.length)return {ok:false,reason:"missing-model-milestone"};
+ const modelEligible=reviewed.filter(id=>!own(modelMilestones,id)||milestonePassed(modelMilestones[id],region,completedGates));
+ if(!modelEligible.length)return {ok:false,reason:"late-model-unlock"};
+ const prices=modelEligible.map(id=>({id,price:cost(account,id)})).filter(m=>natural(m.price));
  if(!prices.length)return {ok:false,reason:"no-credit-acquisition"};
  const priced=prices.filter(m=>unlocked(account,m.id)).sort((a,b)=>a.price-b.price||a.id-b.id);
  if(!priced.length)return {ok:false,reason:"xp-locked"};
@@ -88,7 +100,7 @@ function checkedDraft(draft,id,seen){
 // Beyond the first blocker, later rows report a conditional lower-bound
 // projection (regular rewards assuming preceding jobs were resolved; missing
 // trophies contribute zero). These are diagnostics, never progression grants.
-export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByClass=expansionWeaponModels()}={}){
+export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByClass=expansionWeaponModels(),classMilestones=schedule,modelMilestones={}}={}){
  if(!Array.isArray(drafts)||drafts.length!==20||!Array.isArray(catalog)||catalog.length!==20)throw Error("Expected all 20 regions");
  const byId=new Map(drafts.map(d=>[d?.definition?.id,d])),byCatalog=new Map(catalog.map(r=>[r?.id,r]));
  if(byId.size!==20||byCatalog.size!==20)throw Error("Duplicate regions");
@@ -116,7 +128,7 @@ export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByC
    reward=profileOk?p.reward:0;xp=profileOk?p.xp:0;
   }
   const before={credits:wallet.credits,xp:wallet.xp};
-  const result=auditGearAtContract(wallet,requirement,{region:step.region,completedGates:step.gate,modelsByClass:stepModels});
+  const result=auditGearAtContract(wallet,requirement,{region:step.region,completedGates:step.gate,modelsByClass:stepModels,classMilestones,modelMilestones});
   const reasons=[...(profileMissing?["unbound-trophy-profile"]:[]),...(!result.ok?[result.reason]:[])];
   const conditional=!open;
   if(reasons.length)open=false;
@@ -131,4 +143,40 @@ export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByC
  }
  return {assignments:rows.length,economicallyReachablePrefix:reachablePrefix,ready:reachablePrefix===rows.length,
   blockers:rows.filter(r=>r.reasons.length),rows,projected:{earned,earnedXP,spent,remainingCredits:wallet.credits}};
+}
+
+
+// Return the narrowest candidate correction for an actual, already registered,
+// canonically purchasable required class that unlocks too late. This runs the
+// same 900-step audit with a copied milestone schedule; it never publishes a
+// new milestone or modifies game gear data. Conditional funds stay conditional.
+// Missing classes, TC-only models, unbound trophy profiles and unresolved
+// affordability are not "fixed" by this helper.
+export function proposeEarlierClassMilestones(inputs={}){
+ const starting=clone(inputs.classMilestones??schedule);
+ let milestones=clone(starting),current=auditCampaignEconomy({...inputs,classMilestones:milestones});
+ const baseline=current,changes=[],attempted=new Set();
+ while(true){
+  const row=current.blockers.find(r=>r.kind==="contract"&&r.requiredClass&&r.reasons.length===1&&
+   r.reasons[0]==="late-story-unlock"&&!attempted.has(r.requiredClass));
+  if(!row)break;
+  attempted.add(row.requiredClass);
+  const nextMilestone=[row.region,row.gate];
+  if(!own(milestones,row.requiredClass)||!classMilestonePassed(row.requiredClass,row.region,row.gate,{...milestones,[row.requiredClass]:nextMilestone}))continue;
+  const proposed={...milestones,[row.requiredClass]:nextMilestone};
+  const trial=auditCampaignEconomy({...inputs,classMilestones:proposed});
+  const recheck=trial.rows.find(r=>r.id===row.id);
+  const previousBlockers=new Set(current.blockers.map(r=>r.id));
+  if(!recheck||recheck.reasons.length||recheck.model===null||
+     trial.blockers.some(r=>!previousBlockers.has(r.id)))continue;
+  changes.push({requiredClass:row.requiredClass,firstRequiredId:row.id,region:row.region,completedGates:row.gate,
+   before:milestones[row.requiredClass].slice(),candidate:nextMilestone.slice(),ownedOrPurchasedModel:recheck.model,
+   projectedPurchase:recheck.spent,creditsBefore:recheck.before.credits,xpBefore:recheck.before.xp,
+   conditional:recheck.conditional,readyForIntegration:false});
+  milestones=proposed;current=trial;
+ }
+ return {changes,originalMilestones:starting,candidateMilestones:milestones,
+  before:{blockers:baseline.blockers.length,economicallyReachablePrefix:baseline.economicallyReachablePrefix},
+  after:{blockers:current.blockers.length,economicallyReachablePrefix:current.economicallyReachablePrefix},
+  audit:current};
 }

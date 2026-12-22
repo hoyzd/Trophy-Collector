@@ -1,13 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fresh,cost} from "../src/game.js";
+import {fresh,cost,species} from "../src/game.js";
+import {expansionDraft} from "../src/v4ExpansionDrafts.js";
+import {createExpansionProgression} from "../src/v4ExpansionProgression.js";
+import {commitExpansionReward} from "../src/v4ExpansionReward.js";
+import {createExpansionSessionBook,evaluateObjective} from "../src/v4ExpansionObjectives.js";
+import {canonicalExpansionSpecies} from "../src/v4ExpansionRoster.js";
 import {marsh} from "../src/specialists.js";
 import {repeater} from "../src/series.js";
 import {regionSlot} from "../src/v4RegionSlots.js";
 import {expansionCatalog} from "../src/v4ExpansionCampaignData.js";
 import {expansionDrafts} from "../src/v4ExpansionDrafts.js";
 import {compileDraft} from "../src/v4ExpansionDraftCompiler.js";
-import {campaignEconomyOrder,classMilestonePassed,auditGearAtContract,auditCampaignEconomy} from "../planning/v4CampaignEconomyAudit.js";
+import {campaignEconomyOrder,campaignClassMilestones,classMilestonePassed,auditGearAtContract,auditCampaignEconomy,proposeEarlierClassMilestones} from "../planning/v4CampaignEconomyAudit.js";
 const inspect=(wallet,requiredClass,region,completedGates,modelsByClass)=>auditGearAtContract(wallet,requiredClass,{region,completedGates,modelsByClass});
 
 test("canonical class milestones have no wealth shortcut or same-gate circular unlock",()=>{
@@ -33,17 +38,43 @@ test("purchase witness uses real Free Hunt XP and CR; no campaign account, TC or
  assert.equal(inspect(a.freeHunt,"shotgun","reserve",4).reason,"unaffordable");
  a.freeHunt.credits=cost(a.freeHunt,marsh);
  const before=JSON.stringify(a);
+ assert.equal(auditGearAtContract(a.freeHunt,"shotgun",{region:"reserve",completedGates:4,modelMilestones:{[marsh]:["reserve",5]}}).reason,"late-model-unlock");
  const b=inspect(a.freeHunt,"shotgun","reserve",4);
  assert.equal(b.ok,true);assert.equal(b.model,marsh);assert.equal(b.spent,a.freeHunt.credits);
  assert.equal(b.account.credits,0);assert.ok(b.account.gear[marsh]);
  assert.equal(JSON.stringify(a),before);
  const c=inspect(b.account,"shotgun","ohio",0);
  assert.equal(c.ok,true);assert.equal(c.spent,0); // historical model retained
+ assert.equal(auditGearAtContract(b.account,"shotgun",{region:"ohio",completedGates:0,modelMilestones:{[marsh]:["reserve",5]}}).ok,true);
  assert.equal(inspect(a.freeHunt,"lever-action","montana",0).reason,"no-credit-acquisition");
  b.account.gear[repeater]=[0,0,0,0];
  assert.equal(inspect(b.account,"lever-action","montana",0).spent,0);
 });
 
+test("canonical first-time award stays in the Free Hunt wallet and replay cannot pay again",()=>{
+ const state=fresh(),a=state.freeHunt;
+ state.credits=9876;state.xp=6543;
+ a.credits=100;a.xp=10;
+ const rootSnapshot=()=>JSON.stringify(Object.fromEntries(Object.entries(state).filter(([key])=>key!=="freeHunt")));
+ const rootBefore=rootSnapshot(),job=expansionDraft(8).jobs[0],book=createExpansionSessionBook();
+ const objective={protect:job.objective.protect.map(canonicalExpansionSpecies),requirements:job.objective.requirements.map(r=>({...r,where:{...r.where,species:canonicalExpansionSpecies(r.where.species)}}))};
+ // Synthetic proof fixture solely for shared settlement regression; not a release or field playtest.
+ const session=book.start({id:"economy-first-award-fixture",region:8,sites:[job.site],assess:s=>evaluateObjective(objective,s),objective});
+ for(const r of objective.requirements)for(let i=0;i<r.count;i++)session.record({kind:r.kind,site:job.site,species:r.where.species,animalId:"proof-"+i,distanceM:90});
+ assert.equal(session.finish().complete,true);
+ let writes=0,saved=false,replayArgs=null;
+ const persist=()=>{writes++;return saved;};
+ const progression=createExpansionProgression({read:()=>a.expansionProgress,access:()=>({legacyComplete:true,readySlots:[8],harvests:a.harvests,species}),
+  commit:(next,before)=>{replayArgs=[a,next,before,job.reward,job.xp,persist,null,species];return commitExpansionReward(...replayArgs);}});
+ assert.equal(progression.begin(8,"contract",job.id,session.completedResult).settle(),false);
+ assert.equal(a.credits,100);assert.equal(a.xp,10);assert.equal(rootSnapshot(),rootBefore);
+ saved=true;
+ assert.equal(progression.begin(8,"contract",job.id,session.completedResult).settle(),true);
+ assert.equal(a.credits,100+job.reward);assert.equal(a.xp,10+job.xp);assert.equal(rootSnapshot(),rootBefore);
+ assert.equal(progression.begin(8,"contract",job.id,session.completedResult),null);
+ assert.equal(commitExpansionReward(...replayArgs),false);assert.equal(writes,2);
+ assert.equal(a.credits,100+job.reward);assert.equal(a.xp,10+job.xp);assert.equal(rootSnapshot(),rootBefore);
+});
 function fixture(){
  const drafts=[],catalog=[],trophyProfiles={};
  for(const region of campaignEconomyOrder){
@@ -78,6 +109,22 @@ test("900 assignments use strict chapter order; no own reward or later reward pa
  assert.equal(blocked.rows[19].conditional,true);
  assert.equal(blocked.ready,false);
 });
+test("earlier class correction is a staged exact candidate, never a default unlock or unfunded grant",()=>{
+ const f=fixture();f.drafts[0].jobs[16].requiredClass="heavy-rifle";
+ const before=campaignClassMilestones();
+ assert.equal(proposeEarlierClassMilestones(f).changes.length,0); // no guarantee available at this point
+ for(const job of f.drafts[0].jobs.slice(0,16)){job.reward=400;job.xp=200;}
+ const candidate=proposeEarlierClassMilestones(f);
+ assert.equal(candidate.changes.length,1);
+ assert.deepEqual(candidate.changes[0].candidate,["ohio",2]);
+ assert.equal(candidate.changes[0].firstRequiredId,f.drafts[0].jobs[16].id);
+ assert.equal(candidate.changes[0].readyForIntegration,false);
+ assert.equal(candidate.changes[0].conditional,false);
+ assert.ok(candidate.changes[0].projectedPurchase>0);
+ assert.equal(candidate.audit.ready,true);
+ assert.deepEqual(campaignClassMilestones(),before);
+ assert.equal(classMilestonePassed("heavy-rifle","ohio",2),false);
+});
 test("a trophy requires only its permitted model subset, never a cheaper same-class substitution",()=>{
  const f=fixture(),id=f.drafts[0].definition.gates[0].trophy;
  f.trophyProfiles[id].permittedModels=[1];
@@ -109,5 +156,8 @@ test("real twenty-region authored source uses 900 distinct IDs and reports curre
  assert.equal(r.ready,false);assert.ok(r.blockers.some(b=>b.reasons.includes("unbound-trophy-profile")));
  assert.equal(r.rows[0].before.credits,0);assert.equal(r.rows[0].before.xp,0);
  assert.ok(r.blockers.every(b=>b.model===null));
+ const correction=proposeEarlierClassMilestones({drafts:[...legacy.legacyCampaignDrafts(compileDraft),...expansionDrafts()],catalog:[...legacy.legacyCampaignCatalog(),...expansionCatalog]});
+ assert.ok(correction.changes.every(c=>c.readyForIntegration===false));
+ console.log("Staged correction candidates",JSON.stringify(correction.changes));
  console.log("Economy audit counts",JSON.stringify({assignments:r.assignments,reachablePrefix:r.economicallyReachablePrefix,blockers:r.blockers.length,projection:r.projected}));
 });
