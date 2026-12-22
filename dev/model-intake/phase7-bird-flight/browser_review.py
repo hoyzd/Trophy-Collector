@@ -15,7 +15,16 @@ with sync_playwright() as pw:
         result=page.evaluate("""async row=>{
           const T=await import('/vendor/three.module.min.js');
           const {GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
-          const model=await new GLTFLoader().loadAsync('/'+row.path);
+          let path=row.path;
+          if(row.lod){
+            const {reviewAdultFlightVariant}=await import('/dev/model-intake/phase7-bird-flight/adult_variant.mjs');
+            const species=row.id.startsWith('mallard-')?'mallard-duck':'canada-goose';
+            const identity={seed:'ab'.repeat(16),dna:'aa'.repeat(46),sex:row.sex==='Female'?'Female':'Male',months:36};
+            const resolved=reviewAdultFlightVariant(species,identity);
+            if(!resolved||resolved.path!==path||resolved.releaseReady||resolved.identity!==identity.seed)throw Error('Wrong reviewed adult sex/identity candidate '+row.id);
+            path=resolved.path;
+          }
+          const model=await new GLTFLoader().loadAsync('/'+path);
           const scene=new T.Scene();scene.background=new T.Color('#37403b');scene.add(new T.HemisphereLight(0xf3f6f4,0x8a8b80,2.1));
           const sun=new T.DirectionalLight(0xfff1d7,2.8);sun.position.set(2,4,5);scene.add(sun);
           const fill=new T.DirectionalLight(0xc1d6e8,1.0);fill.position.set(-3,2,-5);scene.add(fill);scene.add(model.scene);
