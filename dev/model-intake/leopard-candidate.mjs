@@ -9,16 +9,16 @@ export function leopardGaitClock(duration){
  const approach=(x,y,k,dt)=>y+(x-y)*Math.exp(-k*dt);
  return (dt,speed,mode)=>{
   if(!Number.isFinite(dt)||dt<0||dt>.25||!Number.isFinite(speed)||speed<0)throw Error("Invalid gait input");
-  const stopped=["rest","bed","bedding","drink","feed","graze","watch","alert"].includes(mode);
+  const stopped=["rest","bed","bedding","drink","feed","graze","watch","alert","down"].includes(mode);
   const velocity=stopped?0:speed;
   const run=["run","flee","charge","sprint","trot"].includes(mode);
   const wanted=run?T.MathUtils.smoothstep(velocity,.4,1.2):0;
   weight=approach(weight,wanted,8,dt);
   walkWeight=approach(walkWeight,T.MathUtils.smoothstep(velocity,.02,.28),8,dt);
   feeding=approach(feeding,["feed","drink","graze"].includes(mode)?1:0,3,dt);
-  resting=approach(resting,["rest","bed","bedding"].includes(mode)?1:0,2,dt);
+  resting=approach(resting,["rest","bed","bedding","down"].includes(mode)?1:0,mode==="down"?5:2,dt);
   attention=approach(attention,mode==="alert"?1:0,5,dt);
-  if(weight>1e-5)time=(time+dt*T.MathUtils.clamp(velocity/2,.65,1.65))%duration;
+  if(weight>1e-5&&mode!=="down")time=(time+dt*T.MathUtils.clamp(velocity/2,.65,1.65))%duration;
   walkPhase=(walkPhase+velocity*dt/.34)%1;
   return {time,weight,walkPhase,walkWeight,feeding,resting,attention};
  };
@@ -154,9 +154,15 @@ export function candidateLeopard(asset,scene){
  const mixer=new T.AnimationMixer(root),action=mixer.clipAction(clip);action.play();action.paused=true;
  const clock=leopardGaitClock(clip.duration),point=new T.Vector3();
  const slowPose=createSlowPose(root,outer,.34/scale);
- let disposed=false;
+ let disposed=false,collapseTime=0,terminal=false;
  function pose(dt,speed,mode){
+  if(!Number.isFinite(dt)||dt<0||dt>.25||!Number.isFinite(speed)||speed<0)throw Error("Invalid gait input");
+  // A terminal animal remains down; subsequent movement commands cannot revive it.
+  terminal=terminal||mode==="down";
+  if(terminal){mode="down";speed=0;collapseTime=Math.min(1.15,collapseTime+dt);}
   const g=clock(dt,speed,mode);
+  const collapse=T.MathUtils.smoothstep(collapseTime,0,.85);
+  outer.rotation.x=0;
   // Reset to bind first; mixer owns only authored tracks, then blend the
   // resulting sampled pose against the neutral. Avoid previous-frame drift.
   for(const [i,b] of joints.entries()){b.position.copy(neutral[i].p);b.quaternion.copy(neutral[i].q);b.scale.copy(neutral[i].s)}
@@ -169,6 +175,9 @@ export function candidateLeopard(asset,scene){
   root.position.copy(rootHome);outer.position.y=0;outer.updateMatrixWorld(true);
   const drift=outer.worldToLocal(pelvis.getWorldPosition(new T.Vector3())).sub(origin);
   root.position.x-=drift.x;root.position.z-=drift.z;
+  // Fold the limbs using the existing rest articulation and roll about the
+  // animal’s longitudinal axis, then ground the actual deformed skin.
+  if(terminal)outer.rotation.x=1.48*collapse;
   outer.updateMatrixWorld(true);meshes[0].skeleton.update();
   let min=Infinity;
   for(let i=0;i<meshes[0].geometry.attributes.position.count;i++){
@@ -177,7 +186,7 @@ export function candidateLeopard(asset,scene){
     min=Math.min(min,point.y);
   }
   outer.position.y=-min;outer.updateMatrixWorld(true);
-  return g;
+  return {...g,terminal,collapse,settled:terminal&&collapseTime>=1.15};
  }
  pose(0,0,"watch");
  return {root:outer,meshes,pose,neutralSize,clipDuration:clip.duration,dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(root);for(const m of meshes)releaseSkin(m);outer.removeFromParent();}};
