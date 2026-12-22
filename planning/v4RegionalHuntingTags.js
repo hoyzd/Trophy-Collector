@@ -21,7 +21,7 @@ const kinds=["trophy","management","antlerless"];
 // Exact biological deer-family labels only; no antlerless label for bears,
 // birds, horned antelope or other animals. Add separately reviewed methods
 // only after species-specific policy approval/calibration.
-const cervids=new Set(["Whitetail","Mule","Elk","Moose","Caribou","Reindeer","Red stag","Fallow deer","Sika deer","Wapiti","Brocket deer"]);
+const cervids=new Set(["Whitetail","Mule","Elk","Moose","Caribou","Reindeer","Red stag","Red deer","Fallow deer","Sika deer","Wapiti","Brocket deer"]);
 export const REGIONAL_TAG_VERSION=1;
 export const regionalTagPolicyKey=(slot,name,revision)=>regionId(slot)+"/"+name+"/v"+revision;
 export const regionalHuntingYear=(tick,slot)=>{
@@ -40,10 +40,10 @@ export function buildRegionalTagPolicyBook(entries=[]){
     p.minimumAgeMonths>120||!plain(p.allowance)||Object.keys(p.allowance).some(k=>!kinds.includes(k))||
     !nat(p.allowance.trophy)||!nat(p.allowance.antlerless)||p.allowance.trophy<1||p.allowance.antlerless<1||
     Object.values(p.allowance).some(n=>!nat(n)||n>200)||own(p.allowance,"management")&&p.species!=="Whitetail"||
-    typeof p.active!=="boolean"||records.has(p.id))return null;
+    typeof p.active!=="boolean"||records.has(p.id)||p.adultFloor!==undefined&&(!plain(p.adultFloor)||Object.keys(p.adultFloor).some(k=>!sex(k))||!nat(p.adultFloor.Male)||!nat(p.adultFloor.Female)||p.adultFloor.Male>5||p.adultFloor.Female>5))return null;
   const key=p.region+"/"+p.species;
   if(p.active&&active.has(key))return null;
-  const frozen=Object.freeze({...p,allowance:Object.freeze({...p.allowance})});
+  const frozen=Object.freeze({...p,allowance:Object.freeze({...p.allowance}),...(p.adultFloor?{adultFloor:Object.freeze({...p.adultFloor})}:{})});
   records.set(p.id,frozen);if(p.active)active.set(key,frozen);
  }
  return Object.freeze({get:id=>records.get(id)??null,active:(slot,name)=>active.get(slot+"/"+name)??null});
@@ -167,6 +167,16 @@ function actorBinding(account,h,actor,speciesTable){
  const site=siteForHunt(h);if(site===undefined)return null;
  return {slot,name,g,r,site};
 }
+// Fictional low-density adult pool safeguard for explicitly reviewed sparse
+// species policies. Count only actual present, healthy eligible adult
+// residents of that sex, never a hidden guessed herd or real-world law.
+export function regionalAdultFloorAllows(policy,tick,record,group,additionalReserved=0){
+ if(!policy?.adultFloor)return true;
+ if(!nat(tick)||!Array.isArray(group)||!group.includes(record)||!sex(record?.sex)||!nat(additionalReserved))return false;
+ const count=group.filter(r=>r!==record&&r.sex===record.sex&&Number.isSafeInteger(r.born)&&tick-r.born>=policy.minimumAgeMonths&&
+   r.health>.65&&!r.regionalWound&&!r.injury).length;
+ return count-additionalReserved>=policy.adultFloor[record.sex];
+}
 function eligibility({account,h,actor,observation,book,speciesTable,verifyFreeHunt},except=null){
  const policy=book?.active(h?.c,actor?.spec?.name);
  if(!policy)return {status:"not-applicable",reason:"No approved regional tag policy"};
@@ -185,6 +195,7 @@ function eligibility({account,h,actor,observation,book,speciesTable,verifyFreeHu
     observation.species!==bound.name||observation.sex!==bound.r.sex||!Number.isFinite(observation.seconds)||observation.seconds<1.5)
   return {status:"unconfirmed",reason:"Identify animal"};
  if(!band(observation.ageYears)||observation.ageYears.low<policy.minimumAgeMonths/12||bound.g.age<observation.ageYears.low||bound.g.age>observation.ageYears.high)return {status:"unconfirmed",reason:"Study age"};
+ if(!regionalAdultFloorAllows(policy,l.tick,bound.r,account.wildlife.regions[bound.slot][bound.name]))return {status:"restricted",reason:"Herd recovery · Protect remaining adults"};
  // A tag preflight never reveals hidden age, score or genetics.
  const year=regionalHuntingYear(l.tick,bound.slot),history=localManagementHistory(bound.r,l.tick,bound.slot);
  const manage=policy.species==="Whitetail"&&policy.allowance.management>0&&bound.r.sex==="Male"&&
@@ -208,13 +219,16 @@ export function regionalTagInspection(args){
 // checked together before any ammo, contact or money. No writes.
 export function preflightRegionalVolley(args,actors){
  if(!Array.isArray(actors)||!actors.length)return null;
- const tickets=[],reserved=new Set(),used=new Map();
+ const tickets=[],reserved=new Set(),used=new Map(),reservedSex=new Map();
  for(const entry of actors){
   const p=eligibility({...args,actor:entry.actor,observation:entry.observation});
   if(p.status!=="eligible"||reserved.has(p.ticket.identity))return {error:p.reason??"Regional tags unavailable"};
   const key=p.ticket.regionId+"/"+p.ticket.species+"/"+p.kind,n=(used.get(key)??0)+1;
   if(n>p.remaining)return {error:"Regional tags exhausted"};
-  used.set(key,n);reserved.add(p.ticket.identity);tickets.push(p.ticket);
+  const sexKey=p.ticket.regionId+"/"+p.ticket.species+"/"+p.ticket.sex,already=reservedSex.get(sexKey)??0;
+  const policy=args.book?.active(args.h.c,p.ticket.species),group=args.account.wildlife?.regions?.[args.h.c]?.[p.ticket.species];
+  if(!regionalAdultFloorAllows(policy,p.ticket.issueTick,entry.actor.record,group,already))return {error:"Herd recovery · Protect remaining adults"};
+  reservedSex.set(sexKey,already+1);used.set(key,n);reserved.add(p.ticket.identity);tickets.push(p.ticket);
  }
  return {tickets:Object.freeze(tickets)};
 }
