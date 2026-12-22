@@ -36,3 +36,10 @@ jobs:
           python test/regional_herds.py
           python dev/model-intake/ostrich_review.py
           python dev/model-intake/moose_review.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: whitetail-ragdoll-sequence
+          path: ragdoll-review/
+          if-no-files-found: warn

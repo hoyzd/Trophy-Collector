@@ -82,6 +82,36 @@ function contactPoints(a,s){
  }
  return points;
 }
+// Resolve body proxy contacts against actual upright solid obstacles.
+// Foliage is deliberately excluded; dissipative contact, not a bounce.
+export function trunkContact(p,obstacle,height,margin=.035){
+ const dx=p.x-obstacle.x,dz=p.z-obstacle.z,base=height(obstacle.x,obstacle.z);
+ if(p.y<base-.03||p.y>base+obstacle.h||!(obstacle.r>0))return null;
+ const d=Math.hypot(dx,dz),depth=obstacle.r+margin-d;
+ if(depth<=0)return null;
+ const normal=d>1e-6?V(dx/d,0,dz/d):V(1,0,0);
+ return {normal,depth};
+}
+function props(a,s,height){
+ const obstacles=a.ragdollObstacles??[];
+ if(!obstacles.length)return;
+ const local=obstacles.filter(o=>Math.hypot(o.x-s.center.x,o.z-s.center.z)<=o.r+3*s.unit);
+ if(!local.length)return;
+ // A few conservative passes resolve the worst proxy penetration.
+ for(let pass=0;pass<3;pass++){
+  let hit=null;
+  for(const p of contactPoints(a,s))for(const o of local){
+   const c=trunkContact(p,o,height);
+   if(c&&(!hit||c.depth>hit.depth))hit=c;
+  }
+  if(!hit)break;
+  s.propContacts=(s.propContacts??0)+1;
+  s.center.addScaledVector(hit.normal,Math.min(.25,hit.depth+.002));
+  s.velocity.copy(terrainImpulse(s.velocity,hit.normal,.45));
+  s.angular.multiplyScalar(.82);
+  updateRoot(a,s);
+ }
+}
 function step(a,s,height){
  const root=a.root,dt=H;
  s.elapsed+=dt;s.steps++;
@@ -132,6 +162,7 @@ function step(a,s,height){
   s.velocity.multiplyScalar(.987);
   updateRoot(a,s);
  }
+ props(a,s,height);
  s.angular.x=clamp(s.angular.x,-5,5);s.angular.z=clamp(s.angular.z,-4,4);
  const energy=s.velocity.lengthSq()+s.angular.lengthSq()*.12;
  s.quiet=deepest&&energy<.07?s.quiet+dt:0;

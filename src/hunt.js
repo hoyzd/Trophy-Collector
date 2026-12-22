@@ -1339,6 +1339,7 @@ export function play(el, h, s, done, save, review) {
       if(a.collapse)a.collapse(a,dt,animate.height);
       else if(a.bone){
         a.ragdollEnabled=!!(farm&&h.free&&a.spec.name==="Whitetail");
+        if(a.ragdollEnabled&&!a.ragdollObstacles)a.ragdollObstacles=animate.ragdollObstacles?.(a.record.trip.site)??[];
         return fall(a,dt,animate.height);
       }
       else collapse(a,dt,animate.height);

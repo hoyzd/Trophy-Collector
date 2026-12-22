@@ -439,6 +439,8 @@ export function ohioWorld(scene, w, assets = {}) {
     height: (x,z) => current.ground(x,z),
     water: (x, z) => isCreek(w.farm.site) && Math.abs(x)<48 && Math.abs(z+creekCenter(x))<creekWidth(x),
     switchTo,
+    // Physical trunks from the original plot, never the active camera.
+    ragdollObstacles:site=>plots[site]?.blocks??[],
     blocked({ ray }, distance) {
       const { x, y, z } = ray.direction;
       const blockers = current.blocks;
