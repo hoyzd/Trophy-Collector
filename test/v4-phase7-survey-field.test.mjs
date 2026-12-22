@@ -40,7 +40,7 @@ test("actual rendered track mark preserves resident identity, rejects occluded/s
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.025,100);
  camera.position.set(0,1.4,0);camera.lookAt(0,0,-10);camera.updateMatrixWorld(true);
  let occluded=false;
- const terrain={height:()=>0,water:()=>false,blocked:()=>occluded};
+ const terrain={height:()=>0,water:()=>false,blocked:()=>occluded,habitat:{site:0}};
  const layer=tracks(scene,terrain,()=>({volume:0,pan:0})),root=new T.Group();
  const actor={root,spec:{name:"Mule",size:1,horn:true},record:{seed:"actual-resident"},velocity:0,bleed:0};
  layer.step(actor,{x:0,z:-10},1);
@@ -53,6 +53,10 @@ test("actual rendered track mark preserves resident identity, rejects occluded/s
  assert.equal(field.track(result,{hour:6,weather:"Clear"}),true);
  assert.equal(field.track(result,{hour:6,weather:"Clear"}),false);
  assert.equal(field.progress().complete,false);
- assert.equal(field.track({...result,animalId:"second-actual-fixture"},{hour:6}),true);
+ assert.equal(field.track({...result,animalId:"second-actual-fixture"},{hour:6}),false);
+ const second={...actor,record:{seed:"second-actual-fixture"}};
+ layer.step(second,{x:1,z:-10},2);layer.update(2,.01,[]);camera.lookAt(1,0,-10);camera.updateMatrixWorld(true);
+ const actualSecond=layer.readEvidence(camera,2.2);assert.equal(actualSecond.animalId,"second-actual-fixture");
+ assert.equal(field.track(actualSecond,{hour:6}),true);
  assert.equal(field.finish().complete,true);
 });

@@ -12,6 +12,7 @@ import {genetics} from "../src/genetics.js";
 import {species,regions,fresh,restore} from "../src/game.js";
 
 import * as T from "../vendor/three.module.min.js";
+import {tracks,consumeTrackEvidence} from "../src/tracks.js";
 import {coloradoClueDescriptors,cluePlacementCandidate,legacyClueField} from "../planning/v4LegacyClueField.js";
 import {expansionSiteForSlot,expansionHeight,expansionWater} from "../src/v4ExpansionTerrain.js";
 import {isExpansionPhysicalClue} from "../src/v4ExpansionPhysicalClue.js";
@@ -32,6 +33,13 @@ const clueViews={0:clueFixture(expansionDraft(8).jobs.find(j=>j.id==="colorado.c
 const gateRegistry=new Map([[8,{region:8,regionId:"colorado",clueViews}]]);
 const readySlots=Array.from({length:12},(_,i)=>i+8);
 const empty=()=>readExpansionProgress(undefined);
+function trackFixture(e){
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.025,100),root=new T.Group();
+ const layer=tracks(scene,{height:()=>0,water:()=>false,blocked:()=>false,habitat:{site:e.site}},()=>({volume:0,pan:0}));
+ camera.position.set(0,1.4,0);camera.lookAt(0,0,-10);camera.updateMatrixWorld(true);
+ layer.step({root,spec:{name:e.species,size:1},record:{seed:e.animalId},velocity:0,bleed:0},{x:0,z:-10},1);layer.update(1,.01,[]);
+ return consumeTrackEvidence(layer.readEvidence(camera,2));
+}
 function unitEvents(job){
  // Synthetic unit fixtures exercise the evaluator and gate shape only; they
  // are not evidence of a real hunt or a production review.
@@ -47,6 +55,7 @@ function unitEvents(job){
     if(key.startsWith("min")||e[fact]===undefined)e[fact]=value;
    }else e[key]=value;
   }
+  if(req.kind==="track")e.trackWitness=trackFixture(e);
   if(req.kind==="evidence"&&isExpansionPhysicalClue(job))e.artifact=clueFixture(job).proof;
   session.events.push(e);
  }
@@ -98,6 +107,7 @@ test("seven contracts do not grant a trophy, eight do; wrong region and missing 
   state=appendContract(state,draft.jobs[i]);
  }
  assert.equal(expansionProgressAt(state,8).contracts,8);
+ const wrongTrack=structuredClone(state);wrongTrack.receipts[2].proof.events[0].trackWitness.site=5;assert.equal(readExpansionProgress(wrongTrack),null);
  const staticSubstitute=structuredClone(state);delete staticSubstitute.receipts[7].proof.events[0].artifact;
  assert.equal(readExpansionProgress(staticSubstitute),null);
  const moved=structuredClone(state);moved.receipts[7].proof.events[0].artifact.x+=1;

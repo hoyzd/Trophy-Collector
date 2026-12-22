@@ -6,7 +6,7 @@ import {isExpansionPhysicalClue,validExpansionPhysicalClueArchive} from "./v4Exp
 import {expansionDraft} from "./v4ExpansionDrafts.js";
 import {expansionCatalog} from "./v4ExpansionCampaignData.js";
 import {canonicalExpansionSpecies} from "./v4ExpansionRoster.js";
-import {evaluateObjective} from "./v4ExpansionObjectives.js";
+import {evaluateObjective,validExpansionTrackWitness} from "./v4ExpansionObjectives.js";
 import {validContact} from "./impact.js";
 import {validGenes} from "./genetics.js";
 import {bindSceneEvent} from "./v4ExpansionSceneEvents.js";
@@ -32,6 +32,7 @@ function contractProof(job,proof){
  if(!plain(proof)||!text(proof.id)||proof.region!==job.region||
     !Array.isArray(proof.events)||!proof.events.length||proof.events.length>128||
     proof.events.some(e=>!plain(e)||e.sessionId!==proof.id||e.region!==job.region||e.site!==job.site))return false;
+ if(proof.events.some(e=>e.kind==="track"&&!validExpansionTrackWitness(e.trackWitness,e)))return false;
  if(isExpansionPhysicalClue(job)&&proof.events.some(e=>e.kind==="evidence"&&!plain(e.artifact)))return false;
  if(job.dependencies?.includes("scripted-interruption")&&proof.events.some(e=>e.kind==="evidence"&&(e.sceneKind!=="protected-scene"||!validEncounterVersion(e.sceneRevision))))return false;
  const objective={protect:job.objective.protect.map(canonicalExpansionSpecies),

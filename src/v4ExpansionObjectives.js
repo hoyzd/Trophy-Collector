@@ -1,3 +1,4 @@
+import {consumeTrackEvidence} from "./tracks.js";
 import {matches as objectiveFactsMatch} from "./v4Objectives.js";
 // Pure objective evaluator for the expansion bridge. Events must be emitted
 // by trusted field gameplay, not read from editable saves or UI requests.
@@ -103,6 +104,7 @@ export function createExpansionSessionBook(){
       const value=payload[key];
       if(["string","number","boolean"].includes(typeof value))e[key]=value;
      }
+     if(payload.kind==="track"&&plain(payload.trackWitness)){try{e.trackWitness=JSON.parse(JSON.stringify(payload.trackWitness));}catch{return false;}}
      if(payload.kind==="evidence"&&plain(payload.artifact)){try{const raw=JSON.stringify(payload.artifact);if(raw.length>4096)return false;e.artifact=JSON.parse(raw);}catch{return false;}}
      if((payload.sessionId!==undefined&&payload.sessionId!==id)||
         (payload.region!==undefined&&payload.region!==region)||
@@ -166,9 +168,15 @@ export function recordExpansionHarvest(session,actor,report,{site,region,species
  return session.record(e);
 }
 
+export function validExpansionTrackWitness(w,e){
+ return plain(w)&&plain(e)&&Object.keys(w).every(k=>["version","animalId","species","site","x","z","laidAt","drawnAt","readAt","distanceM","clear"].includes(k))&&w.version===1&&w.clear===true&&text(w.animalId)&&text(w.species)&&w.animalId===e.animalId&&w.species===e.species&&w.site===e.site&&natural(w.site)&&w.site<6&&
+  [w.x,w.z,w.laidAt,w.drawnAt,w.readAt,w.distanceM].every(Number.isFinite)&&w.laidAt>=0&&w.drawnAt>=w.laidAt&&w.readAt>=w.drawnAt&&w.readAt-w.laidAt<10&&w.distanceM>0;
+}
 export function recordExpansionTrack(session,mark,{site,hour,weather}={}){
  if(!session||typeof session.record!=="function"||!text(mark?.animalId)||!text(mark?.species)||!natural(site)||!Number.isFinite(mark.ageSeconds)||mark.ageSeconds<0||mark.ageSeconds>=10)return false;
- const e={kind:"track",animalId:mark.animalId,species:mark.species,site};
+ const e={kind:"track",animalId:mark.animalId,species:mark.species,site},witness=consumeTrackEvidence(mark);
+ if(!validExpansionTrackWitness(witness,e)||witness.readAt-witness.laidAt!==mark.ageSeconds)return false;
+ e.trackWitness=witness;
  if(text(weather))e.weather=weather;
  if(Number.isFinite(hour)&&hour>=0&&hour<24)e.hour=hour;
  return session.record(e);

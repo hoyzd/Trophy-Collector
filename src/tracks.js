@@ -1,6 +1,19 @@
 import * as T from "../vendor/three.module.min.js";
 import {sound} from "./audio.js";
 
+// Witnesses originate only from the actual visible instanced mark reader.
+// The public mark shape stays backward compatible for ordinary clue display;
+// consumers that settle campaign evidence must consume its one-use identity.
+const trackWitnesses=new WeakMap();
+export function consumeTrackEvidence(mark){
+ const proof=trackWitnesses.get(mark);
+ if(!proof)return null;
+ trackWitnesses.delete(mark);
+ return proof;
+}
+const siteIndex=n=>Number.isSafeInteger(n)&&n>=0&&n<6;
+const visibleLayer=o=>{for(;o;o=o.parent)if(o.visible===false)return false;return true;};
+
 // One instanced draw call. Reuse slots, fading to the terrain before expiry.
 export function tracks(scene,terrain,audioCue=null){
   const effects=atmosphere(scene);
@@ -27,7 +40,8 @@ export function tracks(scene,terrain,audioCue=null){
         nextSound=t+.16;
       }
       const r=Math.min(.15,a.root.scale.x*.066);
-      const identity=a.record?.seed&&a.spec?.name?{animalId:a.record.seed,species:a.spec.name}:null;
+      const actualSite=siteIndex(terrain.habitat?.site)?terrain.habitat.site:siteIndex(a.record?.trip?.site)?a.record.trip.site:undefined;
+      const identity=a.record?.seed&&a.spec?.name?{animalId:a.record.seed,species:a.spec.name,site:actualSite}:null;
       if(wet || a.velocity>2)effects.puff(p,t,wet?"water":"dust");
       if(wet)add(t,x,z,yaw,r,r,0xbcd9bf,.46,true);
       else if(a.spec.horn||a.spec.type==="pig"){
@@ -54,11 +68,13 @@ export function tracks(scene,terrain,audioCue=null){
       return kind+" · "+(t-found.t<10?"Fresh":"Fading")+" · "+(Math.cos(found.yaw)>0?"Right →":"← Left");
     },
     readEvidence(camera,t){
-      let best=.28,found;
+      if(!camera?.isCamera||!Number.isFinite(t)||t<0||batch.parent!==scene||!visibleLayer(batch))return null;
+      let best=.28,found,foundDistance;
       const v=new T.Vector3(),direction=new T.Vector3(),ray=new T.Raycaster();
       const origin=camera.getWorldPosition(new T.Vector3());
       for(const s of slots){
-        if(!s.identity||s.ripple||s.color===0x611e18||t<s.t||t-s.t>=Math.min(10,s.duration))continue;
+        if(!s.identity||s.ripple||s.color===0x611e18||t<s.t||t-s.t>=Math.min(10,s.duration)||
+           !Number.isFinite(s.drawnAt)||s.drawnAt<s.t||s.drawnAt>t)continue;
         v.set(s.x,terrain.height(s.x,s.z)+.035,s.z);
         direction.copy(v).sub(origin);const distance=direction.length();
         if(distance<=0)continue;
@@ -66,14 +82,19 @@ export function tracks(scene,terrain,audioCue=null){
         if(terrain.blocked(ray,Math.max(0,distance-.04)))continue;
         v.project(camera);const d=Math.hypot(v.x,v.y);
         if(v.z< -1||v.z>=1||d>=best)continue;
-        best=d;found=s;
+        best=d;found=s;foundDistance=distance;
       }
-      return found?{...found.identity,ageSeconds:t-found.t}:null;
+      if(!found)return null;
+      const {animalId,species,site}=found.identity,mark=Object.freeze({animalId,species,ageSeconds:t-found.t});
+      trackWitnesses.set(mark,Object.freeze({version:1,animalId,species,...(siteIndex(site)?{site}:{}),
+        x:found.x,z:found.z,laidAt:found.t,drawnAt:found.drawnAt,readAt:t,distanceM:foundDistance,clear:true}));
+      return mark;
     },
     update(t,dt,herd){
       effects.update(t,dt,herd);
       slots.forEach((s,i)=>{
         const age=(t-s.t)/s.duration;
+        if(age>=0&&age<1)s.drawnAt=t;
         const size=age>=1?0:s.ripple?.5+2*age:Math.min(1,(1-age)*3);
         dummy.position.set(s.x,terrain.height(s.x,s.z)+(s.ripple?.028:.018),s.z);
         dummy.rotation.set(-Math.PI/2,0,s.yaw);

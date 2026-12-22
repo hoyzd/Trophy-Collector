@@ -5,6 +5,7 @@
 // award, persist, or change a live save by itself. Offline snapshots cannot
 // cryptographically authenticate someone forging an entire save; validation
 // still checks exact identities, archived report/shed, and observed facts.
+import {consumeTrackEvidence} from "../src/tracks.js";
 import {validGenes} from "../src/genetics.js";
 import {validContact} from "../src/impact.js";
 import {calendar} from "../src/population.js";
@@ -56,8 +57,8 @@ function cameraSnapshot(w,identity,individualSex){
 }
 function cameraFacts(source,individualSex){
  const {cameraVisits:visits,observation:o,animalId,born}=source;
- if(!Array.isArray(visits)||visits.length>8||new Set(visits.map(v=>v?.site)).size!==visits.length)return null;
- if(visits.length&&!validCameraHistory({[animalId]:{sex:individualSex,visits}},o.at,o.tick,8))return null;
+ if(!Array.isArray(visits)||visits.length>6||visits.some(v=>!siteIndex(v?.site))||new Set(visits.map(v=>v?.site)).size!==visits.length)return null;
+ if(visits.length&&!validCameraHistory({[animalId]:{sex:individualSex,visits}},o.at,o.tick,6))return null;
  if(visits.some(v=>v.tick-v.ageMonths!==born))return null;
  return visits.map(v=>v.site);
 }
@@ -83,6 +84,8 @@ function eventFromSource(state,source,sessionId,eventId){
   if(!seed(source.animalId)||!validGenes(g)||g.seed!==source.animalId||g.sex!==source.sex||!sex(source.sex)||
      !Number.isSafeInteger(source.born)||source.born>o.tick||!finite(source.distanceM)||!id(source.mode)||source.mode==="down"||
      !plain(source.dwell)||source.dwell.clear!==true||!finite(source.dwell.from)||!finite(source.dwell.to)||source.dwell.to-source.dwell.from<.65||
+     !nat(source.dwell.samples)||source.dwell.samples<3||!finite(source.dwell.maxGap)||source.dwell.maxGap<=0||source.dwell.maxGap>.450000001||
+     (source.dwell.samples-1)*source.dwell.maxGap+1e-8<source.dwell.to-source.dwell.from||
      source.region===7&&source.tripSite!==o.site)return null;
   const cameraSites=cameraFacts(source,source.sex);
   if(cameraSites===null||source.region!==7&&cameraSites.length)return null;
@@ -90,7 +93,11 @@ function eventFromSource(state,source,sessionId,eventId){
    distanceM:source.distanceM,mode:mode(source.mode),cameraSites};
  }
  if(source.kind==="track"){
-  if(!seed(source.animalId)||!finite(source.ageSeconds)||source.ageSeconds>=10)return null;
+  const w=source.trackWitness;
+  if(!seed(source.animalId)||!finite(source.ageSeconds)||source.ageSeconds>=10||!plain(w)||
+     w.version!==1||w.animalId!==source.animalId||w.species!==source.species||w.site!==source.observation.site||
+     !Number.isFinite(w.x)||!Number.isFinite(w.z)||!finite(w.laidAt)||!finite(w.drawnAt)||!finite(w.readAt)||
+     w.drawnAt<w.laidAt||w.readAt<w.drawnAt||w.readAt-w.laidAt!==source.ageSeconds||!finite(w.distanceM)||w.distanceM===0||w.clear!==true)return null;
   return {...e,animalId:source.animalId};
  }
  if(source.kind==="harvest"){
@@ -155,8 +162,8 @@ export function createLegacyFieldProofSession({state,job,id:sessionId,species,re
  const validate=createLegacyContractEventValidator({species,validateArtifact});
  if(!validate)return null;
  const account=state.freeHunt,region=job.region,events=[],harvests=new Set();
- let serial=0,closed=false,invalidHarvest=false,subject,since,last;
- const resetObservation=()=>{subject=since=last=undefined;};
+ let serial=0,closed=false,invalidHarvest=false,subject,since,last,samples=0,maxGap=0;
+ const resetObservation=()=>{subject=since=last=undefined;samples=maxGap=0;};
  function context(facts={}){
   const w=account.wildlife,site=readSite();
   if(state.freeHunt!==account||!w||!siteIndex(site)||!finite(w.seconds)||region===7&&w.farm?.site!==site)return null;
@@ -206,11 +213,13 @@ export function createLegacyFieldProofSession({state,job,id:sessionId,species,re
    // Preserve the original field recorder's sustained confirmed-ray policy:
    // no dwell carries across animal, mode, location, weather/hour or a gap.
    const key=JSON.stringify([animalId,o.site,actor.mode,o.weather,Math.floor(o.hour)]);
-   if(subject!==key||facts.now<last||facts.now-last>.45){subject=key;since=facts.now;}
-   last=facts.now;if(facts.now-since<.65)return false;
+   if(subject!==key||facts.now<last||facts.now-last>.45){subject=key;since=facts.now;samples=1;maxGap=0;}
+   else if(facts.now>last){samples++;maxGap=Math.max(maxGap,facts.now-last);}
+   else return false;
+   last=facts.now;if(facts.now-since<.65||samples<3)return false;
    const source={version:1,kind:"sighting",region,species:actor.spec.name,animalId,born,sex,
     observation:o,mode:actor.mode,distanceM:facts.distanceM,genes:actor.genes,
-    dwell:{from:since,to:facts.now,clear:true},...(region===7?{tripSite:actor.record.trip.site}:{}),
+    dwell:{from:since,to:facts.now,clear:true,samples,maxGap},...(region===7?{tripSite:actor.record.trip.site}:{}),
     cameraVisits:region===7?cameraSnapshot(c.w,animalId,sex):[]};
    return record(source);
   },
@@ -219,8 +228,10 @@ export function createLegacyFieldProofSession({state,job,id:sessionId,species,re
    if(closed||!c||!seed(mark?.animalId)||!id(mark.species)||!finite(mark.ageSeconds)||mark.ageSeconds>=10)return false;
    const known=c.w.regions?.[region]?.[mark.species]?.some(a=>a.seed===mark.animalId);
    if(!known)return false;
+   const witness=consumeTrackEvidence(mark);
+   if(!witness||witness.site!==c.observation.site)return false;
    return record({version:1,kind:"track",region,species:mark.species,animalId:mark.animalId,
-    ageSeconds:mark.ageSeconds,observation:c.observation});
+    ageSeconds:mark.ageSeconds,observation:c.observation,trackWitness:witness});
   },
   // Actual settlement callback only, after canonical recovery retired the
   // animal and persisted the returned report. No legacy harvest lacking a

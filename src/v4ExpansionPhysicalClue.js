@@ -11,7 +11,7 @@ function normalized(job){return {...job,readiness:"reviewed",objective:{...job.o
 export function bindExpansionPhysicalClue(job,where,runtime){
  const desc=byJob.get(job?.id),site=expansionSiteForSlot(runtime?.region,where?.site),view=runtime?.clueViews?.[where?.site];
  if(!desc||!site||desc.region!==runtime.region||desc.site!==where.site||desc.id!==where.evidenceId||desc.species!==where.species||
-  view?.reviewed!==true||view.region!==desc.region||view.site!==desc.site||view.half!==site.half||view.far!==site.far||!view.pose||!view.poseRevision)return null;
+  view?.reviewed!==true||view.region!==desc.region||view.site!==desc.site||view.half!==site.half||view.far!==site.far||!view.pose||!view.poseRevision||view.pose.x!==0||view.pose.z!==0||view.pose.yaw!==0)return null;
  const candidate=cluePlacementCandidate(desc,view,{height:(x,z)=>expansionHeight(site,x,z),water:(x,z)=>expansionWater(site,x,z)});
  const approved=view.cluePlacements?.[desc.id];
  if(!candidate||approved?.reviewed!==true||typeof approved.placementRevision!=="string"||!approved.placementRevision||

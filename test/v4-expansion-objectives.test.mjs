@@ -1,3 +1,5 @@
+import * as T from "../vendor/three.module.min.js";
+import {tracks} from "../src/tracks.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {expansionDrafts} from "../src/v4ExpansionDrafts.js";
@@ -107,12 +109,19 @@ test("actual feeding modes satisfy behavior observations",()=>{
 test("fresh tracks count distinct residents and reject stale marks",()=>{
  const book=createExpansionSessionBook(),o={protect:["Deer"],requirements:[req("track",2,{minHour:6})]};
  const s=book.start({id:"track",region:8,sites:[0],assess:x=>engine.evaluateObjective(o,x)}),facts={site:0,hour:8};
- const a={animalId:"a",species:"Deer",ageSeconds:2};
+ const drawn=id=>{
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.025,100),root=new T.Group();
+  camera.position.set(0,1.4,0);camera.lookAt(0,0,-10);camera.updateMatrixWorld(true);
+  const layer=tracks(scene,{height:()=>0,water:()=>false,blocked:()=>false,habitat:{site:0}},()=>({volume:0,pan:0}));
+  layer.step({root,spec:{name:"Deer",size:1},record:{seed:id},velocity:0,bleed:0},{x:0,z:-10},1);layer.update(1,.01,[]);
+  return layer.readEvidence(camera,3);
+ };
+ const a=drawn("a");
  assert.equal(recordExpansionTrack(s,{...a,ageSeconds:10},facts),false);
  assert.equal(recordExpansionTrack(s,{...a,animalId:null},facts),false);
  assert.equal(recordExpansionTrack(s,a,facts),true);recordExpansionTrack(s,a,facts);
  assert.equal(s.progress().progress[0].count,1);
- recordExpansionTrack(s,{...a,animalId:"b"},facts);assert.equal(s.finish().complete,true);
+ assert.equal(recordExpansionTrack(s,{...a,animalId:"b"},facts),false);recordExpansionTrack(s,drawn("b"),facts);assert.equal(s.finish().complete,true);
 });
 
 test("settlement reads only the closed session's immutable final result",()=>{
