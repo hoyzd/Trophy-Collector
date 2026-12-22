@@ -207,6 +207,22 @@ export async function firearm(index, silent, preview=false, frost=false, custom=
   return {root,flash,cycle,scope,handle,slide,trigger,setWorkshopLook};
 }
 
+// Original arcade presentation profiles: screen-space animation only.
+// No effect on game accuracy, hit resolution, inventory, or equipment timing.
+const catalogMotion=Object.freeze({
+ "muzzleloader":Object.freeze([.78,1.16,.85]),
+ "pistol":Object.freeze([.68,.82,.67]),
+ "revolver":Object.freeze([.87,.90,.70]),
+ "air-rifle":Object.freeze([.42,.76,.62]),
+ "straight-pull":Object.freeze([.86,.94,.85]),
+ "falling-block":Object.freeze([.94,1.10,.96]),
+ "ar":Object.freeze([.63,.79,.78]),
+ "shotgun":Object.freeze([1.02,1.03,.91])
+});
+export function catalogPresentation(index){
+ const key=specialists[index]?.classId;
+ return Object.hasOwn(catalogMotion,key)?catalogMotion[key]:null;
+}
 const smooth = (x,a,b) => T.MathUtils.smoothstep(x,a,b);
 export function poseGun(rig,index,time,shot,reload,aim,aspect,reduced=false) {
   const {root,cycle}=rig;
@@ -215,9 +231,11 @@ export function poseGun(rig,index,time,shot,reload,aim,aspect,reduced=false) {
   const open=smooth(progress,.09,.26)-smooth(progress,.81,.98);
   const pull=smooth(progress,.23,.45)-smooth(progress,.6,.84);
   cycle(open,pull,1-smooth(shot,0,.18),reload);
-  const lift=Math.sin(Math.PI*reload);
-  const kick=(specialists[index]?.prop?1:profiles[index][4])*(1-smooth(shot,0,.48));
-  const breath=Math.sin(time*2.1)*.003;
+  const motion=catalogPresentation(index);
+  const amplitude=motion&&reduced?.25:1;
+  const lift=Math.sin(Math.PI*reload)*(motion?.[1]??1)*amplitude;
+  const kick=(motion?.[0]??(specialists[index]?.prop?1:profiles[index][4]))*(1-smooth(shot,0,.48))*amplitude;
+  const breath=Math.sin(time*2.1)*.003*(motion?.[2]??1)*amplitude;
   const side=Math.min(1,aspect*.94);
   root.position.set((.118+Math.sin(time*1.26)*.003-.104*aim-.056*lift)*side,
     -.114+breath+.073*aim+.015*kick+.016*lift,-.325+.044*kick-.082*lift);
