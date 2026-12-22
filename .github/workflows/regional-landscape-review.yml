@@ -1,0 +1,39 @@
+name: Regional landscape visual review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/world.js'
+      - 'src/v4Habitat.js'
+      - 'test/regional_landscape.py'
+      - '.github/workflows/regional-landscape-review.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/chromium ]; then
+            browser="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            sudo ln -s "$browser" /usr/bin/chromium
+          fi
+      - run: |
+          python -m http.server 3000 > /tmp/trophy-landscape-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python test/regional_landscape.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regional-landscape-review
+          path: regional-landscape-review/
+          if-no-files-found: error

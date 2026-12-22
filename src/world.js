@@ -1,6 +1,6 @@
 import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
-import {visitorHabitat,visitorTerrain,visitorCover} from "./v4Habitat.js";
+import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps,visitorTerrainCandidate,visitorUnderstory,visitorGrassTufts} from "./v4Habitat.js";
 
 export function light(scene) {
   scene.add(new T.HemisphereLight(0xfff5df, 0xb59886, 1.65));
@@ -24,7 +24,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   scene.fog = new T.FogExp2(sky, habitat?.fog??(forest ? 0.029 : 0.017));
   scene.background = new T.Color(sky);
   const rand = habitat ? randomStream("regional-habitat/"+c) : Math.random;
-  let dome = new T.SphereGeometry(145, 32, 28),
+  let dome = new T.SphereGeometry(habitat?165:145, 32, 28),
     colors = [];
   for (let i = 0; i < dome.attributes.position.count; i++) {
     new T.Color(sky)
@@ -63,13 +63,14 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     ctx.fillRect(rand() * 512, rand() * 512, rand() * 5, rand() * 3);
   }
   let map = new T.CanvasTexture(canvas);
+  if(habitat)map.colorSpace=T.SRGBColorSpace;
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.repeat.set(25, 25);
   map.anisotropy = 4;
   const height=(x,z)=>habitat?visitorTerrain(habitat,c,x,z):c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
   const obstacles=[];
   let ground = new T.Mesh(
-    new T.PlaneGeometry(200, 200,habitat||c===6?160:1,habitat||c===6?160:1),
+    new T.PlaneGeometry(habitat?280:200, habitat?280:200,habitat?180:c===6?160:1,habitat?180:c===6?160:1),
     new T.MeshStandardMaterial({ map }),
   );
   if(habitat||c===6){
@@ -116,18 +117,19 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   batch(new T.IcosahedronGeometry(1, 1), 66, () => [
     (rand() - 0.5) * 175,
     -2,
-    -54 - rand() * 25,
+    -(habitat?habitat.far+29:54) - rand() * 25,
     12 + rand() * 22,
     4 + rand() * (c === 1 ? 26 : 10),
     12,
     0x746856,
   ]);
+  const solidWater=(x,z)=>(x/(wet?24:10))**2+((z+(wet?24:26))/7)**2<=1.12;
   let trees = Array.from({ length: forest ? 155 : 38 }, (_, i) => [
-    (rand() - 0.5) * 99,
+    (rand() - 0.5) * (habitat?habitat.half*2+10:99),
     2 + rand() * (forest ? 11 : 5),
-    -29 - rand() * 31,
-  ]);
-  if(habitat)for(const t of visitorCover(habitat))trees.push([t.x,t.h,t.z]);
+    habitat?-(20+rand()*(habitat.far-17)):-29-rand()*31,
+  ]).filter(([x,h,z])=>!habitat||!solidWater(x,z));
+  if(habitat)for(const t of visitorCover(habitat))if(!solidWater(t.x,t.z))trees.push([t.x,t.h,t.z]);
   trees.push([-10, 5, -15], [13, 6, -17]);
   for(const [x,h,z] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*.057,tree:true});
   const trunks=batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
@@ -166,27 +168,36 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     shade.scale.set(h, h * 0.47, 1);
     shade.material.opacity = 0.19;
   }
-  let tufts = Array.from({ length: 2900 }, () => [
+  let tufts = habitat?visitorGrassTufts(habitat,c):Array.from({ length: 2900 }, () => [
     (rand() - 0.5) * (habitat?habitat.half*2+12:57),
     rand() * -(habitat?habitat.far+8:37),
     0.08 + rand() * 0.32,
   ]);
   const grass=batch(new T.ConeGeometry(1, 1, 3), tufts.length * 4, (i) => {
     let [x, z, h] = tufts[i >> 2];
-    if (z < -16 && z > -31 && Math.abs(x) < (wet ? 22 : 9)) h = 0.001;
+    if (!habitat && z < -16 && z > -31 && Math.abs(x) < (wet ? 22 : 9)) h = 0.001;
     if (z > -16 && Math.abs(x) < 10) h *= 0.48;
     return [
       x + rand() * 0.16,
       h * 0.46,
       z,
-      0.027,
+      habitat?.045:0.027,
       h,
-      0.026,
-      wet ? 0x798437 : 0xd1ae55,
+      habitat?.036:0.026,
+      habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55),
       rand() - 0.5,
     ];
   });
-  const rocks=batch(new T.IcosahedronGeometry(1), 150, () => {const rock=[
+  const solid=habitat?visitorLandscapeProps(habitat,c):null;
+  if(solid)solid.push(...visitorUnderstory(habitat,c,solid));
+  const rockProps=solid?.filter(o=>o.kind==="rock");
+  const rocks=batch(new T.IcosahedronGeometry(1), rockProps?.length??150, i => {
+    if(rockProps){
+      const {x,z,r,h}=rockProps[i];
+      obstacles.push({x,z,r:r*.8});
+      return [x,h*.18,z,r,h,r,0x68604e];
+    }
+    const rock=[
     (rand() - 0.5) * 52,
     0,
     -18 - rand() * 18,
@@ -198,6 +209,19 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   if(clearChannel&&Math.abs(rock[0])<8&&rock[2]>-26)rock[2]-=12;
   if(rock[4]>.33&&rock[2]>-(habitat?.far??26))obstacles.push({x:rock[0],z:rock[2],r:.76});return rock});
   const cover=[];
+  if(solid){
+    const brushProps=solid.filter(o=>o.kind==="brush");
+    // One central solid shrub plus irregular overlapping leafy lobes.
+    // The smaller lobes stay inside the same conservative footprint.
+    const brush=batch(new T.IcosahedronGeometry(1,1),brushProps.length*3,i=>{
+      const {x,z,r,h}=brushProps[Math.floor(i/3)],part=i%3;
+      if(!part)obstacles.push({x,z,r:r*.78});
+      const angle=Math.floor(i/3)*2.399963+part*2.1;
+      const offset=part?r*.4:0,k=part?.59:1;
+      return [x+Math.cos(angle)*offset,h*(part?.27:.38),z+Math.sin(angle)*offset,r*k,h*(part?.44:.62),r*k,forest?0x40562a:c===3?0x817047:0x696d36];
+    });
+    cover.push(brush);
+  }
   function prop(asset,x,z,width,h,depth,yaw){
     if(!asset)return;
     const m=new T.Mesh(asset.geometry,asset.material);
@@ -316,8 +340,13 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       const old=ray.far;
       ray.far=distance;
       const hit=ray.intersectObjects([trunks,rocks,...cover],false).length>0;
+      // Ridges must conceal real animals, not just look like raised scenery.
+      // Avoid the expensive ground-mesh raycast unless a bounded height
+      // sample suggests an intersection before the target.
+      const terrain=habitat&&!hit&&visitorTerrainCandidate(ray.ray.origin,ray.ray.direction,distance,height)&&
+        ray.intersectObject(ground,false).some(o=>o.distance<distance-.08);
       ray.far=old;
-      return hit;
+      return hit||!!terrain;
     },
     water:(x,z)=>(x/pool.scale.x)**2+((z-pool.position.z)/7)**2<=1});
 }

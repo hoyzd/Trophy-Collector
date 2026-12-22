@@ -117,3 +117,19 @@ export function navigationPosition(path,travel){
  }
  return {...path[path.length-1],yaw:0,done:true};
 }
+
+// Sample a monotonic route in world coordinates. The existing farm clock
+// controls lateral progress until full distance-based trips are migrated.
+// Store world-space points so reversing a frightened deer cannot change z.
+export function navigationAtX(path,x){
+ if(x<path[0].x)return {z:path[0].z,yaw:0};
+ if(x>path.at(-1).x)return {z:path.at(-1).z,yaw:0};
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i];
+  if(x<=b.x){
+   const slope=(b.z-a.z)/(b.x-a.x);
+   return {z:a.z+(x-a.x)*slope,yaw:Math.atan(-slope)};
+  }
+ }
+ return {z:path.at(-1).z,yaw:0};
+}

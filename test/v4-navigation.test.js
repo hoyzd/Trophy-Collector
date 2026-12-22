@@ -37,3 +37,11 @@ test("saved path positions are deterministic at any clock and do not jump at way
  }
  assert.deepEqual(navigationPosition(path,length+10),{...b,yaw:navigationPosition(path,length+10).yaw,done:true});
 });
+
+test("world-space monotonic sampling is independent of movement direction",async()=>{
+ const {navigationAtX}=await import("../src/v4Navigation.js");
+ const path=[{x:-10,z:-20},{x:0,z:-23},{x:10,z:-21}];
+ assert.equal(navigationAtX(path,-5).z,-21.5);
+ assert.equal(navigationAtX(path,5).z,-22);
+ assert.equal(navigationAtX(path,0).z,-23);
+});

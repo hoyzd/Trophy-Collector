@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitorPathClear,visitorHeading,visitorEntry,visitorHabitat} from "../src/v4Habitat.js";
+import {visitorPathClear,visitorHeading,visitorEntry,visitorHabitat,visitorGrazeStep} from "../src/v4Habitat.js";
 test("visitor movement checks the entire segment and allows recovery from overlap",()=>{
  const o=[{x:0,z:0,r:1}];
  assert.equal(visitorPathClear({x:-2,z:0},{x:2,z:0},o),false);
@@ -18,4 +18,33 @@ test("visitor routes detour around blocking props without teleporting",()=>{
 });
 test("fully occupied entry space produces no arrival instead of invalid fallback",()=>{
  for(let i=0;i<7;i++)assert.equal(visitorEntry(visitorHabitat(i),()=>.5,()=>false),null);
+});
+
+test("grazing alternates chewing, short deterministic steps and head-up scans",()=>{
+ const input={seed:"a".repeat(32),step:2,at:0,position:{x:0,z:-20},heading:0,habitat:visitorHabitat(0)};
+ const start=visitorGrazeStep(null,input);
+ assert.equal(start.phase,"chew");
+ const walk=visitorGrazeStep(start,{...input,at:start.period*.4});
+ assert.equal(walk.phase,"step");
+ assert.ok(walk.goal&&Math.hypot(walk.goal.x,walk.goal.z+20)<=1.4+1e-9);
+ assert.deepEqual(walk,visitorGrazeStep(start,{...input,at:start.period*.4}));
+ assert.equal(visitorGrazeStep(walk,{...input,at:start.period*.5}),walk);
+ const scan=visitorGrazeStep(walk,{...input,at:start.period*.9});
+ assert.equal(scan.phase,"scan");assert.equal(scan.goal,null);
+ assert.notEqual(visitorGrazeStep(null,{...input,seed:"b".repeat(32)}).period,start.period);
+});
+test("grazing does not choose wet, blocked or out-of-bounds destinations",()=>{
+ const habitat=visitorHabitat(0),input={seed:"c".repeat(32),step:1,at:0,position:{x:habitat.half-.1,z:-20},heading:0,habitat};
+ const start=visitorGrazeStep(null,input),at=start.period*.5;
+ const blocked=visitorGrazeStep(start,{...input,at,obstacles:[{x:input.position.x,z:input.position.z,r:8}]});
+ // The existing segment helper permits moving OUT of overlap, so put a
+ // blocker in every candidate destination instead of trapping the actor.
+ assert.ok(!blocked.goal||Math.abs(blocked.goal.x)<=habitat.half);
+ const wet=visitorGrazeStep(start,{...input,at,water:()=>true});
+ assert.equal(wet.goal,null);
+ const boundary=visitorGrazeStep(start,{...input,at});
+ if(boundary.goal)assert.ok(Math.abs(boundary.goal.x)<=habitat.half&&boundary.goal.z>=-habitat.far&&boundary.goal.z<=-10);
+ const dry={...input,position:{x:0,z:-20}};
+ const solid=Array.from({length:16},(_,i)=>({x:1.1*Math.cos(i*Math.PI/8),z:-20+1.1*Math.sin(i*Math.PI/8),r:.55}));
+ assert.equal(visitorGrazeStep(start,{...dry,at,obstacles:solid}).goal,null);
 });
