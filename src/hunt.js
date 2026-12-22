@@ -1337,7 +1337,10 @@ export function play(el, h, s, done, save, review) {
     if(a.mode==="down"){
       if(a.settled)return;
       if(a.collapse)a.collapse(a,dt,animate.height);
-      else if(a.bone)return fall(a,dt,animate.height);
+      else if(a.bone){
+        a.ragdollEnabled=!!(farm&&h.free&&a.spec.name==="Whitetail");
+        return fall(a,dt,animate.height);
+      }
       else collapse(a,dt,animate.height);
     }else{
       if(farm && a.record.injury){
