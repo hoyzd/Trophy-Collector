@@ -115,7 +115,7 @@ test("curved paths avoid cover, preserve food stops and stay continuous on flush
         const clone=structuredClone(r);
         flush({trip:clone},t,3);
         const flight=position(clone,t);
-        assert.ok(Math.hypot(q.x-flight.x,q.z-flight.z)<.0001);
+        assert.ok(Math.hypot(q.x-flight.x,q.z-flight.z)<.0001, JSON.stringify({t,trip:r,q,flight,flushed:clone}));
         sample++;
       }
     }
