@@ -12,7 +12,7 @@ import {regionSlot} from "../src/v4RegionSlots.js";
 import {expansionCatalog} from "../src/v4ExpansionCampaignData.js";
 import {expansionDrafts} from "../src/v4ExpansionDrafts.js";
 import {compileDraft} from "../src/v4ExpansionDraftCompiler.js";
-import {campaignEconomyOrder,campaignClassMilestones,classMilestonePassed,auditGearAtContract,auditCampaignEconomy,proposeEarlierClassMilestones} from "../planning/v4CampaignEconomyAudit.js";
+import {campaignEconomyOrder,campaignClassMilestones,classMilestonePassed,auditGearAtContract,auditCampaignEconomy,proposeEarlierClassMilestones,summarizeCampaignEconomy} from "../planning/v4CampaignEconomyAudit.js";
 const inspect=(wallet,requiredClass,region,completedGates,modelsByClass)=>auditGearAtContract(wallet,requiredClass,{region,completedGates,modelsByClass});
 
 test("canonical class milestones have no wealth shortcut or same-gate circular unlock",()=>{
@@ -137,6 +137,21 @@ test("a trophy requires only its permitted model subset, never a cheaper same-cl
  assert.deepEqual(incompatible.rows[8].reasons,["unbound-trophy-profile"]);
  assert.equal(incompatible.rows[8].reward,0);
 });
+test("regional pacing summaries preserve predecessor gates despite conditional wealth",()=>{
+ const f=fixture();delete f.trophyProfiles[f.drafts[0].definition.gates[0].trophy];
+ const r=auditCampaignEconomy(f),summary=summarizeCampaignEconomy(r);
+ assert.equal(summary.length,20);
+ assert.equal(summary[0].economicallyWitnessedSteps,8);
+ assert.equal(summary[0].conditionalProjection,true);
+ assert.equal(summary[1].priorRegionBlocked,true);
+ assert.equal(summary[1].readyFromStart,false);
+ assert.equal(summary[1].economicallyWitnessedSteps,0);
+ assert.ok(summary.at(-1).carryIn>0);
+ assert.equal(summary.at(-1).readyFromStart,false);
+ assert.equal(summary.reduce((sum,row)=>sum+row.rewardTotal,0),r.projected.earned);
+ assert.equal(summary.reduce((sum,row)=>sum+row.purchaseTotal,0),r.projected.spent);
+ assert.equal(summary.reduce((sum,row)=>sum+row.localBlockedSteps,0),r.blockers.length);
+});
 test("unbound trophies contribute no invented rewards and malformed identities are rejected",()=>{
  const f=fixture();delete f.trophyProfiles[f.drafts[0].definition.gates[0].trophy];
  const r=auditCampaignEconomy(f);
@@ -158,6 +173,8 @@ test("real twenty-region authored source uses 900 distinct IDs and reports curre
  assert.ok(r.blockers.every(b=>b.model===null));
  const correction=proposeEarlierClassMilestones({drafts:[...legacy.legacyCampaignDrafts(compileDraft),...expansionDrafts()],catalog:[...legacy.legacyCampaignCatalog(),...expansionCatalog]});
  assert.ok(correction.changes.every(c=>c.readyForIntegration===false));
+ const summary=summarizeCampaignEconomy(r);assert.equal(summary.length,20);assert.equal(summary.reduce((sum,s)=>sum+s.assignments,0),900);
+ assert.equal(summary.reduce((sum,s)=>sum+s.economicallyWitnessedSteps,0),r.economicallyReachablePrefix);
  console.log("Staged correction candidates",JSON.stringify(correction.changes));
  console.log("Economy audit counts",JSON.stringify({assignments:r.assignments,reachablePrefix:r.economicallyReachablePrefix,blockers:r.blockers.length,projection:r.projected}));
 });

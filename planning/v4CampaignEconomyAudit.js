@@ -162,7 +162,7 @@ export function proposeEarlierClassMilestones(inputs={}){
   if(!row)break;
   attempted.add(row.requiredClass);
   const nextMilestone=[row.region,row.gate];
-  if(!own(milestones,row.requiredClass)||!classMilestonePassed(row.requiredClass,row.region,row.gate,{...milestones,[row.requiredClass]:nextMilestone}))continue;
+  if(!Array.isArray(milestones[row.requiredClass])||!classMilestonePassed(row.requiredClass,row.region,row.gate,{...milestones,[row.requiredClass]:nextMilestone}))continue;
   const proposed={...milestones,[row.requiredClass]:nextMilestone};
   const trial=auditCampaignEconomy({...inputs,classMilestones:proposed});
   const recheck=trial.rows.find(r=>r.id===row.id);
@@ -179,4 +179,30 @@ export function proposeEarlierClassMilestones(inputs={}){
   before:{blockers:baseline.blockers.length,economicallyReachablePrefix:baseline.economicallyReachablePrefix},
   after:{blockers:current.blockers.length,economicallyReachablePrefix:current.economicallyReachablePrefix},
   audit:current};
+}
+
+
+// Build-review view of the same witness, never a second wallet or separate
+// reward calculation. A large projected carry balance does not imply access;
+// later rows remain conditional when any earlier dependency is unresolved.
+export function summarizeCampaignEconomy(audit){
+ if(!Array.isArray(audit?.rows)||audit.rows.length!==900||!natural(audit.economicallyReachablePrefix)||
+    audit.economicallyReachablePrefix>900)throw Error("Invalid campaign economy audit");
+ return campaignEconomyOrder.map((region,i)=>{
+  const rows=audit.rows.slice(i*45,(i+1)*45);
+  if(rows.length!==45||rows.some(row=>row.region!==region||!natural(row.reward)||!natural(row.xp)||!natural(row.spent)||
+      !natural(row.before?.credits)||!natural(row.after?.credits)||!Array.isArray(row.reasons)))throw Error("Invalid region audit: "+region);
+  const localBlockers=rows.filter(r=>r.reasons.length),reasons={};
+  for(const row of localBlockers)for(const reason of row.reasons)reasons[reason]=(reasons[reason]??0)+1;
+  const sum=key=>rows.reduce((n,row)=>n+row[key],0);
+  const purchases=rows.filter(row=>row.spent>0).map(row=>({id:row.id,classId:row.requiredClass,model:row.model,
+   cost:row.spent,creditsBefore:row.before.credits,conditional:row.conditional}));
+  return {region,assignments:45,readyFromStart:audit.economicallyReachablePrefix>=(i+1)*45,
+   priorRegionBlocked:audit.economicallyReachablePrefix<i*45,conditionalProjection:rows.some(r=>r.conditional||r.reasons.length>0),
+   economicallyWitnessedSteps:Math.min(45,Math.max(0,audit.economicallyReachablePrefix-i*45)),
+   firstLocalBlocker:localBlockers.length?{id:localBlockers[0].id,reasons:localBlockers[0].reasons.slice()}:null,
+   localBlockedSteps:localBlockers.length,reasons,rewardTotal:sum("reward"),xpTotal:sum("xp"),purchaseTotal:sum("spent"),
+   carryIn:rows[0].before.credits,carryOut:rows.at(-1).after.credits,
+   lowestPostPurchaseBalance:Math.min(...rows.map(r=>r.before.credits-r.spent)),purchases};
+ });
 }
