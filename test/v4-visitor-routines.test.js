@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitorDecision,weatherHabitat,visitorVector,visitorResourceGoal,visitorShelterGoal} from "../src/v4WildlifeFoundation.js";
+import {visitorDecision,weatherHabitat,visitorVector,visitorResourceGoal,visitorShelterGoal,visitorRouteDuration,visitorArrival} from "../src/v4WildlifeFoundation.js";
 const base={seed:"a".repeat(32),position:{x:0,z:-16},type:"deer",at:100,lastMeal:90,lastDrink:0,lastRest:90};
 test("thirst uses actual water and never drinks on dry ground",()=>{
  const water=(x,z)=>z<-17;
@@ -63,4 +63,25 @@ test("narrow tree shelter annulus is sampled directly and blocked cover rejected
  assert.ok(goal&&clear(goal.x,goal.z)&&shelter(goal.x,goal.z));
  assert.equal(visitorShelterGoal(position,habitat,[tree],()=>false,shelter),null);
  assert.equal(visitorShelterGoal(position,{half:15,far:27},[tree],clear,shelter),null);
+});
+
+test("distant resource trips have time to travel at actual species walking speed",()=>{
+ const input={...base,habitat:{half:45,far:65},water:(x,z)=>z<=-35,walkSpeed:.5};
+ const result=visitorDecision(input),distance=Math.hypot(result.goal.x-input.position.x,result.goal.z-input.position.z);
+ assert.equal(result.purpose,"water");
+ assert.ok(result.duration>=distance/input.walkSpeed);
+ assert.ok(result.duration<=90);
+ assert.equal(visitorRouteDuration(input.position,result.goal,0,6),6);
+ assert.equal(visitorRouteDuration(input.position,result.goal,.01,6),90);
+});
+test("resource arrivals require real water or shelter until close enough to replan",()=>{
+ const goal={x:0,z:-36},water=(x,z)=>z<=-36;
+ assert.equal(visitorArrival({x:0,z:-35.5},goal,"water",water,[]),false);
+ assert.equal(visitorArrival(goal,goal,"water",water,[]),true);
+ assert.equal(visitorArrival({x:0,z:-36.1},goal,"water",water,[]),true);
+ assert.equal(visitorArrival({x:0,z:-36.8},goal,"water",water,[]),false);
+ const tree={x:0,z:-40,r:1,tree:true},dry=()=>false,shelter={x:0,z:-36.2};
+ assert.equal(visitorArrival({x:0,z:-35.7},shelter,"shelter",dry,[tree]),false);
+ assert.equal(visitorArrival(shelter,shelter,"shelter",dry,[tree]),true);
+ assert.equal(visitorArrival({x:0,z:-35.7},shelter,undefined,dry,[]),true);
 });
