@@ -1,0 +1,54 @@
+[
+  {
+    "species": "Mountain lion",
+    "file": "mountain-lion-1.glb",
+    "sha256": "81d57ac21409c1f0de462889aaf6daa5c282484651e38719a96816cdfed87d38",
+    "source": "https://mint.gg/free-3d-models/mountain-lion",
+    "sourceSha256": "acc6f3c49195a2cf052c0498edbd48f1f226b80315461332127e2ed7559f8e6c",
+    "license": "CC0-1.0",
+    "visualBodyApproved": true,
+    "motionAndContactChecksPassed": true,
+    "coatReviewPending": true,
+    "released": false,
+    "sourceWorkflowRun": 50921636126
+  },
+  {
+    "species": "Black bear",
+    "file": "black-bear-1.glb",
+    "sha256": "46adb0c0bb71f6f176c5e1f1ece3db9d34166ed55895c4009478d56b6906d049",
+    "source": "https://mint.gg/free-3d-models/black-bear",
+    "sourceSha256": "129b39707932fb2948ca68be3d2eaa0337926ee4848788cd3e4bafa7423e4b72",
+    "license": "CC0-1.0",
+    "visualBodyApproved": true,
+    "motionAndContactChecksPassed": true,
+    "coatReviewPending": true,
+    "released": false,
+    "sourceWorkflowRun": 50921636126
+  },
+  {
+    "species": "Coyote",
+    "file": "coyote-1.glb",
+    "sha256": "33f55267b84b019343496f5e024f7b23c197501db76df0a86eebb2ed66fd57b1",
+    "source": "https://mint.gg/free-3d-models/wild-coyote",
+    "sourceSha256": "4c96c5613136683ef0a9cd3c34468795d544c3fab7ccd4cf924b0dc07fb17614",
+    "license": "CC0-1.0",
+    "visualBodyApproved": true,
+    "motionAndContactChecksPassed": true,
+    "coatReviewPending": true,
+    "released": false,
+    "sourceWorkflowRun": 50921636126
+  },
+  {
+    "species": "Red fox",
+    "file": "red-fox-1.glb",
+    "sha256": "d6a137cec77d801eec262d858cf3724aae163916577550992e91765f39a50c13",
+    "source": "https://mint.gg/free-3d-models/red-fox",
+    "sourceSha256": "e8f2ba85d8eab8d468e0c2e0adad13c6845276c60f52c43c887041303ba870ab",
+    "license": "CC0-1.0",
+    "visualBodyApproved": true,
+    "motionAndContactChecksPassed": true,
+    "coatReviewPending": true,
+    "released": false,
+    "sourceWorkflowRun": 50921636126
+  }
+]
