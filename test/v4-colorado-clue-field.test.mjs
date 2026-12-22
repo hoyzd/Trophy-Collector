@@ -15,7 +15,7 @@ function setup(d){
  const terrain={height:(x,z)=>expansionHeight(p,x,z),water:(x,z)=>expansionWater(p,x,z),blocked:()=>blocked};
  const job=jobFor(d),field=legacyClueField({job,view,scene,terrain,readView:()=>view});
  assert.ok(field,d.id);const root=scene.children[0],camera=new T.PerspectiveCamera(48,1.5,.05,450);
- camera.position.set(0,2,0);camera.lookAt(root.children[0].getWorldPosition(new T.Vector3()));camera.updateMatrixWorld(true);
+ camera.position.set(0,2,0);const target=root.children.map(c=>new T.Box3().setFromObject(c).getCenter(new T.Vector3())).find(point=>{camera.lookAt(point);camera.updateMatrixWorld(true);const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(),camera);return ray.intersectObject(root,true).length>0;});assert.ok(target);camera.lookAt(target);camera.updateMatrixWorld(true);
  return {job,view,scene,field,camera,terrain,block(v){blocked=v}};
 }
 test("five exact Colorado evidence jobs have unique actual meshes on configured dry terrain",()=>{

@@ -39,7 +39,7 @@ with sync_playwright() as pw:
    const wide=renderer.domElement.toDataURL("image/jpeg",.87);
    camera.fov=44/8;camera.updateProjectionMatrix();
    // Multiple actual mesh points, no artificial hit collider.
-   const targets=[center,...root.children.map(c=>c.getWorldPosition(new T.Vector3()))];
+   const targets=[center,...root.children.map(c=>new T.Box3().setFromObject(c).getCenter(new T.Vector3()))];
    let proof=null,visibleTargets=0,blockedTargets=0,stamp=0,aimed=null;
    for(const target of targets){
     camera.lookAt(target);camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);

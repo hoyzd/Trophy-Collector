@@ -26,7 +26,7 @@ test("observer-local placement uses fixed reviewed pose, exact dry physical poin
 test("rendered clue witness fixes world position and exact placement revision, not live camera motion",()=>{
  let current=reviewed;const scene=new T.Scene(),field=legacyClueField({job,view:reviewed,scene,terrain,readView:()=>current});
  assert.ok(field);const root=scene.children[0];assert.equal(root.position.x,candidate.x);assert.equal(root.position.z,candidate.z);
- const camera=new T.PerspectiveCamera(48,1.5,.05,300);camera.position.set(view.pose.x,terrain.height(view.pose.x,view.pose.z)+1.6,view.pose.z);camera.lookAt(root.children[0].getWorldPosition(new T.Vector3()));
+ const camera=new T.PerspectiveCamera(48,1.5,.05,300);camera.position.set(view.pose.x,terrain.height(view.pose.x,view.pose.z)+1.6,view.pose.z);camera.lookAt(new T.Box3().setFromObject(root.children[0]).getCenter(new T.Vector3()));
  assert.equal(field.scan(camera,0,{glass:true}),null);
  current={...reviewed,pose:{...view.pose,yaw:.43}};
  assert.equal(field.scan(camera,.35,{glass:true}),null);

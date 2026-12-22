@@ -17,7 +17,7 @@ const coloradoRows=[
  ["colorado.lookout-clue",8,4,"Mountain lion","lookout-sign",1.2,-21.4]
 ];
 const coloradoDescriptions=Object.freeze(coloradoRows.map(([jobId,region,site,species,style,x,z])=>
- Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"colorado-clue-1"})));
+ Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"colorado-clue-2"})));
 export const coloradoClueDescriptors=()=>coloradoDescriptions.map(d=>({...d}));
 const canonicalClueSpecies=(desc,label)=>desc.region===8&&label==="Mule deer"?"Mule":label;
 const byJob=new Map([...descriptions,...coloradoDescriptions].map(d=>[d.jobId,d]));
@@ -209,50 +209,100 @@ function buildClue(style){
    rod([-.35,.06,-.08],[0,.32,0],.024,steel);rod([0,.32,0],[.23,.18,.22],.024,steel);rod([.23,.18,.22],[.4,.035,.09],.024,steel);
    rod([-.43,.035,.22],[.47,.24,-.14],.045,old);break;
   case "aspen-carving":{
-   cylinder(0,.84,0,.18,.25,1.68,0xd2cab3,0,0,0,16);
-   for(let i=0;i<13;i++)box(Math.sin(i*.81)*.15,.09+i*.115,.21,.08,.019,.014,0x5f594f,0,0,(i%3-.9)*.3);
-   // A guide's carved antler motif; not an actual confirmed specimen.
+   // Irregular tapered broken aspen, with pale bark, dark lenticels
+   // and its carved trail motif; the actual specimen is not present.
+   const rings=11,sides=19,vertices=[],indices=[];
+   for(let i=0;i<=rings;i++)for(let j=0;j<sides;j++){
+    const a=j*Math.PI*2/sides,t=i/rings;
+    const radius=(.29-.10*t)*(1+.09*Math.sin(a*3+t*3)+.035*Math.cos(a*7+i))+(i===0?.09:0);
+    vertices.push(Math.cos(a)*radius+.075*t*t,2.15*t-1.075+(i===rings?.09*Math.sin(a*5):0),Math.sin(a)*radius);
+    if(i<rings){const k=i*sides+j,n=i*sides+(j+1)%sides;indices.push(k,k+sides,n,n,k+sides,n+sides);}
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+   mesh(geo,0xd4cbb5,0,1.075,0);
+   cylinder(.075,2.135,0,.175,.19,.055,0x99846c,0,0,0,17);
+   for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    rod([Math.cos(a)*.16,.21,Math.sin(a)*.16],[Math.cos(a)*.47,.045,Math.sin(a)*.47],.065,0xbbad94);
+   }
+   rod([-.13,1.54,.02],[-.43,1.81,.05],.095,0xc2b9a4);ball(-.43,1.81,.05,.088,.085,.088,0x96816a);
+   for(let i=0;i<26;i++){
+    const y=.17+i*.066;
+    const x=Math.sin(i*1.77)*.14,z=Math.sqrt(Math.max(.008,(.27-y*.035)**2-x*x))+.012;
+    rod([x-.022,y,z],[x+.026,y+.009*Math.sin(i),z],.009,i%3?0x62594d:0x81705e);
+   }
    for(const side of [-1,1]){
-    rod([0,.65,.229],[side*.12,.93,.215],.015,0x554236);
-    rod([side*.065,.80,.225],[side*.16,.83,.212],.011,0x554236);
-    rod([side*.088,.87,.22],[side*.155,.98,.21],.011,0x554236);
+    rod([.01,.87,.267],[side*.12+.01,1.18,.226],.014,0x514433);
+    rod([side*.065+.01,1.03,.255],[side*.16+.01,1.05,.212],.012,0x514433);
+    rod([side*.088+.01,1.10,.244],[side*.145+.01,1.23,.219],.012,0x514433);
    }
    break;
   }
   case "field-recorder":{
-   // Physical field recorder, no invented audio file or animal identity.
-   base(.75,.6,0x777163);box(0,.17,0,.29,.24,.16,0x343b37);
-   box(0,.21,.087,.19,.095,.012,0x819196);
-   for(const x of [-.06,0,.06])ball(x,.10,.09,.018,.014,.009,0xb1aa96);
-   rod([-.11,.27,0],[-.17,.58,0],.014,0x4e5148);
-   box(.25,.055,.01,.16,.05,.26,0xb79f6d,0,.19);break;
+   // A weathered, placed recorder on a low irregular slate, with notes.
+   const stone=mesh(new T.IcosahedronGeometry(1,1),0x827c70,0,.07,0);stone.scale.set(.46,.10,.34);stone.rotation.y=.34;
+   box(0,.23,0,.32,.25,.17,0x333a35);
+   box(0,.28,.091,.22,.10,.014,0x929c89);
+   box(0,.30,.10,.16,.009,.004,0x566556);
+   for(const x of [-.085,0,.085])ball(x,.17,.094,.023,.019,.012,0xa7a699);
+   rod([-.12,.35,0],[-.19,.66,-.015],.014,0x444b45);
+   box(.26,.14,.04,.15,.026,.25,0xbca47a,0,.24,-.09);
+   for(let i=0;i<4;i++)box(.26,.155,.01+i*.035,.094,.004,.008,0x77664d,0,.2);break;
   }
   case "horn-fragment":{
-   base(.8,.64,0x777068);
-   const pts=[];for(let i=0;i<=20;i++){const a=.2+i*.135;pts.push([Math.cos(a)*.29,.095+Math.sin(a)*.25,Math.sin(i*.16)*.13]);}
-   for(let i=1;i<pts.length;i++){const t=i/pts.length;rod(pts[i-1],pts[i],.054*(1-t*.58),i%2?0x9b805f:0xa38868);}
-   ball(pts.at(-1)[0],pts.at(-1)[1],pts.at(-1)[2],.023,.025,.02,0xd3c3a0);break;
+   // Curved tapered horn-sign fragment with continuous ridge geometry,
+   // sitting among loose talus rather than a perfectly rectangular tray.
+   const points=[],vertices=[],indices=[],rings=29,sides=14;
+   for(let i=0;i<=rings;i++){
+    const t=i/rings,a=.12+t*2.38;
+    points.push(new T.Vector3(Math.cos(a)*.32,.11+Math.sin(a)*.33,Math.sin(t*3.1)*.13));
+   }
+   for(let i=0;i<=rings;i++){
+    const t=i/rings,p=points[i],direction=points[Math.min(i+1,rings)].clone().sub(points[Math.max(i-1,0)]).normalize();
+    const u=new T.Vector3(0,0,1).cross(direction).normalize(),v=direction.clone().cross(u);
+    const radius=(.087*(1-t*.70))*(1+.09*Math.cos(i*1.5));
+    for(let j=0;j<sides;j++){
+     const a=j*Math.PI*2/sides,q=p.clone().addScaledVector(u,Math.cos(a)*radius).addScaledVector(v,Math.sin(a)*radius*.84);
+     vertices.push(q.x,q.y,q.z);
+     if(i<rings){const k=i*sides+j,n=i*sides+(j+1)%sides;indices.push(k,n,k+sides,n,n+sides,k+sides);}
+    }
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+   mesh(geo,0xa48965,0,0,0);
+   for(const [i,r] of [[0,.076],[rings,.023]])ball(points[i].x,points[i].y,points[i].z,r,r,r*.7,0xb6a483);
+   for(let i=0;i<7;i++){const rock=mesh(new T.IcosahedronGeometry(1,0),i%2?0x928b7d:0x827d72,Math.cos(i*2.3)*.4,.04,Math.sin(i*2.3)*.25);rock.scale.set(.065+(i%3)*.037,.045,.06);}
+   break;
   }
   case "berry-field-book":{
-   // An authored observation record on a stake near a berry branch.
-   cylinder(0,.31,0,.035,.045,.62,wood);
-   box(0,.50,0,.32,.25,.07,0x77533a);
-   box(0,.53,.041,.26,.18,.012,0xd8c58c);
-   for(let i=0;i<4;i++)box(-.04,.59-i*.032,.05,.13,.007,.008,0x625b52);
-   ball(.075,.51,.057,.042,.034,.01,0xb0a17f);
-   rod([-.35,.02,.02],[-.37,.39,.13],.035,old);
-   for(let i=0;i<5;i++)ball(-.39+i*.035,.22+i*.029,.155,.035,.035,.034,0x6d3455);
+   // Weatherproof field page and an organically branched berry plant.
+   cylinder(0,.31,0,.035,.052,.62,old,0,0,.035);
+   box(0,.53,0,.35,.27,.055,0x735138,0,0,.06);
+   box(0,.55,.033,.29,.21,.01,0xe0cda0,0,0,.06);
+   box(0,.65,.046,.10,.039,.015,steel,0,0,.06);
+   for(let i=0;i<5;i++)box(-.035,.61-i*.028,.048,.13,.006,.006,0x625b52,0,0,.06);
+   ball(.08,.535,.049,.046,.037,.008,0xb0a17f);
+   rod([-.35,.015,.02],[-.39,.46,.13],.027,old);
+   for(let i=0;i<7;i++){
+    const y=.16+i*.037,x=-.38+Math.sin(i*2.1)*.15;
+    rod([-.37,y-.04,.08],[x,y,.16],.012,0x7a6851);
+    const leaf=ball(x,y,.16,.070,.012,.039,i%2?0x536842:0x637a4d);leaf.rotation.z=Math.sin(i)*.7;
+    if(i%2===0)for(const off of [-.019,.01,.036])ball(x+off,y-.025,.19,.019,.022,.02,0x733745);
+   }
    break;
   }
   case "lookout-sign":{
-   // Weathered lookout route marker and paired broad-paw sign.
-   box(0,.41,-.15,.105,.82,.11,old);
-   box(0,.73,-.15,.42,.18,.09,wood);
-   for(let i=0;i<3;i++)box(-.11+i*.08,.73,-.098,.065,.016,.01,0xd5c099);
-   base(.95,.87,0xa28a65);
-   for(const [x,z] of [[-.22,-.14],[.23,.22]]){
-    ball(x,.057,z,.105,.012,.085,dark);
-    for(let i=0;i<4;i++)ball(x-.098+i*.062,.056,z+.11+Math.sin(i*Math.PI/3)*.04,.034,.011,.039,dark);
+   // Broken lookout marker; irregular organic dust patch contains broad paw
+   // impressions, not an artificial rectangular exhibit base.
+   box(0,.43,-.15,.11,.86,.12,old,0,0,.04);
+   box(0,.77,-.15,.45,.18,.09,wood,0,0,-.06);
+   for(let i=0;i<3;i++)rod([-.13+i*.09,.77,-.09],[-.071+i*.09,.77+.01*(i%2),-.09],.008,0xd5c099);
+   for(let i=0;i<5;i++)rod([-.04,.09+i*.12,-.083],[.01,.17+i*.10,-.08],.009,0x9a7a52);
+   const outline=new T.Shape();
+   for(let i=0;i<28;i++){const a=i*Math.PI/14,r=.38+.035*Math.sin(i*2.17)+.055*Math.cos(i*.8),x=r*Math.cos(a)*1.16,z=r*Math.sin(a);if(i===0)outline.moveTo(x,z);else outline.lineTo(x,z);}
+   outline.closePath();mesh(new T.ShapeGeometry(outline),0x9b805f,0,.025,.03,-Math.PI/2);
+   for(const [x,z] of [[-.19,-.12],[.20,.17]]){
+    ball(x,.038,z,.095,.011,.074,0x5a4732);
+    for(let i=0;i<4;i++)ball(x-.084+i*.055,.037,z+.094+Math.sin(i*Math.PI/3)*.038,.030,.009,.034,0x5a4732);
    }
    break;
   }
