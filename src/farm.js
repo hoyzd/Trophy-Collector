@@ -6,6 +6,7 @@ import { decode, randomStream } from "./dna.js";
 import {personality,wildlifeRevision,weatherHabitat} from "./v4WildlifeFoundation.js";
 import {recordCameraVisit,validCameraHistory} from "./v4CameraHistory.js";
 import {habitatTick,validHabitatImprovement,habitatAttraction,habitatGrazing,habitatRest,habitatNutrition} from "./v4Habitat.js";
+import {ohioNavigationSpace,planNavigation,navigationSegmentClear,navigationAtX,roundNavigation} from "./v4Navigation.js";
 export const ohio = 7;
 export const locations = [
   "Crop field",
@@ -262,6 +263,7 @@ function destination(w,a,at,rng,counts) {
 // in metres from the stop, so neither a season change nor a new neighbor
 // can move a deer already on its way to food.
 function strip(r){
+  if(r.nav)return [Math.min(...r.nav.map(p=>-p.z)),Math.max(...r.nav.map(p=>-p.z))];
   const d=rangeAt(r.site,r.lane);
   return [d+Math.min(0,r.entry??0,r.exit??0),d+Math.max(0,r.entry??0,r.exit??0)];
 }
@@ -310,6 +312,44 @@ export function farmDestinationLane(site,{hunger=0,caution=.5,risk=0,rest=false}
   if(error<best){best=error;lane=candidate;}
  }
  return lane;
+}
+// Pilot: use a validated 2D path for newly dispatched independent deer.
+// Keep existing entry/arrival/exit clocks, resource stops and reserved
+// neighbor separation intact. Unsupported or obstructed cases retain the
+// established crossing, rather than teleporting or losing an animal.
+const navPadding=.45;
+function farmNavSpace(r,limits){
+ const area=ohioNavigationSpace(r.site),depth=rangeAt(r.site,r.lane);
+ area.bounds={...area.bounds,minX:-r.span-navPadding,maxX:r.span+navPadding,
+  minZ:Math.max(area.bounds.minZ,-depth-limits[1])-navPadding,
+  maxZ:Math.min(area.bounds.maxZ,-depth-limits[0])+navPadding};
+ return area;
+}
+function navEndpoints(r){
+ const depth=rangeAt(r.site,r.lane);
+ return [{x:-r.span*r.dir,z:-depth-r.entry},{x:r.stop*r.dir,z:-depth},{x:r.span*r.dir,z:-depth-r.exit}].sort((a,b)=>a.x-b.x);
+}
+export function farmRoutePath(r,limits){
+ if(!r.wideStop||!r.travel||r.food||r.water||r.peer||!limits||!Number.isFinite(r.entry)||!Number.isFinite(r.exit))return null;
+ const area=farmNavSpace(r,limits),[a,stop,b]=navEndpoints(r);
+ const one=planNavigation(a,stop,area,{padding:navPadding,budget:900}),two=planNavigation(stop,b,area,{padding:navPadding,budget:900});
+ if(!one||!two)return null;
+ // Preserve the exact feeding/bedding stop while rounding both travel
+ // legs. Their shared stop is never moved by curve smoothing.
+ const first=roundNavigation(one,area,{padding:navPadding,maxPoints:10}),last=roundNavigation(two,area,{padding:navPadding,maxPoints:10});
+ const path=[...first,...last.slice(1)];
+ if(path.length>20||path.some((p,i)=>i&&p.x<=path[i-1].x+.01))return null;
+ return path;
+}
+function validFarmNav(r){
+ if(r.nav===undefined)return true;
+ if(!r.wideStop||r.food||r.water||r.peer||!Array.isArray(r.nav)||r.nav.length<3||r.nav.length>20||!Number.isFinite(r.entry)||!Number.isFinite(r.exit))return false;
+ const path=r.nav,expected=navEndpoints(r),depth=rangeAt(r.site,r.lane),h=habitats[r.site];
+ const same=(a,b)=>Math.abs(a.x-b.x)<1e-7&&Math.abs(a.z-b.z)<1e-7;
+ if(!path.every((p,i)=>p&&Object.keys(p).length===2&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&(!i||p.x>path[i-1].x+.01)))return false;
+ if(!same(path[0],expected[0])||!same(path.at(-1),expected[2])||!path.some(p=>same(p,expected[1])))return false;
+ const area=farmNavSpace(r,[h.near-depth,h.far-depth]);
+ return path.every((p,i)=>p.z>=-h.far&&p.z<=-h.near&&(!i||navigationSegmentClear(path[i-1],p,area,navPadding)));
 }
 function route(w,a,at,first,counts,leader){
   const rng=randomStream(a.seed+"/route/"+at);
@@ -395,6 +435,10 @@ function route(w,a,at,first,counts,leader){
     stop,
     span,
   };
+  if(wideStop&&!leader&&!a.injury){
+    const path=farmRoutePath(a.trip,[low,high]);
+    if(path)a.trip.nav=path;
+  }
   // Younger animals are more likely to walk straight in. A wary buck
   // checks the clearing before leaving cover, especially after a disturbance.
   if(first===undefined && !water && !leader && !a.injury){
@@ -516,7 +560,7 @@ function decide(w,a,now){
   if(forage)r.wait=Math.min(42,r.wait+8+9*rng());
   if(alarm)r.wait=now-arrived(r)+1.5;
   if(r.entry!==undefined && rng()<.14+.24*cautious+.45*risk)r.turn=true;
-  if(!r.turn && r.exit!==undefined){
+  if(!r.nav&&!r.turn && r.exit!==undefined){
     // Replan the outbound curve from rest. Neighboring lanes may have
     // cleared or filled while this animal was approaching the opening.
     const others=w.regions[ohio].Whitetail.filter(b=>b!==a && b.trip?.site===r.site && b.trip.until===undefined);
@@ -621,10 +665,11 @@ export function position(trip, now) {
   const angle=delta*scale;
   const depth=rangeAt(site,lane)+offset*.5*(1-Math.cos(angle));
   const slope=offset*.5*dir*scale*Math.sin(angle);
+  const nav=trip.nav?navigationAtX(trip.nav,x):null;
   return {
     x,
-    z: trip.water ? bank(x) : -depth,
-    yaw:Math.atan(slope),
+    z: trip.water ? bank(x) : nav?.z??-depth,
+    yaw:nav?.yaw??Math.atan(slope),
     turn:turn*turn*(3-2*turn),scanning,
     fold:folded(trip,now),
     resting,
@@ -775,6 +820,9 @@ export function updateFarm(w, now = w.seconds) {
       if(partner && randomStream(a.seed+"/pair/"+now)()<[0,.55,.72,1,.67][best]){
         // Depart side by side. Reserve a narrow curve for the first deer
         // before calculating a second safe strip in the same clearing.
+        // The leader has not entered yet; reserve the original narrow
+        // family geometry rather than changing a visible path later.
+        delete r.nav;
         r.entry*=.04; r.exit*=.04;
         route(w,partner,now,undefined,counts,r);
         if(partner.trip.until===undefined){
@@ -919,7 +967,7 @@ export function validFarm(w) {
         r.lane <= 1 &&
         Number.isFinite(r.stop) &&
         (r.wideStop===undefined||r.wideStop===true&&!r.food&&!r.water&&r.span===clearing[r.site]) &&
-        Math.abs(r.stop) <= (r.wideStop?destinationLimit(r.span):3)
+        Math.abs(r.stop) <= (r.wideStop?destinationLimit(r.span):3) && validFarmNav(r)
       );
     })
   );

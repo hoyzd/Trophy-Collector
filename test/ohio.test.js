@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { fresh, restore, regions, species } from "../src/game.js";
 import { plan, deploy, harvest } from "../src/free.js";
 import { habitat, advance, express } from "../src/population.js";
-import { ohio, configure, updateFarm, position, flush, alertDeer, arrived, farmGrazing, farmDestinationStop, farmDestinationLane } from "../src/farm.js";
+import { ohio, configure, updateFarm, position, flush, alertDeer, arrived, farmGrazing, farmDestinationStop, farmDestinationLane, farmRoutePath } from "../src/farm.js";
 const fixture = () => {
   const s = fresh(),
     w = habitat(s.freeHunt, ohio, regions[ohio], "7".repeat(32));
@@ -250,4 +250,37 @@ test("Ohio depth destinations respond to physical bedding and feeding locations"
  assert.equal(farmDestinationLane(0,{rest:true},lane=>lane===.5,()=>.5),.5);
  assert.equal(farmDestinationLane(0,{rest:true},()=>false,()=>.5),null);
  assert.equal(farmDestinationLane(0,{hunger:1},()=>true,()=>.5),farmDestinationLane(0,{hunger:1},()=>true,()=>.5));
+});
+
+test("new independent Ohio trips actually use a persistent world-space navigation route",()=>{
+ const {s,w,group}=fixture();
+ let actor;
+ for(let t=0;t<650&&!actor;t++){
+  advance(w,1,species);
+  actor=group.find(a=>a.trip?.nav&&a.trip.start<=w.seconds&&!a.trip.rest);
+ }
+ assert.ok(actor,"expected live independent deer using the planner");
+ const trip=actor.trip,now=w.seconds;
+ const q=position(trip,now),copy=restore(JSON.stringify(s));
+ const recovered=copy.freeHunt.wildlife.regions[7].Whitetail.find(a=>a.seed===actor.seed);
+ assert.deepEqual(position(recovered.trip,now),q);
+ assert.ok(trip.nav.length>=3);
+ const invalid=structuredClone(copy);
+ invalid.freeHunt.wildlife.regions[7].Whitetail.find(a=>a.seed===actor.seed).trip.nav[0].x+=1;
+ assert.throws(()=>restore(JSON.stringify(invalid)));
+ const path=JSON.stringify(trip.nav);
+ flush(actor,now,3);
+ const f=position(trip,now);
+ assert.ok(Math.hypot(f.x-q.x,f.z-q.z)<1e-8);
+ assert.equal(JSON.stringify(trip.nav),path);
+ assert.deepEqual(restore(JSON.stringify(s)),s);
+});
+test("Ohio path planning respects exact stop and can reject a blocked reserved route",()=>{
+ const trip={site:0,span:82,dir:1,speed:1,lane:.5,stop:12,entry:4,exit:-3,travel:true,wideStop:true};
+ const path=farmRoutePath(trip,[-9,9]);
+ assert.ok(path&&path.length>=3);
+ assert.equal(path[0].x,-82);assert.equal(path.at(-1).x,82);
+ assert.ok(path.some(p=>p.x===12));
+ assert.equal(farmRoutePath({...trip,water:true},[-9,9]),null);
+ assert.equal(farmRoutePath(trip,[0,0]),null);
 });
