@@ -16,7 +16,8 @@ test("traditional bows append persistent IDs and use distinct virtual styles",()
   rig.press();rig.tick(archeryStyles[style].draw/2);assert.equal(rig.release(),null);
   rig.press();rig.tick(2);assert.equal(archerySightState(rig.snapshot()).aligned,true);
   assert.equal(rig.release().projectile,"arrow");assert.equal(rig.snapshot().rounds,0);
-  const view=archeryModel(new T.Scene(),style);view.fieldPose(rig.snapshot(),{raise:0,aligned:false});view.dispose();
+  const view=archeryModel(new T.Scene(),style);view.fieldPose(rig.snapshot(),{raise:0,aligned:false});
+  assert.equal(view.root.userData.virtualSight,"hud");assert.equal(view.sightCenter.visible,false);view.dispose();
   assert.equal(gameFlight(style).step(3).finished,true);
  }
  assert.deepEqual(restore(JSON.stringify(s)).freeHunt,a);

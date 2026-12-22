@@ -122,7 +122,10 @@ export function preview(el, g, q, frost=false, finish=null) {
   function loop(t) {
     frame = requestAnimationFrame(loop);
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
-    model.rotation.set(tilt, angle + (motion ? 0.14 * Math.sin(t * 0.0007) : 0), 0.045);
+    // Long vertical silhouettes use the wide showroom space. Rotation still
+    // belongs to the player; the field pose is unchanged.
+    const showroomRoll=bow&&drawStyle(bow.style)?(camera.aspect>1.6?1.03:.40):.045;
+    model.rotation.set(tilt, angle + (motion ? 0.14 * Math.sin(t * 0.0007) : 0), showroomRoll);
     // Fit the actual visible model silhouette in either orientation. Only
     // deliberate user magnification may crop the preview.
     const fit=fitPreview(bounds,model.quaternion,camera.aspect,magnify);

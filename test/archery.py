@@ -29,7 +29,7 @@ with sync_playwright() as pw:
 
     def sight(style):
         page.wait_for_function("style => document.querySelector('#field')?.dataset.archerySight === style",arg=style)
-        assert page.locator("#reticle").is_hidden()
+        assert page.locator("#reticle").is_hidden() == (style in ("compound","crossbow"))
 
     def start(gun):
         page.select_option("#weapon", str(gun))

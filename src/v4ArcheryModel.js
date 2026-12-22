@@ -60,7 +60,7 @@ export function archeryModel(scene,style){
   }else if(style==="recurve"||style==="longbow"){
     // Original illustrative silhouettes; all dimensions are arbitrary scene
     // art units. Reuse the same animated string and projectile rig.
-    const traditional=new T.MeshStandardMaterial({color:style==="longbow"?0x987049:0x514c39,roughness:.65});
+    const traditional=new T.MeshStandardMaterial({color:style==="longbow"?0xb28a62:0x73796b,roughness:.58});
     const height=style==="longbow"?.94:.78;
     for(const side of [-1,1]){
       const outline=style==="longbow"?
@@ -93,8 +93,10 @@ export function archeryModel(scene,style){
   const edge=shape(new T.TorusGeometry(.12,.005,8,40),trim,aperture.x+.013,aperture.y,aperture.z);
   edge.rotation.y=Math.PI/2;
   const dot=shape(new T.SphereGeometry(.009,12,10),marker,...aperture.toArray());dot.name="GameSightCenter";
-  // Traditional bows use a minimal virtual reference marker, not a mounted optic.
+  // Traditional bows retain the game HUD reference; no fictional scope is
+  // visible on their model. Hidden meshes remain excluded from preview bounds.
   if(traditional){ring.visible=false;bar.visible=false;edge.visible=false;dot.visible=false;root.children.filter(o=>o.material===sightMetal).forEach(o=>o.visible=false);}
+  root.userData.virtualSight=traditional?"hud":"mesh";
   const resting=new T.Vector3(.49,-.48,-1.72),alignedPosition=new T.Vector3();
   const state=archeryState(style,6);
   function pose(snapshot=state.snapshot()){
