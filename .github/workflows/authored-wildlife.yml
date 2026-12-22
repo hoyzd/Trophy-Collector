@@ -1,0 +1,84 @@
+name: Authored wildlife visual and runtime review
+on:
+  push:
+    branches: ["main", "v4/authored-buffalo-bushpig-ostrich-8c1f6c4", "v4/authored-anatomy-refinement-71451d2"]
+    paths: ["dev/build-authored-wildlife.mjs", "dev/authoredWildlife.mjs", "src/authoredWildlife.js", "src/wildlife.js", "src/rig.js", "src/anatomy.js", "src/trophy.js", "src/genetics.js", "dev/build.mjs", "src/build.js", "sw.js", "src/assets/README.md", "src/assets/*-v2.glb", "test/authored-wildlife.py", "test/assets.test.js", "test/wildlife.test.js", "test/authored-generation.test.js", ".github/workflows/authored-wildlife.yml"]
+  pull_request:
+    paths: ["dev/build-authored-wildlife.mjs", "dev/authoredWildlife.mjs", "src/authoredWildlife.js", "src/wildlife.js", "src/rig.js", "src/anatomy.js", "src/trophy.js", "src/genetics.js", "dev/build.mjs", "src/build.js", "sw.js", "src/assets/README.md", "src/assets/buffalo-v2.glb", "src/assets/bushpig-v2.glb", "src/assets/ostrich-v2.glb", "test/authored-wildlife.py", "test/assets.test.js", "test/wildlife.test.js", "test/authored-generation.test.js", ".github/workflows/authored-wildlife.yml"]
+concurrency:
+  group: authored-wildlife-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  wildlife:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        species: [Buffalo, Bushpig, Ostrich]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3000 >/tmp/authored-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          SPECIES=${{ matrix.species }} python test/authored-wildlife.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: authored-${{ matrix.species }}
+          path: candidate-review/
+
+  candidate-package:
+    # Package a coherent complete release candidate only after all three
+    # actual per-species browser reviews pass. Never publish from this job.
+    needs: wildlife
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: authored-*
+          path: review-evidence
+      - name: Verify all exact candidate assets and offline fingerprints
+        run: |
+          node dev/build-authored-wildlife.mjs --check --out candidate-release
+          npm run test
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {outputs} from './dev/build.mjs';
+          const manifest=JSON.parse(readFileSync('candidate-release/authored-manifest.json','utf8'));
+          const worker=readFileSync('sw.js','utf8');
+          if(manifest.length!==3)throw Error('Incomplete package');
+          for(const row of manifest){
+            const path='src/assets/'+row.file;
+            const digest=createHash('sha256').update(readFileSync(path)).digest('hex');
+            if(digest!==row.sha256||!worker.includes(JSON.stringify(path)+': '+JSON.stringify(digest)))throw Error('Stale asset fingerprint '+path);
+            const evidence=JSON.parse(readFileSync('review-evidence/authored-'+row.species+'/'+row.species.toLowerCase()+'-asset.json','utf8'));
+            if(evidence.sha256!==digest||evidence.vertices!==row.vertices||evidence.triangles!==row.triangles||evidence.joints!==row.joints)throw Error('Packaged asset differs from browser-reviewed rig '+path);
+          }
+          for(const [path,expected] of Object.entries(outputs()))if(readFileSync(path,'utf8')!==expected)throw Error('Non-reproducible release '+path);
+          JS
+          cp sw.js candidate-release/sw.js
+          cp src/build.js candidate-release/build.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: authored-complete-candidate
+          path: candidate-release/

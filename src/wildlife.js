@@ -4,7 +4,7 @@ import {loadAsset} from "./assets.js";
 
 // Keep shipped builders available by revision. Only current entries are
 // used on live wildlife. Older saves without a revision keep classic bodies.
-const revisions={Crocodile:["crocodile-2"],Leopard:["leopard-2"],Moose:["moose-1"],Ostrich:["ostrich-1"],Giraffe:["giraffe-1"],Elk:["elk-1"],Okapi:["okapi-1"],Wildebeest:["wildebeest-1"],Warthog:["warthog-1"],Cheetah:["cheetah-1"],Lion:["lion-1"],Zebra:["zebra-1"],Whitetail:["buck-1"],Mule:["mule-1"],Hippo:["hippo-1"],Rhino:["rhino-1"],Elephant:["elephant-1"]};
+const revisions={Crocodile:["crocodile-2"],Buffalo:["buffalo-2"],Bushpig:["bushpig-2"],Leopard:["leopard-2"],Moose:["moose-1"],Ostrich:["ostrich-1","ostrich-2"],Giraffe:["giraffe-1"],Elk:["elk-1"],Okapi:["okapi-1"],Wildebeest:["wildebeest-1"],Warthog:["warthog-1"],Cheetah:["cheetah-1"],Lion:["lion-1"],Zebra:["zebra-1"],Whitetail:["buck-1"],Mule:["mule-1"],Hippo:["hippo-1"],Rhino:["rhino-1"],Elephant:["elephant-1"]};
 for(const name of Object.keys(builds))revisions[name]=["antelope-1"];
 const current=spec=>revisions[spec.name]?.at(-1);
 const deer=async high=>(await import("./buck/model.js")).prepare(high);
@@ -12,8 +12,12 @@ const ungulate=file=>async()=>{
   const [{hoofed},asset]=await Promise.all([import("./zebra.js"),loadAsset(file)]);
   return (...args)=>hoofed(asset,...args);
 };
+const authored=file=>async()=>{const [{authoredWildlife},asset]=await Promise.all([import("./authoredWildlife.js"),loadAsset(file)]);return (...args)=>authoredWildlife(asset,...args);};
 const builders={
   "crocodile-2":async()=>{const [{crocodile},asset]=await Promise.all([import("./crocodile.js"),loadAsset("crocodile-v2.glb")]);return (...args)=>crocodile(asset,...args);},
+  "buffalo-2":authored("buffalo-v2.glb"),
+  "bushpig-2":authored("bushpig-v2.glb"),
+  "ostrich-2":authored("ostrich-v2.glb"),
   "leopard-2":async()=>{const [{leopard},asset]=await Promise.all([import("./leopard.js"),loadAsset("leopard-v2.glb")]);return (...args)=>leopard(asset,...args);},
   "moose-1":ungulate("moose.glb"),
   "ostrich-1":async()=>{const [{batchAnimal},asset]=await Promise.all([import("./batchWildlife.js"),loadAsset("ostrich.glb")]);return (...args)=>batchAnimal(asset,...args);},
