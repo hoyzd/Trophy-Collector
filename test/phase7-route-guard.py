@@ -24,7 +24,13 @@ with sync_playwright() as p:
         page.evaluate("""name=>{const b=document.createElement('button');b.dataset.action=name;
           const host=document.querySelector('main');host.append(b);b.click();b.remove();}""", name)
     action("page13")
-    expect(page.locator(".atlasDestination")).to_have_count(8)
+    try:
+        expect(page.locator(".atlasDestination")).to_have_count(8)
+    except Exception:
+        print("Atlas initial page errors:",errors,flush=True)
+        print("Atlas initial body:",page.locator("body").inner_text()[:700],flush=True)
+        page.screenshot(path=out/"atlas-initial-failure.png")
+        raise
     for n in range(8,20):
         for route in ["atlasRegion", "atlasExpansionRegion", "classic", "board", "region", "visit"]:
             forged_action(route+str(n))

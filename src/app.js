@@ -286,7 +286,7 @@ function campaignExpansion(){
   if(expansionState!==s){
     expansionState=s;
     expansionController=createExpansionController({state:s,registry:expansionBuildRegistry(),
-      legacyComplete:()=>legacyExpansionComplete(s,canonicalLegacyVerifier(species)?.verifyRequiredLegacyCampaign),persist:()=>save()});
+      legacyComplete:()=>legacyExpansionComplete(s,canonicalLegacyVerifier(allSpecies)?.verifyRequiredLegacyCampaign),persist:()=>save()});
   }
   return expansionController;
 }
