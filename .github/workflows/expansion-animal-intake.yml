@@ -20,6 +20,9 @@ on:
       - 'dev/model-intake/package_expansion_mammals.py'
       - 'test/expansion_candidate_runtime.py'
       - 'test/expansion_coat_render.py'
+      - 'test/expansion_mammal_integration.py'
+      - 'src/wildlife.js'
+      - 'src/assets/expansion/**'
       - '.github/workflows/expansion-animal-intake.yml'
   workflow_dispatch:
 permissions:
@@ -46,6 +49,7 @@ jobs:
           python3 -m http.server 3092 > /tmp/expansion-review-server.log 2>&1 &
           python3 test/expansion_candidate_runtime.py
           python3 test/expansion_coat_render.py
+          python3 test/expansion_mammal_integration.py
       - run: python3 dev/model-intake/package_expansion_mammals.py
       - uses: actions/upload-artifact@v4
         if: always()
