@@ -35,6 +35,7 @@ jobs:
           python test/workshop_expansion.py
           python test/archery.py
           python test/credit_lever.py
+          python test/catalog_props.py
           python test/atlas_portraits.py
           python test/ohio.py
           python test/whitetail_ragdoll.py
@@ -53,4 +54,5 @@ jobs:
             archery-review/
             attachment-review/
             sporting-review/
+            catalog-review/
           if-no-files-found: warn
