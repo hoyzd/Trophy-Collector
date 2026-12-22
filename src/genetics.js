@@ -1,3 +1,4 @@
+import {bighornReviewScore} from "./v4BighornReviewHorn.js";
 import {candidateYouth} from "./v4ExpansionMammalShape.js";
 import {mammalLegacyLimits,mammalRevisionLimits} from "./v4ExpansionMammalRarity.js";
 import {mammalBodyScore} from "./v4ExpansionMammalScore.js";
@@ -569,6 +570,14 @@ export function validGenes(g) {
     ![g.health,g.maturity,g.nutrition,g.vigor].every(n=>nonnegative(n)&&n<=1)||
     !Number.isSafeInteger(g.year)||!Number.isInteger(g.month)||g.month<0||g.month>11||
     !Number.isInteger(g.potential)||!rarities[g.potential])return false;
+  if(g.bighornHornRevision!==undefined){
+    if(g.bighornHornRevision!==1||g.feature!=="Horn"||g.stage!=="Permanent"||g.form!=="Permanent"||g.branching!==0||
+       ![g.development,g.girth,g.curve,g.symmetry].every(nonnegative)||g.development>(g.sex==="Female"?35:125)||g.girth>1.6||g.curve>1.3||g.symmetry>1)return false;
+    if(!g.development)return g.metrics===undefined&&g.length===undefined;
+    if(!validMetrics(g.metrics)||g.metrics.length!==g.length)return false;
+    const m=measure(formation({name:"Bighorn sheep"},g));
+    return g.score===bighornReviewScore(m,g.sex)&&Object.keys(m).every(k=>k==="segments"?JSON.stringify(m[k])===JSON.stringify(g.metrics[k]):m[k]===g.metrics[k]);
+  }
   if(g.sheathRevision!==undefined){
     if(g.sheathRevision!==1||g.feature!=="Horn"||g.form!=="Annual sheath"||
        !["Shed sheath","Growing sheath","Hard sheath","Small sheath"].includes(g.stage)||

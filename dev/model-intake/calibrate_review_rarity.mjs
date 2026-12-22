@@ -6,7 +6,7 @@ import {expansionSpeciesReview} from "../../src/v4ExpansionSpeciesReview.js";
 const samples=Number(process.argv[2]??65536);
 if(!Number.isSafeInteger(samples)||samples<1000)throw Error("Insufficient calibration");
 const rows=[];
-for(const spec of Object.values(expansionSpeciesReview))for(const revision of [undefined,wildlifeRevision])for(const sex of ["Male","Female"]){
+for(const spec of [expansionSpeciesReview.Pronghorn,expansionSpeciesReview.Marmot])for(const revision of [undefined,wildlifeRevision])for(const sex of ["Male","Female"]){
  if(spec.name==="Pronghorn"&&sex==="Female")continue; // approved doe high-tier cap
  const scores=[];
  for(let i=0;i<samples;i++){

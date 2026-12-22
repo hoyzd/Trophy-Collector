@@ -1,0 +1,14 @@
+{
+  "candidateRevision": "bighorn-review-3",
+  "baselineSha256": "34ddc8b94caf88a5a589e17e232347aa717991d4be55fe22adcd908320496eeb",
+  "modifiedCrestVertices": 330,
+  "maximumCrestReductionM": 0.04208672046661377,
+  "oldHeightM": 0.970144510269165,
+  "newHeightM": 0.9280577898025513,
+  "rootsUnchanged": true,
+  "reviewOnly": true,
+  "visualAcceptance": false,
+  "liveRegistration": false,
+  "sha256": "0875e836ccc8fed45647d6746ce019178a52c0061270e1c06dbe5c117449994b",
+  "sourceSha256": "64136bbc43fcfb3ca09e1e97546e1de9ab7413721a8c95a6f1a9e5b77d98928d"
+}

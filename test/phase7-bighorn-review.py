@@ -12,10 +12,12 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={'width':844,'height':390},has_touch=True,is_mobile=True,device_scale_factor=1,service_workers='block')
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(os.environ.get('GAME_URL','http://127.0.0.1:3197/'))
-    rows=page.evaluate('''async({modelPath,viewports})=>{
+    rows=page.evaluate('''async({modelPath,viewports,genetic})=>{
       const T=await import('/vendor/three.module.min.js'),{GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
       const {expansionCandidateModel}=await import('/src/v4ExpansionCandidateRig.js'),{expansionPermanentPair}=await import('/src/v4ExpansionPermanentGeometry.js');
-      const {skin}=await import('/src/bone.js'),{measure}=await import('/src/trophy.js');
+      const {skin}=await import('/src/bone.js'),{measure,formation}=await import('/src/trophy.js');
+      const {genetics,validGenes}=await import('/src/genetics.js'),{expansionSpeciesReview}=await import('/src/v4ExpansionSpeciesReview.js');
+      const {bighornReviewAxes}=await import('/src/v4BighornReviewHorn.js'),{capturePhenotype}=await import('/src/v4Phenotype.js');
       const {makeEdgeProbe}=await import('/test/phase7-rig-review.js'),{world}=await import('/src/world.js');
       const {regionSlot}=await import('/src/v4RegionSlots.js'),{loadExpansionScenery}=await import('/src/assets.js');
       const {visitorWeather}=await import('/src/v4Habitat.js'),{navigationSegmentClear}=await import('/src/v4Navigation.js');
@@ -27,7 +29,8 @@ with sync_playwright() as pw:
       const roots=asset.parser.json.asset.extras.reviewRootsHeadCm;
       const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}),out=[];
       const scenery=await loadExpansionScenery(),name='Bighorn sheep',region=regionSlot('colorado');
-      const fixtures=[['Adult male',{unit:1,frame:1.02,chest:1.04,seed:'ab'.repeat(16),sex:'Male',maturity:1,coat:'Natural',shade:2},75],['Adult female',{unit:.79,frame:.96,chest:.89,seed:'bc'.repeat(16),sex:'Female',maturity:1,coat:'Natural',shade:2},20],['Juvenile',{unit:.52,frame:.89,chest:.90,seed:'cd'.repeat(16),sex:'Female',maturity:.2,coat:'Natural',shade:2},8]];
+      const fixtureSpec=expansionSpeciesReview['Bighorn sheep'];
+      const explicit=[['Adult male',{unit:1,frame:1.02,chest:1.04,seed:'ab'.repeat(16),sex:'Male',maturity:1,coat:'Natural',shade:2},75],['Adult female',{unit:.79,frame:.96,chest:.89,seed:'bc'.repeat(16),sex:'Female',maturity:1,coat:'Natural',shade:2},20],['Juvenile',{unit:.52,frame:.89,chest:.90,seed:'cd'.repeat(16),sex:'Female',maturity:.2,coat:'Natural',shade:2},8]];
       for(const [width,height] of viewports){
        renderer.setSize(width,height,false);
        const scene=new T.Scene(),terrain=world(scene,region,0,false,scenery,true,{id:'colorado',site:1});
@@ -41,17 +44,23 @@ with sync_playwright() as pw:
         if(navigationSegmentClear(candidate,candidate,space,1)&&!terrain.blocked(ray,v.length()-0.15)){q=candidate;break;}
        }
        if(!q)throw Error('No real visible dry Colorado review position');
+       const fixtures=genetic?[['Adult male','Male',96,'ab'.repeat(16)],['Adult female','Female',60,'bc'.repeat(16)],['Juvenile','Male',6,'cd'.repeat(16)]].map(([label,sex,months,seed])=>{const g=genetics(fixtureSpec,seed,0,false,{months,sex,month:5,generatorVersion:2});if(!validGenes(g))throw Error('Invalid Bighorn candidate inherited phenotype');return [label,g,g.length];}):explicit;
        const camera=new T.PerspectiveCamera(43,width/height,.025,180);camera.position.copy(eye);
        for(const [label,genes,length] of fixtures){
         const a=expansionCandidateModel(asset,scene,name,genes);
         if(!a.reviewOnly||a.bodyVersion!==undefined)throw Error('Candidate registered');
-        const parts=expansionPermanentPair(name,{development:length,symmetry:.95,girth:1,curve:1,width:1},{'-1':roots[0],'1':roots[1]});
-        const horns=new T.Group();horns.scale.setScalar(.01);a.head.add(horns);
-        for(const part of parts)horns.add(new T.Mesh(skin([part],false,false,false),new T.MeshStandardMaterial({color:0xa48b63,roughness:.83})));
+        const parts=genetic?formation(fixtureSpec,genes):expansionPermanentPair(name,{development:length,symmetry:.95,girth:1,curve:1,width:1},{'-1':roots[0],'1':roots[1]});
+        const horns=new T.Group(),axes=genetic?bighornReviewAxes(genes):[1,1,1];horns.scale.set(...axes.map(v=>.01/v));a.head.add(horns);
+        for(const part of parts)horns.add(new T.Mesh(skin([part],false,false,false),new T.MeshStandardMaterial({color:0xe4cfa8,roughness:.83,vertexColors:true})));
+        const captured=genetic?capturePhenotype(fixtureSpec,genes,{bodyVersion:'bighorn-review-3',parts}):null;
+        if(genetic&&(!captured||JSON.stringify(captured.metrics)!==JSON.stringify(genes.metrics)))throw Error('Shared measured phenotype mismatch');
         let steps=0,t=0;
         a.root.position.set(q.x,0,q.z);a.root.rotation.y=0;Object.assign(a,{velocity:0,mode:'idle',phase:0,hurt:0,impacts:[]});
         a.fieldPose(a,.12,{step(){steps++;}},0,terrain.height);
         const frames=[],metrics=[],probe=makeEdgeProbe(a.meshes[0]);
+        scene.updateMatrixWorld(true);
+        const renderedLengths=parts.map(p=>{const pts=p.path.map(v=>horns.localToWorld(new T.Vector3(...v)));return 100*pts.slice(1).reduce((sum,v,i)=>sum+v.distanceTo(pts[i]),0);});
+        if(genetic&&Math.abs(Math.max(...renderedLengths)-genes.length)>Math.max(.5,genes.length*.02))throw Error('Rendered physical path diverged from measured length '+label+' '+renderedLengths+' '+genes.length);
         function render(fov,angle){
           a.root.rotation.y=angle;
           const target=new T.Box3().setFromObject(a.root,true).getCenter(new T.Vector3());
@@ -77,12 +86,12 @@ with sync_playwright() as pw:
           camera.fov=29;camera.updateProjectionMatrix();camera.lookAt(focus);renderer.render(scene,camera);renderer.getContext().finish();
           frames.push({stage:'Close',angle,image:renderer.domElement.toDataURL('image/jpeg',.94)});
         }
-        out.push({fixture:label,width,height,sha,reviewOnly:true,registered:false,site:1,actualTerrain:true,position:q,explicitReviewHornCm:length,pathMetrics:measure(parts),steps,metrics,frames});
+        out.push({fixture:label,width,height,sha,reviewOnly:true,registered:false,site:1,actualTerrain:true,position:q,reviewHornCm:length,geneticReview:genetic,renderedLengths,identity:genetic?genes.seed:null,age:genetic?genes.age:null,sex:genes.sex,pathMetrics:measure(parts),annuli:genetic?parts[0].annuli:[],turns:genetic?parts[0].turns:null,steps,metrics,frames});
         horns.removeFromParent();for(const mesh of horns.children){mesh.geometry.dispose();mesh.material.dispose();}a.dispose();camera.position.copy(eye);
        }
       }
       renderer.dispose();return out;
-    }''',{'modelPath':os.environ.get('BIGHORN_CANDIDATE_PATH','/dev/model-intake/bighorn-review/bighorn-review-2'),'viewports':[[844,390],[568,320]]})
+    }''',{'modelPath':os.environ.get('BIGHORN_CANDIDATE_PATH','/dev/model-intake/bighorn-review/bighorn-review-3'),'viewports':[[844,390],[568,320]],'genetic':os.environ.get('BIGHORN_GENETIC_REVIEW','1')=='1'})
     browser.close()
 assert len(rows)==6 and not errors,errors
 for row in rows:

@@ -39,3 +39,14 @@ for old,new in zip(bd['animations'],d['animations']):
         for field in ('input','output'):assert np.array_equal(br(sam[field]),r(sam[field]))
 assert candidate.stat().st_size<base.stat().st_size # no stale donor buffers in packed review payload
 print('PASS exact source body/UV/socket preservation, local skin normalization, 3 closed physical components, unchanged locomotion clips, compact glTF payload')
+
+if len(sys.argv)>3:
+    revised=Path(sys.argv[3]);nd,nb,nr=read_glb(revised);na=nd['meshes'][0]['primitives'][0]['attributes'];np3=nr(na['POSITION']);change=np.linalg.norm(np3-p,axis=1)>1e-8
+    assert change.sum()==330 and np.all(p[change,1]>.90)
+    assert np.array_equal(np3[~change],p[~change])
+    assert np.all(np3[change,1]<=p[change,1])
+    assert nd['asset']['extras']['reviewRootsHeadCm']==d['asset']['extras']['reviewRootsHeadCm']
+    assert np.array_equal(nr(nd['meshes'][0]['primitives'][0]['indices']),r(m['indices']))
+    for k in ['TEXCOORD_0','JOINTS_0','WEIGHTS_0','COLOR_0']:assert np.array_equal(nr(na[k]),r(a[k]))
+    assert nd['nodes']==d['nodes'] and nd['animations']==d['animations']
+    print('PASS localized 330-vertex crest refinement, same measured roots, ears, topology, rig, UV, skin and clips')
