@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fresh,buy,restore} from "../src/game.js";
+import {attachmentWorkspace,attachmentLook,commitAttachment,attachmentGameplay,attachmentCategories,compatibleAttachment} from "../src/v4AttachmentInventory.js";
+function wallet(gun){const s=fresh(),a=s.freeHunt;a.xp=10000;a.credits=40000;if(gun===5){while(a.gear.length<5)a.gear.push(null);a.gear[5]=[0,0,0,0];}else assert.ok(buy(a,gun));return s;}
+function exercise(gun,id,slot,other){
+ const s=wallet(gun),a=s.freeHunt,before=JSON.stringify(a),view=attachmentWorkspace(a,gun,slot,id);
+ assert.equal(view.candidate.id,id);assert.equal(view.candidate.action,"buy");assert.equal(JSON.stringify(a),before);
+ assert.ok(compatibleAttachment(gun,id));assert.equal(compatibleAttachment(other,id),false);
+ assert.ok(commitAttachment(a,gun,slot,id,"buy"));assert.ok(commitAttachment(a,gun,slot,id,"equip"));
+ assert.equal(attachmentLook(a,gun)[slot].id,id);assert.notDeepEqual(attachmentGameplay(a,gun),{drift:1,pan:1,recovery:1});
+ assert.ok(commitAttachment(a,gun,slot,"factory","equip"));assert.equal(attachmentLook(a,gun)[slot],undefined);
+ if(gun!==5)assert.deepEqual(restore(JSON.stringify(s)),s);
+}
+test("Expedition workshop",()=>exercise(2,"expedition-field-stock","stock",3));

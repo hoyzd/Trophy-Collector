@@ -31,6 +31,10 @@ export const gameAttachments=Object.freeze(Object.fromEntries([
  define("heritage-string","string","Heritage series", [12],260,200,{agility:2,comfort:-1}),
  define("traditional-field-arrow","arrow","Traditional field arrow", [11,12],180,0,{focus:2,agility:-1}),
  define("traditional-trail-arrow","arrow","Traditional trail arrow", [11,12],240,250,{agility:2,focus:-1})
+,
+ define("expedition-field-stock","stock","Expedition field",[2],430,1200,{"focus":3,"agility":-2}),
+ define("expedition-trail-stock","stock","Expedition trail",[2],380,1200,{"focus":-2,"agility":3}),
+ define("expedition-grip","grip","Expedition comfort",[2],270,1200,{"comfort":3,"focus":-1})
 ].map(item=>[item.id,item])));
 const keys=Object.freeze(["focus","agility","comfort"]);
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
@@ -118,6 +122,9 @@ const art=Object.freeze({
  "heritage-field-grip":{color:0x6e4832,style:1},"heritage-trail-grip":{color:0x46423b,style:2},
  "willow-string":{color:0x9dbaaf},"heritage-string":{color:0xb29b82},
  "traditional-field-arrow":{color:0x7f6d4f},"traditional-trail-arrow":{color:0x536e62},
+ "expedition-field-stock":{color:0x735a48},
+ "expedition-trail-stock":{color:0x576864},
+ "expedition-grip":{color:0x4a5148},
  "field-grip":{color:0x48514a},
  "scout-field-stock":{color:0x76523d},"scout-travel-stock":{color:0x4f5e5e},
  "meridian-field-stock":{color:0x68533c},"meridian-trail-stock":{color:0x536154}
