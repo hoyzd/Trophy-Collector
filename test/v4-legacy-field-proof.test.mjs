@@ -47,6 +47,9 @@ test("only a real live resident with two actual camera exposures satisfies exact
  assert.deepEqual(proof.events[0].cameraSites,[0,1]);assert.equal(proof.events[0].age,age);
  assert.equal(validate(state,job,proof.events[0]),true);
  const changed=structuredClone(proof.events[0]);changed.points+=10;assert.equal(validate(state,job,changed),false);
+ const fakeCamera=structuredClone(proof.events[0]);fakeCamera.source.cameraVisits[1].site=7;fakeCamera.cameraSites[1]=7;assert.equal(validate(state,job,fakeCamera),false);
+ const forgedDwell=structuredClone(proof.events[0]);forgedDwell.source.dwell.maxGap=.7;assert.equal(validate(state,job,forgedDwell),false);
+ const tooFew=structuredClone(proof.events[0]);tooFew.source.dwell.samples=2;assert.equal(validate(state,job,tooFew),false);
  assert.deepEqual(state,before);assert.equal(b.finish(),null);
  // Camera history can trim after a real exposure was captured.
  delete w.farm.cameraHistory;assert.equal(validate(state,job,proof.events[0]),true);
@@ -59,17 +62,30 @@ test("actual visible fresh track reader and distinct physical sites feed the ori
  const trail=tracks(scene,terrain,()=>({volume:0,pan:0}));
  const camera=new T.PerspectiveCamera(50,1,0.1,100);camera.position.set(0,1,0);camera.lookAt(0,0,-4);camera.updateMatrixWorld(true);
  trail.step(actor,new T.Vector3(0,0,-4),1);
+ assert.equal(trail.readEvidence(camera,2),null); // not drawn yet
+ trail.update(1,.01,[]);
+ scene.visible=false;assert.equal(trail.readEvidence(camera,2),null);scene.visible=true;
  const mark=trail.readEvidence(camera,2);assert.ok(mark);assert.equal(mark.animalId,actor.record.seed);
  const firstSite=w.farm.site;
  const {job,b,validate}=session(x,[req("track",{},2,"site")]);
  assert.equal(b.track({...mark,ageSeconds:10}),false);
+ assert.equal(b.track({...mark}),false);
  assert.equal(b.track(mark),true);assert.equal(b.track(mark),false);
  const secondSite=(firstSite+1)%6;w.farm.site=secondSite;
+ // The old-site printed mark cannot settle a new-site objective.
+ const wrongSiteMark=trail.readEvidence(camera,2.1);assert.ok(wrongSiteMark);
+ assert.equal(b.track(wrongSiteMark),false);
+ // A real subsequent step at the new resident trip site.
+ actor.record.trip.site=secondSite;
  const secondTrail=tracks(new T.Scene(),terrain,()=>({volume:0,pan:0}));
  secondTrail.step(actor,new T.Vector3(0,0,-4),3);
+ secondTrail.update(3,.01,[]);
  const secondMark=secondTrail.readEvidence(camera,4);assert.ok(secondMark);
  assert.equal(b.track(secondMark),true);const proof=b.finish();assert.ok(proof);
  assert.deepEqual(proof.events.map(e=>e.site),[firstSite,secondSite]);assert.ok(proof.events.every(e=>validate(state,job,e)));
+ const tampered=structuredClone(proof.events[0]);tampered.source.trackWitness.site=secondSite;assert.equal(validate(state,job,tampered),false);
+ const stale=structuredClone(proof.events[0]);stale.source.trackWitness.readAt+=20;assert.equal(validate(state,job,stale),false);
+ const bare=structuredClone(proof.events[0]);delete bare.source.trackWitness;assert.equal(validate(state,job,bare),false);
  assert.equal(trail.readEvidence(camera,15),null);
 });
 
