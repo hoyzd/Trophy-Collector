@@ -61,6 +61,19 @@ with sync_playwright() as pw:
 
               camera.position.set(0,terrain.height(0,0)+1.46,0);
               camera.rotation.order='YXZ';
+              if(id==='colorado'&&site===0){
+                const w=terrain.habitat.water,origin=camera.position.clone();
+                scene.updateMatrixWorld(true);
+                let visible=0;
+                for(const dx of [-.5,0,.5])for(const dz of [-.4,0,.4]){
+                  const point=new T.Vector3(w.x+w.rx*dx,.012,w.z+w.rz*dz);
+                  if(!terrain.water(point.x,point.z))throw Error('Missing physical alpine water');
+                  const dir=point.clone().sub(origin),distance=dir.length();
+                  const ray=new T.Raycaster(origin,dir.normalize());
+                  if(!terrain.blocked(ray,distance-.08))visible++;
+                }
+                if(visible<2)throw Error('Alpine lake hidden from observer: '+visible+'/9 clear rays');
+              }
               const weather=visitorWeather(region,key,330,6);
               terrain.setWeather(weather);
               for(let i=0;i<15;i++)terrain(i*.18);
