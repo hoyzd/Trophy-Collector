@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {candidateMeasurementMethods,inspectCandidateDonorBounds,inspectIndividualMeasurement,inspectEasternAppendageMeasurement,auditCandidateRarityCalibration} from "../planning/v4SpeciesMeasurementReadiness.js";
+import {candidateMeasurementMethods,inspectCandidateDonorBounds,inspectIndividualMeasurement,inspectEasternAppendageMeasurement,auditCandidateRarityCalibration,auditEasternAgeSequence} from "../planning/v4SpeciesMeasurementReadiness.js";
 import {genome} from "../src/dna.js";
 import {trophyRarities,trophyScoreCutoffs} from "../src/genetics.js";
 const id="1".repeat(32),commit="a".repeat(40),hex="a".repeat(64);
@@ -116,4 +116,25 @@ test("exact Pronghorn shared formation and recorded metrics stay identical; matu
   assert.equal(r.count,row.adultCount);assert.deepEqual(r.observed,row.counts);assert.equal(r.releaseAuthorized,false);count+=r.count;
  }
  assert.equal(count,393216);
+});
+
+test("paired Eastern same-individual age report checks exact candidate/source hashes, skinned counts and separate growth",async t=>{
+ let mod;
+ try{mod=await import("../dev/model-intake/phase7-eastern-turkey/individual.mjs");}
+ catch(err){if(err.code==="ERR_MODULE_NOT_FOUND"){t.skip("Independent Eastern review module absent");return;}throw err;}
+ const exact=process.env.PHASE7_EASTERN_MEASUREMENT_REPORT;
+ const youngIdentity={seed:exact?"ab".repeat(16):id,dna:exact?"aa".repeat(46):genome(id),months:24,sex:"Male",condition:1};
+ const oldIdentity={...youngIdentity,months:72},youngCandidate=mod.easternAdultMale(youngIdentity),oldCandidate=mod.easternAdultMale(oldIdentity);
+ const fixture=m=>({m:{identity:youngIdentity.seed,actualModelLengthsM:{Beard:m,SpurL:m/8,SpurR:m/9},reviewOnly:true,trophyScore:null,rarity:null},counts:{Beard:50,SpurL:24,SpurR:24}});
+ const report=exact?JSON.parse(exact):{young:fixture(.18),old:fixture(.25)};
+ const args={report,youngIdentity,oldIdentity,youngCandidate,oldCandidate,bodyVersion:"eastern-adult-male-review-v1",
+  sourceCommit:process.env.PHASE7_EASTERN_SOURCE_COMMIT??commit,candidateSha256:process.env.PHASE7_EASTERN_CANDIDATE_SHA??hex,
+  measurementReportSha256:process.env.PHASE7_EASTERN_MEASUREMENT_SHA??hex};
+ const r=auditEasternAgeSequence(args);assert.equal(r.supported,true,JSON.stringify(r));assert.equal(r.score,null);assert.equal(r.rarity,null);assert.equal(r.releaseAuthorized,false);
+ const bad=structuredClone(report);bad.old.counts.SpurL+=1;
+ assert.equal(auditEasternAgeSequence({...args,report:bad}).supported,false);
+ const noGrowth=structuredClone(report);noGrowth.old.m.actualModelLengthsM.Beard=noGrowth.young.m.actualModelLengthsM.Beard;
+ assert.equal(auditEasternAgeSequence({...args,report:noGrowth}).supported,false);
+ assert.equal(auditEasternAgeSequence({...args,oldIdentity:{...oldIdentity,seed:"99".repeat(16)}}).supported,false);
+ if(exact)console.log("Exact Eastern paired measured geometry",JSON.stringify({young:r.young,old:r.old,vertexCounts:r.vertexCounts}));
 });

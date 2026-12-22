@@ -103,3 +103,24 @@ export function auditCandidateRarityCalibration({spec,genes,sourceCommit,generat
  return {species:name,cohort,method,ready:true,sourceCommit,generatorVersion,count,cutoffs:[...cutoffs],observed,rates,
   rarities:[...trophyRarities],reviewOnly:true,releaseAuthorized:false};
 }
+
+// Exact paired browser-skinned geometry report: linked to immutable model
+// bytes and measurement report checksum by the calling evidence verifier.
+// This checks report consistency, not visual naturalness or physical device
+// performance. Same saved identity/DNA, different recorded ages only.
+export function auditEasternAgeSequence({report,youngIdentity,oldIdentity,youngCandidate,oldCandidate,bodyVersion,sourceCommit,candidateSha256,measurementReportSha256}={}){
+ const name="Eastern wild turkey",fail=reason=>unsupported(name,reason);
+ if(!sha(sourceCommit)||!sha256(candidateSha256)||!sha256(measurementReportSha256)||!youngIdentity||!oldIdentity||
+    youngIdentity.seed!==oldIdentity.seed||youngIdentity.dna!==oldIdentity.dna||
+    !natural(youngIdentity.months)||!natural(oldIdentity.months)||oldIdentity.months<=youngIdentity.months)
+  return fail("missing-same-individual-age-evidence");
+ const young=inspectEasternAppendageMeasurement({candidate:youngCandidate,identity:youngIdentity,measurement:report?.young?.m,bodyVersion,sourceCommit});
+ const old=inspectEasternAppendageMeasurement({candidate:oldCandidate,identity:oldIdentity,measurement:report?.old?.m,bodyVersion,sourceCommit});
+ if(!young.supported||!old.supported)return fail("invalid-paired-measurement");
+ const parts=["Beard","SpurL","SpurR"],fields=["beardSpanCm","leftSpurSpanCm","rightSpurSpanCm"];
+ if(!parts.every(k=>natural(report.young.counts?.[k])&&report.young.counts[k]>=20&&report.young.counts[k]===report.old.counts?.[k])||
+    !fields.every(k=>old.measurement[k]>young.measurement[k]))return fail("paired-geometry-count-or-growth-mismatch");
+ return {species:name,supported:true,sourceCommit,candidateSha256,measurementReportSha256,bodyVersion,identity:youngIdentity.seed,
+  young:{months:youngIdentity.months,measurement:young.measurement},old:{months:oldIdentity.months,measurement:old.measurement},
+  vertexCounts:{...report.young.counts},score:null,rarity:null,cohortEligibleForCalibration:false,reviewOnly:true,releaseAuthorized:false};
+}
