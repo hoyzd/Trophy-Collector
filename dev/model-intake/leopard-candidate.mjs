@@ -187,6 +187,7 @@ export function candidateLeopard(asset,scene,genes=null){
  const origin=outer.worldToLocal(pelvis.getWorldPosition(new T.Vector3())),rootHome=root.position.clone();
  const mixer=new T.AnimationMixer(root),action=mixer.clipAction(clip);action.play();action.paused=true;
  const clock=leopardGaitClock(clip.duration),point=new T.Vector3();
+ const slow=joints.map(b=>({p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
  const slowPose=createSlowPose(root,outer,.34*appearance.unit/scale);
  let disposed=false,collapseTime=0,terminal=false;
  function pose(dt,speed,mode,ground=true){
@@ -203,8 +204,9 @@ export function candidateLeopard(asset,scene,genes=null){
   for(const [i,b] of joints.entries()){b.position.copy(neutral[i].p);b.quaternion.copy(neutral[i].q);b.scale.copy(neutral[i].s)}
   root.position.copy(rootHome);outer.position.y=0;outer.updateMatrixWorld(true);
   slowPose(g);
-  const slow=joints.map(b=>({p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
-  if(g.weight>1e-5){action.time=g.time;mixer.update(0);
+  if(g.weight>1e-5){
+   for(const [i,b] of joints.entries()){slow[i].p.copy(b.position);slow[i].q.copy(b.quaternion);slow[i].s.copy(b.scale);}
+   action.time=g.time;mixer.update(0);
    for(const [i,b] of joints.entries()){b.position.lerp(slow[i].p,1-g.weight);b.quaternion.slerp(slow[i].q,1-g.weight);b.scale.lerp(slow[i].s,1-g.weight)}
   }
   root.position.copy(rootHome);outer.position.y=0;outer.updateMatrixWorld(true);
