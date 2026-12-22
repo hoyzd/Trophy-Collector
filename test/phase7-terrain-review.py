@@ -34,31 +34,47 @@ with sync_playwright() as pw:
           const output=[];
           try{
             for(const id of expansionRegionIds){
-              const scene=new T.Scene(),region=regionSlot(id),site=0;
+              const region=regionSlot(id),siteCount=width===568?6:1;
+              const sheet=document.createElement('canvas');sheet.width=width*3;sheet.height=(height+22)*2;
+              const ctx=sheet.getContext('2d'),siteMeta=[];
+              ctx.fillStyle='#203129';ctx.fillRect(0,0,sheet.width,sheet.height);
+              for(let site=0;site<siteCount;site++){
+              const scene=new T.Scene();
               const terrain=world(scene,region,0,false,scenery,true,{id,site});
               const {half,far,name,key}=terrain.habitat;
-              if(key!==id+'/0'||terrain.obstacles.length<30)throw Error('Missing cover '+id);
+              if(key!==id+'/'+site||terrain.obstacles.length<30)throw Error('Missing cover '+key);
               camera.position.set(0,terrain.height(0,0)+1.46,0);
               camera.rotation.order='YXZ';
               const weather=visitorWeather(region,key,330,6);
               terrain.setWeather(weather);
               for(let i=0;i<15;i++)terrain(i*.18);
-              for(const [label,yaw] of [['center',0],['right',-.6]]){
+              for(const [label,yaw] of (site===0?[['center',0],['right',-.6]]:[['center',0]])){
                 camera.rotation.set(0,yaw,0);
                 renderer.render(scene,camera);renderer.getContext().finish();
                 if(renderer.getContext().isContextLost()||renderer.info.render.triangles<1000)throw Error('Missing geometry '+id);
-                output.push({id,name,label,width,height,viewWidth:2*half,depth:far,triangles:renderer.info.render.triangles,png:renderer.domElement.toDataURL('image/png')});
+                const evidence={site,name,viewWidth:2*half,depth:far,triangles:renderer.info.render.triangles};
+                if(label==='center'){
+                  siteMeta.push(evidence);
+                  const x=(site%3)*width,y=Math.floor(site/3)*(height+22);
+                  ctx.fillStyle='#fff';ctx.font='14px sans-serif';ctx.fillText(site+' · '+name,x+8,y+16);
+                  ctx.drawImage(renderer.domElement,x,y+22,width,height);
+                }
+                if(site===0)output.push({id,label,width,height,...evidence,png:renderer.domElement.toDataURL('image/png')});
               }
               scene.traverse(o=>{if(!Object.values(scenery).some(a=>a?.geometry===o.geometry))o.geometry?.dispose();if(o.material&&!Object.values(scenery).some(a=>a?.material===o.material))o.material.dispose?.()});
+              }
+              if(siteCount===6)output.push({id,label:'all-sites',width,height,sites:siteMeta,jpeg:sheet.toDataURL('image/jpeg',.83)});
             }
             return output;
           }finally{renderer.dispose()}
         }""",{"width":width,"height":height})
-        assert len(rows)==24 and not errors,errors
+        assert len(rows)==(36 if width==568 else 24) and not errors,errors
         for row in rows:
-            encoded=row.pop("png")
-            (out/f"{row['id']}-{width}-{row['label']}.png").write_bytes(base64.b64decode(encoded.split(",",1)[1]))
+            kind="png" if "png" in row else "jpeg"
+            encoded=row.pop(kind)
+            (out/f"{row['id']}-{width}-{row['label']}.{kind}").write_bytes(base64.b64decode(encoded.split(",",1)[1]))
             metadata.append(row)
     (out/"review.json").write_text(json.dumps(metadata,indent=2))
-    print(f"Captured {len(metadata)} staged player-height landscape renders; no physical-device FPS or playable campaign claim.")
+    assert sum(len(row.get("sites",[])) for row in metadata)==72
+    print(f"Captured {len(metadata)} staged screenshot artifacts, including every one of 72 viewpoints; no physical-device FPS or playable campaign claim.")
     browser.close()

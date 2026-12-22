@@ -1,3 +1,4 @@
+import {candidateMammalShape} from "./v4ExpansionMammalShape.js";
 import {bindShotFrame} from "./v4ShotPose.js";
 import {expansionMammalModels} from "./v4ExpansionMammalModels.js";
 import {candidateCoatShader} from "./v4ExpansionCandidateCoat.js";
@@ -14,25 +15,25 @@ const config=Object.freeze({
  "Coyote":{file:"wild-coyote",torso:[.005,.37,.20,.13,.09]},
  "Red fox":{file:"red-fox",torso:[.025,.24,.15,.096,.067]},
  "Wild boar":{file:"wild-boar",torso:[-.08,.48,.41,.25,.20]},
- "Snowshoe hare":{file:"snowshoe-hare",torso:[-.025,.13,.10,.09,.07],resting:true},
+ "Snowshoe hare":{file:"snowshoe-hare",torso:[-.025,.13,.10,.09,.07],hop:true},
  "Marmot":{file:"yellow-bellied-marmot",torso:[-.025,.20,.15,.15,.10],resting:true}
 });
 export const expansionCandidateNames=Object.freeze(Object.keys(config));
 export const expansionCandidateFile=name=>config[name]?.file??null;
 const legs=["HindL","HindR","ForeL","ForeR"];
-export function expansionCandidateModel(asset,scene,name,genes={}){
+export function expansionCandidateModel(asset,scene,name,genes={},reviewRevision=null){
  const c=config[name];
  if(!c||!asset?.scene||!Array.isArray(asset.animations))throw Error("Missing candidate");
  const names=new Set(asset.animations.map(a=>a.name));
- if(!names.has("Idle")||!names.has("Alert")||(!c.resting&&(!names.has("Walk")||!names.has("Run"))))throw Error("Missing required motion");
+ if(!names.has("Idle")||!names.has("Alert")||(!c.resting&&(c.hop?!names.has("Hop"):!names.has("Walk")||!names.has("Run"))))throw Error("Missing required motion");
  const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,.55,0),2),scene);
  root.add(body);scene.add(root);
  const bone=n=>body.getObjectByName(n),head=bone("Head"),neck=bone("Neck"),mesh=bone("Coat");
  if(!head||!neck||!mesh?.isSkinnedMesh||!bone("Spine"))throw Error("Invalid candidate skeleton");
- const unit=Number.isFinite(genes.unit)?T.MathUtils.clamp(genes.unit,.35,2.4):1;
- const frame=Number.isFinite(genes.frame)?T.MathUtils.clamp(.52+.48*genes.frame,.7,1.3):1;
- const chest=Number.isFinite(genes.chest)?T.MathUtils.clamp(.44+.56*genes.chest,.65,1.4):1;
+ const shape=candidateMammalShape(name,genes),{unit,frame,chest}=shape;
  body.scale.set(frame,1,chest);root.scale.setScalar(unit);
+ head.scale.set(...shape.head);
+ for(const suffix of ["L","R"]){const ear=bone("Ear"+suffix);if(ear)ear.scale.setScalar(shape.ear);}
  mesh.castShadow=true;mesh.receiveShadow=true;
  // Real inherited coat variants share the source texture. Require separate
  // visual approval of the palette before permitting rare live phenotypes.
@@ -52,11 +53,17 @@ export function expansionCandidateModel(asset,scene,name,genes={}){
  function fieldPose(a,dt,trail,t,height){
   if(disposed)return;
   const speed=Math.max(0,a.velocity??0)/unit;
-  const mode=c.resting?"Idle":a.mode==="alert"||a.mode==="watch"?"Alert":speed>1.8?"Run":speed>.08?"Walk":"Idle";
-  setMode(mode);active.timeScale=mode==="Walk"?T.MathUtils.clamp(speed/.9,.5,1.65):mode==="Run"?T.MathUtils.clamp(speed/2.6,.6,1.65):1;
+  const mode=c.resting?"Idle":a.mode==="alert"||a.mode==="watch"?"Alert":speed>.08&&c.hop?"Hop":speed>1.8?"Run":speed>.08?"Walk":"Idle";
+  setMode(mode);active.timeScale=mode==="Walk"?T.MathUtils.clamp(speed/.9,.5,1.65):mode==="Run"?T.MathUtils.clamp(speed/2.6,.6,1.65):mode==="Hop"?T.MathUtils.clamp(speed/1.6,.65,1.5):1;
   mixer.update(Math.max(0,Math.min(dt,.15)));
   groundRig(a,height);
-  if((mode==="Walk"||mode==="Run")&&trail?.step){
+  if(mode==="Hop"){
+   // Staged spring posture reads the actual Hop clip clock.
+   const cycle=(active.time/active.getClip().duration)%1;
+   const flight=cycle<.25?0:Math.sin(Math.PI*(cycle-.25)/.75)**2;
+   root.position.y+=unit*.09*flight;root.updateMatrixWorld(true);
+  }
+  if((mode==="Walk"||mode==="Run"||mode==="Hop")&&trail?.step){
    const prior=phase;phase+=dt*active.timeScale/active.getClip().duration;
    legs.forEach((leg,i)=>{const delay=i*.25;if(Math.floor(prior+delay)!==Math.floor(phase+delay))trail.step(a,bone(leg+"Foot").getWorldPosition(new T.Vector3()),t);});
   }
@@ -69,7 +76,7 @@ export function expansionCandidateModel(asset,scene,name,genes={}){
   return "Body";
  }
  root.updateMatrixWorld(true);
- const bodyVersion=expansionMammalModels[name]?.revision;
+ const bodyVersion=reviewRevision===expansionMammalModels[name]?.revision?reviewRevision:undefined;
  const shotFrame=bodyVersion?bindShotFrame(root,bone("Spine"),torso):undefined;
  return {root,head,neck,bone,meshes:[mesh],torso,fieldPose,skinZone,collapse:rollRig,bodyVersion,shotFrame,
   restOnly:!!c.resting,reviewOnly:true,genes,

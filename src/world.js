@@ -28,6 +28,23 @@ function needleCrown(){
  g.setAttribute("position",new T.Float32BufferAttribute(xyz,3));g.computeVertexNormals();
  return g;
 }
+// Palm fronds are slender tapered, drooping leaf fans. Their silhouettes
+// differ from both cypress crowns and the irregular alpine needles.
+function palmCrown(){
+ const points=[];
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI*.2,c=Math.cos(a),s=Math.sin(a);
+  for(let j=0;j<7;j++){
+   const t0=j/7,t1=(j+1)/7;
+   const point=(t,side)=>{const width=.060*Math.sin(Math.PI*t);
+    return [c*.44*t-s*width*side,.99+Math.sin(Math.PI*t)*.13-t*t*.21,s*.44*t+c*width*side];};
+   points.push(...point(t0,-1),...point(t1,0),...point(t0,0),...point(t0,0),...point(t1,1),...point(t0,1),
+    ...point(t0,-1),...point(t1,-1),...point(t1,0),...point(t0,0),...point(t1,0),...point(t1,1));
+  }
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(points,3));geo.computeVertexNormals();
+ return geo;
+}
 function distantRidges(scene,profile,rand){
  const strength=["colorado","alaska","montana","new-zealand","himalayas"].includes(profile.id)?1:profile.shape==="ridge"?.55:0;
  if(!strength)return;
@@ -36,8 +53,9 @@ function distantRidges(scene,profile,rand){
   const ground=new T.Color(profile.rock),sky=new T.Color(profile.sky);
   for(let i=0;i<29;i++){
     const x=-xSpan+2*xSpan*i/28,z=-depth+(rand()-.5)*20;
-    const silhouette=(.2+Math.abs(Math.sin(i*.68+profile.phase))*.8)*(.75+.35*rand());
-    points.push([x,10+strength*profile.relief*(1.2+band*.32)*silhouette,z]);
+    const silhouette=(.16+Math.abs(Math.sin(i*.54+profile.phase))* .84)*(.65+.35*rand());
+    const dramatic=profile.id==="himalayas"?.42:["colorado","alaska","new-zealand"].includes(profile.id)?.28:.19;
+    points.push([x,10+strength*(profile.relief+profile.far*dramatic)*(1+band*.28)*silhouette,z]);
   }
   const positions=[];
   for(let i=0;i<points.length-1;i++){
@@ -48,7 +66,7 @@ function distantRidges(scene,profile,rand){
     for(const [tri,shade] of [[[lo,mid,a],.89],[[mid,b,a],1.2],[[mid,ro,b],1.03],[[lo,ro,mid],.83]]){
       for(const p of tri){
         positions.push(...p);const c=baseColor.clone().multiplyScalar(shade);
-        if(snow&&p[1]>profile.relief*.8)c.lerp(new T.Color(0xe4e9eb),.53);
+        if(snow&&p[1]>profile.far*.13)c.lerp(new T.Color(0xe4e9eb),.60);
         colors.push(c.r,c.g,c.b);
       }
     }
@@ -200,7 +218,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     let [x, h, z] = trees[i];
     return [x, h / 2, z, h * 0.056, h, h * 0.056, 0x543c28];
   });
-  if(extra?.treeKind!=="conifer"&&extra?.treeKind!=="alpine")batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
+  if(!["conifer","alpine","palm"].includes(extra?.treeKind))batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
     let [x, h, z] = trees[i >> 2];
     let dir = ((i % 4) - 1.5) * 0.46;
     return [
@@ -214,7 +232,11 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       -dir * 1.1,
     ];
   });
-  if(extra?.treeKind==="conifer"||extra?.treeKind==="alpine"){
+  if(extra?.treeKind==="palm"){
+    batch(palmCrown(),trees.length,i=>{
+      const [x,h,z]=trees[i];return [x,0,z,h*.9,h,h*.9,extra.foliage];
+    },new T.MeshStandardMaterial({side:T.DoubleSide}));
+  }else if(extra?.treeKind==="conifer"||extra?.treeKind==="alpine"){
     batch(needleCrown(),trees.length,i=>{
       const [x,h,z]=trees[i],spread=.87+.28*rand();
       return [x,0,z,h*spread,h,h*spread,extra.foliage];
@@ -227,6 +249,10 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       const tint=new T.Color(extra.foliage).multiplyScalar(.82+.24*rand());
       return [x+Math.cos(angle)*r,h*(.73+.25*(i%5)/4),z+Math.sin(angle)*r,
         h*(scrub?.15:.19),h*(broad?.17:.12),h*(scrub?.13:.18),tint];
+    });
+    if(extra.treeKind==="mangrove")batch(new T.CylinderGeometry(.26,1,1,7),trees.length*5,i=>{
+      const [x,h,z]=trees[Math.floor(i/5)],dir=(i%5-2)*.18;
+      return [x+dir*h*.33,h*.12,z,h*.032,h*.32,h*.032,0x604b38,dir*2.5];
     });
     if(extra.treeKind==="cypress")batch(new T.CylinderGeometry(.45,1,1,9),trees.length,i=>{
       const [x,h,z]=trees[i];return [x,h*.09,z,h*.13,h*.18,h*.13,0x6c5640];
@@ -268,7 +294,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       importedGrass?h*.78:extra?.055:habitat?.045:0.027,
       h,
       importedGrass?h*.72:extra?.052:habitat?.036:0.026,
-      importedGrass?0xffffff:extra?.grass??(habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55)),
+      importedGrass?new T.Color(extra.grass).lerp(new T.Color(0xffffff),.62):extra?.grass??(habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55)),
       rand() - 0.5,
     ];
   },importedGrass?.material?.clone());
@@ -304,7 +330,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       if(!part)obstacles.push({x,z,r:r*.78});
       const angle=Math.floor(i/3)*2.399963+part*2.1;
       const offset=part?r*.4:0,k=part?.59:1;
-      return [x+Math.cos(angle)*offset,h*(part?.27:.38),z+Math.sin(angle)*offset,r*k*(importedBrush?1.7:1),h*(part?.44:.62)*(importedBrush?1.5:1),r*k*(importedBrush?1.7:1),importedBrush?0xffffff:extra?.foliage??(forest?0x40562a:c===3?0x817047:0x696d36)];
+      return [x+Math.cos(angle)*offset,h*(part?.27:.38),z+Math.sin(angle)*offset,r*k*(importedBrush?1.7:1),h*(part?.44:.62)*(importedBrush?1.5:1),r*k*(importedBrush?1.7:1),importedBrush?new T.Color(extra.foliage).lerp(new T.Color(0xffffff),.6):extra?.foliage??(forest?0x40562a:c===3?0x817047:0x696d36)];
     },importedBrush?.material?.clone());
     cover.push(brush);
   }
@@ -317,7 +343,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     scene.add(m);
     cover.push(m);
   }
-  if(scenery){
+  if(scenery&&!extra){
     if(mission===0)prop(scenery.timber,-.62,-9.25,1.18,.28,.36,-.23);
     for(const side of [-1,1]){
       prop(scenery.stone,side*5.7,-10.8,1.44,.88,1.17,side*.31);

@@ -31,6 +31,6 @@ export function retainGroundSheds(items){
  return items.filter(item=>kept.has(item));
 }
 export function validGroundShedCapacity(items){
- if(!Array.isArray(items)||items.length>32*13)return false;
+ if(!Array.isArray(items)||items.length>32*13||items.some(x=>!x||typeof x!=="object"||Array.isArray(x)))return false;
  return retainGroundSheds(items).length===items.length;
 }

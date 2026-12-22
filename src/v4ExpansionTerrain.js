@@ -848,7 +848,10 @@ export function expansionSite(id,site){
  for(const c of key)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
  const phase=seed/4294967296*Math.PI*2;
  const view=expansionView(id,shape,rangeFactor,treeFactor);
- const [treeKind,treeHeight,brushDensity]=vegetation[id];
+ const [defaultTree,baseHeight,brushDensity]=vegetation[id];
+ const treeKind=id==="florida"?(site===1?"cypress":site===4?"mangrove":site===0||site===3?"palm":"scrub"):
+  id==="brazil"&&(site===2||site===4)?"palm":defaultTree;
+ const treeHeight=treeKind==="mangrove"?baseHeight*.55:treeKind==="scrub"?baseHeight*.65:baseHeight;
  const dimensions=waterProfiles[id]??[12,7];
  const pool=water?{x:Math.round(Math.sin(phase)*Math.min(14,view.half*.25)),
   z:-Math.round(27+view.far*.055+site*1.3),rx:dimensions[0]*(shape==="wetland"?1:.75),rz:dimensions[1]}:null;

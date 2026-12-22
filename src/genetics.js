@@ -1,3 +1,4 @@
+import {candidateYouth} from "./v4ExpansionMammalShape.js";
 import {mammalLegacyLimits,mammalRevisionLimits} from "./v4ExpansionMammalRarity.js";
 import {mammalBodyScore} from "./v4ExpansionMammalScore.js";
 import {expansionMammalTraits} from "./v4ExpansionMammals.js";
@@ -485,6 +486,9 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
   if(axes&&!boss)g.generatorVersion=wildlifeRevision;
   if(variation){g.mutationVersion=1;g.variationDNA=variation;g.frame*=frameBoost===1?1:1.04;}
+  if(spec.physicalModel===true){
+    const youth=candidateYouth(g);g.frame*=1-.10*youth;g.chest*=1+.08*youth;
+  }
   g.score=mammalBodyScore(spec,g)??Math.round(85*Math.cbrt(g.kg/mass)**2);
   if(spec.type==="mane"&&!female){
     g.mane=(.7+bodyQuality*.63+.15*r())*maturity;

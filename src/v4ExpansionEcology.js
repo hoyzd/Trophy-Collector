@@ -13,13 +13,13 @@ const siteRanges={
  // Sites 0 and 5 represent the Kodiak archipelago; the four others mainland.
  alaska:{"Kodiak bear":[0,5],"Moose":[1,4,2],"Dall sheep":[3,2],"Caribou":[2,3],"Gray wolf":[2,3,1,4],"Red fox":[5,0,2,1,4],"Wolverine":[3,4,1,2],"Willow ptarmigan":[1,2,3,5],"Snowshoe hare":[1,4,0,5],"Black bear":[4,1]},
  "australian-outback":{"Red kangaroo":[4,1,0,2],"Feral camel":[0,1,4,5],"Dingo":[5,0,2,3],"Feral goat":[3,2,4],"Emu":[0,4,1,2],"Feral pig":[5,1],"European rabbit":[0,1,2,5],"Red fox":[1,2,5],"Feral cat":[2,5,3],"Corella":[1,2,5]},
- montana:{"Grizzly":[3,5,0],"Elk":[1,2,3,5,0],"Mule deer":[0,5,1,3],"Gray wolf":[0,3,2,5],"Mountain goat":[4,2],"Bighorn sheep":[4,2,3],"Pronghorn":[1,2,5],"Black bear":[0,3,5],"Coyote":[5,1,2],"Dusky grouse":[0,3],"Snowshoe hare":[0,3,4]},
+ montana:{"Grizzly":[3,5,0],"Elk":[1,2,3,5,0],"Mule deer":[0,5,1,3],"Gray wolf":[0,3,2,5],"Mountain goat":[4,2],"Bighorn sheep":[4,2,3],"Pronghorn":[1,2,5],"Black bear":[0,3,5],"Coyote":[5,1,2,3],"Dusky grouse":[0,3],"Snowshoe hare":[0,3,4]},
  siberia:{"Brown bear":[3,2,0],"Sable":[0,5,1],"Moose":[1,2,0,5],"Eurasian lynx":[3,5,0],"Siberian musk deer":[0,1,5],"Wild boar":[3,4,0],"Gray wolf":[0,2,4,5],"Wolverine":[5,0,2],"Capercaillie":[0,3,5],"Mountain hare":[0,1,4,5]},
  louisiana:{"American alligator":[0,3,1,4],"Nutria":[2,5,0,3,4],"Feral hog":[2,4,5],"Bobcat":[4,2,5],"Wood duck":[0,1,4],"Mallard":[1,5,3],"Blue-winged teal":[1,3,5],"Raccoon":[3,4,0,2],"Whitetail":[4,5,2],"Swamp rabbit":[3,4,0],"Mottled duck":[3,1,5]},
  // Beech gully and fern saddle represent North Island ranges. Tahr/chamois
  // use South Island viewpoints. Shared species retain stable island residency.
  "new-zealand":{"Red deer":[0,1,4,5],"Himalayan tahr":[2,3,0],"Chamois":[2,3,4],"Fallow deer":[0,1,5,4],"Feral goat":[0,3,5],"Feral pig":[1,5,4],"Sika deer":[1,5],"European rabbit":[4,0,5],"Brushtail possum":[1,4,5,0],"Canada goose":[2,4,0]},
- himalayas:{"Snow leopard":[2,5,1],"Blue sheep":[2,3,1,5],"Wild yak":[1,5],"Himalayan ibex":[1,2,5],"Musk deer":[0],"Himalayan tahr":[2,3,5,0],"Tibetan wolf":[1,5,3],"Himalayan marmot":[3,4,2],"Himalayan monal":[0,4],"Pika":[4,1,3]}
+ himalayas:{"Snow leopard":[2,5,1],"Blue sheep":[2,3,1,5],"Wild yak":[1,5],"Himalayan ibex":[1,2,5,3],"Musk deer":[0],"Himalayan tahr":[2,3,5,0],"Tibetan wolf":[1,5,3],"Himalayan marmot":[3,4,2],"Himalayan monal":[0,4],"Pika":[4,1,3]}
 };
 for(const rows of Object.values(siteRanges)){for(const sites of Object.values(rows))Object.freeze(sites);Object.freeze(rows)}Object.freeze(siteRanges);
 const groups=Object.freeze({

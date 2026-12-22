@@ -1,0 +1,46 @@
+name: Phase 7 model candidate intake and pose review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dev/model-intake/expansion*'
+      - 'dev/model-intake/neutral_foreleg.py'
+      - 'dev/model-intake/*expansion*'
+      - '.github/workflows/phase7-model-candidates.yml'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          python -m pip install numpy pillow
+      - run: |
+          python dev/model-intake/inspect_expansion_sources.py candidate-output
+          python dev/model-intake/inspect_expansion_landmarks.py candidate-output > candidate-output/landmarks.txt
+          python dev/model-intake/test_expansion_gait.py
+          python dev/model-intake/test_expansion_proportions.py
+          PYTHONPATH=dev python dev/model-intake/test_neutral_foreleg.py
+          python dev/model-intake/rig_expansion_candidates.py candidate-output
+          python dev/model-intake/animate_expansion_candidates.py candidate-output
+          python dev/model-intake/validate_expansion_candidates.py candidate-output
+          python dev/model-intake/render_expansion_pose_review.py candidate-output
+          python dev/model-intake/audit_trophy_reconstruction.py candidate-output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7-candidate-artifacts-review-only
+          path: |
+            candidate-output/report.json
+            candidate-output/landmarks.txt
+            candidate-output/rigged-candidates/rig-report.json
+            candidate-output/animated-candidates/
+            candidate-output/pose-review/
+            candidate-output/trophy-reconstruction/
+          retention-days: 14
