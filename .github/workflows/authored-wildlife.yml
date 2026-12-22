@@ -54,9 +54,8 @@ jobs:
           node-version: '22'
       - name: Build all exact candidate assets and offline fingerprints
         run: |
-          node dev/build-authored-wildlife.mjs --out candidate-release
-          cp candidate-release/*-v2.glb src/assets/
-          npm run build
+          node dev/build-authored-wildlife.mjs --check --out candidate-release
+          npm run test
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           import {createHash} from 'node:crypto';
