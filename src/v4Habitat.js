@@ -247,6 +247,23 @@ export function visitorGrassTufts(profile,region){
   const h=water?.001:(forest?.18:dry?.10:.13)+rng()*(forest?.62:dry?.31:.46);
   result.push([x,z,h]);
  }
+ // Colorado's approved basin needs actual meadow cover rather than a flat
+ // ground tint. Keep the existing tuft positions and add a bounded,
+ // independently seeded field of uneven patches. The center remains short
+ // enough to observe wildlife, and the lake and shoreline stay dry.
+ if(profile.id==="colorado"&&profile.site===0){
+  const meadow=randomStream("atlas-meadow/"+profile.key);
+  const centers=[[-9,-7,4],[-14,-16,6],[-23,-24,8],[-30,-39,10],
+    [8,-6,3],[14,-9,4],[29,-20,5],[35,-37,8],[-6,-25,5],[-12,-49,8]];
+  for(let i=0;i<2200;i++){
+   const [cx,cz,r]=centers[i%centers.length],a=meadow()*Math.PI*2,d=r*Math.sqrt(meadow());
+   const x=cx+Math.cos(a)*d,z=Math.min(-3.2,cz+Math.sin(a)*d*.75);
+   if(expansionWater(profile,x,z)||expansionWater(profile,x+.18,z))continue;
+   const short=Math.abs(x)<5||z>-12&&Math.abs(x)<9;
+   const h=short?.09+meadow()*.11:.21+meadow()*.44;
+   result.push([x,z,h]);
+  }
+ }
  return result;
 }
 export function visitorEntry(profile,random=Math.random,clear=()=>true){
