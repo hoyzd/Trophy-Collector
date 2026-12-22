@@ -1,3 +1,6 @@
+import {expansionSite,expansionHeight,expansionWater} from "./v4ExpansionTerrain.js";
+import {fieldView,fieldCoordinate} from "./v4FieldScale.js";
+import {fieldSurface,terrainOccludes} from "./v4TerrainSightline.js";
 import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
 import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps,visitorTerrainCandidate,visitorUnderstory,visitorGrassTufts} from "./v4Habitat.js";
@@ -8,12 +11,15 @@ export function light(scene) {
   sun.position.set(-6, 9, 4);
   scene.add(sun);
 }
-export function world(scene, c, mission, clearChannel=false, scenery, expanded=false) {
-  const habitat=expanded?visitorHabitat(c):null;
+export function world(scene, c, mission, clearChannel=false, scenery, expanded=false, field=null) {
+  const extra=field===null?null:expansionSite(field.id,field.site);
+  if(field===null&&c>=8)throw Error("Expansion field requires a site");
+  if(field!==null&&(!extra||visitorHabitat(c,field.site)?.key!==extra.key))throw Error("Unknown expansion field");
+  const habitat=extra??(expanded?visitorHabitat(c):null);
   light(scene);
-  let forest = c > 3,
-    wet = c === 2 || forest,
-    sky = forest ? 0xb4cdbe : c === 3 ? 0xfad4a1 : 0xf9dcad;
+  let forest = extra?extra.shape==="forest"||extra.treeCount>=80:c>3,
+    wet = extra?!!extra.water:c===2||forest,
+    sky = extra?.sky??(forest ? 0xb4cdbe : c === 3 ? 0xfad4a1 : 0xf9dcad);
   const dusk = mission % 3 === 2;
   if (dusk) {
     sky = forest ? 0xb99683 : 0xf6ad7e;
@@ -23,14 +29,14 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   }
   scene.fog = new T.FogExp2(sky, habitat?.fog??(forest ? 0.029 : 0.017));
   scene.background = new T.Color(sky);
-  const rand = habitat ? randomStream("regional-habitat/"+c) : Math.random;
-  let dome = new T.SphereGeometry(habitat?165:145, 32, 28),
+  const rand = habitat ? randomStream("regional-habitat/"+(extra?.key??c)) : Math.random;
+  let dome = new T.SphereGeometry(extra?fieldView.skyRadius:habitat?165:145, 32, 28),
     colors = [];
   for (let i = 0; i < dome.attributes.position.count; i++) {
     new T.Color(sky)
       .lerp(
-        new T.Color(dusk ? 0x514466 : forest ? 0x528582 : 0x5091be),
-        Math.min(1, Math.max(0, dome.attributes.position.getY(i) / 69)),
+        new T.Color(dusk ? 0x514466 : extra?.horizon??(forest ? 0x528582 : 0x5091be)),
+        Math.min(1, Math.max(0, dome.attributes.position.getY(i) / (extra?fieldView.skyRadius*.48:69))),
       )
       .toArray(colors, i * 3);
   }
@@ -40,6 +46,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       dome,
       new T.MeshBasicMaterial({
         side: T.BackSide,
+        depthWrite: !extra,
         vertexColors: true,
         fog: false,
       }),
@@ -48,7 +55,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   let canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;
   let ctx = canvas.getContext("2d");
-  ctx.fillStyle = [
+  ctx.fillStyle = extra?.ground??[
     "#b19550",
     "#958747",
     "#798652",
@@ -65,17 +72,25 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   let map = new T.CanvasTexture(canvas);
   if(habitat)map.colorSpace=T.SRGBColorSpace;
   map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.repeat.set(25, 25);
+  map.repeat.set(extra?fieldView.groundHalf*2/8:25, extra?fieldView.groundHalf*2/8:25);
   map.anisotropy = 4;
-  const height=(x,z)=>habitat?visitorTerrain(habitat,c,x,z):c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
+  const rawHeight=(x,z)=>extra?expansionHeight(extra,x,z):habitat?visitorTerrain(habitat,c,x,z):c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
+  const height=extra?fieldSurface(rawHeight):rawHeight;
   const obstacles=[];
   let ground = new T.Mesh(
-    new T.PlaneGeometry(habitat?280:200, habitat?280:200,habitat?180:c===6?160:1,habitat?180:c===6?160:1),
+    new T.PlaneGeometry(extra?240:habitat?280:200, extra?240:habitat?280:200,extra?240:habitat?180:c===6?160:1,extra?240:habitat?180:c===6?160:1),
     new T.MeshStandardMaterial({ map }),
   );
   if(habitat||c===6){
     const pos=ground.geometry.attributes.position;
-    for(let i=0;i<pos.count;i++)pos.setZ(i,height(pos.getX(i),-pos.getY(i)));
+    for(let i=0;i<pos.count;i++){
+      if(extra){
+        const x=fieldCoordinate(pos.getX(i)),y=fieldCoordinate(pos.getY(i));
+        pos.setXYZ(i,x,y,rawHeight(x,-y));
+        ground.geometry.attributes.uv.setXY(i,(x+fieldView.groundHalf)/(2*fieldView.groundHalf),(y+fieldView.groundHalf)/(2*fieldView.groundHalf));
+      }else pos.setZ(i,height(pos.getX(i),-pos.getY(i)));
+    }
+    if(extra)ground.geometry.computeBoundingSphere();
     ground.geometry.computeVertexNormals();
   }
   ground.rotation.x = -Math.PI / 2;
@@ -88,8 +103,9 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       roughness: 0.24,
     }),
   );
-  pool.position.set(0, 0.012, -(wet ? 24 : 26));
-  pool.scale.set(wet ? 24 : 10, 7, 1);
+  pool.position.set(extra?.water?.x??0, 0.012, extra?.water?.z??-(wet ? 24 : 26));
+  pool.scale.set(extra?.water?.rx??(wet ? 24 : 10), extra?.water?.rz??7, 1);
+  if(extra&&!extra.water)pool.visible=false;
   pool.rotation.x = -Math.PI / 2;
   scene.add(pool);
   const dummy = new T.Object3D();
@@ -115,28 +131,28 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     return mesh;
   }
   batch(new T.IcosahedronGeometry(1, 1), 66, () => [
-    (rand() - 0.5) * 175,
+    (rand() - 0.5) * (extra?Math.max(175,extra.half*3.8):175),
     -2,
     -(habitat?habitat.far+29:54) - rand() * 25,
     12 + rand() * 22,
-    4 + rand() * (c === 1 ? 26 : 10),
+    4 + rand() * (extra?Math.max(4,extra.relief*1.5):c === 1 ? 26 : 10),
     12,
-    0x746856,
+    extra?.rock??0x746856,
   ]);
-  const solidWater=(x,z)=>(x/(wet?24:10))**2+((z+(wet?24:26))/7)**2<=1.12;
-  let trees = Array.from({ length: forest ? 155 : 38 }, (_, i) => [
+  const solidWater=(x,z)=>extra?expansionWater(extra,x,z):(x/(wet?24:10))**2+((z+(wet?24:26))/7)**2<=1.12;
+  let trees = Array.from({ length: extra?.treeCount??(forest ? 155 : 38) }, (_, i) => [
     (rand() - 0.5) * (habitat?habitat.half*2+10:99),
-    2 + rand() * (forest ? 11 : 5),
+    extra?extra.treeHeight*(.58+rand()*.75):2 + rand() * (forest ? 11 : 5),
     habitat?-(20+rand()*(habitat.far-17)):-29-rand()*31,
   ]).filter(([x,h,z])=>!habitat||!solidWater(x,z));
-  if(habitat)for(const t of visitorCover(habitat))if(!solidWater(t.x,t.z))trees.push([t.x,t.h,t.z]);
-  trees.push([-10, 5, -15], [13, 6, -17]);
+  if(habitat)for(const t of visitorCover(habitat))if(!solidWater(t.x,t.z))trees.push([t.x,extra?Math.min(t.h,extra.treeHeight*1.15):t.h,t.z]);
+  if(!extra)trees.push([-10, 5, -15], [13, 6, -17]);
   for(const [x,h,z] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*.057,tree:true});
   const trunks=batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
     let [x, h, z] = trees[i];
     return [x, h / 2, z, h * 0.056, h, h * 0.056, 0x543c28];
   });
-  batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
+  if(extra?.treeKind!=="conifer"&&extra?.treeKind!=="alpine")batch(new T.CylinderGeometry(0.36, 1, 1, 6), trees.length * 4, (i) => {
     let [x, h, z] = trees[i >> 2];
     let dir = ((i % 4) - 1.5) * 0.46;
     return [
@@ -150,6 +166,21 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       -dir * 1.1,
     ];
   });
+  if(extra?.treeKind==="conifer"||extra?.treeKind==="alpine"){
+    // Tapered whorls form upright needle trees, unlike broadleaf crowns.
+    batch(new T.ConeGeometry(1,1,9),trees.length*4,i=>{
+      const [x,h,z]=trees[Math.floor(i/4)],level=i%4,spread=h*(.29-.046*level);
+      return [x,h*(.57+.15*level),z,spread,h*.46,spread,extra.foliage];
+    });
+  }else if(extra){
+    const broad=extra.treeKind==="tropical"||extra.treeKind==="cypress";
+    const scrub=extra.treeKind==="scrub"||extra.treeKind==="eucalypt";
+    batch(new T.IcosahedronGeometry(1,1),trees.length*8,i=>{
+      const [x,h,z]=trees[Math.floor(i/8)],angle=i%8*2.399963,r=h*(broad?.23:.15)*(i%2?.8:1);
+      return [x+Math.cos(angle)*r,h*(.8+.2*(i%3)/2),z+Math.sin(angle)*r,
+        h*(scrub?.25:.29),h*(broad?.22:.16),h*(scrub?.2:.27),extra.foliage];
+    });
+  }else{
   batch(new T.DodecahedronGeometry(1, 0), trees.length * 14, (i) => {
     let [x, h, z] = trees[Math.floor(i / 14)];
     return [
@@ -162,6 +193,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       forest ? 0x305526 : 0x626226,
     ];
   });
+  }
   for (let [x, h, z] of trees.slice(-2)) {
     let shade = shadow(scene);
     shade.position.set(x + h * 0.4, 0.017, z);
@@ -175,7 +207,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   ]);
   const grass=batch(new T.ConeGeometry(1, 1, 3), tufts.length * 4, (i) => {
     let [x, z, h] = tufts[i >> 2];
-    if (!habitat && z < -16 && z > -31 && Math.abs(x) < (wet ? 22 : 9)) h = 0.001;
+    if (extra?expansionWater(extra,x,z):!habitat && z < -16 && z > -31 && Math.abs(x) < (wet ? 22 : 9)) h = 0.001;
     if (z > -16 && Math.abs(x) < 10) h *= 0.48;
     return [
       x + rand() * 0.16,
@@ -184,7 +216,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       habitat?.045:0.027,
       h,
       habitat?.036:0.026,
-      habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55),
+      extra?.grass??(habitat?(forest?0x647f39:c===2?0x839d49:c===3?0xb5a365:0xc2b05b):(wet ? 0x798437 : 0xd1ae55)),
       rand() - 0.5,
     ];
   });
@@ -195,7 +227,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     if(rockProps){
       const {x,z,r,h}=rockProps[i];
       obstacles.push({x,z,r:r*.8});
-      return [x,h*.18,z,r,h,r,0x68604e];
+      return [x,h*.18,z,r,h,r,extra?.rock??0x68604e];
     }
     const rock=[
     (rand() - 0.5) * 52,
@@ -218,7 +250,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       if(!part)obstacles.push({x,z,r:r*.78});
       const angle=Math.floor(i/3)*2.399963+part*2.1;
       const offset=part?r*.4:0,k=part?.59:1;
-      return [x+Math.cos(angle)*offset,h*(part?.27:.38),z+Math.sin(angle)*offset,r*k,h*(part?.44:.62),r*k,forest?0x40562a:c===3?0x817047:0x696d36];
+      return [x+Math.cos(angle)*offset,h*(part?.27:.38),z+Math.sin(angle)*offset,r*k,h*(part?.44:.62),r*k,extra?.foliage??(forest?0x40562a:c===3?0x817047:0x696d36)];
     });
     cover.push(brush);
   }
@@ -241,6 +273,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   }
   let water = new T.Group();
   scene.add(water);
+  if(extra&&!extra.water)water.visible=false;
   const ripple = new T.MeshBasicMaterial({
     color: 0xffe5b8,
     transparent: true,
@@ -251,9 +284,9 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     let o = new T.Mesh(strip, ripple);
     o.rotation.x = -Math.PI / 2;
     o.position.set(
-      (rand() - 0.5) * (wet ? 32 : 13),
+      (extra?.water?.x??0)+(rand() - 0.5) * (extra?.water?extra.water.rx*1.2:wet ? 32 : 13),
       0.016,
-      -(wet ? 24 : 26) + rand() * 9 - 4,
+      (extra?.water?.z??-(wet ? 24 : 26)) + rand() * (extra?.water?extra.water.rz:9) - (extra?.water?extra.water.rz*.5:4),
     );
     o.scale.x = rand() * 1.2;
     water.add(o);
@@ -282,7 +315,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   const blades=grass.instanceMatrix,rest=blades.array.slice();
   const bins=new Map();
   for(let i=0;i<tufts.length;i++){
-    const [x,z]=tufts[i],key=Math.floor(x)*100+Math.floor(z);
+    const [x,z]=tufts[i],key=Math.floor(x)+","+Math.floor(z);
     if(!bins.has(key))bins.set(key,[]);
     bins.get(key).push(i);
   }
@@ -317,7 +350,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       for(const a of herd){
         const {x,z}=a.root.position;
         for(let u=Math.floor(x)-1;u<=Math.floor(x)+1;u++)for(let v=Math.floor(z)-1;v<=Math.floor(z)+1;v++){
-          for(const index of bins.get(u*100+v)||[]){
+          for(const index of bins.get(u+","+v)||[]){
             const [bx,bz]=tufts[index],d=Math.hypot(bx-x,bz-z);
             if(d>.9)continue;
             for(let k=0;k<4;k++){
@@ -343,12 +376,12 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       // Ridges must conceal real animals, not just look like raised scenery.
       // Avoid the expensive ground-mesh raycast unless a bounded height
       // sample suggests an intersection before the target.
-      const terrain=habitat&&!hit&&visitorTerrainCandidate(ray.ray.origin,ray.ray.direction,distance,height)&&
+      const terrain=habitat&&!hit&&(extra?terrainOccludes(height,ray.ray.origin,ray.ray.direction,distance):visitorTerrainCandidate(ray.ray.origin,ray.ray.direction,distance,height))&&
         ray.intersectObject(ground,false).some(o=>o.distance<distance-.08);
       ray.far=old;
       return hit||!!terrain;
     },
-    water:(x,z)=>(x/pool.scale.x)**2+((z-pool.position.z)/7)**2<=1});
+    water:(x,z)=>extra?expansionWater(extra,x,z):(x/pool.scale.x)**2+((z-pool.position.z)/7)**2<=1});
 }
 export function shadow(scene) {
   let o = new T.Mesh(
