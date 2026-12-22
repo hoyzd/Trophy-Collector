@@ -11,6 +11,12 @@ import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmor
 import {readLocalProfile,exportLocalProfile,installLocalProfile,persistLocalProfile,prepareProfileRelease,saveKey} from "./v4LocalProfile.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
+import {createExpansionController} from "./v4ExpansionController.js";
+import {expansionBuildRegistry} from "./v4ExpansionRegistry.js";
+import {legacyExpansionComplete} from "./v4ExpansionLegacyGate.js";
+import {expansionAtlasRows,expansionSurveyMenu} from "./v4ExpansionSurveyMenu.js";
+import {expansionSurveyField} from "./v4ExpansionSurveyField.js";
+import {loadExpansionEvidence} from "./v4ExpansionEvidenceField.js";
 import {hydrateAtlasAnimals} from "./atlasWildlife.js";
 import {ammoOptions,selectAmmoProfile} from "./v4AmmoProfiles.js";
 import {sightStyle,setSightStyle,sightOptions} from "./v4SightStyle.js";
@@ -270,6 +276,15 @@ try {
   if(remembered!==null && order.includes(Number(remembered)))atlasRegion=Number(remembered);
 } catch {}
 let lastRegion=atlasRegion, atlasActivity, atlasMission, atlasGear;
+let expansionState,expansionController,expansionSlot,activeExpansion;
+function campaignExpansion(){
+  if(expansionState!==s){
+    expansionState=s;
+    expansionController=createExpansionController({state:s,registry:expansionBuildRegistry(),
+      legacyComplete:()=>legacyExpansionComplete(s),persist:()=>save()});
+  }
+  return expansionController;
+}
 function rememberRegion(c){
   if(!order.includes(c))return;
   lastRegion=c;
@@ -348,6 +363,8 @@ function accountTabs(){
     btn("Campaign","walletCampaign",!freeMode?"gold":"")+btn("Free Hunt","walletField",freeMode?"gold":"")+'</div>';
 }
 function render(page = 8) {
+  if(activeExpansion){activeExpansion.abandon();activeExpansion=null;}
+  if(page===15&&!expansionAtlasRows(campaignExpansion()).some(row=>row.slot===expansionSlot))page=13;
   stop();
   if(protectedSave){
     tab=5;document.body.className="";
@@ -357,7 +374,7 @@ function render(page = 8) {
   if(page===12)rememberRegion(atlasRegion);
   if(page===9)rememberRegion(region);
   if(page===11)rememberRegion(boardId);
-  if (page===9 || page===10 || page===11 || page===12 || page===13 || page===14) freeMode=true;
+  if (page===9 || page===10 || page===11 || page===12 || page===13 || page===14 || page===15) freeMode=true;
   else if (![2,6,7].includes(page)) freeMode=false;
   const wallet=account();
   tab = page;
@@ -367,7 +384,7 @@ function render(page = 8) {
       <strong>${icon("logo")} <span>Trophy Collector</span></strong>
       <div class="wallet atlasWallet">${atlasWallet()}</div></header>
       <section class="atlasScreen">${page===12?regionalHub(s,atlasRegion,atlasActivity,atlasMission,atlasGear):
-        page===13?regionalSelection(s,lastRegion):expeditionPage(s)}</section>`;
+        page===13?regionalSelection(s,lastRegion,expansionAtlasRows(campaignExpansion())):page===15?expansionSurveyMenu(campaignExpansion(),expansionSlot,s.freeHunt,rifles,toast):expeditionPage(s)}</section>`;
     if(page===12)hydrateAtlasAnimals(main);
     return;
   }
@@ -724,12 +741,18 @@ function finishTrial(h,error,hit){
   }
 }
 
-async function start(h) {
-  if (!h || !order.includes(h.c) || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
-  if(!archeryAllowed(h.free||h.regional?h.gun:s.gun,h.c,!!h.free,!!(h.regional||h.ghost||h.trial||h.hide||h.survey))){alert("Archery is currently available in Ohio Free Hunt only. Choose a firearm for this mission.");return;}
-  rememberRegion(h.c);
+async function start(h,expansion=null) {
+  if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length))return;
+  if(h.expansionField||expansion){
+    if(!expansion||expansion.hunt!==h||!campaignExpansion()?.owns(expansion)||!expansionSurveyField(h,expansion.launch)){
+      expansion?.abandon();return;
+    }
+  }else if(!order.includes(h.c))return;
+  if(!archeryAllowed(h.free||h.regional?h.gun:s.gun,h.c,!!h.free,!!(h.regional||h.ghost||h.trial||h.hide||h.survey))){expansion?.abandon();alert("Archery is currently available in Ohio Free Hunt only. Choose a firearm for this mission.");return;}
+  activeExpansion=expansion;
+  if(!expansion)rememberRegion(h.c);
   document.body.className = "playing";
-  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
+  main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${expansion?"Regional campaign":h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${expansion?h.title:h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
  ${h.ohio?'<button id="lessPower" aria-label="Reduce magnification" hidden>−</button>':""}
  ${h.ohio||h.free?'<button id="power" aria-label="Change binocular magnification" hidden></button>':""}
  <button id="breathHold" hidden aria-pressed="false" aria-label="Hold for in-game stability" title="Hold to steady · H">${icon("breath")}<span id="breathCharge">100%</span></button>
@@ -753,19 +776,22 @@ async function start(h) {
       const {loadOhio}=await import("./assets.js");
       [h.build,h.scenery,h.plate]=await Promise.all([h.hide?null:prepare(false),loadOhio(),h.hide||h.survey&&h.entry.rig?stakeoutArt(h):null]);
       if(!host.isConnected)return;
-    }else if(regions[h.c].some(supported)){
+    }else if(expansion||regions[h.c].some(supported)){
       const host=document.querySelector("#field");
       host.querySelector("#notice").textContent="Loading wildlife…";
-      const cast=h.free?regions[h.c]:[...new Set([h.animal,...bystanders(h)])];
-      const scenery=h.regional&&h.c===6;
-      const [build,props]=await Promise.all([fieldBuilder(cast),scenery?
-        import("./assets.js").then(({loadScenery})=>loadScenery(["timber.glb","fern.glb","stone.glb"])):
+      const cast=expansion?h.species:h.free?regions[h.c]:[...new Set([h.animal,...bystanders(h)])];
+      const scenery=expansion||h.regional&&h.c===6;
+      const [build,props]=await Promise.all([fieldBuilder(cast,{strict:!!expansion}),scenery?
+        import("./assets.js").then(({loadScenery})=>loadScenery(expansion?["grass.glb","shrub.glb","stone.glb","fern.glb","timber.glb"]:["timber.glb","fern.glb","stone.glb"])):
         undefined]);
       h.build=build;
       h.scenery=props;
-      if(!host.isConnected)return;
+      if(!host.isConnected){expansion?.abandon();activeExpansion=null;return;}
+      if(expansion&&h.expansionArtifacts?.length){h.expansionEvidenceTextures=await loadExpansionEvidence(h.expansionArtifacts);
+        if(!host.isConnected){for(const texture of h.expansionEvidenceTextures.values())texture.dispose();expansion.abandon();activeExpansion=null;return;}}
     }
     play(document.querySelector("#field"), h, s, (error, kills) => {
+      if(expansion){const completed=!error&&expansion.settle();if(!completed)expansion.abandon();activeExpansion=null;toast=completed?"Regional survey complete":error||"Survey could not be saved";return render(15);}
       if(h.trial)return finishTrial(h,error,kills[0]);
       if(h.regional){
         selected=h.slot;
@@ -844,10 +870,12 @@ async function start(h) {
     }, (r,record)=>{
       const fresh=savedCelebrations.has(r)&&freshReceipt(r);
       return openTrophy({r,g:r.genes,spec:allSpecies[r.id],mode:"Free Hunt",score:r.genes.score},save,h.build,{record,fresh,rank:fresh?savedCelebrations.get(r):null});
-    });
+    },expansion?.launch??null);
   } catch (err) {
+    expansion?.abandon();activeExpansion=null;
+    for(const texture of h?.expansionEvidenceTextures?.values()??[])texture.dispose();
     stop();
-    render();
+    render(expansion?15:8);
     alert("Could not start WebGL. " + err.message);
   }
 }
@@ -913,7 +941,8 @@ main.onchange = async (e) => {
     return;
   }
   if(e.target.id==="boardRegion"){
-    boardId=Number(e.target.value);selected=undefined;
+    const requested=Number(e.target.value);if(!order.includes(requested)){e.target.value=String(boardId);return;}
+    boardId=requested;selected=undefined;
     return render(11);
   }
   if(e.target.matches("[data-display-slot]")&&tab===3){if(moveDisplay(s,catalogue(s),Number(e.target.dataset.displaySlot),e.target.value||null)){save();render(3);}return;}
@@ -1030,6 +1059,19 @@ async function handleAction(a,e) {
   if(a==="atlasContinue" || a==="page12"){
     return lastRegion===atlasRegion&&atlasActivity!==undefined?render(12):openAtlas(lastRegion);
   }
+  if(a.startsWith("atlasExpansionRegion")){
+    if(tab!==13||!expansionAtlasRows(campaignExpansion()).some(row=>row.slot===n))return;
+    expansionSlot=n;toast="";return render(15);
+  }
+  if(a==="atlasExpansionStart"){
+    if(tab!==15)return;
+    const controller=campaignExpansion(),mission=controller.status(expansionSlot)?.mission;
+    if(!mission||mission.kind!=="contract"||mission.survey!==true)return;
+    const gun=Number(main.querySelector("#expansionSurveyWeapon")?.value);
+    if(!Number.isSafeInteger(gun)||!s.freeHunt.gear[gun])return;
+    const handle=controller.openContract(expansionSlot,mission.id,gun,[]);
+    return handle?start(handle.hunt,handle):undefined;
+  }
   if(a.startsWith("atlasRegion"))return openAtlas(n);
   if(a==="atlasPrev"||a==="atlasNext"){
     const offset=a==="atlasPrev"?-1:1;
@@ -1087,10 +1129,12 @@ async function handleAction(a,e) {
       return updateAtlasBrief("gear");
     }
   }
-  if(a.startsWith("classic")&&order.includes(n)){
+  if(a.startsWith("classic")){
+    if(!order.includes(n))return;
     boardId=n;selected="classic";return render(11);
   }
-  if(a.startsWith("board")&&order.includes(n)){
+  if(a.startsWith("board")){
+    if(!order.includes(n))return;
     boardId=n;selected=undefined;
     return render(11);
   }
@@ -1191,8 +1235,8 @@ async function handleAction(a,e) {
     w.farm.site=n;
     return render(9);
   }
-  if(a.startsWith("visit") && (tab===10||tab===11)){
-    if(!order.includes(n))return;
+  if(a.startsWith("visit")){
+    if(![10,11].includes(tab)||!order.includes(n))return;
     region=n;
     return render(9);
   }

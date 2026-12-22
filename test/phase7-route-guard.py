@@ -26,9 +26,10 @@ with sync_playwright() as p:
     action("page13")
     expect(page.locator(".atlasDestination")).to_have_count(8)
     for n in range(8,20):
-        for route in ["atlasRegion", "board", "region", "visit"]:
+        for route in ["atlasRegion", "atlasExpansionRegion", "classic", "board", "region", "visit"]:
             forged_action(route+str(n))
         expect(page.locator(".atlasDestination")).to_have_count(8)
+    forged_action("atlasExpansionStart")
     forged_action("page15")
     expect(page.locator(".atlasDestination")).to_have_count(8)
     assert not errors, errors
