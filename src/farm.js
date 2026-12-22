@@ -420,10 +420,44 @@ function wake(r,now){
 }
 export function alertDeer(r,now,duration){
   wake(r,now);
+  if(r.graze&&r.graze.stopped===undefined&&now>=r.graze.at&&now<r.graze.at+r.graze.duration)r.graze.stopped=now;
   r.alertUntil=now+duration;
 }
 export const arrived=r=>r.start+((r.span??12)+r.stop)/r.speed+(r.listen?.duration??0);
 const departure=r=>arrived(r)+r.wait;
+
+// A saved, bounded feeding bout advances along the already reserved dry
+// strip. Time, not renderer frames, determines movement and scanning.
+// Do not create an excursion for legacy, drinking, feeding-station or
+// scripted routes; a later autonomous planner can replace the strip.
+function grazingPlan(r,now,rng){
+ const duration=Math.min(22,departure(r)-now-1.25);
+ if(duration<10||r.turn||r.peer||r.food||r.water||r.rest||!r.travel||r.rise||r.bolt!==undefined)return;
+ const cycles=duration>=17?3:2;
+ const distance=(.55+.35*rng())*cycles;
+ if(distance<(r.span-r.stop)*.25)return {at:now,duration,distance,cycles};
+}
+export function farmGrazing(r,now){
+ const g=r.graze;
+ if(!g||now<g.at)return {distance:0,speed:0,active:false,scan:false};
+ const elapsed=Math.min(g.duration,Math.max(0,Math.min(now,g.stopped??Infinity)-g.at));
+ const period=g.duration/g.cycles,cycle=Math.min(g.cycles,Math.floor(elapsed/period));
+ const u=cycle===g.cycles?0:elapsed/period-cycle;
+ const step=unit((u-.27)/.52),ease=step*step*(3-2*step);
+ const active=now<g.at+g.duration&&g.stopped===undefined;
+ const speed=active&&step>0&&step<1?g.distance/g.cycles*6*step*(1-step)/(period*.52):0;
+ return {distance:g.distance/g.cycles*(cycle+ease),speed,active,scan:active&&u>=.79};
+}
+function validGrazing(r,now){
+ const g=r.graze;
+ if(g===undefined)return true;
+ if(!g||typeof g!=="object"||Array.isArray(g)||Object.keys(g).some(k=>!["at","duration","distance","cycles","stopped"].includes(k)))return false;
+ return r.travel===true&&r.decision==="graze"&&!r.turn&&!r.peer&&!r.food&&!r.water&&!r.rest&&!r.rise&&r.bolt===undefined&&
+  time(g.at)&&g.at>=0&&g.at<=now&&g.at>=arrived(r)-1e-8&&
+  Number.isFinite(g.duration)&&g.duration>=10&&g.duration<=22&&g.at+g.duration<=departure(r)+1e-8&&
+  [2,3].includes(g.cycles)&&Number.isFinite(g.distance)&&g.distance>=1.1&&g.distance<=2.7&&g.distance<(r.span-r.stop)*.25&&
+  (g.stopped===undefined||time(g.stopped)&&g.stopped>=g.at&&g.stopped<=now&&g.stopped<g.at+g.duration);
+}
 // Preserve the original site while a resumed rig is queued. The injury
 // resolver retires the animal once. Outside Ohio, keep the normal timeout.
 const finish=r=>r.fade!==undefined ? r.bolt+recoverySeconds : departure(r)+(r.bolt===undefined?0:.275)+((r.span??12)+(r.turn?r.stop:-r.stop))/r.speed+(r.pause?.duration??0);
@@ -460,6 +494,10 @@ function decide(w,a,now){
       const shift=Math.max(-reach,Math.min(reach,seek-depth));
       r.exit=Math.max(low,Math.min(high,.26*r.exit+.74*shift));
     }
+  }
+  if(forage&&!a.injury){
+    const plan=grazingPlan(r,now,randomStream(a.seed+"/grazing/"+r.start));
+    if(plan)r.graze=plan;
   }
   if(!alarm && rng()<.44+.34*cautious){
     r.pause={distance:3+rng()*(r.span-7)*.75,duration:2+5*rng()};
@@ -525,6 +563,14 @@ export function position(trip, now) {
       velocity=speed*factor*Math.min(1,edge/ramp);
     }
   }
+  const grazing=farmGrazing(trip,now);
+  if(!inbound&&trip.graze){
+    // Start departure at the last feeding position; scale the remaining
+    // travel continuously to the original endpoint and finish clock.
+    const length=span-stop;
+    if(away<0){progress=grazing.distance;velocity=grazing.speed;}
+    else{progress=grazing.distance+progress*(1-grazing.distance/length);velocity*=1-grazing.distance/length;}
+  }
   const x=dir*(inbound ? -span+progress : stop+(trip.turn?-1:1)*progress);
   const turn=trip.turn?unit(1+away/1.3):0;
   // The half-cosine arcs meet at the exact stop with zero sideways
@@ -542,8 +588,10 @@ export function position(trip, now) {
     turn:turn*turn*(3-2*turn),scanning,
     fold:folded(trip,now),
     resting,
+    grazing:grazing.active&&!inbound&&away<0,
+    grazeScan:grazing.scan&&!inbound&&away<0,
     here: elapsed >= 0,
-    speed: resting ? 0 : velocity,
+    speed: resting ? (scanning||inbound||away>=0?0:grazing.speed) : velocity,
   };
 }
 export function flush(a, now, speed) {
@@ -557,7 +605,7 @@ export function flush(a, now, speed) {
     [trip.entry,trip.exit]=[trip.exit,trip.entry];
   }
   wake(trip,now);
-  for(const key of ["travel","listen","pause","turn","peer","spar","decision"])delete trip[key];
+  for(const key of ["travel","listen","pause","turn","peer","spar","decision","graze"])delete trip[key];
   trip.entered??=trip.start;
   trip.start = now - ((trip.span ?? 12) + x * trip.dir) / speed;
   trip.wait = trip.rise ? Math.max(0,trip.rise.at+.82-now) : 0;
@@ -798,6 +846,7 @@ export function validFarm(w) {
           (!r.water && [r.entry,r.exit].every(n=>Number.isFinite(n)&&Math.abs(n)<=r.span*.145))) &&
         (r.travel===undefined || (r.travel===true && r.span!==undefined && r.speed<=2 && r.wait>0)) &&
         (r.decision===undefined || ["cover","graze","explore"].includes(r.decision)) &&
+        validGrazing(r,w.seconds) &&
         (r.turn===undefined || r.turn===true && r.entry!==undefined) &&
         (r.peer===undefined || hex(r.peer)) &&
         (r.spar===undefined || r.spar===true && !!r.peer) &&

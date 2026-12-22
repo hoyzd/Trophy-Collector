@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { fresh, restore, regions, species } from "../src/game.js";
 import { plan, deploy, harvest } from "../src/free.js";
 import { habitat, advance, express } from "../src/population.js";
-import { ohio, configure, updateFarm, position, flush } from "../src/farm.js";
+import { ohio, configure, updateFarm, position, flush, alertDeer, arrived, farmGrazing } from "../src/farm.js";
 const fixture = () => {
   const s = fresh(),
     w = habitat(s.freeHunt, ohio, regions[ohio], "7".repeat(32));
@@ -137,4 +137,53 @@ test("a pin keeps verified camera history through flight, full logs, reload and 
   retire(world,7,regions[7][0],buck.seed);
   assert.equal(world.farm.watch,undefined);
   assert.equal(world.farm.trail,undefined);
+});
+
+
+test("Ohio moving grazing is deterministic and continuous through pause, exit and alarm",()=>{
+ for(const dir of [-1,1]){
+  const r={site:0,start:0,dir,speed:1,lane:.25,wait:30,stop:0,span:82,travel:true,entry:1,exit:-2,decision:"graze",
+    graze:{at:83,duration:18,distance:2.4,cycles:3}};
+  const at=r.graze.at;
+  assert.equal(farmGrazing(r,at).speed,0);
+  const moving=position(r,at+3);
+  assert.ok(moving.grazing&&moving.speed>0&&moving.speed<.5);
+  assert.ok(moving.x*dir>0&&moving.x*dir<.8);
+  const scan=position(r,at+5.5);
+  assert.ok(scan.grazeScan&&scan.speed===0);
+  assert.deepEqual(moving,position(JSON.parse(JSON.stringify(r)),at+3));
+  let previous=position(r,at);
+  for(let t=at+.02;t<arrived(r)+r.wait+8;t+=.02){
+   const q=position(r,t);
+   assert.ok(Math.hypot(q.x-previous.x,q.z-previous.z)<.07);
+   previous=q;
+  }
+  const before=position(r,at+3);
+  alertDeer(r,at+3,4);
+  const after=position(r,at+3);
+  assert.equal(after.x,before.x);assert.equal(after.z,before.z);
+  assert.equal(position(r,at+7).x,before.x);
+  flush({trip:r},at+7,3);
+  const escaped=position(r,at+7);
+  assert.ok(Math.hypot(escaped.x-before.x,escaped.z-before.z)<1e-8);
+  assert.equal(r.graze,undefined);
+ }
+});
+
+test("real Ohio decisions produce saved grazing bouts that survive reload and camera travel",()=>{
+ const {s,w,group}=fixture();
+ let record;
+ for(let t=0;t<480&&!record;t++){
+  advance(w,1,species);
+  record=group.find(a=>a.trip?.graze&&farmGrazing(a.trip,w.seconds).active);
+ }
+ assert.ok(record,"expected a real grazing decision in the persistent herd");
+ const original=position(record.trip,w.seconds),saved=restore(JSON.stringify(s));
+ const other=saved.freeHunt.wildlife.regions[7].Whitetail.find(a=>a.seed===record.seed);
+ assert.deepEqual(original,position(other.trip,w.seconds));
+ saved.freeHunt.wildlife.farm.site=(w.farm.site+1)%6;
+ assert.deepEqual(original,position(other.trip,w.seconds));
+ const broken=structuredClone(saved);
+ broken.freeHunt.wildlife.regions[7].Whitetail.find(a=>a.seed===record.seed).trip.graze.distance=99;
+ assert.throws(()=>restore(JSON.stringify(broken)));
 });
