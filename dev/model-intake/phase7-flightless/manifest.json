@@ -8,6 +8,8 @@
     "sha256": "dc3376f80b984dc0a051d91d3122d784db27101afaa1644c74bfd5576c9d797b",
     "bytes": 1687024,
     "status": "review-only",
-    "releaseReady": false
+    "releaseReady": false,
+    "license": "CC0-1.0",
+    "provenance": "Exact Dromaius novaehollandiae source mesh and textures, authored articulated ratite rig and animation; review only."
   }
 ]

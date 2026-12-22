@@ -1,0 +1,14 @@
+{
+  "source": "Original generated raster art; no third-party mesh or photos",
+  "processing": "Downsample 768x768 JPEG, edge blend for tiling",
+  "female": {
+    "description": "Photoreal wild turkey brown bronze grey buff tipped overlapping contour feather macro, orthographic diffuse albedo seamless tile, no animal or text",
+    "originalSHA256": "488504e1a38763627ce9c612dd0a35a918aa6321587ae2fdfd442aa315112c30",
+    "tileSHA256": "dd3a935c4e2dc0073ef45c7b335d8bc0e187b88834d4a1f549bb54f79b0d750a"
+  },
+  "male": {
+    "description": "Photoreal wild turkey dark bronze near-black subtle copper green iridescent black tipped overlapping contour feathers, orthographic diffuse albedo seamless tile, no animal or text",
+    "originalSHA256": "753f8f414e3325a54dba0ec67ef0554b111540be1896e84f49b317a2b61c4b62",
+    "tileSHA256": "510c904058b835f8f3b36f1ecd05b068e9180c6525ee5797b7c047a8fc6bb985"
+  }
+}

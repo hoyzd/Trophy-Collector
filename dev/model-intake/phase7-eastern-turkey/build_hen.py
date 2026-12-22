@@ -8,36 +8,51 @@ from PIL import Image,ImageDraw
 ROOT=Path(__file__).parent;sys.path.insert(0,str(ROOT.parent.parent));sys.path.insert(0,str(ROOT.parent/'phase7-nonmammal'))
 from skin import pack,smooth
 from build_candidates import load_glb,source_read
-from reptile_gait import walk_cycle
+from reptile_gait import walk_cycle,ground_cycle
 import build_eastern as common
 CONFIG=dict(common.CONFIG,targetLengthM=.78,calibration='Eastern adult female art review; explicit hen geometry, unclassified same-species donor; not approved')
 BONES={};UV_BODY_MASK=[];NORMAL_SOURCE=None;TAIL=18
 def unit(q):return common.unit(q)
 def atlas(images):
     global NORMAL_SOURCE
-    # Use shared authored Eastern wing/tail pattern, apply female-specific
-    # torso color only where source UV triangles correspond to body.
-    raw=common.texture_atlas(images);im=Image.open(io.BytesIO(raw)).convert('RGB');normal=common.NORMAL_SOURCE.copy()
-    base=np.array(im.crop((0,0,1024,1024)),dtype=float);mask=Image.new('L',(1024,1024));draw=ImageDraw.Draw(mask)
-    for tri in UV_BODY_MASK:draw.polygon([(u*1023,v*1023) for u,v in tri],fill=255)
-    m=np.asarray(mask,dtype=float)/255.;gray=base@[.2126,.7152,.0722]
-    target=np.stack([gray*.88+45,gray*.76+35,gray*.64+24],axis=2);base=base*(1-.68*m[...,None])+target*.68*m[...,None]
-    im.paste(Image.fromarray(base.clip(0,255).astype('uint8'),'RGB'),(0,0))
-    # New female small, mostly gray-blue head and dark eye/bill atlas cells;
-    # no male wattle or snood geometry. Warm brown contour feather patch.
-    bottom=np.array(im.crop((0,1024,1024,2048)),dtype=float);rng=np.random.default_rng(485);v=np.linspace(0,1,1024)[:,None]
-    u=np.linspace(0,1,256,endpoint=False)[None,:]
-    fu=(u+.004*np.sin(v*41))*19;fv=(v+.004*np.cos(u*57))*40+(np.floor(fu)%2)*.5
-    iu=np.floor(fu).astype(int)%24;iv=np.floor(fv).astype(int)%43;cell=rng.uniform(-1,1,(43,24))[iv,iu]
-    a=(fu%1)-.5;b=(fv%1)-.5;contour=(a/.56)**2+(b/.53)**2;edge=np.clip((contour-.72)/.40,0,1)
-    tone=(1+.11*cell-.13*edge+.085*np.sin(2*np.pi*(b+.4*abs(a))))
-    brown=np.zeros((1024,256,3))+[112,85,62];brown*=tone[...,None]
-    bottom[:,512:768,:]=brown+.7*rng.normal(0,1,(1024,256,1))
+    # Original generated macro-plumage is a real raster texture, not a
+    # repeated procedural cell. Dedicated 1024² body quadrant, separate
+    # physically oriented vertical neck/coverts quadrant, source leg texture
+    # retained unmodified. All UV regions account for new atlas layout.
+    raw=common.texture_atlas(images);base=Image.open(io.BytesIO(raw)).convert('RGB');srcnormal=common.NORMAL_SOURCE
+    atlas=Image.new('RGB',(2048,2048));normal=Image.new('RGB',(2048,2048))
+    atlas.paste(base.crop((0,0,1024,1024)),(0,0));normal.paste(srcnormal.crop((0,0,1024,1024)),(0,0))
+    atlas.paste(base.crop((0,1024,1024,2048)).resize((2048,1024),Image.Resampling.LANCZOS),(0,1024))
+    normal.paste(srcnormal.crop((0,1024,1024,2048)).resize((2048,1024),Image.Resampling.LANCZOS),(0,1024))
+    path=ROOT/'textures'/'hen-plumage-tile.jpg'
+    tile=Image.open(path).convert('RGB')
+    def tiled(w,h,size,rot=0):
+        t=tile.rotate(rot).resize((size,size),Image.Resampling.LANCZOS);out=Image.new('RGB',(w,h))
+        for x in range(0,w,size):
+            for y in range(0,h,size):out.paste(t,(x,y))
+        return out
+    def normals_from(img):
+        x=np.array(img,dtype=float)@[.2126,.7152,.0722];x=x/255.
+        # Fine feather relief derived conservatively from generated diffuse
+        # detail, no claim of measured physical depth.
+        gy,gx=np.gradient(x);n=np.stack((-gx*.65,-gy*.65,np.ones_like(x)),axis=2);n/=np.linalg.norm(n,axis=2,keepdims=True)
+        return Image.fromarray(((n*.5+.5)*255).clip(0,255).astype('uint8'),'RGB')
+    body=tiled(1024,1024,256,-90);neck=tiled(512,1024,256,0)
+    atlas.paste(body,(1024,0));normal.paste(normals_from(body),(1024,0))
+    atlas.paste(neck,(1024,1024));normal.paste(normals_from(neck),(1024,1024))
+    # Gray-blue fine skin texture with basal throat warmth and small palette
+    # cell colors. Its generated microrelief is original, not a male face.
+    rng=np.random.default_rng(485);hu=np.linspace(0,1,256,endpoint=False)[None,:];hv=np.linspace(0,1,1024,endpoint=False)[:,None]
+    tone=np.sin(hu*61+hv*83)*np.sin(hu*48-hv*37)*3.8+np.sin(hu*18+hv*31)*np.cos(hv*14-hu*17)*5.5+rng.normal(0,1.8,(1024,256));warm=np.exp(-hv*4)*.30
+    skin=np.array([103,114,125])*(1-warm[...,None])+np.array([155,122,124])*warm[...,None]+tone[...,None]
+    palette=np.zeros((1024,512,3));palette[:,:256]=skin
     colors=[[104,114,123],[39,25,20],[128,121,105],[156,139,133],[66,55,44],[185,171,151],[88,81,75],[120,96,80]]
-    for i,col in enumerate(colors):bottom[:,768+i*32:768+(i+1)*32,:]=np.array(col)+rng.normal(0,1.4,(1024,32,1))
-    im.paste(Image.fromarray(bottom.clip(0,255).astype('uint8'),'RGB'),(0,1024))
-    nb=np.array(normal);nb[1024:,768:,:]=[128,128,255];NORMAL_SOURCE=Image.fromarray(nb,'RGB')
-    b=io.BytesIO();im.save(b,format='JPEG',quality=94,subsampling=0);return b.getvalue()
+    for i,col in enumerate(colors):palette[:,256+i*32:256+(i+1)*32]=np.array(col)+rng.normal(0,1.4,(1024,32,1))
+    atlas.paste(Image.fromarray(palette.clip(0,255).astype('uint8'),'RGB'),(1536,1024))
+    normal.paste(Image.new('RGB',(512,1024),(128,128,255)),(1536,1024))
+    gy,gx=np.gradient(tone/255.);n=np.stack((-gx*.7,-gy*.7,np.ones_like(tone)),axis=2);n/=np.linalg.norm(n,axis=2,keepdims=True)
+    normal.paste(Image.fromarray(((n*.5+.5)*255).astype('uint8'),'RGB'),(1536,1024));NORMAL_SOURCE=normal.resize((1536,1536),Image.Resampling.LANCZOS)
+    atlas=atlas.resize((1536,1536),Image.Resampling.LANCZOS);b=io.BytesIO();atlas.save(b,format='JPEG',quality=91,subsampling=0);return b.getvalue()
 def maker(src,read,joint):
     UV_BODY_MASK.clear();BONES.clear()
     p=src['meshes'][0]['primitives'][0];attrs=p['attributes'];native=read(attrs['POSITION'],'fff');nn=read(attrs['NORMAL'],'fff')
@@ -59,7 +74,8 @@ def maker(src,read,joint):
         q=tuple(np.asarray(p,float));i=len(points);points.append(q);normals.append(tuple(unit(n)));uvs.append(tuple(uv));weights[q]=w;return i
     def face(a,b,c):tri.extend([(a,),(b,),(c,)])
     def uv_patch(k,u,t):return((k+.025+.95*u)/4,.505+.49*t)
-    def color(k):return uv_patch(3,(k+.5)/8,.50)
+    def body_uv(u,v):return(.505+.49*u,.006+.488*v)
+    def color(k):return uv_patch(3,.50+(k+.5)*.50/8,.50)
     def mix(w,k,t):
         t=max(0,min(1,t))
         for key in list(w):w[key]*=1-t
@@ -81,7 +97,7 @@ def maker(src,read,joint):
         out=[]
         for j in ids:
             if j not in old:
-                x,y,z=raw[j];u,v=baseuv[j];old[j]=vertex(world(morph(raw[j])),rawnorm[j],(u,v*.5),body_weight(x,y,z))
+                x,y,z=raw[j];u,v=baseuv[j];q=np.array(morph(raw[j]));ft=1-smooth(y,-.88,-.79);q[0]=.13+(q[0]-.13)*(1-.13*ft);cz=.125*(1 if z>0 else -1);q[2]=cz+(q[2]-cz)*(1-.13*ft);old[j]=vertex(world(q),rawnorm[j],(u*.5,v*.5),body_weight(x,y,z))
             out.append(old[j])
         face(*out)
     def feather(a,d,width,zone,bone,plane):
@@ -125,12 +141,12 @@ def maker(src,read,joint):
         for j in range(ns+1):
             th=j/ns*math.pi*2;cs,sn=math.cos(th),math.sin(th)
             p=[x,cy+h*cs,w*sn];dv=[x1-x0,cb-ca+(hb-ha)*cs,(wb-wa)*sn];n=unit(np.cross([0,-h*sn,w*cs],dv))
-            vertex(world(p),n,uv_patch(2,i/(nr-1),j/ns),{'Spine':1.})
+            vertex(world(p),n,body_uv(i/(nr-1),j/ns),{'Spine':1.})
     for i in range(nr-1):
         for j in range(ns):
             m=start+i*(ns+1)+j;n=m+ns+1;face(m,m+1,n);face(m+1,n+1,n)
     for i,x in [(0,trunk[0][0]),(nr-1,trunk[-1][0])]:
-        cy,_,_=pr(x);m=vertex(world([x,cy,0]),[-1 if i==0 else 1,0,0],uv_patch(2,i/(nr-1),.5),{'Spine':1.})
+        cy,_,_=pr(x);m=vertex(world([x,cy,0]),[-1 if i==0 else 1,0,0],body_uv(i/(nr-1),.5),{'Spine':1.})
         for j in range(ns):a=start+i*(ns+1)+j;face(m,a,a+1)
     # Closed tapered feathered thigh volumes bridge original lower-leg
     # cut and new torso. No detached feather sheets below the belly.
@@ -140,7 +156,7 @@ def maker(src,read,joint):
             t=i/(nr-1);y=-.315-.325*t;x=.085+.013*t;z=.122*sgn;rad=.077*(1-t)+.030*t
             for j in range(ns+1):
                 th=j/ns*math.pi*2;n=np.array([math.cos(th),0.,math.sin(th)]);q=[x+rad*n[0],y,z+rad*n[2]]
-                w={'Spine':1.};mix(w,k,smooth(t,.22,.73));vertex(world(q),n,uv_patch(2,t,j/ns),{k:v for k,v in w.items() if v>0})
+                w={'Spine':1.};mix(w,k,smooth(t,.22,.73));vertex(world(q),n,uv_patch(2,j/ns,t),{k:v for k,v in w.items() if v>0})
         for i in range(nr-1):
             for j in range(ns):
                 m=s+i*(ns+1)+j;n=m+ns+1;face(m,m+1,n);face(m+1,n+1,n)
@@ -153,7 +169,7 @@ def maker(src,read,joint):
                     t=i/(steps-1);xx=x-.080*t;cy,w,h=pr(xx);shape=(.22+.78*smooth(t,0,.28))*math.sqrt(max(.002,1-(max(0,t-.82)/.18)**2))
                     for j in range(cols):
                         k=2*j/(cols-1)-1;th=sign*(angle+k*.13*shape);cs,sn=math.cos(th),math.sin(th);rise=.002+.003*(1-k*k)*math.sin(math.pi*t)
-                        q=[xx,cy+(h+rise)*cs,(w+rise)*sn];n=unit([0,cs,sn]);vertex(world(q),n,uv_patch(2,(xx-trunk[0][0])/(trunk[-1][0]-trunk[0][0]),(th%(2*math.pi))/(2*math.pi)),{'Spine':1.})
+                        q=[xx,cy+(h+rise)*cs,(w+rise)*sn];n=unit([0,cs,sn]);vertex(world(q),n,body_uv((xx-trunk[0][0])/(trunk[-1][0]-trunk[0][0]),(th%(2*math.pi))/(2*math.pi)),{'Spine':1.})
                 for i in range(steps-1):
                     for j in range(cols-1):
                         m=start+i*cols+j;n=m+cols
@@ -173,24 +189,39 @@ def maker(src,read,joint):
         t=i/(nring-1);c=sample_neck(t);aa=sample_neck(t-.003);bb=sample_neck(t+.003)
         tangent=unit([bb[0]-aa[0],bb[1]-aa[1],0]);axis=unit(np.cross([0,0,1],tangent))
         for j in range(ns+1):
-            th=2*math.pi*j/ns;cs,sn=math.cos(th),math.sin(th);q=np.array([c[0],c[1],0])+axis*c[2]*cs+np.array([0,0,c[3]*sn])
+            th=2*math.pi*j/ns;cs,sn=math.cos(th),math.sin(th);grain=(.0009*math.sin(th*17+t*91)*math.sin(th*9-t*75)) if t>.71 else 0.;q=np.array([c[0],c[1],0])+axis*(c[2]+grain)*cs+np.array([0,0,(c[3]+grain)*sn])
             n=unit(axis*cs+np.array([0,0,sn]));w={'Spine':1.};mix(w,'NeckBase',smooth(t,.08,.32));mix(w,'NeckMid',smooth(t,.30,.63));mix(w,'Head',smooth(t,.62,.85))
-            uv=uv_patch(2,j/ns,t) if t<.72 else uv_patch(3,(.08+.80*j/ns)/8,(t-.72)/.28);vertex(world(q),n,uv,{k:v for k,v in w.items() if v>0})
+            border=.72+.014*math.sin(th*5)+.012*math.sin(th*11);uv=uv_patch(2,j/ns,1-t) if t<border else uv_patch(3,.02+.46*j/ns,max(0,(t-.70)/.30));vertex(world(q),n,uv,{k:v for k,v in w.items() if v>0})
     for i in range(nring-1):
         for j in range(ns):
             m=start+i*(ns+1)+j;n=m+ns+1;face(m,m+1,n);face(m+1,n+1,n)
-    # Eyes and bill are newly authored, much smaller than the donor tom's
-    # head. No bare red wattle/snood, beard or spur is reused.
+    for side in [-1,1]:
+        for k in range(9):
+            t=.69+.018*(k%3);c=sample_neck(t);th=side*(.40+.19*k)
+            x0=sample_neck(t-.003);x1=sample_neck(t+.003);axis=unit(np.cross([0,0,1],unit([x1[0]-x0[0],x1[1]-x0[1],0])))
+            n=unit(axis*math.cos(th)+np.array([0,0,math.sin(th)]))
+            q=np.array([c[0],c[1],0])+axis*c[2]*math.cos(th)+np.array([0,0,c[3]*math.sin(th)])
+            a=world(q)+n*.0005;feather(a,[-.008,-.011,.002*side],.0038,2,'Head',n.tolist())
+    # Small gray headed hen: recessed iris/pupil, modest bare facial skin,
+    # separately shaped upper/lower tapered mandibles and tiny nostrils.
     for s in [-1,1]:
-        ellipsoid(world((.67,.453,.052*s)),[.0055,.0055,.0035],1,'Head')
-        ellipsoid(world((.67,.452,.050*s)),[.008,.008,.0025],3,'Head')
-    beakroot=world((.715,.418,0));d=np.array([.026,-.007,0]);axis=unit(d);a=len(points)
-    for i in range(14):
-        t=i/13;rr=.0085*(1-t)**.7+.001
-        for j in range(16):
-            th=math.pi*2*j/16;n=np.array([0.,math.cos(th),math.sin(th)]);vertex(beakroot+d*t+n*rr,n,color(2),{'Head':1.})
-    for i in range(13):
-        for j in range(16):m=a+i*16+j;nxt=a+(i+1)*16+j;face(m,a+i*16+(j+1)%16,nxt);face(a+i*16+(j+1)%16,a+(i+1)*16+(j+1)%16,nxt)
+        e=world((.67,.453,.052*s))
+        ellipsoid(e+np.array([0,0,-.0018*s]),[.0075,.0075,.003],3,'Head')
+        ellipsoid(e,[.0055,.0055,.003],4,'Head')
+        ellipsoid(e+np.array([0,0,.0025*s]),[.0033,.0033,.0013],1,'Head')
+        ellipsoid(e+np.array([-.001,.001,.0031*s]),[.0009,.0009,.0005],5,'Head')
+    beakroot=world((.715,.418,0))
+    for upper in [True,False]:
+        a=len(points);steps=18;ns=20;length=.028 if upper else .020
+        for i in range(steps):
+            t=i/(steps-1);c=beakroot+np.array([length*t,(.003 if upper else -.003)-(.007*t*t if upper else .002*t),0])
+            ry=(.007 if upper else .0045)*(1-t)**.62+.0008;rz=.008*(1-t)**.7+.0007
+            for j in range(ns):
+                th=math.pi*2*j/ns;n=np.array([0.,math.cos(th),math.sin(th)]);vertex(c+[0,ry*n[1],rz*n[2]],n,color(2 if upper else 7),{'Head':1.})
+        for i in range(steps-1):
+            for j in range(ns):
+                m=a+i*ns+j;nxt=a+(i+1)*ns+j;face(m,a+i*ns+(j+1)%ns,nxt);face(a+i*ns+(j+1)%ns,a+(i+1)*ns+(j+1)%ns,nxt)
+    for s in [-1,1]:ellipsoid(beakroot+[.007,.004,.0065*s],[.0022,.0010,.0007],1,'Head')
     for side,sgn in [('L',1),('R',-1)]:
         ellipsoid(world((.064,-.805,.128*sgn)),[.003,.008,.007],6,'Leg'+side+'Hock')
     # Rounded rump patch and layered feathers close the old fan intersection.
@@ -210,7 +241,7 @@ def maker(src,read,joint):
     # Neck is an actual continuous feather-textured loft; avoid separate
     # oversized feather sheets at the throat (would mimic an adult tom wattle).
     mat={'pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0.,'roughnessFactor':.90},'doubleSided':True}
-    src['asset'].setdefault('extras',{}).update(review='PROVISIONAL: NOT FOR LIVE GAME',source=CONFIG['source'],sourceSha256=CONFIG['sha256'],species=CONFIG['species'],license='CC0-1.0',regionalCalibration=CONFIG['calibration'],sex='Female',rectrixVectors=rays)
+    src['asset'].setdefault('extras',{}).update(generatedFeatherTextureSha256=hashlib.sha256((ROOT/'textures'/'hen-plumage-tile.jpg').read_bytes()).hexdigest(),review='PROVISIONAL: NOT FOR LIVE GAME',source=CONFIG['source'],sourceSha256=CONFIG['sha256'],species=CONFIG['species'],license='CC0-1.0',regionalCalibration=CONFIG['calibration'],sex='Female',rectrixVectors=rays)
     return points,normals,uvs,tri,lambda x,y,z:weights[(x,y,z)],[16,16,16],mat
 def bake(path):
     doc,binary=load_glb(path);names={n['name']:i for i,n in enumerate(doc['nodes'])}
@@ -218,7 +249,7 @@ def bake(path):
         binary.extend(bytes(-len(binary)%4));off=len(binary);flat=[x for r in values for x in r];binary.extend(struct.pack('<'+'f'*len(flat),*flat));i=len(doc['bufferViews']);doc['bufferViews'].append(dict(buffer=0,byteOffset=off,byteLength=len(flat)*4));a=dict(bufferView=i,componentType=5126,count=len(values),type=kind)
         if kind=='SCALAR':a.update(min=[values[0][0]],max=[values[-1][0]])
         doc['accessors'].append(a);return len(doc['accessors'])-1
-    buf=io.BytesIO();NORMAL_SOURCE.save(buf,format='PNG',optimize=True);binary.extend(bytes(-len(binary)%4));off=len(binary);raw=buf.getvalue();binary.extend(raw);doc['bufferViews'].append(dict(buffer=0,byteOffset=off,byteLength=len(raw)));doc['images'].append(dict(bufferView=len(doc['bufferViews'])-1,mimeType='image/png'));doc['textures'].append(dict(source=len(doc['images'])-1));doc['materials'][0]['normalTexture']=dict(index=len(doc['textures'])-1,scale=.60)
+    buf=io.BytesIO();NORMAL_SOURCE.save(buf,format='JPEG',quality=90,subsampling=0);binary.extend(bytes(-len(binary)%4));off=len(binary);raw=buf.getvalue();binary.extend(raw);doc['bufferViews'].append(dict(buffer=0,byteOffset=off,byteLength=len(raw)));doc['images'].append(dict(bufferView=len(doc['bufferViews'])-1,mimeType='image/jpeg'));doc['textures'].append(dict(source=len(doc['images'])-1));doc['materials'][0]['normalTexture']=dict(index=len(doc['textures'])-1,scale=.60)
     def folded_frame(ray,i):
         a=unit(ray);u=unit(np.cross([-1.,0,0],a));n=unit(np.cross(a,u));t=unit([-1.,.075,.25*(i/(TAIL-1)-.5)]);v=unit(np.cross([0,1.,0],t));m=unit(np.cross(t,v))
         R=np.column_stack([t,v,m])@np.column_stack([a,u,n]).T;tr=float(np.trace(R))
@@ -228,26 +259,26 @@ def bake(path):
             k=int(np.argmax(np.diag(R)));j=(k+1)%3;l=(k+2)%3;f=math.sqrt(max(1e-12,1+R[k,k]-R[j,j]-R[l,l]))*2;q=np.zeros(4);q[k]=.25*f;q[j]=(R[j,k]+R[k,j])/f;q[l]=(R[l,k]+R[k,l])/f;q[3]=(R[l,j]-R[j,l])/f
         return unit(q)
     clips=[];rays=doc['asset']['extras']['rectrixVectors']
-    for clip,seconds in [('Idle',3.),('Walk',1.20),('Alert',2.),('Peck',1.50)]:
+    for clip,seconds in [('Idle',3.),('Walk',.95),('Run',.70),('Alert',2.),('Peck',1.50)]:
         count=49;phase=np.linspace(0,2*math.pi,count);timeline=put([(seconds*i/(count-1),) for i in range(count)],'SCALAR');samplers=[];channels=[]
         def track(k,rows,prop='rotation'):
             rows=list(rows);rows[-1]=rows[0];i=len(samplers);samplers.append(dict(input=timeline,output=put(rows,'VEC4' if prop=='rotation' else 'VEC3'),interpolation='LINEAR'));channels.append(dict(sampler=i,target=dict(node=names[k],path=prop)))
         def angle(k,rows,axis=2):track(k,[tuple(math.sin(t/2) if j==axis else 0. for j in range(3))+(math.cos(t/2),) for t in rows])
-        angle('NeckBase',[.02*math.sin(t) if clip!='Peck' else -.23*max(0,math.sin(t)) for t in phase])
-        angle('NeckMid',[.04*math.sin(t+.4) if clip!='Peck' else -.31*max(0,math.sin(t)) for t in phase])
+        angle('NeckBase',[(-.11+.025*math.sin(t)) if clip=='Run' else .02*math.sin(t) if clip!='Peck' else -.23*max(0,math.sin(t)) for t in phase])
+        angle('NeckMid',[(-.10+.03*math.sin(t+.4)) if clip=='Run' else .04*math.sin(t+.4) if clip!='Peck' else -.31*max(0,math.sin(t)) for t in phase])
         angle('Head',[-.03*math.sin(t+.6) if clip!='Alert' else .10+.02*math.sin(t) for t in phase])
-        root=doc['nodes'][names['Spine']]['translation'];rise=.005 if clip=='Walk' else 0.;track('Spine',[(root[0],root[1]+rise,root[2])]*count,'translation');angle('TailPivot',[.03*math.sin(t) for t in phase])
+        root=doc['nodes'][names['Spine']]['translation'];rise=-.009 if clip=='Walk' else -.012 if clip=='Run' else 0.;track('Spine',[(root[0],root[1]+rise,root[2])]*count,'translation');angle('TailPivot',[.03*math.sin(t) for t in phase])
         for side,offset in [('L',0.),('R',.5)]:
             k='Leg'+side;angle('Wing'+side,[.015*math.sin(t) for t in phase])
-            if clip=='Walk':
-                a=doc['nodes'][names[k+'Hock']]['translation'];b=doc['nodes'][names[k+'Foot']]['translation'];poses=[walk_cycle(a,b,j/(count-1)+offset,.041,.021,rise) for j in range(count)]
+            if clip in ['Walk','Run']:
+                a=doc['nodes'][names[k+'Hock']]['translation'];b=doc['nodes'][names[k+'Foot']]['translation'];poses=[ground_cycle(a,b,j/(count-1)+offset,.062 if clip=='Walk' else .095,.030 if clip=='Walk' else .047,rise,.64 if clip=='Walk' else .54,.12 if clip=='Walk' else .18) for j in range(count)]
                 for j,s in enumerate(['','Hock','Foot']):track(k+s,[p[j] for p in poses])
             else:
                 for s in ['','Hock','Foot']:angle(k+s,[0.]*count)
         for i,ray in enumerate(rays):
             q=folded_frame(ray,i);track('Rectrix%02d'%i,[q]*count)
         clips.append(dict(name=clip,samplers=samplers,channels=channels))
-    doc['animations']=clips;binary.extend(bytes(-len(binary)%4));doc['buffers'][0]['byteLength']=len(binary);h=json.dumps(doc,separators=(',',':')).encode();h+=b' '*(-len(h)%4);path.write_bytes(struct.pack('<4sIII4s',b'glTF',2,28+len(h)+len(binary),len(h),b'JSON')+h+struct.pack('<I4s',len(binary),b'BIN\0')+binary)
+    doc['asset'].setdefault('extras',{})['walkEvidence']={'stanceDuty':.64,'strideM':.062,'periodS':.95,'reviewRootTravelMps':.062/(.64*.95)};doc['asset']['extras']['runEvidence']={'stanceDuty':.54,'strideM':.095,'periodS':.70,'reviewRootTravelMps':.095/(.54*.70)};doc['animations']=clips;binary.extend(bytes(-len(binary)%4));doc['buffers'][0]['byteLength']=len(binary);h=json.dumps(doc,separators=(',',':')).encode();h+=b' '*(-len(h)%4);path.write_bytes(struct.pack('<4sIII4s',b'glTF',2,28+len(h)+len(binary),len(h),b'JSON')+h+struct.pack('<I4s',len(binary),b'BIN\0')+binary)
 def main():
     import argparse
     p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('output',type=Path);p.add_argument('--fetch',action='store_true');a=p.parse_args();a.source.mkdir(parents=True,exist_ok=True);a.output.mkdir(parents=True,exist_ok=True)

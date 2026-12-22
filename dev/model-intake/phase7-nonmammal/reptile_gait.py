@@ -44,3 +44,21 @@ def walk_cycle(upper,lower,phase,stride,lift,root_raise,duty=.64):
     home=np.asarray(upper)+np.asarray(lower)
     target=home+np.array([dx,dy-root_raise,0.])
     return solve(upper,lower,target)
+
+def ground_cycle(upper,lower,phase,stride,lift,root_raise,duty=.64,toe_pitch=.12):
+    """Staged ground-contact gait. Constant backward stance velocity matches
+    preview forward root speed; Hermite swing meets stance velocity continuously.
+    Runtime root travel is not part of the rig and must be validated separately.
+    """
+    p=phase%1.
+    if p<duty:
+        u=p/duty;dx=stride*(.5-u);dy=0.;pitch=0.
+    else:
+        u=(p-duty)/(1-duty);m=-stride*(1-duty)/duty
+        # Cubic Hermite endpoints -stride/2, +stride/2 with equal negative
+        # endpoint velocity. Foot lifts before forward swing and settles.
+        dx=(2*u**3-3*u*u+1)*(-stride/2)+(u**3-2*u*u+u)*m+(-2*u**3+3*u*u)*(stride/2)+(u**3-u*u)*m
+        dy=lift*math.sin(math.pi*u)**2;pitch=toe_pitch*math.sin(math.pi*u)**2
+    home=np.asarray(upper)+np.asarray(lower);qh,qk,qf,target=solve(upper,lower,home+np.array([dx,dy-root_raise,0.]))
+    qtoe=np.array([0,0,math.sin(pitch/2),math.cos(pitch/2)])
+    return qh,qk,product(qf,qtoe),target

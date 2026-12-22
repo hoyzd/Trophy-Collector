@@ -27,7 +27,7 @@ faces=read(p['indices']).reshape(-1,3);norm=read(a['NORMAL']);v=pts[faces];cross
 authored=(uv[:,1]>.50)[faces].all(1);aligned=(cross*norm[faces].mean(1)).sum(1)>0
 assert aligned[valid&authored].mean()>.93
 assert doc['materials'][0].get('normalTexture') and all('bufferView' in im for im in doc['images'])
-clips={c['name']:c for c in doc['animations']};assert set(clips)=={'Idle','Walk','Display','Alert'}
+clips={c['name']:c for c in doc['animations']};assert set(clips)=={'Idle','Walk','Run','Display','Alert','FanTransition'}
 for clip in clips.values():
     targets=set()
     for c in clip['channels']:
@@ -43,4 +43,5 @@ for i in range(FEATHER_COUNT):
     for name in ['Idle','Display']:
         c=clips[name];s=next(q['sampler'] for q in c['channels'] if q['target']['node']==n);rot.append(read(c['samplers'][s]['output'])[0])
     assert np.linalg.norm(rot[0]-rot[1])>.1
+    c=clips['FanTransition'];s=next(q['sampler'] for q in c['channels'] if q['target']['node']==n);values=read(c['samplers'][s]['output']);assert abs(float(values[0]@rot[0]))>.999 and abs(float(values[24]@rot[1]))>.999
 print('Verified 18 individually folding Eastern review feathers, actual separate beard and two spurs, 34-joint skin, 49-frame loops and dedicated regional feather atlas.')

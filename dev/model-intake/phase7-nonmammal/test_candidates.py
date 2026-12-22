@@ -2,7 +2,7 @@
 import json,math,sys,unittest,hashlib,struct
 from pathlib import Path
 from build_candidates import CONFIG,load_glb,tail_projection,tail_yaw_corrections,tail_length
-from reptile_gait import solve,walk_cycle,rotate,product
+from reptile_gait import solve,walk_cycle,ground_cycle,rotate,product
 import numpy as np
 ROOT=Path(sys.argv[1]) if len(sys.argv)>1 else None
 class RigTests(unittest.TestCase):
@@ -28,6 +28,15 @@ class RigTests(unittest.TestCase):
             self.assertTrue(np.allclose(new_upper+new_lower,target,atol=1e-6))
             self.assertTrue(np.allclose(product(product(qh,qk),qf),[0,0,0,1],atol=1e-6))
             if stance:self.assertAlmostEqual(target[1],home[1]-.025,places=5)
+    def test_ground_contact_cycle_matches_root_travel_in_stance(self):
+        upper=np.array([.06,-.12,.00]);lower=np.array([-.05,-.11,.00]);stride=.06;duty=.64;positions=[]
+        for i in range(49):
+            phase=i/49;qh,qk,qf,target=ground_cycle(upper,lower,phase,stride,.025,.009,duty)
+            self.assertAlmostEqual(np.linalg.norm(rotate(qh,upper)),np.linalg.norm(upper),places=6)
+            if phase<duty:
+                positions.append(float(target[0]+phase*stride/duty))
+                self.assertTrue(np.allclose(product(product(qh,qk),qf),[0,0,0,1],atol=1e-6))
+        self.assertLess(max(positions)-min(positions),1e-5)
     def test_verified_review_only_glb(self):
         self.assertIsNotNone(ROOT,'Provide generated candidates path')
         for name,cfg in CONFIG.items():

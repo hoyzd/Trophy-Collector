@@ -50,7 +50,7 @@ jobs:
           from pathlib import Path
           r=json.loads(Path('dev/model-intake/phase7-eastern-turkey/candidates/pose-review/pose-report.json').read_text())[0]
           assert not r['releaseReady'] and not r['numericRepairFlag']
-          assert set(r['clipMetrics'])=={'Idle','Walk','Display','Alert'}
+          assert set(r['clipMetrics'])=={'Idle','Walk','Run','Display','Alert','FanTransition'}
           PY
           mkdir -p phase7-eastern-hen-cpu
           cp dev/model-intake/phase7-eastern-turkey/candidates/eastern-turkey-hen.glb phase7-eastern-hen-cpu/
@@ -60,7 +60,7 @@ jobs:
           from pathlib import Path
           r=json.loads(Path('phase7-eastern-hen-cpu/pose-review/pose-report.json').read_text())[0]
           assert not r['releaseReady'] and not r['numericRepairFlag']
-          assert set(r['clipMetrics'])=={'Idle','Walk','Alert','Peck'}
+          assert set(r['clipMetrics'])=={'Idle','Walk','Run','Alert','Peck'}
           PYH
       - name: Render actual fold/display, wing bars, beard and spur growth in mobile-landscape WebGL
         run: |
@@ -68,6 +68,7 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
           python dev/model-intake/phase7-eastern-turkey/browser_review.py
           python dev/model-intake/phase7-eastern-turkey/hen_browser.py
+          python dev/model-intake/phase7-eastern-turkey/motion_review.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -77,4 +78,5 @@ jobs:
             phase7-eastern-turkey-review/
             phase7-eastern-hen-review/
             phase7-eastern-hen-cpu/pose-review/
+            phase7-eastern-motion-review/
           if-no-files-found: warn
