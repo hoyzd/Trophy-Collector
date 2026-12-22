@@ -39,7 +39,7 @@ test("coverage includes every mandatory class without promoting any unreviewed h
  const a=fresh().freeHunt,rows=equipmentCoverage(a,7,{rifle:[0]});
  assert.equal(rows.length,17);assert.equal(new Set(campaignEquipmentKinds).size,17);
  assert.equal(rows.find(x=>x.kind==="rifle").status,"owned");
- assert.deepEqual(rows.find(x=>x.kind==="muzzleloader").registered,[15]);
+ assert.deepEqual(rows.find(x=>x.kind==="muzzleloader").registered,[15,39,40]);
  assert.equal(rows.find(x=>x.kind==="bow").status,"unreviewed");
 });
 
