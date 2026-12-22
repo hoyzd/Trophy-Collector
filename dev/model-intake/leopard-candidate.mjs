@@ -133,11 +133,45 @@ function createSlowPose(root,outer,donorStride){
  };
 }
 
-export function candidateLeopard(asset,scene){
+// Existing leopard genetics already include age/sex in unit and individual
+// body proportions in frame/chest. Keep the animated rig uniformly scaled;
+// nonuniform scale is applied to its separate display frame after posing.
+export function leopardAppearance(g){
+ if(!g)return {unit:1,length:1,width:1,shade:2,variant:0};
+ const {unit,frame,chest,shade,coat}=g;
+ if(![unit,frame,chest].every(v=>Number.isFinite(v)&&v>0)||!Number.isFinite(shade))throw Error("Invalid leopard genetics");
+ const variant=["Natural","Pale","Leucistic","Albino","Melanistic"].indexOf(coat);
+ if(variant<0)throw Error("Unsupported leopard coat");
+ return {unit,length:.45+.55*frame,width:.37+.63*chest,shade:T.MathUtils.clamp(shade,0,4),variant};
+}
+function leopardPigment(mesh,appearance){
+ const m=mesh.material;
+ if(!m.map)throw Error("Missing leopard coat texture");
+ m.color.multiplyScalar(.94+.03*appearance.shade);
+ m.onBeforeCompile=shader=>{
+  shader.uniforms.leopardCoat={value:appearance.variant};
+  shader.fragmentShader="uniform float leopardCoat;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+   #include <map_fragment>
+   vec3 c=diffuseColor.rgb;
+   float l=dot(c,vec3(.299,.587,.114));
+   // Keep rosette contrast, including faint ghost markings on black coats.
+   if(leopardCoat==1.)c=mix(c,vec3(.72,.61,.44)*(.35+l),.55);
+   if(leopardCoat==2.)c=mix(c,vec3(.82,.79,.72)*(.63+.35*l),.88);
+   if(leopardCoat==3.)c=mix(c,vec3(.86,.79,.74)*(.74+.23*l),.95);
+   if(leopardCoat==4.)c=vec3(.072,.058,.046)*(.45+l);
+   diffuseColor.rgb=c;
+  `);
+ };
+ m.needsUpdate=true;
+}
+export function candidateLeopard(asset,scene,genes=null){
+ const appearance=leopardAppearance(genes);
  const outer=new T.Group(),root=rigInstance(asset.scene,new T.Sphere(new T.Vector3(),150));
  outer.add(root);scene.add(outer);
  const meshes=[];root.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o)});
  if(meshes.length!==1||meshes[0].skeleton.bones.length!==47)throw Error("Unexpected leopard donor rig");
+ if(genes)leopardPigment(meshes[0],appearance);
+ meshes[0].castShadow=meshes[0].receiveShadow=true;
  const clip=asset.animations.find(a=>a.name==="CINEMA_4D_Principal");
  if(!clip?.tracks.length)throw Error("Missing authored run");
  // Establish neutral pose from actual inverse bind matrices rather than the
@@ -146,23 +180,24 @@ export function candidateLeopard(asset,scene){
  const joints=meshes[0].skeleton.bones,neutral=joints.map(b=>({p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
  const neutralBox=new T.Box3().setFromObject(root,true),neutralSize=neutralBox.getSize(new T.Vector3());
  if(!Number.isFinite(neutralSize.length())||neutralSize.length()<=0)throw Error("Invalid leopard bounds");
- const scale=1.6/Math.max(neutralSize.x,neutralSize.z);outer.scale.setScalar(scale);
+ const scale=1.6*appearance.unit/Math.max(neutralSize.x,neutralSize.z);outer.scale.setScalar(scale);
  const pelvis=root.getObjectByName("Bip01_Pelvis_05");
  if(!pelvis)throw Error("Missing pelvis");
  outer.updateMatrixWorld(true);
  const origin=outer.worldToLocal(pelvis.getWorldPosition(new T.Vector3())),rootHome=root.position.clone();
  const mixer=new T.AnimationMixer(root),action=mixer.clipAction(clip);action.play();action.paused=true;
  const clock=leopardGaitClock(clip.duration),point=new T.Vector3();
- const slowPose=createSlowPose(root,outer,.34/scale);
+ const slowPose=createSlowPose(root,outer,.34*appearance.unit/scale);
  let disposed=false,collapseTime=0,terminal=false;
  function pose(dt,speed,mode){
   if(!Number.isFinite(dt)||dt<0||dt>.25||!Number.isFinite(speed)||speed<0)throw Error("Invalid gait input");
   // A terminal animal remains down; subsequent movement commands cannot revive it.
   terminal=terminal||mode==="down";
   if(terminal){mode="down";speed=0;collapseTime=Math.min(1.15,collapseTime+dt);}
-  const g=clock(dt,speed,mode);
+  const g=clock(dt,speed/appearance.unit,mode);
   const collapse=T.MathUtils.smoothstep(collapseTime,0,.85);
   outer.rotation.x=0;
+  outer.scale.setScalar(scale);
   // Reset to bind first; mixer owns only authored tracks, then blend the
   // resulting sampled pose against the neutral. Avoid previous-frame drift.
   for(const [i,b] of joints.entries()){b.position.copy(neutral[i].p);b.quaternion.copy(neutral[i].q);b.scale.copy(neutral[i].s)}
@@ -177,6 +212,7 @@ export function candidateLeopard(asset,scene){
   root.position.x-=drift.x;root.position.z-=drift.z;
   // Fold the limbs using the existing rest articulation and roll about the
   // animal’s longitudinal axis, then ground the actual deformed skin.
+  outer.scale.set(scale*appearance.length,scale,scale*appearance.width);
   if(terminal)outer.rotation.x=1.48*collapse;
   outer.updateMatrixWorld(true);meshes[0].skeleton.update();
   let min=Infinity;
@@ -189,5 +225,5 @@ export function candidateLeopard(asset,scene){
   return {...g,terminal,collapse,settled:terminal&&collapseTime>=1.15};
  }
  pose(0,0,"watch");
- return {root:outer,meshes,pose,neutralSize,clipDuration:clip.duration,dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(root);for(const m of meshes)releaseSkin(m);outer.removeFromParent();}};
+ return {root:outer,meshes,pose,appearance,neutralSize,clipDuration:clip.duration,dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(root);for(const m of meshes)releaseSkin(m);outer.removeFromParent();}};
 }
