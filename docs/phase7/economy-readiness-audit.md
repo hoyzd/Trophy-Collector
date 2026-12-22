@@ -1,0 +1,31 @@
+# Phase 7 staged economy readiness audit
+
+Internal developer checkpoint, not playable campaign progression, not a release claim.
+
+- Inputs: reviewed parent candidate #85 exact `25d3c8a229ede81a260094a6914035641574a11a` and authored legacy data `ba7ddd75981ff35975c4ac18c604107a6fb4ffb4`. The locally imported campaign sources matched the corresponding GitHub blob SHAs. All 900 distinct proposed assignments traversed in canonical order; 5/5 tests passed including the legacy-content integration test on the combined source checkout.
+- Use `planning/v4CampaignEconomyAudit.js` with the actual 20 compiled drafts, 20 region catalogs, and reviewed build trophy profiles. The audit reuses `game.fresh().freeHunt`, `game.unlocked`, `game.cost`, `game.buy`, the regional class binding map, and actual archery launch restriction. Existing owned gear is retained; CR/XP from other wallets, optional hunts, TC and unimplemented starter grants are not projected.
+- Class milestones mirror the active-scope class entries in the earlier roadmap equipment schedule, not its fictional starter model prices. This is an audit of the existing design: do not move a gate, invent a model or change the established weapon wallet to clear a blocker without canonical Phase 6 integration. Existing Ohio-only playable archery is not a verified regional campaign class binding.
+- Earliest equipment/economy witness prefix: **8 of 900** (first trophy profile not reviewed). Distinct blocked steps: **204** (multiple reasons can attach to a step). Reasons: 100 unbound trophy profiles, 99 missing runtime class occurrences, two late story unlocks, four no-CR-acquisition occurrences. This is not a live gameplay readiness score; complete encounters, art, launch, save and other acceptance gates still apply.
+- Conditional diagnostic only: regular authored rewards total 298,135 CR and 43,200 XP; known mandatory purchases on the projection total 7,700 CR. Unknown trophy rewards are zero; subsequent payouts after any hard blocker are never represented as guaranteed player money.
+- Earliest presently blocked assignment per mandatory weapon class:
+
+| Class | Stable internal assignment ID | Reason |
+|---|---|---|
+| bow | ohio.the-survivor | unbound-trophy-profile, missing-runtime-class |
+| crossbow | reserve.elk-cow | missing-runtime-class |
+| double-rifle | serengeti.buffalo-record | missing-runtime-class |
+| muzzleloader | rift-valley.blackpowder-impala | missing-runtime-class |
+| heavy-rifle | rift-valley.escarpment-heavy | late-story-unlock |
+| spear | west-congo.fruit-spear | missing-runtime-class |
+| pistol | colorado.ridge-pistol | missing-runtime-class |
+| air-rifle | florida.uninvited-guests | missing-runtime-class |
+| straight-pull | canada.caribou-straight | missing-runtime-class |
+| ar | texas.hog-ar-one | missing-runtime-class |
+| revolver | alaska.bluff-revolver | missing-runtime-class |
+| slingshot | australian-outback.rabbit-sling | missing-runtime-class |
+| lever-action | montana.ranch-lever | no-credit-acquisition |
+| falling-block | montana.saddle-falling | missing-runtime-class |
+
+The existing Timber Repeater is an earned-Trophy-Credits option, not a guaranteed CR purchase; no optional achievements may be assumed to fund required story missions. The heavy-rifle class schedule must be reconciled before the earliest required mission, not after a later region's gate. Missing regional class bindings must remain unexposed pending canonical support.
+
+Run `node --test test/v4-campaign-economy-audit.test.mjs` against the combined candidate. The full authored-data test skips only if the independent legacy data module is absent from this isolated branch; it must run without skip at final combined integration. Unit/economic fixtures are not actual mobile gameplay, validated trophy profiles, or launch authorization.
