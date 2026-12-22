@@ -34,11 +34,26 @@ export function serengetiAuthoredSite(site,label){
  const value=Number.isInteger(site)&&site>=0&&site<serengetiSites.length?serengetiSites[site]:null;
  return value&&value.label===label?value:null;
 }
+const riftRows=[
+ ["Dry pass","rift-valley.rocky-valley","dry-pass"],
+ ["Thorn trees","rift-valley.talus-edge","thorn-trees"],
+ ["Salt truck bend","rift-valley.rocky-shoulder","salt-truck-bend"],
+ ["Lookout grove","rift-valley.western-valley-flank","lookout-grove"],
+ ["Bus road","rift-valley.eastern-gully-view","bus-road"],
+ ["Escarpment","rift-valley.upper-escarpment-lane","escarpment"]
+];
+const riftSites=Object.freeze(riftRows.map(([label,viewpointId,feature],site)=>Object.freeze({
+ region:1,regionId:"rift-valley",site,label,viewpointId,feature,revision:"rift-authored-landmark-1"
+})));
+export function riftAuthoredSite(site,label){
+ const value=Number.isInteger(site)&&site>=0&&site<riftSites.length?riftSites[site]:null;
+ return value?.label===label?value:null;
+}
 const genericCandidates=Object.freeze([
  Object.freeze({region:2,regionId:"okavango",site:2,label:"Floodplain",viewpointId:"okavango.floodplain"})
 ]);
 export function legacyAuthoredSiteCandidate(region,site,label){
- const row=region===6?reserveAuthoredSite(site,label):region===0?serengetiAuthoredSite(site,label):genericCandidates.find(r=>r.region===region&&r.site===site&&r.label===label);
+ const row=region===6?reserveAuthoredSite(site,label):region===0?serengetiAuthoredSite(site,label):region===1?riftAuthoredSite(site,label):genericCandidates.find(r=>r.region===region&&r.site===site&&r.label===label);
  return row&&legacyViewpoint(region,row.viewpointId)?row:null;
 }
 export function auditLegacyAuthoredSites(authoredCatalog){
