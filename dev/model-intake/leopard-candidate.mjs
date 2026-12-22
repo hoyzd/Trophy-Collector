@@ -2,7 +2,7 @@
 // https://sketchfab.com/3d-models/leopard-animation-run-5a36868106f843d4a24d87334f1550fe
 // Uses the actual authored gallop clip and original bind pose; not a walk animation.
 import * as T from "../../vendor/three.module.min.js";
-import {rigInstance,releaseSkin} from "../../src/rig.js";
+import {rigInstance,releaseSkin,groundRig} from "../../src/rig.js";
 export function leopardGaitClock(duration){
  if(!Number.isFinite(duration)||duration<=0)throw Error("Invalid run clip");
  let time=0,weight=0,walkPhase=0,walkWeight=0,feeding=0,resting=0,attention=0;
@@ -189,7 +189,7 @@ export function candidateLeopard(asset,scene,genes=null){
  const clock=leopardGaitClock(clip.duration),point=new T.Vector3();
  const slowPose=createSlowPose(root,outer,.34*appearance.unit/scale);
  let disposed=false,collapseTime=0,terminal=false;
- function pose(dt,speed,mode){
+ function pose(dt,speed,mode,ground=true){
   if(!Number.isFinite(dt)||dt<0||dt>.25||!Number.isFinite(speed)||speed<0)throw Error("Invalid gait input");
   // A terminal animal remains down; subsequent movement commands cannot revive it.
   terminal=terminal||mode==="down";
@@ -216,14 +216,51 @@ export function candidateLeopard(asset,scene,genes=null){
   if(terminal)outer.rotation.x=1.48*collapse;
   outer.updateMatrixWorld(true);meshes[0].skeleton.update();
   let min=Infinity;
-  for(let i=0;i<meshes[0].geometry.attributes.position.count;i++){
+  if(ground)for(let i=0;i<meshes[0].geometry.attributes.position.count;i++){
     meshes[0].getVertexPosition(i,point).applyMatrix4(meshes[0].matrixWorld);
     if(![point.x,point.y,point.z].every(Number.isFinite))throw Error("Nonfinite leopard skin");
     min=Math.min(min,point.y);
   }
-  outer.position.y=-min;outer.updateMatrixWorld(true);
+  outer.position.y=ground?-min:0;outer.updateMatrixWorld(true);
   return {...g,terminal,collapse,settled:terminal&&collapseTime>=1.15};
  }
  pose(0,0,"watch");
  return {root:outer,meshes,pose,appearance,neutralSize,clipDuration:clip.duration,dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(root);for(const m of meshes)releaseSkin(m);outer.removeFromParent();}};
+}
+
+// Candidate field adapter, not registered as a playable model. Solve motion
+// in an identity coordinate frame before applying live terrain/yaw. This
+// avoids baking the actor's world transform into the cached paw orientations.
+export function candidateLeopardField(asset,scene,genes){
+ const stage=new T.Scene(),actor=new T.Group();
+ const animal=candidateLeopard(asset,stage,genes);
+ actor.add(animal.root);scene.add(actor);
+ const mesh=animal.meshes[0],point=new T.Vector3();
+ const head=animal.root.getObjectByName("Bip01_Head_011"),neck=animal.root.getObjectByName("Bip01_Neck_09");
+ let disposed=false;
+ function update(a,dt,height,mode){
+  if(disposed)throw Error("Disposed leopard");
+  // Reparent without preserving world transforms: the motion rig owns only
+  // its local pose; the actor owns its persistent world position and heading.
+  stage.add(animal.root);
+  stage.updateMatrixWorld(true);
+  let state;
+  try{state=animal.pose(dt,Math.max(0,a.velocity??0),mode,false);}
+  finally{actor.add(animal.root);}
+  groundRig(a,height);
+  mesh.skeleton.update();
+  let min=Infinity;
+  for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+   mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);
+   min=Math.min(min,point.y-height(point.x,point.z));
+  }
+  if(!Number.isFinite(min))throw Error("Invalid leopard field ground");
+  actor.position.y-=min;actor.updateMatrixWorld(true);
+  return state;
+ }
+ return {root:actor,head,neck,meshes:animal.meshes,appearance:animal.appearance,
+  fieldPose(a,dt,trail,t,height){return update(a,dt,height,a.mode);},
+  collapse(a,dt,height){const state=update(a,dt,height,"down");a.settled=state.settled;return state;},
+  dispose(){if(disposed)return;disposed=true;animal.dispose();actor.removeFromParent();}
+ };
 }
