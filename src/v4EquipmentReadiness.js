@@ -15,3 +15,12 @@ const validId=id=>Number.isSafeInteger(id)&&id>=0&&typeof rifles[id]==="string";
 export function equipmentClassModels(id){return Object.hasOwn(classes,id)?classes[id].filter(validId):[];}
 export function equipmentClasses(id){return validId(id)?Object.keys(classes).filter(k=>classes[k].includes(id)):[];}
 export function equipmentClassCatalog(){return Object.fromEntries(Object.keys(classes).map(k=>[k,equipmentClassModels(k)]));}
+
+const nat=n=>Number.isSafeInteger(n)&&n>=0;
+const walletOK=a=>Array.isArray(a?.harvests)&&Array.isArray(a?.gear)&&nat(a.credits)&&nat(a.xp);
+export function equipmentOffer(wallet,id){
+ if(!walletOK(wallet)||!validId(id))return null;
+ const owned=Array.isArray(wallet.gear[id]),price=cost(wallet,id);
+ const status=owned?"owned":id===repeater?"collectible":!unlocked(wallet,id)?"xp-required":!Number.isFinite(price)?"unavailable":wallet.credits<price?"credits-required":"available";
+ return {id,name:rifles[id],classes:equipmentClasses(id),price:Number.isFinite(price)?price:null,status,owned};
+}
