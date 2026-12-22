@@ -6,10 +6,11 @@
     "source": "https://mint.gg/free-3d-models/american-alligator",
     "sourceSha256": "576b414d9911f187b9b80e560ef246f6e5c33516432855881273d2a8df2a4591",
     "license": "CC0-1.0",
-    "sha256": "66520e46dcdbefa450b990ec469d7975e453b751eda781313a0d63d968765b86",
-    "bytes": 1521284,
+    "sha256": "c11f9112bb476f498d5a25425154e4bd4dae17e061b565cb063a883aadf04062",
+    "bytes": 1521804,
     "status": "review-only",
-    "releaseReady": false
+    "releaseReady": false,
+    "priorReviewSha256": "66520e46dcdbefa450b990ec469d7975e453b751eda781313a0d63d968765b86"
   },
   {
     "id": "green-iguana",
@@ -18,10 +19,11 @@
     "source": "https://mint.gg/free-3d-models/green-iguana",
     "sourceSha256": "86393d4ceaa5d661e0e28a0895f57678ed63dff0f1fb3104769f293980f0f74e",
     "license": "CC0-1.0",
-    "sha256": "2f03cc473bd1f69ee3711fbec228f5aff4ef292af180f1b210a533c4cf640efb",
-    "bytes": 1633112,
+    "sha256": "c72220dbfb08d7b2fd62e484402a3768bc27562d5a3902c6ccad0c16a0706747",
+    "bytes": 1633632,
     "status": "review-only",
-    "releaseReady": false
+    "releaseReady": false,
+    "priorReviewSha256": "2f03cc473bd1f69ee3711fbec228f5aff4ef292af180f1b210a533c4cf640efb"
   },
   {
     "id": "mallard-duck",
@@ -42,10 +44,11 @@
     "source": "https://mint.gg/free-3d-models/black-caiman",
     "sourceSha256": "0db3f4850bff62d17d33a427ad69921657b8282e1bd00e1f54013d18f5b88a29",
     "license": "CC0-1.0",
-    "sha256": "b424849f122938fc9432c3f0cb724552cfb8b1508cb604913fcea398692e1d68",
-    "bytes": 1687768,
+    "sha256": "aff11060e54bc41b76a62ab87e7e8045cb0ea3005a41189b0cd36e1596ee634e",
+    "bytes": 1688288,
     "status": "review-only",
-    "releaseReady": false
+    "releaseReady": false,
+    "priorReviewSha256": "b424849f122938fc9432c3f0cb724552cfb8b1508cb604913fcea398692e1d68"
   },
   {
     "id": "canada-goose",

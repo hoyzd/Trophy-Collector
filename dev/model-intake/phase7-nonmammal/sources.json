@@ -171,7 +171,8 @@
       ]
     ],
     "tailStartCutoff": -0.3,
-    "tailMaxDistance": 0.16
+    "tailMaxDistance": 0.16,
+    "walkGain": 0.75
   },
   "mallard-duck": {
     "species": "Anas platyrhynchos",

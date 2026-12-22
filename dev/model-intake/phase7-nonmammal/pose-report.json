@@ -2,8 +2,8 @@
   {
     "species": "american-alligator",
     "status": "pose-review-required",
-    "edgeStretchP99": 1.314,
-    "lowestVertexM": -0.0142,
+    "edgeStretchP99": 1.36,
+    "lowestVertexM": -0.0116,
     "bindHeightM": 0.684,
     "bindProjectedLengthM": 2.555,
     "locomotionClip": "Walk",
@@ -14,8 +14,8 @@
         "requiresRepair": false
       },
       "Walk": {
-        "edgeStretchP99": 1.197,
-        "lowestVertexM": -0.0169,
+        "edgeStretchP99": 1.36,
+        "lowestVertexM": -0.0,
         "requiresRepair": false
       },
       "Swim": {
@@ -36,8 +36,8 @@
   {
     "species": "green-iguana",
     "status": "pose-review-required",
-    "edgeStretchP99": 1.415,
-    "lowestVertexM": -0.0052,
+    "edgeStretchP99": 1.517,
+    "lowestVertexM": -0.0041,
     "bindHeightM": 0.53,
     "bindProjectedLengthM": 1.019,
     "locomotionClip": "Walk",
@@ -48,8 +48,8 @@
         "requiresRepair": false
       },
       "Walk": {
-        "edgeStretchP99": 1.257,
-        "lowestVertexM": -0.0063,
+        "edgeStretchP99": 1.517,
+        "lowestVertexM": -0.0,
         "requiresRepair": false
       },
       "Swim": {
@@ -104,8 +104,8 @@
   {
     "species": "black-caiman",
     "status": "pose-review-required",
-    "edgeStretchP99": 1.162,
-    "lowestVertexM": -0.0125,
+    "edgeStretchP99": 1.395,
+    "lowestVertexM": -0.0115,
     "bindHeightM": 0.725,
     "bindProjectedLengthM": 3.187,
     "locomotionClip": "Walk",
@@ -116,8 +116,8 @@
         "requiresRepair": false
       },
       "Walk": {
-        "edgeStretchP99": 1.113,
-        "lowestVertexM": -0.0149,
+        "edgeStretchP99": 1.395,
+        "lowestVertexM": 0.0,
         "requiresRepair": false
       },
       "Swim": {

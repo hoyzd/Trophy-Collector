@@ -6,6 +6,7 @@ import hashlib,json,math,struct,sys,urllib.request
 ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT.parent.parent))
 from skin import pack,smooth
+from reptile_gait import walk_cycle
 CONFIG=json.loads((ROOT/'sources.json').read_text())
 def load_glb(path):
     data=Path(path).read_bytes(); magic,version,size=struct.unpack_from('<4sII',data)
@@ -151,10 +152,12 @@ def bake(path,cfg):
     for clip,seconds in [('Idle',2.7),('Walk',1.65 if reptile else .94),(extra,1.85 if reptile else 1.35),('Alert',2.3)]:
         times=[(seconds*i/24,) for i in range(25)];timeline=put(times,'SCALAR');samplers=[];channels=[]
         phase=[2*math.pi*i/24 for i in range(25)]
+        def track_values(key,values,path='rotation'):
+            values=list(values);values[-1]=values[0]
+            sampler=len(samplers);samplers.append(dict(input=timeline,output=put(values,'VEC4' if path=='rotation' else 'VEC3'),interpolation='LINEAR'))
+            channels.append(dict(sampler=sampler,target=dict(node=names[key],path=path)))
         def track(key,angles,axis):
-            values=[quat(a,axis) for a in angles];values[-1]=values[0]
-            sampler=len(samplers);samplers.append(dict(input=timeline,output=put(values,'VEC4'),interpolation='LINEAR'))
-            channels.append(dict(sampler=sampler,target=dict(node=names[key],path='rotation')))
+            track_values(key,[quat(a,axis) for a in angles])
         walk=clip=='Walk';swim=clip=='Swim'
         track('Neck',[(.035 if walk else .014)*math.sin(t)+(.04 if clip=='Alert' else 0) for t in phase],2)
         track('Head',[.018*math.cos(t)-(.045 if clip=='Alert' else 0) for t in phase],2)
@@ -165,11 +168,27 @@ def bake(path,cfg):
             for i,correction in enumerate(tail_yaw_corrections(cfg['tail']),1):
                 amp=(.11 if swim else .035 if walk else .012)*(0.60+i*.09)
                 track('Tail'+str(i),[straighten*correction+amp*math.sin(t-i*.70) for t in phase],1)
-            for i,label in enumerate(['ForeL','HindR','ForeR','HindL']):
-                p=i*.50*math.pi
-                track(label,[((.075 if walk else .045 if swim else 0)*math.sin(t+p)) for t in phase],1)
-                track(label+'Knee',[((.055 if walk else .04 if swim else 0)*math.sin(t+p+1.0)) for t in phase],2)
-                track(label+'Foot',[-(.035 if walk else 0)*math.sin(t+p+1.0) for t in phase],2)
+            if walk:
+                # Same body rise shared by all four legs. Individual target
+                # positions use the actual model's measured limb bind vectors.
+                ref=doc['nodes'][names['Spine']]['translation']
+                gain=cfg.get('walkGain',1.);raise_height=min(.040,cfg['targetLengthM']*.015)*gain
+                raises=[raise_height*(.93+.07*math.cos(2*t)) for t in phase]
+                track_values('Spine',[(ref[0],ref[1]+h,ref[2]) for h in raises],'translation')
+                for i,label in enumerate(['ForeL','HindR','ForeR','HindL']):
+                    upper=doc['nodes'][names[label+'Knee']]['translation']
+                    lower=doc['nodes'][names[label+'Foot']]['translation']
+                    reach=math.sqrt(sum(v*v for v in upper))+math.sqrt(sum(v*v for v in lower))
+                    phase_offset=[0.,.08,.50,.58][i]
+                    poses=[walk_cycle(upper,lower,j/24+phase_offset,reach*.13*gain,reach*.085*gain,raises[j]) for j in range(25)]
+                    for k,suffix in enumerate(['','Knee','Foot']):
+                        track_values(label+suffix,[p[k] for p in poses])
+            else:
+                for i,label in enumerate(['ForeL','HindR','ForeR','HindL']):
+                    p=i*.50*math.pi
+                    track(label,[((.045 if swim else 0)*math.sin(t+p)) for t in phase],1)
+                    track(label+'Knee',[((.04 if swim else 0)*math.sin(t+p+1.0)) for t in phase],2)
+                    track(label+'Foot',[0. for t in phase],2)
         else:
             if 'fan' in cfg:track('Fan',[(.065 if clip=='Display' else .012)*math.sin(t) for t in phase],2)
             for i,label in enumerate(['LegL','LegR']):

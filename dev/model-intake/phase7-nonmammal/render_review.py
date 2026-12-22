@@ -45,15 +45,16 @@ def inspect(name):
     centers=uv[faces].mean(axis=1)
     colors=texture[np.clip((centers[:,1]*texture.shape[0]).astype(int),0,texture.shape[0]-1),np.clip((centers[:,0]*texture.shape[1]).astype(int),0,texture.shape[1]-1)].astype(float)
     def pose(clip=None,frame=0):
-        rotations={}
+        rotations={};translations={}
         if clip:
             for c in clip['channels']:
                 target=c['target'];sampler=clip['samplers'][c['sampler']]
                 if target['path']=='rotation':rotations[target['node']]=read(sampler['output'])[frame]
+                elif target['path']=='translation':translations[target['node']]=read(sampler['output'])[frame]
         global_m={}
         def world(i):
             if i not in global_m:
-                m=np.eye(4);m[:3,3]=nodes[i].get('translation',[0,0,0])
+                m=np.eye(4);m[:3,3]=translations.get(i,nodes[i].get('translation',[0,0,0]))
                 m[:3,:3]=rotation(rotations.get(i,nodes[i].get('rotation',[0,0,0,1])))
                 global_m[i]=world(parents[i])@m if i in parents else m
             return global_m[i]
