@@ -137,7 +137,7 @@ export function classify(hit, s) {
 }
 import {visitorDecision,visitorVector,visitorArrival} from "./v4WildlifeFoundation.js";
 import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned} from "./v4Habitat.js";
-import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated} from "./population.js";
+import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,socialLeader} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
@@ -1272,7 +1272,6 @@ export function play(el, h, s, done, save, review) {
     const p=a.root.position,record=a.record;
     const rut=a.genes.stage==="Hard"&&a.genes.month>=8;
     const near=herd.find(b=>b!==a&&b.mode!=="down"&&b.spec===a.spec&&b.root.position.distanceTo(p)<4);
-    const social=animate.habitat?herd.filter(b=>b!==a&&b.spec===a.spec&&b.record?.herd===record?.herd&&!["down","flee","charge"].includes(b.mode)&&b.root.position.distanceTo(p)<13).sort((x,y)=>x.root.position.distanceToSquared(p)-y.root.position.distanceToSquared(p))[0]:null;
     const parent=herd.find(b=>record?.parents[0]===b.genes.seed&&b.mode!=="down");
     const home=parent?.root.position.x??record?.home??0;
     a.dir=Math.abs(p.x-home)>3?Math.sign(home-p.x):Math.random()<.5?1:-1;
@@ -1309,7 +1308,7 @@ export function play(el, h, s, done, save, review) {
     // visitors choose destinations using needs and visible terrain.
     if(animate.habitat&&!a.stalk&&!["spar","rub","trot","charge","flee","alert"].includes(a.mode)){
       const state=a.routine??={step:0,lastMeal:t-24,lastDrink:t-19,lastRest:t-30};
-      const friend=parent?.root.position??social?.root.position??(near&&record&&near.record?.herd===record.herd?near.root.position:null);
+      const date=calendar(wildlife),friend=socialLeader(a,herd,date.tick,date.month);
       const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
         lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky,walkSpeed:a.spec.speed*.113*(a.hurt>0?.32:1)*(1-(a.limp??0))});
       a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;a.roamPurpose=choice.purpose;
