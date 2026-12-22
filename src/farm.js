@@ -6,7 +6,7 @@ import { decode, randomStream } from "./dna.js";
 import {personality,wildlifeRevision,weatherHabitat} from "./v4WildlifeFoundation.js";
 import {recordCameraVisit,validCameraHistory} from "./v4CameraHistory.js";
 import {habitatTick,validHabitatImprovement,habitatAttraction,habitatGrazing,habitatRest,habitatNutrition} from "./v4Habitat.js";
-import {ohioNavigationSpace,planNavigation,navigationSegmentClear,navigationAtX,roundNavigation,navigationLength,navigationPosition} from "./v4Navigation.js";
+import {ohioNavigationSpace,planNavigation,navigationSegmentClear,navigationAtX,roundNavigation,navigationLength,navigationPosition,sweptNavigation} from "./v4Navigation.js";
 export const ohio = 7;
 export const locations = [
   "Crop field",
@@ -350,8 +350,35 @@ export function farmRoutePath(r,limits){
  if(path.length>20||path.some((p,i)=>i&&Math.hypot(p.x-path[i-1].x,p.z-path[i-1].z)<.01)||navigationLength(path)>r.span*3)return null;
  return path;
 }
+// New solo routes can cross grove depths and the space between existing
+// polylines. Only old, changeable legacy curves retain a safety band.
+// Protect the entire saved peer path, not its current position: alarm
+// reversals and off-camera movement cannot invalidate another route.
+export function farmOpenRoute(r,occupied){
+ const h=habitats[r.site],depth=rangeAt(r.site,r.lane);
+ const area=farmNavSpace(r,[h.near-depth,h.far-depth]);
+ const peers=occupied.map(a=>a.trip??a).filter(p=>p.site===r.site&&p.until===undefined);
+ const bands=[];
+ for(const p of peers){
+  if(p.nav)area.obstacles.push(...sweptNavigation(p.nav,1.35,3));
+  else if(p.water)continue; // bank is outside the ordinary active bounds
+  else bands.push(strip(p));
+ }
+ const dry=area.water;
+ area.water=(x,z)=>dry(x,z)||bands.some(([lo,hi])=>-z>=lo-1.8&&-z<=hi+1.8);
+ const [a,stop,b]=navEndpoints(r);
+ // Prefer a dry, off-axis destination with actual cover clearance.
+ const first=planNavigation(a,stop,area,{padding:navPadding,cell:2.5,budget:750});
+ if(!first)return null;
+ const last=planNavigation(stop,b,area,{padding:navPadding,cell:2.5,budget:750});
+ if(!last)return null;
+ const path=[...roundNavigation(first,area,{padding:navPadding,maxPoints:10}),...roundNavigation(last,area,{padding:navPadding,maxPoints:10}).slice(1)];
+ if(path.length>20||navigationLength(path)>r.span*3||path.some((p,i)=>i&&Math.hypot(p.x-path[i-1].x,p.z-path[i-1].z)<.01))return null;
+ return path;
+}
 function validFarmNav(r){
- if(r.nav===undefined)return r.arc===undefined;
+ if(r.nav===undefined)return r.arc===undefined&&r.openNav===undefined;
+ if(r.openNav!==undefined&&(r.openNav!==true||r.arc!==true))return false;
  if(r.arc!==undefined&&r.arc!==true)return false;
  if(!r.wideStop||r.food||r.water||r.peer||!Array.isArray(r.nav)||r.nav.length<3||r.nav.length>20||!Number.isFinite(r.entry)||!Number.isFinite(r.exit))return false;
  const path=r.nav,expected=navEndpoints(r),depth=rangeAt(r.site,r.lane),h=habitats[r.site];
@@ -446,8 +473,27 @@ function route(w,a,at,first,counts,leader){
     span,
   };
   if(wideStop&&!leader&&!a.injury){
-    const path=farmRoutePath(a.trip,[low,high]);
-    if(path){a.trip.nav=path;a.trip.arc=true;}
+    // Keep social opportunities intact. Only genuinely independent
+    // dispatches try the broad route; family routes retain coordination.
+    const life=lifeAt(w,at),season=Math.floor(life/30)%12;
+    const rut=season>=8&&season<=10&&a.sex==="Male"&&life/30-a.born>=22;
+    const partner=w.regions[ohio].Whitetail.some(b=>b!==a&&b.trip?.until!==undefined&&b.trip.until<=at+12&&
+      ((b.trip.site===site&&(bond(a,b,life)>0||rut&&b.sex==="Male"&&life/30-b.born>=22&&!b.injury))||bond(a,b,life)===3));
+    if(!partner){
+      const goalRng=randomStream(a.seed+"/open-goal/"+at),h=habitats[site],original=a.trip;
+      const target=farmDestinationLane(site,{hunger,caution:temper,risk:pressure(plot,at),rest},()=>true,goalRng);
+      for(const laneGoal of [target,Math.max(0,Math.min(1,target+(goalRng()-.5)*.12)),lane]){
+        const depth=rangeAt(site,laneGoal),reach=Math.min(span*.145,(h.far-h.near)*.25);
+        const shift=()=>Math.max(h.near-depth,Math.min(h.far-depth,(goalRng()*2-1)*reach));
+        const candidate={...original,lane:laneGoal,entry:shift(),exit:shift()};
+        const path=farmOpenRoute(candidate,occupied);
+        if(path){a.trip={...candidate,nav:path,arc:true,openNav:true};break;}
+      }
+    }
+    if(!a.trip.nav){
+      const path=farmRoutePath(a.trip,[low,high]);
+      if(path){a.trip.nav=path;a.trip.arc=true;}
+    }
   }
   // Younger animals are more likely to walk straight in. A wary buck
   // checks the clearing before leaving cover, especially after a disturbance.
@@ -820,7 +866,7 @@ export function updateFarm(w, now = w.seconds) {
       const r=a.trip;
       if(r.until!==undefined)continue;
       counts[r.site]++;
-      if(counts[r.site]>=capacity[r.site] || r.water || r.start+1.2>now+9)continue;
+      if(counts[r.site]>=capacity[r.site] || r.water || r.openNav || r.start+1.2>now+9)continue;
       let partner, best=0;
       const season=Math.floor(lifeAt(w,arrived(r))/30)%12;
       const rut=season>=8 && season<=10;
@@ -836,7 +882,7 @@ export function updateFarm(w, now = w.seconds) {
         // before calculating a second safe strip in the same clearing.
         // The leader has not entered yet; reserve the original narrow
         // family geometry rather than changing a visible path later.
-        delete r.nav;delete r.arc;
+        delete r.nav;delete r.arc;delete r.openNav;
         r.entry*=.04; r.exit*=.04;
         route(w,partner,now,undefined,counts,r);
         if(partner.trip.until===undefined){

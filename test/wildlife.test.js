@@ -8,7 +8,7 @@ import {assignment} from "../src/episodes.js";
 import {habitat,visitor,express} from "../src/population.js";
 import {formation,measure} from "../src/trophy.js";
 import {fusedCrown} from "../src/bone.js";
-import {supported} from "../src/wildlife.js";
+import {supported,savedBuilder} from "../src/wildlife.js";
 import {Group} from "../vendor/three.module.min.js";
 
 test("both reserve racks use the measured paths and preserve the harvest revision",()=>{
@@ -38,9 +38,9 @@ test("both reserve racks use the measured paths and preserve the harvest revisio
 test("every playable species and regional boss has a model review disposition",()=>{
   const deer=["Whitetail","Albino whitetail","Mule"];
   const antelope=["Impala","Gazelle","Springbok","Lechwe","Waterbuck","Bongo","Oryx","Kudu","Sitatunga","Eland","Duiker"];
-  const heavy=["Wildebeest","Warthog","Cheetah","Lion","Zebra","Hippo","Rhino","Elephant","Okapi","Elk","Giraffe","Ostrich","Moose","Leopard","Crocodile"];
+  const heavy=["Wildebeest","Warthog","Cheetah","Lion","Zebra","Hippo","Rhino","Elephant","Okapi","Elk","Giraffe","Ostrich","Moose","Leopard","Buffalo","Bushpig","Crocodile"];
   const canids=["Coyote","Silver-phase red fox"];
-  const pending=`Buffalo Bushpig`.split(" ");
+  const pending=[];
   pending.push("Eastern wild turkey","Feral hog");
   const current=species.filter(supported).map(s=>s.name);
   assert.deepEqual(new Set(current),new Set([...deer.filter(n=>n!=="Albino whitetail"),...heavy,...antelope]));
@@ -231,6 +231,21 @@ test("new leopard harvests retain their body revision without rewriting legacy t
  assert.equal(restored.harvests.at(-2).bodyVersion,undefined);
  assert.equal(restored.harvests.at(-1).bodyVersion,"leopard-2");
 });
+
+test("authored wildlife revisions preserve existing individual trophies and legacy previews",()=>{
+ for(const name of ["Buffalo","Bushpig","Ostrich"]){
+  const save=fresh(),spec=species.find(s=>s.name===name),region=regions.findIndex(r=>r.includes(spec));
+  const h=plan(save,region,[],0);assert.ok(deploy(save.freeHunt,h));
+  for(const [seed,bodyVersion] of [["c1".repeat(16),name==="Ostrich"?"ostrich-1":undefined],["d2".repeat(16),name.toLowerCase()+"-2"]]){
+   const genes=genetics(spec,seed,0,false,{months:72,sex:"Male"});
+   const report=harvest(save.freeHunt,h,{spec,genes,bodyVersion,zones:["Body"]},24);
+   assert.ok(report);assert.equal(report.bodyVersion,bodyVersion);
+   if(genes.length)assert.deepEqual(measure(formation(spec,genes)),genes.metrics);
+  }
+  assert.deepEqual(restore(JSON.stringify(save)).freeHunt.harvests,save.freeHunt.harvests);
+ }
+});
+
 test("new crocodile harvests retain their body revision without rewriting legacy trophies",()=>{
  const save=fresh(),spec=species.find(s=>s.name==="Crocodile");
  const region=regions.findIndex(pool=>pool.includes(spec));
@@ -250,3 +265,39 @@ test("new crocodile harvests retain their body revision without rewriting legacy
  assert.equal(restored.harvests.at(-1).bodyVersion,"crocodile-2");
 });
 
+
+test("replacement wildlife removes only the harvested persistent resident and cannot pay twice",()=>{
+ for(const name of ["Buffalo","Bushpig","Ostrich"]){
+  const spec=species.find(s=>s.name===name),c=regions.findIndex(pool=>pool.includes(spec));
+  const save=fresh(),account=save.freeHunt,h=plan(save,c,[],0);
+  assert.ok(deploy(account,h));assert.ok(h.species.includes(spec));
+  const world=habitat(account,c,h.species,"a1".repeat(16));
+  const record=visitor(world,c,spec,0,new Set(),()=>0);
+  const genes=express(world,spec,record),version=name.toLowerCase()+"-2";
+  const before=world.regions[c][name].filter(r=>r!==record).map(r=>r.seed);
+  const actor={spec,genes,record,bodyVersion:version,zones:["Body"]};
+  const report=harvest(account,h,actor,24);
+  assert.ok(report,name);assert.equal(report.bodyVersion,version);
+  const credits=account.credits;
+  assert.equal(harvest(account,h,actor,24),undefined);
+  assert.equal(account.credits,credits);
+  const restored=restore(JSON.stringify(save)).freeHunt;
+  assert.deepEqual(restored.wildlife.regions[c][name].map(r=>r.seed),before);
+  assert.deepEqual(restored.harvests.at(-1).genes,report.genes);
+  assert.equal(restored.harvests.at(-1).genes.seed,record.seed);
+  assert.equal(restored.harvests.at(-1).bodyVersion,version);
+  assert.equal(restored.credits,credits);
+ }
+});
+
+test("archived model revisions cannot be resolved under the wrong species",()=>{
+ const names=["Buffalo","Bushpig","Ostrich","Leopard","Crocodile"];
+ for(const name of names){
+  const spec=species.find(s=>s.name===name);
+  assert.ok(supported(spec));
+  for(const other of names.filter(n=>n!==name)){
+   assert.throws(()=>savedBuilder(spec,other.toLowerCase()+"-2",true),/Unknown model revision/);
+  }
+  assert.throws(()=>savedBuilder(spec,name.toLowerCase()+"-999",true),/Unknown model revision/);
+ }
+});

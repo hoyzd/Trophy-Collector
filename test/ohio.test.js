@@ -307,3 +307,36 @@ test("legacy monotonic route timing remains unchanged until redispatch",()=>{
  const trip={site:0,span:82,dir:1,speed:1,lane:.5,stop:12,entry:0,exit:0,travel:true,wideStop:true,wait:24,start:0};
  assert.equal(arrived(trip),94);
 });
+
+test("open Ohio routes traverse actual terrain instead of treating a grove depth as a wall",async()=>{
+ const {farmOpenRoute}=await import("../src/farm.js");
+ const {rangeAt}=await import("../src/landscape.js");
+ const {ohioNavigationSpace,navigationSegmentClear}=await import("../src/v4Navigation.js");
+ // Force the target depth adjacent to a real grove, with an approach
+ // across its depth. The path must detour, not stop at the old band.
+ const lane=Array.from({length:101},(_,i)=>i/100).reduce((a,b)=>Math.abs(rangeAt(2,a)-47)<Math.abs(rangeAt(2,b)-47)?a:b);
+ const trip={site:2,span:34,dir:1,speed:1,lane,stop:8,entry:4,exit:-4,travel:true,wideStop:true};
+ const path=farmOpenRoute(trip,[]);
+ assert.ok(path&&path.length>=3);
+ const space=ohioNavigationSpace(2);
+ space.bounds.minX-=.45;space.bounds.maxX+=.45;space.bounds.minZ-=.45;space.bounds.maxZ+=.45;
+ assert.ok(path.every((p,i)=>!i||navigationSegmentClear(path[i-1],p,space,.45)));
+ assert.ok(new Set(path.map(p=>p.z)).size>=3);
+ const peer={...trip,nav:path,arc:true,openNav:true};
+ assert.equal(farmOpenRoute(trip,[peer]),null);
+});
+test("real independent dispatches use open navigation and preserve saved positions",()=>{
+ const {s,w,group}=fixture();
+ let actor;
+ for(let t=0;t<850&&!actor;t++){
+  advance(w,1,species);
+  actor=group.find(a=>a.trip?.openNav&&a.trip.start<=w.seconds);
+ }
+ assert.ok(actor,"expected at least one real independent open route");
+ const trip=actor.trip,now=w.seconds,before=position(trip,now);
+ const restored=restore(JSON.stringify(s));
+ assert.deepEqual(position(restored.freeHunt.wildlife.regions[7].Whitetail.find(a=>a.seed===actor.seed).trip,now),before);
+ flush(actor,now,3);
+ assert.ok(Math.hypot(before.x-position(trip,now).x,before.z-position(trip,now).z)<1e-8);
+ assert.deepEqual(restore(JSON.stringify(s)),s);
+});
