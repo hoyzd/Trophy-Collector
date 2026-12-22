@@ -20,7 +20,10 @@ jobs:
           python -m pip install numpy playwright
           python -m playwright install --with-deps chromium
       - name: Fetch exact license-attributed fixtures and validate all skeletal streams
-        run: python dev/model-intake/phase7-bird-flight/intake.py phase7-bird-flight-sources --fetch
+        run: |
+          python dev/model-intake/phase7-bird-flight/intake.py phase7-bird-flight-sources --fetch
+          python dev/model-intake/phase7-bird-flight/intake.py dev/model-intake/phase7-bird-flight/candidates --lod
+          cmp dev/model-intake/phase7-bird-flight/lod-report.json dev/model-intake/phase7-bird-flight/candidates/intake-report.json
       - name: Render actual game-loader flight, walking and feeding poses at landscape mobile sizes
         run: |
           python -m http.server 3000 >/tmp/phase7-bird-flight-http.log 2>&1 &
@@ -32,5 +35,6 @@ jobs:
           name: phase7-licensed-waterfowl-flight-evidence
           path: |
             phase7-bird-flight-sources/intake-report.json
+            dev/model-intake/phase7-bird-flight/candidates/intake-report.json
             phase7-bird-flight-review/
           if-no-files-found: warn

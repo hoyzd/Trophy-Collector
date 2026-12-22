@@ -3,6 +3,7 @@ import base64,json,os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 rows=json.loads(Path('dev/model-intake/phase7-bird-flight/sources.json').read_text())
+rows=[dict(row,path='phase7-bird-flight-sources/'+row['id']+'.glb',lod=False) for row in rows]+[dict(row,id=row['id']+'-lod',path='dev/model-intake/phase7-bird-flight/candidates/'+row['id']+'.glb',lod=True) for row in rows]
 out=Path('phase7-bird-flight-review');out.mkdir(exist_ok=True)
 report=[]
 with sync_playwright() as pw:
@@ -14,7 +15,7 @@ with sync_playwright() as pw:
         result=page.evaluate("""async row=>{
           const T=await import('/vendor/three.module.min.js');
           const {GLTFLoader}=await import('/src/buck/loaders/GLTFLoader.js');
-          const model=await new GLTFLoader().loadAsync('/phase7-bird-flight-sources/'+row.id+'.glb');
+          const model=await new GLTFLoader().loadAsync('/'+row.path);
           const scene=new T.Scene();scene.background=new T.Color('#37403b');scene.add(new T.HemisphereLight(0xf3f6f4,0x8a8b80,2.1));
           const sun=new T.DirectionalLight(0xfff1d7,2.8);sun.position.set(2,4,5);scene.add(sun);
           const fill=new T.DirectionalLight(0xc1d6e8,1.0);fill.position.set(-3,2,-5);scene.add(fill);scene.add(model.scene);
@@ -39,7 +40,7 @@ with sync_playwright() as pw:
             const sheet=document.createElement('canvas');sheet.width=width*2;sheet.height=height*3;const ctx=sheet.getContext('2d');const hashes=[];
             for(let i=0;i<poses.length;i++){
               const [name,f]=poses[i];pose(name,f);renderer.render(scene,camera);renderer.getContext().finish();
-              if(renderer.info.render.triangles<42000||renderer.getContext().isContextLost())throw Error('Invalid GPU model render');
+              if(renderer.info.render.triangles<(row.lod?10500:42000)||renderer.getContext().isContextLost())throw Error('Invalid GPU model render');
               const proof=document.createElement('canvas');proof.width=width;proof.height=height;
               const pc=proof.getContext('2d',{willReadFrequently:true});pc.drawImage(renderer.domElement,0,0);const p=pc.getImageData(0,0,width,height).data;
               let visible=0;for(let j=0;j<p.length;j+=28){if(Math.abs(p[j]-p[0])+Math.abs(p[j+1]-p[1])+Math.abs(p[j+2]-p[2])>25)visible++;}
