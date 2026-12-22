@@ -29,6 +29,7 @@ with sync_playwright() as pw:
           const {visitorWeather}=await import('./src/v4Habitat.js');
           const {loadExpansionScenery}=await import('./src/assets.js');
           const scenery=await loadExpansionScenery();
+          if(!scenery.sky)throw Error('Missing existing CC0 cloud panorama');
           if(!scenery.litter||![1,2,3].every(i=>scenery['pine-card-'+i])||![1,2].every(i=>scenery['mature-pine-'+i]))throw Error('Missing source-derived staged habitat textures');
           if(!scenery['sabal-palm-card']||!scenery['red-mangrove-card'])throw Error('Missing original coastal habitat textures');
           if(!scenery['bald-cypress-card']||!scenery['amazon-kapok-card'])throw Error('Missing original forest habitat textures');
