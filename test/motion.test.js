@@ -115,3 +115,14 @@ test("species families retain distinct support, stride and gait timing at the sa
   }
  }
 });
+
+test("wounded reactions and terminal motion vary deterministically without changing damage",async()=>{
+ const {woundStyle,woundPace,collapseStyle}=await import("../src/motion.js");
+ const a=woundStyle("abcdef","Lungs"),b=woundStyle("abcdef","Abdomen"),c=woundStyle("abcdef","Neck");
+ assert.deepEqual(a,woundStyle("abcdef","Lungs"));
+ assert.notEqual(a.kind,b.kind);assert.notEqual(b.kind,c.kind);
+ assert.ok(woundPace(c,.25)<woundPace(a,.25));
+ for(const profile of [a,b,c])for(let t=0;t<2;t+=.025)assert.ok(woundPace(profile,t)>=.3&&woundPace(profile,t)<=1);
+ assert.equal(woundPace(b,10),1);
+ assert.ok(collapseStyle({genes:{seed:"abcdef"},impacts:[{zone:"Neck"}]}).duration<collapseStyle({genes:{seed:"abcdef"},impacts:[{zone:"Abdomen"}]}).duration);
+});

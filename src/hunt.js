@@ -23,7 +23,7 @@ import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {captureShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
 import {stalking,openLane,pursuitRole} from "./predators.js";
-import {pose,turn,collapse} from "./motion.js";
+import {pose,turn,collapse,woundStyle,woundPace} from "./motion.js";
 import {decode} from "./dna.js";
 import {habitat,visitor,advance,calendar,observe,express,monthSeconds,biology,ohioRate} from "./population.js";
 import {shedField} from "./sheds.js";
@@ -135,8 +135,8 @@ export function classify(hit, s) {
   }
   return rate(zone, s);
 }
-import {visitorDecision,visitorVector,visitorArrival,visitorActivityExpiry} from "./v4WildlifeFoundation.js";
-import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned,visitorGrazeStep,visitorPeerObstacles,visitorPace,visitorQualityStep} from "./v4Habitat.js";
+import {visitorDecision,visitorVector,visitorArrival,visitorActivityExpiry,visitorSocialGoal} from "./v4WildlifeFoundation.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned,visitorGrazeStep,visitorPeerObstacles,visitorPace,visitorQualityStep,visitorDetour} from "./v4Habitat.js";
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,socialLeader} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
@@ -872,6 +872,7 @@ export function play(el, h, s, done, save, review) {
     a.lastDistance=distance;
     a.bleed=Math.min(16,a.bleed+bleed);
     a.limp=Math.min(.58,a.limp+severity*.23);
+    if(animate.habitat&&!farm&&a.hp>0)a.woundMotion={at:t,style:woundStyle(a.genes.seed,z)};
     if(farm && a.hp>0){
       a.struckAt=t;
       a.reflex=z==="Abdomen"?2:(parseInt(a.genes.seed.slice(-2),16)+a.impacts.length)%3;
@@ -1312,7 +1313,7 @@ export function play(el, h, s, done, save, review) {
       const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
         lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky,walkSpeed:a.spec.speed*.113*(a.hurt>0?.32:1)*(1-(a.limp??0))});
       a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;a.roamPurpose=choice.purpose;
-      delete a.grazeCycle;delete a.grazeScan;
+      delete a.grazeCycle;delete a.grazeScan;delete a.detour;
       a.initialExpiry??=a.expires;
       a.expires=visitorActivityExpiry(a.expires,a.initialExpiry,t,choice);
       if(choice.mode==="walk"&&choice.goal)a.dir=choice.goal.x>=p.x?1:-1;
@@ -1407,6 +1408,23 @@ export function play(el, h, s, done, save, review) {
         }
         chooseActivity(a);
       }
+      // A family or bachelor group is moving, not a static waypoint.
+      // Refresh only a purposeful social journey at a bounded cadence.
+      if(animate.habitat&&!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&
+        ["family","group"].includes(a.roamPurpose)&&t>=(a.nextSocialCheck??0)){
+        a.nextSocialCheck=t+1;
+        const date=calendar(wildlife),friend=socialLeader(a,herd,date.tick,date.month);
+        if(!friend){a.timer=0;delete a.roamGoal;delete a.roamPurpose;}
+        else{
+          const clear=(x,z)=>!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.8);
+          const goal=visitorSocialGoal(p,friend,animate.habitat,clear,animate.water);
+          if(goal){
+            if(!a.roamGoal||Math.hypot(a.roamGoal.x-goal.x,a.roamGoal.z-goal.z)>1)a.roamGoal=goal;
+          }else if(Math.hypot(p.x-friend.x,p.z-friend.z)<=2.5){
+            a.timer=0;delete a.roamGoal;delete a.roamPurpose;a.mode="watch";
+          }
+        }
+      }
       if(!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&visitorArrival(p,a.roamGoal,a.roamPurpose,animate.water,animate.obstacles)){
         a.timer=0;delete a.roamGoal;delete a.roamPurpose;a.mode="watch";
       }
@@ -1417,11 +1435,16 @@ export function play(el, h, s, done, save, review) {
       const grazing=animate.habitat&&a.routine&&a.mode==="graze"&&!a.departing&&!a.stalk&&!a.hurt&&!a.bleed;
       if(grazing){
         const pad=Math.min(.7,.22*a.root.scale.x);
-        a.grazeCycle=visitorGrazeStep(a.grazeCycle,{seed:a.genes.seed,step:a.routine.step,at:t,position:p,heading:a.root.rotation.y,habitat:animate.habitat,water:animate.water,obstacles:terrainIndex?terrainIndex.near(p.x,p.z,4):animate.obstacles,padding:pad});
+        a.grazeCycle=visitorGrazeStep(a.grazeCycle,{seed:a.genes.seed,step:a.routine.step,at:t,position:p,heading:a.root.rotation.y,habitat:animate.habitat,water:animate.water,obstacles:[...(terrainIndex?terrainIndex.near(p.x,p.z,4):animate.obstacles),...visitorPeerObstacles(a,herd,4)],padding:pad});
         a.grazeScan=a.grazeCycle?.phase==="scan";
       }else{delete a.grazeCycle;delete a.grazeScan;}
       const walking=fast||a.mode==="walk"||a.mode==="trot";
       let speed=walking?a.spec.speed*(fast?.75:a.mode==="trot"?.32:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
+      if(a.woundMotion){
+        const elapsed=t-a.woundMotion.at;
+        speed*=woundPace(a.woundMotion.style,elapsed);
+        if(elapsed>=a.woundMotion.style.duration)delete a.woundMotion;
+      }
       const dist=Math.hypot(p.x,p.z);
       if(a.mode==="charge"){
         speed*=turn(a.root,Math.atan2(p.z,-p.x),dt);
@@ -1474,8 +1497,15 @@ export function play(el, h, s, done, save, review) {
         const peers=animate.habitat?visitorPeerObstacles(a,herd,Math.max(4,speed*dt+2.4),pursuit?.prey):[];
         if(animate.habitat){
           const goal=pursuit?pursuit.prey.root.position:route?routeGoal:{x:p.x+Math.cos(heading)*3,z:p.z-Math.sin(heading)*3};
-          const clearHeading=visitorHeading(p,goal,[...localObstacles,...peers],pad);
-          if(clearHeading===null){speed=0;if(!fast&&!pursuit)a.timer=0;}
+          const nearby=[...localObstacles,...peers];
+          let clearHeading=visitorHeading(p,goal,nearby,pad);
+          if(route&&!a.departing&&!pursuit&&!fast){
+            const assist=visitorDetour(a.detour,{from:p,goal,at:t,habitat:animate.habitat,padding:pad,blocked:clearHeading===null,
+              obstacles:()=>[...(terrainIndex?terrainIndex.near(p.x,p.z,18):animate.obstacles),...visitorPeerObstacles(a,herd,18)]});
+            a.detour=assist.state;
+            if(assist.goal!==goal)clearHeading=visitorHeading(p,assist.goal,nearby,pad);
+          }else delete a.detour;
+          if(clearHeading===null){speed=0;if(!fast&&!pursuit&&!route)a.timer=0;}
           else heading=clearHeading;
         }
         if(a.departing&&a.exitGoal&&Math.abs(a.exitGoal.x)>=84&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<.85)speed=0;
@@ -1528,7 +1558,8 @@ export function play(el, h, s, done, save, review) {
       const focusAngle=Math.abs(Math.atan2(-p.x,-p.z)-yaw);
       const focused=(glass||zoom)&&focusAngle<.20;
       const urgent=a.hurt>0||a.bleed>0||a.mode==="charge"||a.mode==="flee";
-      const interval=animate.habitat?visitorPoseInterval({distance:dist,scale:a.root.scale.x,focused,urgent,slow:slowFrames>=10}):(glass||zoom||dist<13*a.root.scale.x?0:.06);
+      const peripheral=animate.habitat&&visitorOutsideView(p,{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,fov:camera.fov,aspect:camera.aspect},Math.max(1.7,a.root.scale.x));
+      const interval=animate.habitat?visitorPoseInterval({distance:dist,scale:a.root.scale.x,focused,urgent,slow:slowFrames>=10,peripheral}):(glass||zoom||dist<13*a.root.scale.x?0:.06);
       a.detailLevel?.(interval===0);
       a.elapsed+=dt;
       if(a.elapsed>=interval){
@@ -1670,7 +1701,7 @@ export function play(el, h, s, done, save, review) {
             delete prey.evasion;delete prey.predatorWarning;
             save();notify(cat.spec.name+" caught prey");
             return true;
-          }:undefined);
+          }:undefined,visitorSky);
           nextStalk=t+.35;
         }
       }

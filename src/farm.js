@@ -76,11 +76,12 @@ export function perception(a,plot,sky,x,z,at,seen){
   const caution=.8+.28*cautionOf(a)+((sky.life??at)/30-a.born>=48 ? .12:0)+(learned ? .12:0);
   const angle=sky.wind*Math.PI/4;
   const along=x*Math.sin(angle)-z*Math.cos(angle);
-  const scent=along>0 && along>distance*.9 && distance<42*caution;
+  const scentRange=42*caution*(sky.precipitation==="Rain"?.8:sky.precipitation==="Snow"?.9:1);
+  const scent=along>0 && along>distance*.9 && distance<scentRange;
   const sight=(plot.stand?25:37)*caution*(sky.weather==="Mist" ? .72:1)*(sky.precipitation? .84:1)*(sky.night?.55:1);
   return {
     spotted:seen && !plot.blind && distance<sight,
-    scent:scent ? caution*(plot.blind ? .26:plot.stand ? .46:1)*(1.4-distance/60) : 0
+    scent:scent ? caution*(plot.blind ? .26:plot.stand ? .46:1)*(1.4-distance/60)*(sky.precipitation==="Rain"?.78:sky.precipitation==="Snow"?.9:1) : 0
   };
 }
 
@@ -354,7 +355,7 @@ export function farmRoutePath(r,limits){
 // polylines. Only old, changeable legacy curves retain a safety band.
 // Protect the entire saved peer path, not its current position: alarm
 // reversals and off-camera movement cannot invalidate another route.
-export function farmOpenRoute(r,occupied){
+function farmOpenSpace(r,occupied){
  const h=habitats[r.site],depth=rangeAt(r.site,r.lane);
  const area=farmNavSpace(r,[h.near-depth,h.far-depth]);
  const peers=occupied.map(a=>a.trip??a).filter(p=>p.site===r.site&&p.until===undefined);
@@ -366,6 +367,10 @@ export function farmOpenRoute(r,occupied){
  }
  const dry=area.water;
  area.water=(x,z)=>dry(x,z)||bands.some(([lo,hi])=>-z>=lo-1.8&&-z<=hi+1.8);
+ return area;
+}
+export function farmOpenRoute(r,occupied){
+ const area=farmOpenSpace(r,occupied);
  const [a,stop,b]=navEndpoints(r);
  // Prefer a dry, off-axis destination with actual cover clearance.
  const first=planNavigation(a,stop,area,{padding:navPadding,cell:2.5,budget:750});
@@ -375,6 +380,28 @@ export function farmOpenRoute(r,occupied){
  const path=[...roundNavigation(first,area,{padding:navPadding,maxPoints:10}),...roundNavigation(last,area,{padding:navPadding,maxPoints:10}).slice(1)];
  if(path.length>20||navigationLength(path)>r.span*3||path.some((p,i)=>i&&Math.hypot(p.x-path[i-1].x,p.z-path[i-1].z)<.01))return null;
  return path;
+}
+// At a genuine stop, re-evaluate the next leg using currently occupied
+// terrain. Never rewrite the already travelled inbound geometry or clock.
+// If a new goal cannot be reached safely, retain the admitted route.
+export function farmReplanExit(r,occupied,seek){
+ if(!r.openNav||!r.arc||r.turn||r.graze||r.peer||r.bolt!==undefined||!Number.isFinite(seek))return false;
+ const depth=rangeAt(r.site,r.lane),h=habitats[r.site],reach=.145*r.span;
+ const offset=Math.max(-reach,Math.min(reach,Math.max(h.near,Math.min(h.far,seek))-depth));
+ if(Math.abs(offset-r.exit)<.5)return false;
+ const stop=r.nav.findIndex(p=>Math.abs(p.x-r.stop*r.dir)<1e-7&&Math.abs(p.z+depth)<1e-7);
+ if(stop<=0||stop>=r.nav.length-1)return false;
+ const candidate={...r,exit:offset},area=farmOpenSpace(candidate,occupied),goal={x:r.span*r.dir,z:-depth-offset};
+ const tail=planNavigation(r.nav[stop],goal,area,{padding:navPadding,cell:2.5,budget:750});
+ if(!tail)return false;
+ const prefix=r.dir===1?r.nav.slice(0,stop+1):r.nav.slice(stop).reverse();
+ const rounded=roundNavigation(tail,area,{padding:navPadding,maxPoints:Math.max(2,21-prefix.length)});
+ const path=[...prefix,...rounded.slice(1)];
+ if(r.dir<0)path.reverse();
+ candidate.nav=path;
+ if(!validFarmNav(candidate))return false;
+ r.nav=path;r.exit=offset;
+ return true;
 }
 function validFarmNav(r){
  if(r.nav===undefined)return r.arc===undefined&&r.openNav===undefined;
@@ -625,6 +652,13 @@ function decide(w,a,now){
   if(forage)r.wait=Math.min(42,r.wait+8+9*rng());
   if(alarm)r.wait=now-arrived(r)+1.5;
   if(r.entry!==undefined && rng()<.14+.24*cautious+.45*risk)r.turn=true;
+  if(r.openNav&&!r.turn){
+    const others=w.regions[ohio].Whitetail.filter(b=>b!==a&&b.trip?.site===r.site&&b.trip.until===undefined);
+    const depth=rangeAt(r.site,r.lane),reach=.145*r.span;
+    const shelter=-habitats[r.site].bedding[1],sky=conditions(w,now);
+    const target=alarm?depth+reach:sky.precipitation||cautious>.49?shelter:forage?habitats[r.site].near:depth+r.exit;
+    farmReplanExit(r,others,target);
+  }
   if(!r.nav&&!r.turn && r.exit!==undefined){
     // Replan the outbound curve from rest. Neighboring lanes may have
     // cleared or filled while this animal was approaching the opening.

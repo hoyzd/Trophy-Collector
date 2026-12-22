@@ -356,3 +356,21 @@ test("spatial route planner can share an occupied depth band without sharing its
  for(const key of ["maxX","maxZ"])area.bounds[key]+=.45;
  assert.ok(path.every((p,i)=>!i||navigationSegmentClear(path[i-1],p,area,.45)));
 });
+
+test("open deer can reconsider an exit while retaining the exact inbound clock and position",async()=>{
+ const {farmOpenRoute,farmReplanExit,farmPathLengths}=await import("../src/farm.js");
+ const {rangeAt}=await import("../src/landscape.js");
+ const z=rangeAt(0,.5),r={site:0,span:82,dir:1,speed:1,lane:.5,stop:12,entry:0,exit:0,travel:true,wideStop:true,wait:24,start:0,arc:true,openNav:true};
+ r.nav=farmOpenRoute(r,[]);
+ assert.ok(r.nav);
+ const before=structuredClone(r),arrival=arrived(r),q=position(r,arrival+1);
+ assert.equal(farmReplanExit(r,[],z+5),true);
+ assert.equal(arrived(r),arrival);
+ assert.deepEqual(position(r,arrival+1),q);
+ assert.equal(farmPathLengths(r).inbound,farmPathLengths(before).inbound);
+ assert.equal(r.exit,5);
+ const saved=structuredClone(r);
+ assert.equal(farmReplanExit(r,[{site:0,nav:[{x:-82,z:-(z+8)},{x:82,z:-(z+8)}]}],z+8),false);
+ assert.deepEqual(r,saved);
+ assert.equal(farmReplanExit({...r,graze:{}},[],z+8),false);
+});

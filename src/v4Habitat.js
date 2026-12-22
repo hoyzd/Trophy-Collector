@@ -1,3 +1,4 @@
+import {planNavigation} from "./v4Navigation.js";
 import {randomStream} from "./dna.js";
 // Optional plot improvements; all bonuses are bounded game ecology values.
 // Time uses the biological month, never the device clock.
@@ -267,6 +268,31 @@ export function visitorHeading(from,goal,obstacles=[],padding=.35){
 // Treat nearby live herd members as moving footprints. The same list
 // is used for route selection and the actual movement segment so a
 // destination heading cannot silently discard social separation.
+// Bounded local detours supplement cheap per-frame steering. Only
+// blocked or stalled purposeful travel asks the planner for a new path.
+// All resulting steps still pass the field's live collision checks.
+export function visitorDetour(state,{from,goal,at,habitat,padding=.35,blocked=false,obstacles=()=>[]}){
+ const point=p=>({x:p.x,z:p.z}),gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ if(!goal||!habitat||!Number.isFinite(at)||gap(from,goal)<.55)return {state:null,goal};
+ if(!state||gap(state.target,goal)>2)state={target:point(goal),mark:point(from),at,check:at,path:[]};
+ while(state.path.length&&gap(from,state.path[0])<.65)state.path.shift();
+ if(state.path.length&&!blocked)return {state,goal:state.path[0]};
+ if(at<state.check)return {state,goal:state.path[0]??goal};
+ const stalled=at-state.at>=1.2&&gap(state.mark,from)<.45;
+ if(!blocked&&!stalled){
+  if(at-state.at>=1.2){state.mark=point(from);state.at=at;}
+  return {state,goal};
+ }
+ state.check=at+1.4;state.mark=point(from);state.at=at;state.path=[];
+ const d=gap(from,goal),fraction=Math.min(1,12/d);
+ const target={x:from.x+(goal.x-from.x)*fraction,z:from.z+(goal.z-from.z)*fraction};
+ const bounds={minX:Math.max(-habitat.half,from.x-17),maxX:Math.min(habitat.half,from.x+17),
+  minZ:Math.max(-habitat.far,from.z-17),maxZ:Math.min(-10,from.z+17)};
+ const route=planNavigation(from,target,{bounds,obstacles:obstacles()},{padding,cell:1.5,budget:320});
+ if(route?.length>1)state.path=route.slice(1);
+ return {state,goal:state.path[0]??goal};
+}
+
 export function visitorPeerObstacles(actor,herd,reach=5,ignored=null){
  const p=actor.root.position,result=[];
  for(const other of herd){
@@ -311,8 +337,9 @@ export function visitorCapacityStep(state,{dt,count,pressure=0,limited=false,foc
  if(stable>=qualification&&ceiling<40)return {ceiling:ceiling+4,stable:0};
  return {ceiling,stable:Math.min(qualification,stable)};
 }
-export function visitorPoseInterval({distance,scale=1,focused=false,urgent=false,slow=false}){
+export function visitorPoseInterval({distance,scale=1,focused=false,urgent=false,slow=false,peripheral=false}){
  if(focused||urgent||distance<14*Math.max(.7,scale))return 0;
+ if(peripheral)return slow?.36:.24;
  if(distance<28)return slow?.12:.065;
  return slow?.24:.125;
 }

@@ -155,3 +155,18 @@ test("natural field predators pursue only when hungry and retain completed meal 
  assert.equal(predatorHungry(cat,70),false);
  assert.equal(predatorHungry(cat,94),true);
 });
+
+test("head-up feeding scans and weather change a predator approach without guaranteeing pursuit",async()=>{
+ const {predatorAwareness,preyOpportunity}=await import("../src/predators.js");
+ const prey=actor("Impala",0),cat=actor("Leopard",-5);
+ prey.mode="graze";prey.root.rotation={y:Math.PI};
+ const down=predatorAwareness(prey,cat),opportunity=preyOpportunity(prey,5);
+ prey.grazeScan=true;
+ assert.ok(predatorAwareness(prey,cat)>down+2);
+ assert.ok(preyOpportunity(prey,5)>opportunity);
+ assert.ok(predatorAwareness(prey,cat,{weather:"Mist",wind:0})<predatorAwareness(prey,cat));
+ assert.ok(predatorAwareness(prey,cat,{precipitation:"Rain",wind:0})<predatorAwareness(prey,cat));
+ const far=actor("Leopard",-9);
+ stalking([far,prey],1,[],{half:30,far:60},undefined,{weather:"Mist"});
+ assert.equal(far.stalk,undefined);
+});

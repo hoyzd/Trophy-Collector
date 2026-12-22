@@ -70,3 +70,24 @@ test("regional locomotion accelerates gradually and decelerates without overshoo
  assert.equal(visitorPace(pace,0,1),0);
  assert.equal(visitorPace(1,2,0),0);
 });
+
+test("stalled regional travel uses a bounded multisegment detour, not a new random destination",async()=>{
+ const {visitorDetour}=await import("../src/v4Habitat.js");
+ const from={x:-8,z:-25},goal={x:4,z:-25},habitat={half:30,far:60},blocks=[{x:-2,z:-25,r:3}];
+ let queries=0;
+ const input={from,goal,habitat,at:0,padding:.45,obstacles:()=>{queries++;return blocks;}};
+ const first=visitorDetour(null,input);
+ assert.equal(queries,0);
+ const planned=visitorDetour(first.state,{...input,at:1.25});
+ assert.equal(queries,1);
+ assert.ok(planned.state.path.length>1);
+ assert.notDeepEqual(planned.goal,goal);
+ assert.ok([from,...planned.state.path].every((p,i,route)=>!i||visitorPathClear(route[i-1],p,blocks,.45)));
+ const following=visitorDetour(planned.state,{...input,at:1.3});
+ assert.equal(queries,1);
+ assert.deepEqual(following.goal,planned.goal);
+ const reached=visitorDetour(following.state,{...input,from:following.goal,at:1.5});
+ assert.notDeepEqual(reached.goal,planned.goal);
+ const changed=visitorDetour(reached.state,{...input,goal:{x:8,z:-35},at:1.6});
+ assert.equal(changed.state.path.length,0);
+});

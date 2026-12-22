@@ -153,7 +153,7 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
      if(goal)return travel(goal,"water");
    }
  }
- if(!predator&&hunger>.4&&!water(p.x,p.z)&&r()<.45+.45*hunger)return {mode:"graze",duration:10+9*r()};
+ if(!predator&&hunger>.4&&!water(p.x,p.z)&&(!(sky?.shelter>.7&&fatigue>.5)||hunger>.85)&&r()<.45+.45*hunger)return {mode:"graze",duration:10+9*r()};
  const needsRest=fatigue>.65-seasonalFatigue||(sky?.shelter??0)>.7&&fatigue>.3||restPhase&&fatigue>.25;
  if(needsRest&&cover&&!water(p.x,p.z))return {mode:"rest",duration:14+10*r()+(restPhase?7:0)};
  // The same weather/time-of-day rest threshold must apply outside cover.
