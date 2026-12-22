@@ -403,6 +403,83 @@ export function farmReplanExit(r,occupied,seek){
  r.nav=path;r.exit=offset;
  return true;
 }
+// One mid-stride revision per independent outbound trip. Preserve the
+// exact prefix and physical speed, then brake to the newly selected exit.
+// The saved clock is independent of camera and renderer frame rate.
+function redirectClock(r,now){
+ const c=r.redirect,length=farmPathLengths(r).outbound-c.distance;
+ const brake=Math.min(.9,length/c.speed),duration=length/c.speed+brake/2;
+ const elapsed=unit((now-c.at)/duration)*duration;
+ const slowing=Math.max(0,elapsed-(duration-brake));
+ return {progress:c.distance+Math.min(length,c.speed*(elapsed-slowing*slowing/(2*brake))),
+  speed:c.speed*(1-slowing/brake),end:c.at+duration};
+}
+export function farmRedirectExit(r,now,occupied,seek){
+ if(!r.openNav||!r.arc||!r.travel||r.redirect||r.turn||r.graze||r.peer||r.rest||r.pause||r.bolt!==undefined||
+   !Number.isFinite(seek)||!Number.isFinite(now)||now<departure(r)+1.5)return false;
+ const legs=farmPathLengths(r),q=position(r,now);
+ if(q.resting||q.speed<.3||!Number.isFinite(q.arcDistance))return false;
+ const depth=rangeAt(r.site,r.lane),h=habitats[r.site],reach=.145*r.span;
+ const offset=Math.max(-reach,Math.min(reach,Math.max(h.near,Math.min(h.far,seek))-depth));
+ if(Math.abs(offset-r.exit)<1.5)return false;
+ const along=r.dir===1?q.arcDistance:legs.inbound+legs.outbound-q.arcDistance;
+ const distance=along-legs.inbound;
+ if(distance<1||distance>legs.outbound-4)return false;
+ // Keep the current direction for at least a short stride before steering.
+ const cutoff=along+1.5,path=r.dir===1?r.nav:r.nav.slice().reverse();
+ const prefix=[path[0]];
+ let walked=0;
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],length=Math.hypot(b.x-a.x,b.z-a.z);
+  if(walked+length>=cutoff){
+   const u=(cutoff-walked)/length,p={x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u};
+   if(Math.hypot(p.x-a.x,p.z-a.z)>.01)prefix.push(p);
+   break;
+  }
+  prefix.push(b);walked+=length;
+ }
+ const candidate={...r,exit:offset},area=farmOpenSpace(candidate,occupied);
+ const start=prefix.at(-1),goal={x:r.span*r.dir,z:-depth-offset};
+ const tail=planNavigation(start,goal,area,{padding:navPadding,cell:2.5,budget:750});
+ if(!tail||prefix.length>=19)return false;
+ const rounded=roundNavigation(tail,area,{padding:navPadding,maxPoints:21-prefix.length});
+ const revised=[...prefix,...rounded.slice(1)];
+ candidate.nav=r.dir===1?revised:revised.reverse();
+ if(!validFarmNav(candidate))return false;
+ candidate.redirect={at:now,distance,speed:q.speed,priorLength:legs.outbound};
+ if(!validRedirect(candidate,now))return false;
+ const after=position(candidate,now);
+ if(Math.hypot(after.x-q.x,after.z-q.z)>1e-6||Math.abs(after.speed-q.speed)>1e-6)return false;
+ r.nav=candidate.nav;r.exit=offset;r.redirect=candidate.redirect;
+ return true;
+}
+function validRedirect(r,now){
+ const c=r.redirect;
+ if(c===undefined)return true;
+ if(!c||Object.keys(c).sort().join(",")!=="at,distance,priorLength,speed"||
+   !r.openNav||!r.arc||!r.travel||r.turn||r.graze||r.peer||r.rest||r.pause||r.bolt!==undefined)return false;
+ const length=farmPathLengths(r).outbound;
+ return Number.isFinite(c.at)&&c.at>=departure(r)+1.5&&c.at<=now&&
+   Number.isFinite(c.distance)&&c.distance>=1&&c.distance<length&&
+   Number.isFinite(c.priorLength)&&c.priorLength>=c.distance+4&&c.priorLength<=r.span*3&&
+   Number.isFinite(c.speed)&&c.speed>=.3&&c.speed<=4;
+}
+function reconsiderExit(w,a,now){
+ const r=a.trip;
+ if(!r.openNav||!r.arc||!r.travel||r.redirect||r.turn||r.graze||r.peer||r.rest||r.pause||a.injury||
+    now<departure(r)+1.5||now>=finish(r)-2)return;
+ const slot=Math.floor(now/5)*5;
+ if(r.redirectCheck===slot)return;
+ r.redirectCheck=slot;
+ const q=position(r,now),next=position(r,now+2);
+ const others=w.regions[ohio].Whitetail.filter(b=>b!==a&&b.trip?.site===r.site&&b.trip.until===undefined);
+ const near=others.map(b=>position(b.trip,now+2)).find(p=>p.here&&Math.hypot(p.x-next.x,p.z-next.z)<4);
+ const risk=pressure(w.farm.plots[r.site],now),sky=conditions(w,now);
+ if(!near&&risk<.3&&!sky.precipitation)return;
+ const depth=rangeAt(r.site,r.lane),reach=.145*r.span;
+ const seek=near?depth+(q.z<=near.z?1:-1)*reach:risk>=.3?depth+reach:-habitats[r.site].bedding[1];
+ farmRedirectExit(r,now,others,seek);
+}
 function validFarmNav(r){
  if(r.nav===undefined)return r.arc===undefined&&r.openNav===undefined;
  if(r.openNav!==undefined&&(r.openNav!==true||r.arc!==true))return false;
@@ -634,7 +711,7 @@ function validGrazing(r,now){
 }
 // Preserve the original site while a resumed rig is queued. The injury
 // resolver retires the animal once. Outside Ohio, keep the normal timeout.
-const finish=r=>r.fade!==undefined ? r.bolt+recoverySeconds : departure(r)+(r.bolt===undefined?0:.275)+(r.turn?farmPathLengths(r).inbound:farmPathLengths(r).outbound)/r.speed+(r.pause?.duration??0);
+const finish=r=>r.fade!==undefined ? r.bolt+recoverySeconds : r.redirect ? redirectClock(r,r.redirect.at).end : departure(r)+(r.bolt===undefined?0:.275)+(r.turn?farmPathLengths(r).inbound:farmPathLengths(r).outbound)/r.speed+(r.pause?.duration??0);
 
 // Reassess at the clearing, using conditions on arrival, not on departure
 // from cover. Retain the decision so switching cameras cannot change it.
@@ -717,6 +794,7 @@ export function position(trip, now) {
   const delay=ramp*(1-ramp/1.1)+.42*braking*fatigue*fatigue;
   const elapsed=now-start-delay-(since>0?Math.min(since,check.duration):0);
   const legs=farmPathLengths(trip),approach=legs.inbound/speed;
+  const priorOutbound=trip.redirect&&now<trip.redirect.at?trip.redirect.priorLength:legs.outbound;
   const away=elapsed-approach-wait;
   const stopTime=trip.pause ? away-trip.pause.distance/speed : -1;
   const scanning=listening || (stopTime>=0 && stopTime<trip.pause.duration);
@@ -734,7 +812,7 @@ export function position(trip, now) {
     // trapezoidal speed profile gives exactly the scheduled stop distance,
     // even when the player reloads or switches viewpoints mid-stride.
     const pause=inbound?check:trip.pause;
-    const end=inbound||trip.turn?legs.inbound:legs.outbound;
+    const end=inbound||trip.turn?legs.inbound:priorOutbound;
     const from=pause && distance>=pause.distance?pause.distance:0;
     const to=pause && !from?pause.distance:end;
     const length=to-from, ramp=Math.min(.92*speed,.22*length);
@@ -754,6 +832,7 @@ export function position(trip, now) {
     if(away<0){progress=grazing.distance;velocity=grazing.speed;}
     else{progress=grazing.distance+progress*(1-grazing.distance/length);velocity*=1-grazing.distance/length;}
   }
+  if(trip.redirect&&now>=trip.redirect.at){const revised=redirectClock(trip,now);progress=revised.progress;velocity=revised.speed;}
   const x=dir*(inbound ? -span+progress : stop+(trip.turn?-1:1)*progress);
   const turn=trip.turn?unit(1+away/1.3):0;
   // The half-cosine arcs meet at the exact stop with zero sideways
@@ -794,7 +873,7 @@ export function flush(a, now, speed) {
     trip.stop=0-trip.stop;
     [trip.entry,trip.exit]=[trip.exit,trip.entry];
   }
-  for(const key of ["travel","listen","pause","turn","peer","spar","decision","graze"])delete trip[key];
+  for(const key of ["travel","listen","pause","turn","peer","spar","decision","graze","redirect","redirectCheck"])delete trip[key];
   trip.entered??=trip.start;
   const travel=trip.arc?(trip.dir===1?arcDistance:navigationLength(trip.nav)-arcDistance):(trip.span??12)+x*trip.dir;
   trip.start = now - travel / speed;
@@ -868,7 +947,7 @@ export function updateFarm(w, now = w.seconds) {
       remember(a,now);
       flush(a,now,2.3+decode(a.dna).temper);
     }
-    if(farm.census===2)decide(w,a,now);
+    if(farm.census===2){decide(w,a,now);reconsiderExit(w,a,now);}
     const end=finish(r);
     if(now>=end){
       // Travel to the next patch of cover even when its visible lanes
@@ -1070,7 +1149,8 @@ export function validFarm(w) {
         r.lane <= 1 &&
         Number.isFinite(r.stop) &&
         (r.wideStop===undefined||r.wideStop===true&&!r.food&&!r.water&&r.span===clearing[r.site]) &&
-        Math.abs(r.stop) <= (r.wideStop?destinationLimit(r.span):3) && validFarmNav(r)
+        Math.abs(r.stop) <= (r.wideStop?destinationLimit(r.span):3) && validFarmNav(r) && validRedirect(r,w.seconds) &&
+        (r.redirectCheck===undefined||r.openNav&&r.travel&&past(r.redirectCheck))
       );
     })
   );

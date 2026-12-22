@@ -374,3 +374,42 @@ test("open deer can reconsider an exit while retaining the exact inbound clock a
  assert.deepEqual(r,saved);
  assert.equal(farmReplanExit({...r,graze:{}},[],z+8),false);
 });
+
+test("mid-stride Ohio redirect preserves position, velocity and inbound history in both directions",async()=>{
+ const {farmOpenRoute,farmRedirectExit,farmPathLengths}=await import("../src/farm.js");
+ const {rangeAt}=await import("../src/landscape.js");
+ const depth=rangeAt(0,.5);
+ for(const dir of [-1,1]){
+  const r={site:0,span:82,dir,speed:1,lane:.5,stop:12,entry:0,exit:0,travel:true,wideStop:true,wait:24,start:0,arc:true,openNav:true};
+  r.nav=farmOpenRoute(r,[]);
+  assert.ok(r.nav);
+  const at=arrived(r)+r.wait+16,old=structuredClone(r),before=position(r,at);
+  assert.ok(farmRedirectExit(r,at,[],depth+5));
+  assert.equal(arrived(r),arrived(old));
+  assert.ok(Math.hypot(position(r,at).x-before.x,position(r,at).z-before.z)<1e-6);
+  assert.ok(Math.abs(position(r,at).speed-before.speed)<1e-6);
+  const previous=position(r,at-3),original=position(old,at-3);
+  assert.ok(Math.hypot(previous.x-original.x,previous.z-original.z)<1e-6);
+  const restored=JSON.parse(JSON.stringify(r));
+  for(let t=at;t<at+25;t+=.05){
+   const p=position(r,t),q=position(r,t+.05);
+   assert.deepEqual(p,position(restored,t));
+   assert.ok(Math.hypot(q.x-p.x,q.z-p.z)<.12);
+  }
+  assert.ok(farmPathLengths(r).outbound>r.redirect.distance);
+  const atAlarm=at+3,p=position(r,atAlarm);
+  flush({trip:r},atAlarm,3);
+  assert.equal(r.redirect,undefined);
+  assert.ok(Math.hypot(position(r,atAlarm).x-p.x,position(r,atAlarm).z-p.z)<1e-6);
+ }
+});
+test("mid-stride redirect rejects an occupied destination without modifying a saved trip",async()=>{
+ const {farmOpenRoute,farmRedirectExit}=await import("../src/farm.js");
+ const {rangeAt}=await import("../src/landscape.js");
+ const depth=rangeAt(0,.5),r={site:0,span:82,dir:1,speed:1,lane:.5,stop:12,entry:0,exit:0,travel:true,wideStop:true,wait:24,start:0,arc:true,openNav:true};
+ r.nav=farmOpenRoute(r,[]);
+ const saved=structuredClone(r),at=arrived(r)+r.wait+16;
+ const peer={site:0,nav:[{x:-82,z:-(depth+5)},{x:82,z:-(depth+5)}]};
+ assert.equal(farmRedirectExit(r,at,[peer],depth+5),false);
+ assert.deepEqual(r,saved);
+});
