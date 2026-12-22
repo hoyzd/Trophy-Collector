@@ -30,5 +30,8 @@
   "visualAcceptance": false,
   "previousReviewSha256": "9ab05e6b16e8000d8385c4e9d1bda8412890d82c88682fa59312fc978e5a2a85",
   "previousSourceCommit": "b6506fd9776874356ebe296217fcefc516ba507b",
-  "sourceRevision": "pronghorn-original-review-2"
+  "sourceRevision": "pronghorn-original-review-2",
+  "reviewMaterialSourceCommit": "92d52d090a926377c33b555d06049031da4465cb",
+  "reviewMaterialPath": "dev/model-intake/authored-textures/pronghorn-fur.webp",
+  "reviewMaterialSha256": "42e407e94dace4a5a350d5e45ae30b571da6d1822593a9871ab5c3e84502c704"
 }

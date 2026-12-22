@@ -1,14 +1,14 @@
 {
   "species": "Marmot",
-  "vertices": 17318,
-  "triangles": 32568,
+  "vertices": 17502,
+  "triangles": 32760,
   "joints": 19,
-  "feathers": 94,
-  "bytes": 1204984,
+  "feathers": 102,
+  "bytes": 1216808,
   "bounds": [
     [
       -0.3642823366089961,
-      0.3064335306736275
+      0.30401472110016087
     ],
     [
       0.004190185227612178,
@@ -19,17 +19,20 @@
       0.10981174044993539
     ]
   ],
-  "sha256": "4646115f7d84697dfe90922c904a8c34f53bc50618c498e7c0ab8a5336a35d37",
+  "sha256": "41f11b510ee2dfcfdad70b5e527b468368b6a180ad60a5b439e7fbbce0434987",
   "reviewOnly": true,
   "liveRegistration": false,
   "provenance": "Original Trophy Collector anatomically authored quadruped geometry and pigment; no external donor",
   "generator": "dev/model-intake/build_marmot.mjs",
   "sourcePath": "dev/authoredWildlife.mjs",
-  "sourceRevision": "marmot-original-review-2",
-  "sourceCommit": "ff4b9a4e32746aca08702a5aec38d9d33ac08861",
+  "sourceRevision": "marmot-original-review-3",
+  "sourceCommit": "92d52d090a926377c33b555d06049031da4465cb",
   "licensing": "Original game asset",
   "visualAcceptance": false,
   "alternativeTo": "Existing upright seated Marmot donor; same canonical species",
-  "previousReviewSha256": "0fde54804190bc127525e76ac366dcd824bf346154512edd3586139e326a94be",
-  "previousSourceCommit": "fd2b0d4198be726f8e78d56c191f5129127b4a43"
+  "previousReviewSha256": "4646115f7d84697dfe90922c904a8c34f53bc50618c498e7c0ab8a5336a35d37",
+  "previousSourceCommit": "ff4b9a4e32746aca08702a5aec38d9d33ac08861",
+  "reviewMaterialSourceCommit": "92d52d090a926377c33b555d06049031da4465cb",
+  "reviewMaterialPath": "dev/model-intake/authored-textures/marmot-fur.webp",
+  "reviewMaterialSha256": "cc9d719dc1ca84c2f3e3b469b226f28aeb801978ec652653c2e5dcdedf17f22b"
 }

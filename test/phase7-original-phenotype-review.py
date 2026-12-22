@@ -38,7 +38,7 @@ with sync_playwright() as pw:
    renderer.setSize(360,320,false);renderer.render(scene,bodyCam);renderer.getContext().finish();ctx.drawImage(renderer.domElement,i*360,20);ctx.fillStyle='#fff';ctx.font='15px sans-serif';ctx.fillText(sex+' '+months+' months, '+g.kg+' kg',i*360+8,17);
    const headPos=a.head.getWorldPosition(new T.Vector3()),close=new T.OrthographicCamera(name==='Pronghorn'?-.38:-.16,name==='Pronghorn'?.38:.16,name==='Pronghorn'?.30:.13,name==='Pronghorn'?-.30:-.13,.01,20);
    close.position.copy(headPos).add(new T.Vector3(.28,.08,2));close.lookAt(headPos.clone().add(new T.Vector3(.06,0,0)));renderer.setSize(360,400,false);renderer.render(scene,close);renderer.getContext().finish();ctx.drawImage(renderer.domElement,i*360,360);
-   const frames=[];for(let f=0;f<30;f++){Object.assign(a,{velocity:f<15?(name==='Pronghorn'?1:.4):(name==='Pronghorn'?3.5:1.1),mode:f<15?'walk':'flee'});a.fieldPose(a,.045,null,1+f*.045,()=>0);const v=probe();delete v.diagnostics;frames.push(v);}
+   const frames=[];for(let f=0;f<60;f++){Object.assign(a,{velocity:f<30?(name==='Pronghorn'?1:.4):(name==='Pronghorn'?3.5:1.1),mode:f<30?'walk':'flee'});a.fieldPose(a,.045,null,1+f*.045,()=>0);const v=probe();delete v.diagnostics;frames.push(v);}
    records.push({sex,months,seed:g.seed,kg:g.kg,age:g.age,maturity:g.maturity,unit:g.unit,measured:g.metrics??null,stage:g.stage??null,dimensions:dims,frames});
    if(hornRoot)for(const h of hornRoot.children){h.geometry.dispose();h.material.dispose();}a.dispose();
   }
