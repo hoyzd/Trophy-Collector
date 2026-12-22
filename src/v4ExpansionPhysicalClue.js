@@ -1,8 +1,8 @@
-import {coloradoClueDescriptors,archivedClueDescriptor,cluePlacementCandidate,createLegacyClueValidator,legacyClueField,recordColoradoClueWitness} from "../planning/v4LegacyClueField.js";
+import {expansionClueDescriptors,archivedClueDescriptor,cluePlacementCandidate,createLegacyClueValidator,legacyClueField,recordExpansionClueWitness} from "../planning/v4LegacyClueField.js";
 import {expansionSiteForSlot,expansionHeight,expansionWater} from "./v4ExpansionTerrain.js";
 import {canonicalExpansionSpecies} from "./v4ExpansionRoster.js";
 import {recordExpansionEvidence} from "./v4ExpansionObjectives.js";
-const byJob=new Map(coloradoClueDescriptors().map(d=>[d.jobId,d]));
+const byJob=new Map(Array.from({length:12},(_,i)=>expansionClueDescriptors(i+8)).flat().map(d=>[d.jobId,d]));
 export const isExpansionPhysicalClue=job=>byJob.has(job?.id);
 function normalized(job){return {...job,readiness:"reviewed",objective:{...job.objective,protect:job.objective.protect.map(canonicalExpansionSpecies),
  requirements:job.objective.requirements.map(r=>({...r,where:{...r.where,species:canonicalExpansionSpecies(r.where.species)}}))}};}
@@ -24,7 +24,7 @@ export function expansionPhysicalClueField(scene,terrain,job,bindings){
 }
 export function recordExpansionPhysicalClue(session,proof,job,bindings){
  const view=bindings?.find(b=>b.id===proof?.id)?.view;
- return !!view&&!!recordColoradoClueWitness({session,proof,job,reviewedSite:()=>view,recordEvidence:recordExpansionEvidence});
+ return !!view&&!!recordExpansionClueWitness({session,proof,job,reviewedSite:()=>view,recordEvidence:recordExpansionEvidence});
 }
 export function validExpansionPhysicalClueArchive(job,event,runtime){
  if(!isExpansionPhysicalClue(job)||event?.kind!=="evidence"||!event.artifact)return false;
