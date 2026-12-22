@@ -1,0 +1,46 @@
+{
+  "sourceSha256": "64136bbc43fcfb3ca09e1e97546e1de9ab7413721a8c95a6f1a9e5b77d98928d",
+  "baselineSha256": "357f68d1964d95504e3a92137788ae3bd85d3137e3bb02c7f7f62cca34e9154b",
+  "sha256": "34ddc8b94caf88a5a589e17e232347aa717991d4be55fe22adcd908320496eeb",
+  "reviewOnly": true,
+  "visualAcceptance": false,
+  "liveRegistration": false,
+  "modifiedVertices": 1728,
+  "weldedRegionVertices": 1244,
+  "rounds": 4,
+  "strength": 0.52,
+  "ears": [
+    {
+      "joint": "EarR",
+      "attachmentM": [
+        0.3226,
+        0.8526,
+        -0.1075
+      ],
+      "lengthM": 0.102,
+      "vertices": 122,
+      "triangles": 240,
+      "closed": true
+    },
+    {
+      "joint": "EarL",
+      "attachmentM": [
+        0.3209,
+        0.8539,
+        0.1106
+      ],
+      "lengthM": 0.102,
+      "vertices": 122,
+      "triangles": 240,
+      "closed": true
+    }
+  ],
+  "scalp": {
+    "originalCapTriangles": 100,
+    "refinedCapTriangles": 496,
+    "newVertices": 198,
+    "closedWeldedScalp": true,
+    "originalBoundaryUnchanged": true
+  },
+  "bodyVertexCount": 10839
+}
