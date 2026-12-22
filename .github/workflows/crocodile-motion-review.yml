@@ -1,0 +1,39 @@
+name: Candidate crocodile motion review
+on:
+  push:
+    branches: ["v4/crocodile-v2-motion-review"]
+    paths: [".github/workflows/crocodile-motion-review.yml", "dev/model-intake/crocodile-*"]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test dev/model-intake/crocodile-motion.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright Pillow
+          python -m playwright install --with-deps chromium
+          python -m http.server 3000 >/tmp/croc-motion-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python dev/model-intake/crocodile-motion-review.py
+          python dev/model-intake/crocodile-field-review.py
+          python dev/model-intake/crocodile-mobile.py
+          CROC_MOBILE=1 python dev/model-intake/crocodile-field-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crocodile-motion-review
+          path: |
+            candidate-review/
+            dev/model-intake/candidates/crocodile-archive-rig-v2-mobile.glb
