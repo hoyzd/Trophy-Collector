@@ -172,6 +172,30 @@ with sync_playwright() as p:
       second.fieldPose(second,1/60,null,2.1,terrain);
       second.dispose();
       rows.push({label:"Shared herd / uneven terrain",trackCount:tracks.length,slopeLow});
+      // Exercise a small real herd with shared buffers and varied locomotion.
+      const stressScene=new T.Scene(),stress=[];
+      for(let i=0;i<8;i++){
+        const g=genetics(spec,(i+40).toString(16).repeat(16),0,false,{sex:i%2?"Female":"Male",months:i%3?84:20});
+        const a=build(stressScene,spec,false,g);
+        Object.assign(a,{spec,genes:g,mode:i%4===0?"rest":i%4===1?"graze":"walk",velocity:i%4<2?0:1.2,phase:i*.47,hurt:0,impacts:[],dir:1});
+        a.root.position.set(i*2.1,0,(i%2)*3);
+        stress.push(a);
+      }
+      const geometry=stress[0].meshes[0].geometry;
+      if(stress.some(a=>a.meshes[0].geometry!==geometry))throw Error("Herd duplicates immutable geometry");
+      if(new Set(stress.map(a=>a.meshes[0].skeleton)).size!==8)throw Error("Herd shares individual skeletons");
+      const started=performance.now();
+      for(let frame=0;frame<30;frame++)for(const a of stress)a.fieldPose(a,1/30,null,frame/30,ground);
+      const elapsedMs=performance.now()-started;
+      if(stress.some(a=>!a.root.position.toArray().every(Number.isFinite)))throw Error("Invalid stress pose");
+      let geometryDisposals=0;
+      geometry.addEventListener("dispose",()=>geometryDisposals++);
+      for(const a of stress.slice(0,-1))a.dispose();
+      if(geometryDisposals!==0)throw Error("Shared geometry disposed while herd still uses it");
+      stress.at(-1).fieldPose(stress.at(-1),1/30,null,1.1,ground);
+      stress.at(-1).dispose();
+      if(geometryDisposals!==1)throw Error("Last herd member did not release shared geometry");
+      rows.push({label:"Eight-animal mixed activity stress",actors:8,frames:30,elapsedMs});
       const g=genetics(spec,"cd".repeat(16),0,false,{sex:"Male",months:84}),scene=new T.Scene(),a=build(scene,spec,false,g);
       Object.assign(a,{spec,genes:g,mode:"watch",velocity:0,phase:0,hurt:0,impacts:[],dir:1});
       a.fieldPose(a,0,null,0,()=>0);a.root.updateMatrixWorld(true);
