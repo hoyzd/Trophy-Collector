@@ -46,7 +46,7 @@ import {catalogue,records} from "./records.js";
 import {examine} from "./examine.js";
 import {rankAt,rankAdvance,oncePerReceipt,celebrate,revealPlaque,flashUpgrade} from "./v4RewardPresentation.js";
 import {trophyRarities,trophyTier,trophyRarity} from "./genetics.js";
-import { plan, localSpecies, loadoutBrief, deployVerified } from "./free.js";
+import { plan, localSpecies, loadoutBrief } from "./free.js";
 import { fieldSupplies, matches, selectedScope, scopeFits, selectOwnedScope } from "./supplies.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
@@ -827,7 +827,6 @@ async function start(h,expansion=null,legacy=null) {
       if(expansion&&h.expansionArtifacts?.length){h.expansionEvidenceTextures=await loadExpansionEvidence(h.expansionArtifacts);
         if(!host.isConnected){for(const texture of h.expansionEvidenceTextures.values())texture.dispose();expansion.abandon();activeExpansion=null;return;}}
     }
-    if(legacy&&!deployVerified(s.freeHunt,h,()=>save())){legacy.abandon();activeLegacy=null;toast="Assignment setup could not be saved";return render(13);}
     play(document.querySelector("#field"), h, s, (error, kills) => {
       if(legacy){const complete=!error&&legacy.settle();if(!complete)legacy.abandon();activeLegacy=null;toast=complete?"Regional assignment complete":error||"Assignment could not be saved";return render(13);}
       if(expansion){const free=expansion.kind==="free",completed=(free||!error)&&expansion.settle();if(!completed)expansion.abandon();activeExpansion=null;toast=free?"Free Hunt ended":completed?"Regional assignment complete":error||"Assignment could not be saved";return render(15);}

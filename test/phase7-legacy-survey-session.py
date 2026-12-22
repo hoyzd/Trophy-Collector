@@ -29,7 +29,7 @@ with sync_playwright() as p:
           const job={...legacyExistingDraft(7).jobs[0],readiness:'reviewed'};
           const setup=prepareOhioRequiredSurvey(state,job,{region:7,site:0,reviewed:true,routeKind:'ohio-property'},0,[],regions[7]);
           if(!setup)throw Error('Private adapter fixture failed');
-          const h=setup.hunt,actors=[];h.started=true;
+          const h=setup.hunt,actors=[];
           const [build,scenery]=await Promise.all([prepare(false),loadOhio()]);h.scenery=scenery;h.build=(...args)=>{const a=build(...args);actors.push(a);return a;};
           const session=createLegacyFieldProofSession({state,job,id:'private-ohio-browser',species,readSite:setup.readSite,evaluateObjective,validateArtifact:()=>false});
           const handle={hunt:h,job,gun:0,session,clueField:()=>null,abandon:()=>session.abandon()};
@@ -46,7 +46,8 @@ with sync_playwright() as p:
           play(field,h,state,reason=>{legacyFixture.done=true;legacyFixture.error=reason||'';legacyFixture.proof=session.finish();},()=>{restore(JSON.stringify(state));return true;},()=>null,null,handle);
         }""")
         expect(page.locator('#fire')).to_be_hidden();expect(page.locator('#scope')).to_be_hidden()
-        page.wait_for_function("legacyFixture.actors.some(a=>a.record&&a.mode&&a.root?.visible&&a.root.parent)")
+        page.wait_for_function("legacyFixture.done || legacyFixture.actors.some(a=>a.record&&a.mode&&a.root?.visible&&a.root.parent)")
+        assert not page.evaluate("legacyFixture.done"),page.evaluate("({done:legacyFixture.done,error:legacyFixture.error})")
         page.tap('#binoculars')
         page.wait_for_function("legacyFixture.session.progress()?.complete || legacyFixture.done")
         page.screenshot(path=out/'legacy-survey-proof-hud.png')
@@ -57,7 +58,7 @@ with sync_playwright() as p:
         assert not errors,errors
     except Exception:
         print('Legacy fixture errors:',errors,flush=True)
-        print('Legacy fixture state:',page.evaluate("({clock:document.querySelector('#clock')?.textContent,inspection:document.querySelector('#inspection')?.textContent,progress:window.legacyFixture?.session?.progress(),actors:window.legacyFixture?.actors?.filter(a=>a.record).slice(-6).map(a=>({seed:a.record.seed,visible:a.root.visible,mode:a.mode,x:a.root.position.x,z:a.root.position.z}))})"),flush=True)
+        print('Legacy fixture state:',page.evaluate("({clock:document.querySelector('#clock')?.textContent,inspection:document.querySelector('#inspection')?.textContent,done:window.legacyFixture?.done,error:window.legacyFixture?.error,progress:window.legacyFixture?.session?.progress(),actors:window.legacyFixture?.actors?.filter(a=>a.record).slice(-6).map(a=>({seed:a.record.seed,visible:a.root.visible,mode:a.mode,x:a.root.position.x,z:a.root.position.z}))})"),flush=True)
         page.screenshot(path=out/'legacy-survey-failure.png');raise
     finally:browser.close()
 print('Actual private seeded Ohio rendered survey dwell and field proof verified; no campaign or physical device approval')

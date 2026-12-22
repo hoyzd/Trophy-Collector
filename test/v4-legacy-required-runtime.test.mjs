@@ -64,3 +64,17 @@ test("validated Phase 6 credit lever is recognized only through real catalog own
  assert.equal(requiredLegacyWeaponClass(s,twinSporting),null);s.freeHunt.gear[twinSporting]=[0,0,0,0];assert.equal(requiredLegacyWeaponClass(s,twinSporting),"double-rifle");
  assert.equal(expansionWeaponModels().bow,undefined); // expansion archery route still unreviewed
 });
+
+import {deployVerified} from "../src/free.js";
+test("actual required survey deployment debits owned consumable once and rolls back a rejected save",()=>{
+ const state=fresh(),account=state.freeHunt,job={...legacyExistingDraft(7).jobs[0],readiness:"reviewed"};
+ const view={region:7,site:0,reviewed:true,routeKind:"ohio-property"};account.stock.corn1=2;
+ const setup=prepareOhioRequiredSurvey(state,job,view,0,["corn1"],regions[7]);assert.ok(setup);
+ const h=setup.hunt,prior=account.gun;let writes=0;
+ assert.equal(deployVerified(account,h,()=>{writes++;return false;}),false);
+ assert.equal(account.stock.corn1,2);assert.equal(account.gun,prior);assert.equal(h.started,undefined);
+ assert.equal(deployVerified(account,h,()=>{writes++;return true;}),true);
+ assert.equal(account.stock.corn1,1);assert.equal(h.started,true);
+ assert.equal(deployVerified(account,h,()=>{writes++;return true;}),false);
+ assert.equal(account.stock.corn1,1);assert.equal(writes,2);
+});

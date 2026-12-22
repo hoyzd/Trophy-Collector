@@ -2293,7 +2293,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   if(recovery)recoverPreviousField();
   loop(last);
   if (h.free) {
-    if (!(fieldSession?deployVerified(account,h,save):deploy(account,h)))return end("Invalid setup");
+    if (!(fieldSession||legacySurvey?deployVerified(account,h,save):deploy(account,h)))return end("Invalid setup");
     if(farm&&!h.regional&&!h.ghost)provision(wildlife,h.kit);
     if(!fieldSession)save();
     notify(surveyField||legacySurvey||h.survey?"Survey · Binoculars":huntField?"Regional contract · Locate and recover targets":hide?(h.slot===2?"Glass the creek bank":"Call once · Then glass the clearing"):h.ghost?"Scan the white buck · Protect the doe":annual?"Glass deer first · Map to travel":farm?"Big Buck Farm · Map to change location":h.leads?.length?model.contract+" · "+h.leads[0]:"Watch the tree line");
