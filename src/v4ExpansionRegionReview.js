@@ -36,7 +36,8 @@ export function reviewRegionDraft(draft, runtime, engine, bind) {
     if(open&&ready)prefix++;else open=false;
     checks.push({chapter:i+1,ready,contracts,trophy:{id:gate.trophy,ready:!trophyBlockers.length,blockers:trophyBlockers}});
   }
-  const global=["save-compatibility","touch-layout","offline-reload","all-route-locks","starter-gear-path","unseeded-campaign"].filter(k=>!evidence(runtime.regionEvidence,k));
+  const global=["save-compatibility","touch-layout","offline-reload","all-route-locks","starter-gear-path","unseeded-campaign","site-navigation","wildlife-persistence","genetics-scoring","animation-review","harvest-replay","population-performance"].filter(k=>!evidence(runtime.regionEvidence,k));
+  for(const label of Object.values(runtime.species??{}))if(!evidence(runtime.speciesEvidence,label))global.push("rendered-species:"+label);
   return {regionId:d.id,ready:prefix===5&&!global.length,reviewedPrefix:prefix,blockers:global,chapters:checks};
 }
 // Give Codex the earliest missing chapter instead of a misleading global

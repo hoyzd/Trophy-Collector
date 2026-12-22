@@ -725,7 +725,7 @@ function finishTrial(h,error,hit){
 }
 
 async function start(h) {
-  if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
+  if (!h || !order.includes(h.c) || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
   if(!archeryAllowed(h.free||h.regional?h.gun:s.gun,h.c,!!h.free,!!(h.regional||h.ghost||h.trial||h.hide||h.survey))){alert("Archery is currently available in Ohio Free Hunt only. Choose a firearm for this mission.");return;}
   rememberRegion(h.c);
   document.body.className = "playing";
@@ -922,7 +922,7 @@ main.onchange = async (e) => {
     limit=24;
     return render(3);
   }
-  if (e.target.id==="region") {region=Number(e.target.value); return render(9);}
+  if (e.target.id==="region") {const requested=Number(e.target.value);if(!order.includes(requested)){e.target.value=String(region);return;}region=requested;return render(9);}
   if (e.target.id==="category") {category=e.target.value; return render(6);}
 
 };
@@ -1192,6 +1192,7 @@ async function handleAction(a,e) {
     return render(9);
   }
   if(a.startsWith("visit") && (tab===10||tab===11)){
+    if(!order.includes(n))return;
     region=n;
     return render(9);
   }
@@ -1202,6 +1203,7 @@ async function handleAction(a,e) {
     return render(2);
   }
   if(a.startsWith("region")){
+    if(!order.includes(n))return;
     region=n;
     return render(9);
   }
@@ -1229,6 +1231,7 @@ async function handleAction(a,e) {
       .querySelector("#quit")
       .click();
   if (a.startsWith("page")) {
+    if(!Number.isInteger(n)||n<0||n>14)return;
     g = n===10?s.freeHunt.gun:account().gun;
     return render(n);
   }

@@ -17,6 +17,7 @@ import {validWildlife} from "./population.js";
 import { value, validGenes } from "./genetics.js";
 import { emptyStock, validStock } from "./inventory.js";
 import { canPlay } from "./progression.js";
+import {readExpansionProgress,validateExpansionArchive} from "./v4ExpansionProgression.js";
 // Height scale, coat, silhouette, speed and temperament
 export const fauna = `Impala 1 b56737 lyre 6
 Gazelle .83 c28947 spike 7
@@ -297,6 +298,8 @@ export function restore(raw) {
     s.version !== 2 ||
     !validAccount(s) ||
     !validAccount(s.freeHunt,true) ||
+    !readExpansionProgress(s.freeHunt.expansionProgress) ||
+    !validateExpansionArchive(s.freeHunt.expansionProgress,s.freeHunt.harvests,species) ||
     !validTrials(s.freeHunt,species,validReport,ratings) ||
     ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
@@ -327,6 +330,7 @@ export function restore(raw) {
     Object.values(s.freeHunt.story??{}).some(f=>!f.trophies.every(validReport))
   )
     throw Error("Invalid save");
+  if(Object.hasOwn(s.freeHunt,"expansionProgress"))s.freeHunt.expansionProgress=readExpansionProgress(s.freeHunt.expansionProgress);
   if(s.legacy!==undefined){const entries=catalogue(s),goals=careerGoals(entries,species,regions,rifles,e=>e.r.c??hunts[e.r.n]?.c);if(!validLegacy(s,entries,goals))throw Error("Invalid legacy data");}
   return s;
 }

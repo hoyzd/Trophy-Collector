@@ -1,0 +1,77 @@
+import {bindShotFrame} from "./v4ShotPose.js";
+import {expansionMammalModels} from "./v4ExpansionMammalModels.js";
+import {candidateCoatShader} from "./v4ExpansionCandidateCoat.js";
+import * as T from "../vendor/three.module.min.js";
+import {rigInstance,releaseSkin,groundRig,rollRig} from "./rig.js";
+// Actual imported and skinned GLBs, with four registered immutable revisions.
+// Other entries are retained for review only until their morphology is complete.
+const config=Object.freeze({
+ "Bighorn sheep":{file:"bighorn-sheep",torso:[-.09,.56,.34,.22,.15]},
+ "Dall sheep":{file:"dall-sheep",torso:[-.10,.56,.35,.21,.14]},
+ "Mountain goat":{file:"mountain-goat",torso:[-.08,.61,.39,.23,.18]},
+ "Mountain lion":{file:"mountain-lion",torso:[.03,.46,.36,.20,.13]},
+ "Black bear":{file:"black-bear",torso:[-.09,.56,.55,.30,.24]},
+ "Coyote":{file:"wild-coyote",torso:[.005,.37,.20,.13,.09]},
+ "Red fox":{file:"red-fox",torso:[.025,.24,.15,.096,.067]},
+ "Wild boar":{file:"wild-boar",torso:[-.08,.48,.41,.25,.20]},
+ "Snowshoe hare":{file:"snowshoe-hare",torso:[-.025,.13,.10,.09,.07],resting:true},
+ "Marmot":{file:"yellow-bellied-marmot",torso:[-.025,.20,.15,.15,.10],resting:true}
+});
+export const expansionCandidateNames=Object.freeze(Object.keys(config));
+export const expansionCandidateFile=name=>config[name]?.file??null;
+const legs=["HindL","HindR","ForeL","ForeR"];
+export function expansionCandidateModel(asset,scene,name,genes={}){
+ const c=config[name];
+ if(!c||!asset?.scene||!Array.isArray(asset.animations))throw Error("Missing candidate");
+ const names=new Set(asset.animations.map(a=>a.name));
+ if(!names.has("Idle")||!names.has("Alert")||(!c.resting&&(!names.has("Walk")||!names.has("Run"))))throw Error("Missing required motion");
+ const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,.55,0),2),scene);
+ root.add(body);scene.add(root);
+ const bone=n=>body.getObjectByName(n),head=bone("Head"),neck=bone("Neck"),mesh=bone("Coat");
+ if(!head||!neck||!mesh?.isSkinnedMesh||!bone("Spine"))throw Error("Invalid candidate skeleton");
+ const unit=Number.isFinite(genes.unit)?T.MathUtils.clamp(genes.unit,.35,2.4):1;
+ const frame=Number.isFinite(genes.frame)?T.MathUtils.clamp(.52+.48*genes.frame,.7,1.3):1;
+ const chest=Number.isFinite(genes.chest)?T.MathUtils.clamp(.44+.56*genes.chest,.65,1.4):1;
+ body.scale.set(frame,1,chest);root.scale.setScalar(unit);
+ mesh.castShadow=true;mesh.receiveShadow=true;
+ // Real inherited coat variants share the source texture. Require separate
+ // visual approval of the palette before permitting rare live phenotypes.
+ mesh.geometry.computeBoundingBox();
+ candidateCoatShader(mesh.material,genes,mesh.geometry.boundingBox.max.y,name);
+ const [x,y,rx,ry,rz]=c.torso;
+ const torso={position:new T.Vector3(x*frame,y,0),scale:new T.Vector3(rx*frame,ry,rz*chest)};
+ const mixer=new T.AnimationMixer(body),actions=new Map(asset.animations.map(clip=>[clip.name,mixer.clipAction(clip)]));
+ let active=null,phase=0,disposed=false;
+ function setMode(name){
+  const next=actions.get(name)??actions.get("Idle");
+  if(active===next)return;
+  if(active)active.fadeOut(.12);
+  next.reset().setEffectiveWeight(1).fadeIn(.12).play();active=next;
+ }
+ setMode("Idle");mixer.update(.12);
+ function fieldPose(a,dt,trail,t,height){
+  if(disposed)return;
+  const speed=Math.max(0,a.velocity??0)/unit;
+  const mode=c.resting?"Idle":a.mode==="alert"||a.mode==="watch"?"Alert":speed>1.8?"Run":speed>.08?"Walk":"Idle";
+  setMode(mode);active.timeScale=mode==="Walk"?T.MathUtils.clamp(speed/.9,.5,1.65):mode==="Run"?T.MathUtils.clamp(speed/2.6,.6,1.65):1;
+  mixer.update(Math.max(0,Math.min(dt,.15)));
+  groundRig(a,height);
+  if((mode==="Walk"||mode==="Run")&&trail?.step){
+   const prior=phase;phase+=dt*active.timeScale/active.getClip().duration;
+   legs.forEach((leg,i)=>{const delay=i*.25;if(Math.floor(prior+delay)!==Math.floor(phase+delay))trail.step(a,bone(leg+"Foot").getWorldPosition(new T.Vector3()),t);});
+  }
+ }
+ function skinZone(part,point){
+  if(part===head||part.name.startsWith("Ear"))return "Head";
+  if(part===neck)return "Neck";
+  const q=point.clone().sub(torso.position).divide(torso.scale);
+  if(Math.abs(q.x)<=1.1&&Math.abs(q.y)<=1.2&&Math.abs(q.z)<=1.6)return "Torso";
+  return "Body";
+ }
+ root.updateMatrixWorld(true);
+ const bodyVersion=expansionMammalModels[name]?.revision;
+ const shotFrame=bodyVersion?bindShotFrame(root,bone("Spine"),torso):undefined;
+ return {root,head,neck,bone,meshes:[mesh],torso,fieldPose,skinZone,collapse:rollRig,bodyVersion,shotFrame,
+  restOnly:!!c.resting,reviewOnly:true,genes,
+  dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(body);root.removeFromParent();releaseSkin(mesh);}};
+}

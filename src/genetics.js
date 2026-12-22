@@ -1,3 +1,6 @@
+import {mammalLegacyLimits,mammalRevisionLimits} from "./v4ExpansionMammalRarity.js";
+import {mammalBodyScore} from "./v4ExpansionMammalScore.js";
+import {expansionMammalTraits} from "./v4ExpansionMammals.js";
 import {exactAgeLabel} from "./v4FieldHandling.js";
 import {develop} from "./trophy.js";
 import {inheritedAxes,wildlifeRevision,validVariationDNA,variationIntent,wildlifeFamily} from "./v4WildlifeFoundation.js";
@@ -13,6 +16,7 @@ export const traits = {
   Oryx:[210,17,94], Springbok:[40,10,37], Ostrich:[110,30], Cheetah:[52,12],
   Rhino:[2100,40,60], Bongo:[270,16,76], Okapi:[240,22], Duiker:[19,11,11],
   Bushpig:[85,15,17], Sitatunga:[90,14,68],
+  ...expansionMammalTraits,
 };
 export const rarities = ["Common","Uncommon","Rare","Epic","Legendary"];
 // Persisted genes and scores stay unchanged. Classify the actual species' score,
@@ -408,7 +412,11 @@ Object.freeze(revisionLimits);
 const cervids=new Set(["Whitetail","Mule","Elk","Moose"]);
 export function trophyScoreCutoffs(spec,g){
  const name=spec?.name;
- if(!g||!Object.hasOwn(scoreLimits,name)||!["Male","Female"].includes(g.sex))return null;
+ if(!g||!["Male","Female"].includes(g.sex))return null;
+ const limits=g.generatorVersion===wildlifeRevision||g.mutationVersion===1?mammalRevisionLimits:mammalLegacyLimits;
+ const mammal=Object.hasOwn(limits,name)?limits[name]:null;
+ if(mammal&&!g.farmRack)return mammal[g.sex==="Female"?1:0];
+ if(!Object.hasOwn(scoreLimits,name))return null;
  if(g.farmRack)return name==="Whitetail"&&g.sex==="Male"&&g.feature==="Antler"&&g.metrics?trophyThresholds:null;
  return (g.generatorVersion===wildlifeRevision||g.mutationVersion===1?revisionLimits:scoreLimits)[name][g.sex==="Female"?1:0];
 }
@@ -471,13 +479,13 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   const intents=variation?variationIntent(variation,wildlifeFamily(spec,traits[spec.name],sex)):[];
   const frameBoost=intents.includes("Exceptional body frame")?1.08:1;
   const size=(life.size||1)*frameBoost*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
-  const g={unit:spec.size*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
+  const g={unit:(spec.physicalModel===true?1:spec.size)*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
     maturity,vigor,health,nutrition,month:life.month??9,year:(life.year??0)-((life.month??9)<3?1:0),
     kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
   if(axes&&!boss)g.generatorVersion=wildlifeRevision;
   if(variation){g.mutationVersion=1;g.variationDNA=variation;g.frame*=frameBoost===1?1:1.04;}
-  g.score=Math.round(85*Math.cbrt(g.kg/mass)**2);
+  g.score=mammalBodyScore(spec,g)??Math.round(85*Math.cbrt(g.kg/mass)**2);
   if(spec.type==="mane"&&!female){
     g.mane=(.7+bodyQuality*.63+.15*r())*maturity;
     g.maneColor=boss?"#231714":["#321d15","#5b341a","#945529","#b07938"][Math.floor(r()*4)];
