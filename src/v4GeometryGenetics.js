@@ -1,4 +1,5 @@
 import {traits,validGenes} from "./genetics.js";
+import {inheritedAxes,wildlifeRevision} from "./v4WildlifeFoundation.js";
 import {develop} from "./trophy.js";
 import {genome,decode,pigment,randomStream,validDNA} from "./dna.js";
 // Staged generation version. Existing residents and archived genes keep their
@@ -13,6 +14,13 @@ export function physicalQuality(d){
  return .06+.20*structure+.74*d.potential**5;
 }
 export function geometryFirstGenes(spec,seed,life={}){
+ return generate(spec,seed,life,false);
+}
+// Explicit candidate only. No live resident is assigned revision 2 here.
+export function geometryFirstGenesV2(spec,seed,life={}){
+ return generate(spec,seed,life,true);
+}
+function generate(spec,seed,life,split){
  const refs=traits[spec?.name];
  if((life.antlerMorph!==undefined&&life.antlerMorph!==1)||(life.permanentMorph!==undefined&&life.permanentMorph!==1)||!refs||!validSeed(seed)||!Number.isFinite(spec.size)||spec.size<=0||
     !["Male","Female"].includes(life.sex??"Male")||
@@ -29,8 +37,9 @@ export function geometryFirstGenes(spec,seed,life={}){
  const sex=life.sex??"Male",female=sex==="Female",condition=.57+.23*health+.20*nutrition;
  // Continuous inherited physical traits feed development directly. No rarity
  // roll, prep multiplier, or named-boss tier can enlarge the geometry.
- const quality=physicalQuality(d);
- const size=(life.size??1)*(.856+.164*d.build+quality*.27)*
+ const quality=physicalQuality(d),axes=split?inheritedAxes(dna):null;
+ const bodyQuality=axes?.body??quality,crownQuality=axes?.crown??quality;
+ const size=(life.size??1)*(.856+.164*d.build+bodyQuality*.27)*
    (.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?.89:1);
  const g={unit:spec.size*size,version:2,seed,dna,sex,tier:0,potential:0,coat:pigment(spec,d),size,
   age:Math.floor(age*10)/10,maturity,vigor,health,nutrition,month,year:year-(month<3?1:0),
@@ -38,7 +47,7 @@ export function geometryFirstGenes(spec,seed,life={}){
   frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
  g.score=Math.round(85*Math.cbrt(g.kg/mass)**2);
  if(spec.type==="mane"&&!female){
-  g.mane=(.7+quality*.63+.15*r())*maturity;
+  g.mane=(.7+bodyQuality*.63+.15*r())*maturity;
   g.maneColor=["#321d15","#5b341a","#945529","#b07938"][Math.floor(r()*4)];
   g.score=Math.round(g.score*(.61+.49*g.mane));
  }
@@ -48,8 +57,8 @@ export function geometryFirstGenes(spec,seed,life={}){
  // Explicit candidate only; existing generator-v1 residents stay unchanged.
  if(life.permanentMorph===1&&length&&spec.type!=="deer"&&!(female&&["Impala","Kudu","Waterbuck","Lechwe","Sitatunga"].includes(spec.name)))g.permanentMorph=1;
  if(life.antlerMorph===1&&["Mule","Elk","Moose"].includes(spec.name)&&!female)g.antlerMorph=1;
- develop(spec,g,d,length,quality,condition);
+ develop(spec,g,d,length,crownQuality,condition);
  // Compatibility fields remain in the old 0–4 range, not V4 rarity.
  if(!validGenes(g))return null;
- return {generatorVersion:GEOMETRY_GENERATOR_VERSION,genes:g};
+ return {generatorVersion:split?wildlifeRevision:GEOMETRY_GENERATOR_VERSION,genes:g};
 }
