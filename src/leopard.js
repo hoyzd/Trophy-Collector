@@ -272,8 +272,11 @@ export function leopard(asset,scene,spec,boss,genes){
   stage.add(animal.root);
   stage.updateMatrixWorld(true);
   let state;
-  try{state=animal.pose(dt,Math.max(0,a.velocity??0)/appearance.unit,mode,false);}
-  finally{actor.add(animal.root);}
+  try{
+   if(!Number.isFinite(dt)||dt<0||dt>1)throw Error("Invalid leopard field interval");
+   const steps=Math.max(1,Math.ceil(dt/.125)),step=dt/steps,speed=Math.max(0,a.velocity??0)/appearance.unit;
+   for(let i=0;i<steps;i++)state=animal.pose(step,speed,mode,false);
+  }finally{actor.add(animal.root);}
   groundRig(a,height);
   mesh.skeleton.update();
   let min=Infinity;
