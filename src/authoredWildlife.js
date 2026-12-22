@@ -126,7 +126,15 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   neck.rotation.z=.014*Math.sin(clock*1.5)-cfg.graze*feeding-.07*bedding+.05*alert;
   head.rotation.z=(bird?.41:.54)*feeding+.016*Math.cos(clock*2)-.04*alert;
   head.rotation.y=.15*Math.sin(clock*.86)*(1-movement)*(1-feeding);
-  if(bird){mid.rotation.z=-.83*feeding+.05*Math.sin(clock*1.1);upper.rotation.z=-.60*feeding+.035*Math.cos(clock*.8);head.rotation.z=.59*feeding+.025*Math.cos(clock*1.9);}
+  if(bird){
+   // A running bird leans its neck into travel without curling its head
+   // like a feeding bird. Distribute bend over the articulated neck.
+   const running=run*movement*(1-feeding)*(1-bedding);
+   neck.rotation.z=-.80*feeding-.36*running-.12*bedding+.05*alert+.014*Math.sin(clock*1.5);
+   mid.rotation.z=-.78*feeding-.15*running+.045*Math.sin(clock*1.1)*(1-running);
+   upper.rotation.z=-.91*feeding+.19*running+.035*Math.cos(clock*.8);
+   head.rotation.z=.40*feeding+.24*running+.025*Math.cos(clock*1.9);
+  }
   if(tail){tail.rotation.y=.12*Math.sin(clock*2.5)+.08*movement*Math.sin(wave);tail.rotation.z=(bird?.09:buff?.13:.17)*Math.sin(clock*2);}
   if(brush)brush.rotation.y=.19*Math.sin(clock*3-1);
   for(const [i,ear] of ears.entries())ear.rotation.y=(i?1:-1)*(.12*alert+.16*Math.max(0,Math.sin(clock*2+i))**8);
