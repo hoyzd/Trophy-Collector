@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {emptyStock} from "../src/inventory.js";
 import {scopeWorkspace, commitScopeSelection, renderScopeWorkspace} from "../src/v4ArmoryOptics.js";
-import {selectedScope,validMounts} from "../src/supplies.js";
+import {selectedScope,validMounts,scopeFits,selectOwnedScope} from "../src/supplies.js";
 const account=()=>({harvests:[],stock:emptyStock(),gear:[[0,0,0,0],[0,0,0,0]],gun:0,xp:4000,credits:20000});
 test("preview is read-only and shows exact specialist optical stops",()=>{
   const a=account(),before=JSON.stringify(a),v=scopeWorkspace(a,0,"scope5");
@@ -39,7 +39,9 @@ test("locks, insufficient credits, campaign and unowned gun cannot mutate state"
 test("shotgun standard sight preserves its existing 2x stop",()=>{
   const a=account();a.gear[8]=[0,0,0,0];
   assert.deepEqual(scopeWorkspace(a,8).current.powers,[2]);
-  assert.deepEqual(scopeWorkspace(a,8,"scope4").candidate.powers,[18,21,24]);
+  assert.deepEqual(scopeWorkspace(a,8,"scope4").candidate.powers,[2]);
+  assert.ok(!scopeWorkspace(a,8).cards.some(c=>c.id==="scope4"));
+  assert.equal(commitScopeSelection(a,8,"scope4"),false);
 });
 test("render exposes selected card, explicit commit, lock and exact range",()=>{
   const a=account(),html=renderScopeWorkspace(scopeWorkspace(a,0,"scope5"));
@@ -47,4 +49,13 @@ test("render exposes selected card, explicit commit, lock and exact range",()=>{
   assert.ok(html.includes("28× / 32× / 36×"));assert.ok(html.includes("Buy &amp; mount"));
   a.xp=0;assert.ok(renderScopeWorkspace(scopeWorkspace(a,0,"scope5")).includes('data-action="opticCommit" disabled'));
   assert.equal(renderScopeWorkspace(null),"");
+});
+
+test("fictional model compatibility preserves owned legacy items and rejects incompatible mounts",()=>{
+  const a=account();a.gear[8]=[0,0,0,0];a.gear[9]=[0,0,0,0];a.stock.scope5=1;a.stock.scope1=1;a.mounts={8:"scope5"};
+  assert.equal(validMounts(a),true);assert.equal(selectedScope(a,8),"");assert.equal(a.stock.scope5,1);
+  assert.equal(selectedScope(a,9),"");assert.equal(scopeFits(99,"scope1"),false);
+  assert.equal(scopeFits(0,"scope5"),true);assert.equal(scopeFits(1,"scope5"),false);
+  const before=JSON.stringify(a);assert.equal(commitScopeSelection(a,8,"scope5"),false);assert.equal(selectOwnedScope(a,9,"scope1"),false);assert.equal(JSON.stringify(a),before);
+  assert.equal(selectOwnedScope(a,8,"scope1"),true);assert.equal(selectedScope(a,8),"scope1");assert.equal(a.credits,20000);
 });
