@@ -1,10 +1,10 @@
 name: Authored wildlife visual and runtime review
 on:
   push:
-    branches: ["v4/authored-buffalo-bushpig-ostrich-8c1f6c4", "v4/authored-anatomy-refinement-71451d2"]
-    paths: ["dev/build-authored-wildlife.mjs", "dev/authoredWildlife.mjs", "src/authoredWildlife.js", "src/wildlife.js", "src/build.js", "src/assets/*-v2.glb", "test/authored-wildlife.py", ".github/workflows/authored-wildlife.yml"]
+    branches: ["main", "v4/authored-buffalo-bushpig-ostrich-8c1f6c4", "v4/authored-anatomy-refinement-71451d2"]
+    paths: ["dev/build-authored-wildlife.mjs", "dev/authoredWildlife.mjs", "src/authoredWildlife.js", "src/wildlife.js", "src/build.js", "sw.js", "src/assets/README.md", "src/assets/*-v2.glb", "test/authored-wildlife.py", "test/assets.test.js", "test/authored-generation.test.js", ".github/workflows/authored-wildlife.yml"]
   pull_request:
-    paths: ["dev/build-authored-wildlife.mjs", "dev/authoredWildlife.mjs", "src/authoredWildlife.js", "src/assets/buffalo-v2.glb", "src/assets/bushpig-v2.glb", "src/assets/ostrich-v2.glb", "test/authored-wildlife.py", ".github/workflows/authored-wildlife.yml"]
+    paths: ["dev/build-authored-wildlife.mjs", "dev/authoredWildlife.mjs", "src/authoredWildlife.js", "src/wildlife.js", "src/build.js", "sw.js", "src/assets/README.md", "src/assets/buffalo-v2.glb", "src/assets/bushpig-v2.glb", "src/assets/ostrich-v2.glb", "test/authored-wildlife.py", "test/assets.test.js", "test/authored-generation.test.js", ".github/workflows/authored-wildlife.yml"]
 concurrency:
   group: authored-wildlife-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
