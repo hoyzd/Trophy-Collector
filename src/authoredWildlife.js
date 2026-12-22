@@ -135,12 +135,12 @@ export function authoredWildlife(asset,scene,spec,boss,g){
  function fieldPose(a,dt,trail,t,height){
   if(disposed)throw Error("Disposed authored rig");
   if(!Number.isFinite(dt)||dt<0||dt>1)throw Error("Invalid field interval");
-  const stationary=["watch","graze","drink","feed","rest","alert"].includes(a.mode);
+  const stationary=["watch","drink","feed","rest","alert"].includes(a.mode);
   const speed=stationary?0:Math.max(0,a.velocity||0)/unit,run=smoothstep(speed,.7,2.4),stride=cfg.stride+(bird?.66:.44)*run,stance=.64-.22*run;
-  movement=damp(movement,speed>0?1:0,9,dt);feeding=damp(feeding,["graze","drink","feed"].includes(a.mode)?1:0,4,dt);bedding=damp(bedding,a.mode==="rest"?1:0,4,dt);alert=damp(alert,["alert","flee","charge"].includes(a.mode)?1:0,5,dt);
+  movement=damp(movement,speed>0?1:0,9,dt);feeding=damp(feeding,["graze","drink","feed"].includes(a.mode)&&!a.grazeScan?1:0,4,dt);bedding=damp(bedding,a.mode==="rest"?1:0,4,dt);alert=damp(alert,["alert","flee","charge"].includes(a.mode)?1:0,5,dt);
   injury=damp(injury,a.hurt>0?1:0,12,dt);
   const prior=phase;phase+=speed*dt/Math.max(.22,stride*length);const wave=phase*Math.PI*2,clock=t+(a.phase||0);
-  const dip=movement*.022*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+cfg.feedDip*feeding+injury*.055;
+  const dip=movement*.022*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+cfg.feedDip*feeding*(1-.85*movement)+injury*.055;
   spine.position.y=rest-dip;
   const contacts=[];
   for(const [i,leg] of legs.entries()){

@@ -27,7 +27,7 @@ export function pose(a,dt,speed=0,height=flat,contact){
   const scale=root.scale.x,local=speed/scale;
   const gait=a.routine?visitorGait(spec.type,local):null;
   const stride=y*(gait?.stride??(local>2?1.56:1.02)),blend=1-Math.exp(-6*dt);
-  const activity=mode==="graze"||mode==="drink"||mode==="feed";
+  const activity=mode==="graze"&&!a.grazeScan||mode==="drink"||mode==="feed";
   a.phase=(a.phase||0)+dt*(1.7+.36/scale);
   a.gait=(a.gait||0)+local*dt/stride;
   a.walk=lerp(a.walk||0,speed>0?1:0,blend);
@@ -42,7 +42,7 @@ export function pose(a,dt,speed=0,height=flat,contact){
     ["elephant","hippo","rhino","pig"].includes(spec.type)?-.74:-1.86;
   neck.rotation.z=lerp(neck.rotation.z,a.feed*bow+(a.stalk?-.21:mode==="alert"?.21:mode==="spar"?-.93+.14*Math.sin(t*5):mode==="rub"?-.62+.21*Math.sin(t*6):.056*Math.sin(t)),blend);
   head.rotation.z=lerp(head.rotation.z,-neck.rotation.z*.51+(activity?.08*Math.sin(4*t):0),blend);
-  head.rotation.y=lerp(head.rotation.y,mode==="rub"?.4*Math.sin(t*5):(mode==="watch"?.52:.095)*Math.sin(t*.87),blend);
+  head.rotation.y=lerp(head.rotation.y,mode==="rub"?.4*Math.sin(t*5):((mode==="watch"||a.grazeScan)?.52:.095)*Math.sin(t*.87),blend);
   const attentive=gait&&(mode==="watch"||mode==="alert");
   a.ears.forEach((ear,i)=>ear.rotation.y=.34*Math.sin(3*t+i)*Math.pow(Math.max(0,Math.sin(t+i)),5)
     +(attentive?(i?1:-1)*.18:0));

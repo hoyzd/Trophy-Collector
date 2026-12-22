@@ -121,7 +121,7 @@ export function farmPose(a, w, dt, trail, t, height=level) {
     a.mode=trip.spar?"spar":"social";
     a.head.rotation.y+=.17*Math.sin(3*t+a.phase);
     if(trip.spar)a.neck.rotation.z-=.22+.12*Math.sin(5*t);
-  }else if(q.scanning)a.head.rotation.y+=.45*Math.sin(t*1.8+a.phase);
+  }else if(q.scanning||q.grazeScan)a.head.rotation.y+=.45*Math.sin(t*1.8+a.phase);
 }
 
 // The reserve AI owns movement and transitions. Reuse the farm skeleton
@@ -175,14 +175,14 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
     a.bankTurn=T.MathUtils.damp(a.bankTurn??0,sip?1:0,5,dt);
     a.root.rotation.y+=T.MathUtils.lerp(tangent,-trip.dir*1.22,a.bankTurn);
   }
-  const eat=trip.ate && q.resting;
+  const eat=(trip.ate && (q.resting||!farm&&mode==="graze")||farm&&q.grazing) && !a.grazeScan&&!q.grazeScan;
   if(!mode){
     if(eat)a.mode="feeding";
     if(sip)a.mode="drinking";
     if(alert)a.mode="alert";
   }
   let feed = (trip.rest||trip.rise?0:1-a.watching)*
-    (1 - a.walking) *
+    (q.grazeScan?0:1) * (1 - a.walking*(eat&&(!farm||q.grazing)?.25:1)) *
     (eat||sip ? .96+.04*Math.sin(t*3+a.phase) :
       smooth(Math.sin(t*(farm?.36:.95)+a.phase),-.26,.44)*(trip.decision==="graze"||trip.site===0||trip.site===4?1:.3));
   if(mode){

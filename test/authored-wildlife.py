@@ -146,6 +146,23 @@ with sync_playwright() as p:
       if(transitionLow<-.10)throw Error("Pose transition ground penetration "+transitionLow);
       transition.dispose();
       rows.push({label:"Rest-to-run transition",transitionLow});
+      // Actual slow grazing must articulate the feet while the head is down,
+      // then lift the head on the AI's individual scan interval.
+      const grazer=build(new T.Scene(),spec,false,transitionGenes);
+      Object.assign(grazer,{spec,genes:transitionGenes,mode:"graze",velocity:.28,phase:0,hurt:0,impacts:[],dir:1});
+      const gm=grazer.meshes[0],foot=gm.skeleton.bones.find(b=>b.name==="HindLFoot"),trailPoints=[];
+      let min=Infinity,max=-Infinity;
+      for(let i=0;i<180;i++){
+        grazer.fieldPose(grazer,1/60,{step(){trailPoints.push(i)}},i/60,()=>0);
+        min=Math.min(min,foot.rotation.z);max=Math.max(max,foot.rotation.z);
+      }
+      const down=grazer.head.getWorldPosition(new T.Vector3()).y/transitionGenes.unit;
+      if(max-min<.015||!trailPoints.length)throw Error("Moving grazing has frozen feet");
+      Object.assign(grazer,{velocity:0,grazeScan:true});
+      for(let i=0;i<90;i++)grazer.fieldPose(grazer,1/60,null,3+i/60,()=>0);
+      const up=grazer.head.getWorldPosition(new T.Vector3()).y/transitionGenes.unit;
+      if(up<down+.15)throw Error("Grazing scan does not raise head");
+      grazer.dispose();rows.push({label:"Moving grazing and scan",footRange:max-min,contacts:trailPoints.length,down,up});
       // Multiple animals share immutable geometry, not bone or pigment state.
       const herdScene=new T.Scene(),firstGenes=genetics(spec,"11".repeat(16),0,false,{sex:"Male",months:84}),secondGenes=genetics(spec,"22".repeat(16),0,false,{sex:"Female",months:72});
       firstGenes.coat="Natural";secondGenes.coat="Albino";

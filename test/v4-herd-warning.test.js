@@ -30,3 +30,24 @@ test("injured or departing animals cannot be recruited into a new pursuit",()=>{
  const cat=actor("Lion",-6),prey=actor("Impala",0);prey.departing=true;
  stalking([cat,prey],1,[],habitat);assert.equal(cat.stalk,undefined);
 });
+
+test("warning relays use the earliest route regardless of resident order",()=>{
+ const source=actor("Impala",0,-20),slow=actor("Impala",0,-13);
+ const fast=actor("Impala",4,-20),target=actor("Impala",7,-15);
+ const expected=.36+.055*(4+Math.hypot(3,5));
+ const first=herdWarning([source,slow,fast,target],source,1,[]);
+ const second=herdWarning([target,fast,slow,source],source,1,[]);
+ assert.equal(first.filter(x=>x.actor===target).length,1);
+ assert.ok(Math.abs(first.find(x=>x.actor===target).delay-expected)<1e-9);
+ assert.deepEqual(first,second);
+ assert.deepEqual(first.map(x=>x.actor),[fast,slow,target]);
+});
+test("blocked shortest relay uses a viable slower route without duplicate alerts",()=>{
+ const source=actor("Impala",0,-20),slow=actor("Impala",0,-13);
+ const fast=actor("Impala",4,-20),target=actor("Impala",7,-15);
+ const obstacle={x:5.5,z:-17.5,r:.5};
+ const result=herdWarning([source,slow,fast,target],source,1,[obstacle]);
+ const expected=.36+.055*(7+Math.hypot(7,2));
+ assert.equal(result.filter(x=>x.actor===target).length,1);
+ assert.ok(Math.abs(result.find(x=>x.actor===target).delay-expected)<1e-9);
+});

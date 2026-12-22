@@ -145,7 +145,7 @@ export function hoofed(asset,scene,spec,boss,g){
     const speed=a.velocity/g.unit,run=smoothstep(speed,.89,2.3);
     const stride=moose?.76+.49*run:giraffe?.72+.64*run:elk?.68+.54*run:okapi?.65+.48*run:hog?.64+.45*run:bull?.71+.53*run:.76+.55*run,stance=.62-.22*run;
     motion=damp(motion,speed>0?1:0,10,dt);
-    feeding=damp(feeding,a.mode==="graze"||a.mode==="drink"?1:0,4,dt);
+    feeding=damp(feeding,a.mode==="graze"&&!a.grazeScan||a.mode==="drink"?1:0,4,dt);
     drinking=damp(drinking,a.mode==="drink"?1:0,4,dt);
     alert=damp(alert,a.mode==="alert"||a.mode==="flee"?1:0,6,dt);
     const prior=cycle;
