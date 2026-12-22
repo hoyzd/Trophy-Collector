@@ -50,3 +50,19 @@ if len(sys.argv)>3:
     for k in ['TEXCOORD_0','JOINTS_0','WEIGHTS_0','COLOR_0']:assert np.array_equal(nr(na[k]),r(a[k]))
     assert nd['nodes']==d['nodes'] and nd['animations']==d['animations']
     print('PASS localized 330-vertex crest refinement, same measured roots, ears, topology, rig, UV, skin and clips')
+if len(sys.argv)>4:
+    import io
+    from PIL import Image
+    eyepath=Path(sys.argv[4]);ed,eb,er=read_glb(eyepath);em=ed['meshes'][0]['primitives'][0];ea=em['attributes'];ep=er(ea['POSITION']);ef=er(em['indices']).reshape(-1,3).astype(int);ei=er(ea['JOINTS_0']);ew=er(ea['WEIGHTS_0'])
+    before=nr(na['POSITION']);assert len(ep)==len(before)+292 and np.array_equal(ep[:len(before)],before)
+    assert np.array_equal(ef[:len(nr(nd['meshes'][0]['primitives'][0]['indices']).reshape(-1,3))],nr(nd['meshes'][0]['primitives'][0]['indices']).reshape(-1,3))
+    assert np.all(ei[len(before):,0]==2) and np.all(ew[len(before):,0]==1)
+    for lo in [len(before),len(before)+146]:
+        hi=lo+146;faces=ef[np.all((ef>=lo)&(ef<hi),axis=1)];assert len(faces)==288
+        edge=Counter(tuple(sorted((int(a),int(b)))) for tri in faces for a,b in zip(tri,np.roll(tri,-1)));assert all(x==2 for x in edge.values())
+    def image(doc,buf,index):
+        view=doc['bufferViews'][doc['images'][index]['bufferView']];o=view.get('byteOffset',0);return np.array(Image.open(io.BytesIO(buf[o:o+view['byteLength']])).convert('RGB'))
+    for index in range(3):
+        a=image(nd,nb,index);b=image(ed,eb,index);scale=1 if index==0 else 2;x,y=540//scale,20//scale;size=64//scale;mask=np.ones(a.shape[:2],bool);mask[y:y+size,x:x+size]=False;assert np.array_equal(a[mask],b[mask]);assert np.any(a[~mask]!=b[~mask])
+    assert ed['asset']['extras']['reviewRootsHeadCm']==nd['asset']['extras']['reviewRootsHeadCm']
+    print('PASS two closed source-surface eye shells, actual head-joint attachment, unchanged old body geometry and all texture pixels outside verified original tile')

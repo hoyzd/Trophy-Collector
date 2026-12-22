@@ -1,3 +1,4 @@
+import {formation} from "./trophy.js";
 import {crownBreakdown} from "./v4CrownMeasure.js";
 import {renderedCrown} from "./v4RenderedCrown.js";
 import {capturePhenotype} from "./v4Phenotype.js";
@@ -18,6 +19,14 @@ export function archivePhenotype(report,spec,rendered){
     (report.bodyVersion!==undefined&&rendered.bodyVersion!==report.bodyVersion))return null;
  let phenotype=capturePhenotype(spec,report.genes,rendered);
  if(!phenotype)return null;
+ // Staged permanent Bighorn geometry cannot silently change its age-linked
+ // annuli, measured roots, or path between encounter and restored archive.
+ // Future recorded damage will require its own validated additive revision.
+ if(report.genes.bighornHornRevision!==undefined){
+  if(spec?.name!=="Bighorn sheep"||report.genes.bighornHornRevision!==1)return null;
+  const expected=capturePhenotype(spec,report.genes,{bodyVersion:rendered.bodyVersion,parts:formation(spec,report.genes)});
+  if(!expected||!same(phenotype.parts,expected.parts))return null;
+ }
  if(rendered.body!==undefined){
   phenotype=captureBodyDimensions(phenotype,{...rendered.body,identity:rendered.identity,bodyVersion:rendered.bodyVersion});
   if(!phenotype)return null;
@@ -33,6 +42,11 @@ export function validArchivedPhenotype(report,spec){
  if(!p||!g||p.identity!==g.seed||p.species!==spec?.name||
     (report.bodyVersion!==undefined&&p.bodyVersion!==report.bodyVersion))return false;
  let expected=capturePhenotype(spec,g,{bodyVersion:p.bodyVersion,parts:p.parts,coat:p.surface?.coat,marks:p.marks});
+ if(g.bighornHornRevision!==undefined){
+  if(spec.name!=="Bighorn sheep"||g.bighornHornRevision!==1)return false;
+  const canonical=capturePhenotype(spec,g,{bodyVersion:p.bodyVersion,parts:formation(spec,g)});
+  if(!canonical||!same(canonical.parts,p.parts))return false;
+ }
  if(expected&&p.body!==undefined)expected=captureBodyDimensions(expected,{...p.body,identity:p.identity,bodyVersion:p.bodyVersion});
  return !!expected&&same(p,expected);
 }

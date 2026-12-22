@@ -1,3 +1,5 @@
+import {candidateMammalShape} from "../src/v4ExpansionMammalShape.js";
+import {archivePhenotype,validArchivedPhenotype,packArchivedPhenotype,restoreArchivedPhenotype} from "../src/v4PhenotypeArchive.js";
 import calibration from "../dev/model-intake/bighorn-review/rarity-report.json" with {type:"json"};
 import test from 'node:test';import assert from 'node:assert/strict';
 import {genetics,validGenes,trophyScoreCutoffs} from '../src/genetics.js';
@@ -14,6 +16,7 @@ test('Bighorn review horns are permanent, sex specific and grow on the same indi
  const young=gene('Male',6),adult=gene('Male',96),ewe=gene('Female',60),winter=gene('Male',96,0);
  for(const g of [young,adult,ewe,winter]){assert.ok(validGenes(g));assert.equal(g.seed,seed);assert.equal(g.dna,adult.dna);assert.equal(g.stage,'Permanent');assert.deepEqual(measure(formation(spec,g)),g.metrics);}
  assert.ok(young.length<ewe.length&&ewe.length<adult.length*.4);
+ assert.ok(candidateMammalShape(spec.name,adult).neckWidth>candidateMammalShape(spec.name,ewe).neckWidth);
  assert.deepEqual(formation(spec,adult),formation(spec,winter));
  const m=formation(spec,adult),f=formation(spec,ewe),y=formation(spec,young);
  assert.ok(m[0].turns>.9&&f[0].turns<.3&&y[0].turns<.4);
@@ -40,4 +43,13 @@ test('review-only Bighorn population identity remains exact across JSON restore'
 test('Bighorn calibrated geometry-first rarity thresholds stay exceptional by sex/revision',()=>{
  assert.equal(calibration.length,4);
  for(const row of calibration){const g=genetics(spec,seed,row.revision==='legacy'?1:0,false,{months:96,sex:row.sex,month:5,generatorVersion:row.revision==='inherited'?wildlifeRevision:null});assert.deepEqual(trophyScoreCutoffs(spec,g),row.cutoffs);assert.equal(row.samples,65536);assert.ok(row.counts.every((n,i)=>n>0&&n<=Math.floor(row.samples*[.005,.0005,.0001][i])));assert.equal(Object.values(row.histogram).reduce((a,b)=>a+b,0),row.samples);}
+});
+
+test('actual review path archive rejects altered Bighorn permanent horn ring or geometry',()=>{
+ const g=gene('Male',96),parts=formation(spec,g),report={genes:g,bodyVersion:'bighorn-review-3'};
+ const archived=archivePhenotype(report,spec,{bodyVersion:report.bodyVersion,identity:g.seed,recovered:true,parts});
+ assert.ok(archived&&validArchivedPhenotype(archived,spec));
+ assert.deepEqual(restoreArchivedPhenotype(JSON.parse(JSON.stringify(packArchivedPhenotype(archived,spec))),spec),archived);
+ const forged=JSON.parse(JSON.stringify(archived));forged.phenotype.parts[0].annuli[0]+=.001;assert.equal(validArchivedPhenotype(forged,spec),false);
+ assert.equal(archivePhenotype(report,spec,{bodyVersion:report.bodyVersion,identity:g.seed,recovered:true,parts:[{...parts[0],turns:parts[0].turns-.03},parts[1]]}),null);
 });

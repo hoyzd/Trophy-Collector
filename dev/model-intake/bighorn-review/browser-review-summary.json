@@ -816,5 +816,436 @@
     "violations": 0,
     "visualAcceptance": false,
     "actualHardware": "software WebGL Chrome headless, touch/landscape emulation"
+  },
+  {
+    "kind": "v4-real-eyes-inherited-neck-dimorphism-and-canonical-render-stamp",
+    "samples": [
+      {
+        "fixture": "Adult male",
+        "width": 844,
+        "height": 390,
+        "sha": "dfbdb8075e8d5c674eec1995c545f4d8c4c91709ff4b93f6412b3eb18fc299a1",
+        "site": 1,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "abababababababababababababababab",
+        "age": 8,
+        "sex": "Male",
+        "pathMetrics": {
+          "length": 88.8,
+          "spread": 27.5,
+          "mass": 55.5,
+          "points": 0,
+          "longest": 0,
+          "total": 172,
+          "difference": 5.5,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              88.8,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              83.2,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          88.75376818947012,
+          83.21274862250407
+        ],
+        "turns": 1.0450086901960784,
+        "annuli": [
+          0.15833915899489598,
+          0.22330360461343227,
+          0.3044700970478662,
+          0.3983481694929467,
+          0.5029743504022601,
+          0.6170486173411156,
+          0.7396304891189486
+        ],
+        "steps": 17,
+        "violations": 0,
+        "worstZone": 1.58921916363619,
+        "frames": 90,
+        "perStage": {
+          "Walk": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.305176199824458
+          },
+          "Run": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.58921916363619
+          },
+          "Alert": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.292656127151058
+          }
+        }
+      },
+      {
+        "fixture": "Adult female",
+        "width": 844,
+        "height": 390,
+        "sha": "dfbdb8075e8d5c674eec1995c545f4d8c4c91709ff4b93f6412b3eb18fc299a1",
+        "site": 1,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+        "age": 5,
+        "sex": "Female",
+        "pathMetrics": {
+          "length": 23.9,
+          "spread": 26.7,
+          "mass": 11.8,
+          "points": 0,
+          "longest": 0,
+          "total": 46.6,
+          "difference": 1.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              23.9,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              22.7,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          23.899751357362252,
+          22.67758368010734
+        ],
+        "turns": 0.27977098039215686,
+        "annuli": [
+          0.1950817103442296,
+          0.32230520236850035,
+          0.4812580650390292,
+          0.665104722810904
+        ],
+        "steps": 20,
+        "violations": 0,
+        "worstZone": 1.5802350980606101,
+        "frames": 90,
+        "perStage": {
+          "Walk": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.3039577709354877
+          },
+          "Run": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.5802350980606101
+          },
+          "Alert": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.3784248504798302
+          }
+        }
+      },
+      {
+        "fixture": "Juvenile",
+        "width": 844,
+        "height": 390,
+        "sha": "dfbdb8075e8d5c674eec1995c545f4d8c4c91709ff4b93f6412b3eb18fc299a1",
+        "site": 1,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "age": 0.5,
+        "sex": "Male",
+        "pathMetrics": {
+          "length": 10.5,
+          "spread": 15.6,
+          "mass": 7.5,
+          "points": 0,
+          "longest": 0,
+          "total": 20.4,
+          "difference": 0.6,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              10.5,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              9.9,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          10.500971270203696,
+          9.944213891485244
+        ],
+        "turns": 0.22766294214246074,
+        "annuli": [],
+        "steps": 23,
+        "violations": 0,
+        "worstZone": 1.5634677561505514,
+        "frames": 90,
+        "perStage": {
+          "Walk": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.3053307235399414
+          },
+          "Run": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.5634677561505514
+          },
+          "Alert": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.4308378518875944
+          }
+        }
+      },
+      {
+        "fixture": "Adult male",
+        "width": 568,
+        "height": 320,
+        "sha": "dfbdb8075e8d5c674eec1995c545f4d8c4c91709ff4b93f6412b3eb18fc299a1",
+        "site": 1,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "abababababababababababababababab",
+        "age": 8,
+        "sex": "Male",
+        "pathMetrics": {
+          "length": 88.8,
+          "spread": 27.5,
+          "mass": 55.5,
+          "points": 0,
+          "longest": 0,
+          "total": 172,
+          "difference": 5.5,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              88.8,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              83.2,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          88.75376818947012,
+          83.21274862250407
+        ],
+        "turns": 1.0450086901960784,
+        "annuli": [
+          0.15833915899489598,
+          0.22330360461343227,
+          0.3044700970478662,
+          0.3983481694929467,
+          0.5029743504022601,
+          0.6170486173411156,
+          0.7396304891189486
+        ],
+        "steps": 17,
+        "violations": 0,
+        "worstZone": 1.58921916363619,
+        "frames": 90,
+        "perStage": {
+          "Walk": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.305176199824458
+          },
+          "Run": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.58921916363619
+          },
+          "Alert": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.292656127151058
+          }
+        }
+      },
+      {
+        "fixture": "Adult female",
+        "width": 568,
+        "height": 320,
+        "sha": "dfbdb8075e8d5c674eec1995c545f4d8c4c91709ff4b93f6412b3eb18fc299a1",
+        "site": 1,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+        "age": 5,
+        "sex": "Female",
+        "pathMetrics": {
+          "length": 23.9,
+          "spread": 26.7,
+          "mass": 11.8,
+          "points": 0,
+          "longest": 0,
+          "total": 46.6,
+          "difference": 1.2,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              23.9,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              22.7,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          23.899751357362252,
+          22.67758368010734
+        ],
+        "turns": 0.27977098039215686,
+        "annuli": [
+          0.1950817103442296,
+          0.32230520236850035,
+          0.4812580650390292,
+          0.665104722810904
+        ],
+        "steps": 20,
+        "violations": 0,
+        "worstZone": 1.5802350980606101,
+        "frames": 90,
+        "perStage": {
+          "Walk": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.3039577709354877
+          },
+          "Run": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.5802350980606101
+          },
+          "Alert": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.3784248504798302
+          }
+        }
+      },
+      {
+        "fixture": "Juvenile",
+        "width": 568,
+        "height": 320,
+        "sha": "dfbdb8075e8d5c674eec1995c545f4d8c4c91709ff4b93f6412b3eb18fc299a1",
+        "site": 1,
+        "actualTerrain": true,
+        "position": {
+          "x": 0,
+          "z": -22
+        },
+        "geneticReview": true,
+        "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "age": 0.5,
+        "sex": "Male",
+        "pathMetrics": {
+          "length": 10.5,
+          "spread": 15.6,
+          "mass": 7.5,
+          "points": 0,
+          "longest": 0,
+          "total": 20.4,
+          "difference": 0.6,
+          "segments": [
+            [
+              -1,
+              "Horn",
+              10.5,
+              false
+            ],
+            [
+              1,
+              "Horn",
+              9.9,
+              false
+            ]
+          ]
+        },
+        "renderedLengths": [
+          10.500971270203696,
+          9.944213891485244
+        ],
+        "turns": 0.22766294214246074,
+        "annuli": [],
+        "steps": 23,
+        "violations": 0,
+        "worstZone": 1.5634677561505514,
+        "frames": 90,
+        "perStage": {
+          "Walk": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.3053307235399414
+          },
+          "Run": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.5634677561505514
+          },
+          "Alert": {
+            "frames": 30,
+            "violations": 0,
+            "maxZone": 1.4308378518875944
+          }
+        }
+      }
+    ],
+    "frames": 540,
+    "violations": 0,
+    "visualAcceptance": false,
+    "actualHardware": "software WebGL Chrome headless, touch/landscape emulation"
   }
 ]

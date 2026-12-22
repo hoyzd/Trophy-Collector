@@ -1,0 +1,66 @@
+{
+  "candidateRevision": "bighorn-review-4",
+  "baselineSha256": "0875e836ccc8fed45647d6746ce019178a52c0061270e1c06dbe5c117449994b",
+  "sourceSha256": "64136bbc43fcfb3ca09e1e97546e1de9ab7413721a8c95a6f1a9e5b77d98928d",
+  "eyes": [
+    {
+      "centerM": [
+        0.4157962524515166,
+        0.8347750232082861,
+        -0.07309131105719538
+      ],
+      "outwardNormal": [
+        0.6862346145282118,
+        -0.11243881583682187,
+        -0.7186372983059882
+      ],
+      "sourceTriangle": [
+        8152,
+        8153,
+        8371
+      ],
+      "vertices": 146,
+      "triangles": 288,
+      "radiusM": [
+        0.012,
+        0.0068
+      ],
+      "maximumCornealRiseM": 0.0021
+    },
+    {
+      "centerM": [
+        0.41162824353065275,
+        0.8299241856389183,
+        0.07779426870351394
+      ],
+      "outwardNormal": [
+        0.6169427877475868,
+        0.14511302904226478,
+        0.7735139335838851
+      ],
+      "sourceTriangle": [
+        10190,
+        10191,
+        10266
+      ],
+      "vertices": 146,
+      "triangles": 288,
+      "radiusM": [
+        0.012,
+        0.0068
+      ],
+      "maximumCornealRiseM": 0.0021
+    }
+  ],
+  "unusedAtlasTilePx": [
+    540,
+    20,
+    64,
+    64
+  ],
+  "oldPixelsUnchanged": true,
+  "reviewOnly": true,
+  "visualAcceptance": false,
+  "liveRegistration": false,
+  "sha256": "dfbdb8075e8d5c674eec1995c545f4d8c4c91709ff4b93f6412b3eb18fc299a1"
+}

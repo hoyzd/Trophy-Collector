@@ -18,6 +18,7 @@ with sync_playwright() as pw:
       const {skin}=await import('/src/bone.js'),{measure,formation}=await import('/src/trophy.js');
       const {genetics,validGenes}=await import('/src/genetics.js'),{expansionSpeciesReview}=await import('/src/v4ExpansionSpeciesReview.js');
       const {bighornReviewAxes}=await import('/src/v4BighornReviewHorn.js'),{capturePhenotype}=await import('/src/v4Phenotype.js');
+      const {stampRenderedCrown,renderedCrown}=await import('/src/v4RenderedCrown.js');
       const {makeEdgeProbe}=await import('/test/phase7-rig-review.js'),{world}=await import('/src/world.js');
       const {regionSlot}=await import('/src/v4RegionSlots.js'),{loadExpansionScenery}=await import('/src/assets.js');
       const {visitorWeather}=await import('/src/v4Habitat.js'),{navigationSegmentClear}=await import('/src/v4Navigation.js');
@@ -52,7 +53,9 @@ with sync_playwright() as pw:
         const parts=genetic?formation(fixtureSpec,genes):expansionPermanentPair(name,{development:length,symmetry:.95,girth:1,curve:1,width:1},{'-1':roots[0],'1':roots[1]});
         const horns=new T.Group(),axes=genetic?bighornReviewAxes(genes):[1,1,1];horns.scale.set(...axes.map(v=>.01/v));a.head.add(horns);
         for(const part of parts)horns.add(new T.Mesh(skin([part],false,false,false),new T.MeshStandardMaterial({color:0xe4cfa8,roughness:.83,vertexColors:true})));
-        const captured=genetic?capturePhenotype(fixtureSpec,genes,{bodyVersion:'bighorn-review-3',parts}):null;
+        if(genetic&&!stampRenderedCrown(horns,fixtureSpec,genes,parts,{source:'fused-sync'}))throw Error('Rendered crown evidence stamp rejected');
+        const proof=genetic?renderedCrown(horns,fixtureSpec,genes):null;
+        const captured=genetic?capturePhenotype(fixtureSpec,genes,{bodyVersion:meta.candidateRevision??'bighorn-review-2',parts:proof?.parts}):null;
         if(genetic&&(!captured||JSON.stringify(captured.metrics)!==JSON.stringify(genes.metrics)))throw Error('Shared measured phenotype mismatch');
         let steps=0,t=0;
         a.root.position.set(q.x,0,q.z);a.root.rotation.y=0;Object.assign(a,{velocity:0,mode:'idle',phase:0,hurt:0,impacts:[]});

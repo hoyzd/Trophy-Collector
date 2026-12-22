@@ -46,7 +46,7 @@ def save(doc, buf, destination):
     destination.write_bytes(struct.pack('<4sIII4s', b'glTF', 2, 28+len(header)+len(buf), len(header), b'JSON')+header+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
 
 
-def skin_diffusion(p, f, i, w, nj, rounds=4, strength=.52):
+def skin_diffusion(p, f, i, w, nj, rounds=4, strength=.52, region_weight=None):
     # Identical physical vertices on UV seams receive identical weights.
     u, inv = np.unique(np.round(p, 5), axis=0, return_inverse=True)
     dense = np.zeros((len(u), nj), dtype=float)
@@ -61,7 +61,7 @@ def skin_diffusion(p, f, i, w, nj, rounds=4, strength=.52):
     x,y,z = u.T
     def smooth(v,a,b):
         t=np.clip((v-a)/(b-a),0,1);return t*t*(3-2*t)
-    blend=(1-smooth(x,-.37,-.28))*smooth(y,.08,.19)*(1-smooth(y,.36,.49))*smooth(np.abs(z),.015,.055)
+    blend=(1-smooth(x,-.37,-.28))*smooth(y,.08,.19)*(1-smooth(y,.36,.49))*smooth(np.abs(z),.015,.055) if region_weight is None else np.clip(region_weight(u,smooth),0,1)
     region=np.flatnonzero(blend>1e-5)
     for _ in range(rounds):
         nxt=dense.copy()
