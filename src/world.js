@@ -1,3 +1,4 @@
+import {expansionWaterSurface} from "./v4ExpansionWaterSurface.js";
 import {cypressKnees,kapokButtressRoots} from "./v4ForestTreeGeometry.js";
 import {sabalPalmCrown,mangrovePropRoots} from "./v4WetlandTreeGeometry.js";
 import {skylineRidges} from "./v4ExpansionSkyline.js";
@@ -158,9 +159,10 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   // Offset patches keep the reflected highlights inexpensive on mobile.
   const boundary=extra?expansionWaterBoundary(extra):[];
   const surfaceGeometry=boundary.length?new T.ShapeGeometry(new T.Shape(boundary.map(([x,z])=>new T.Vector2(x,-z)))):new T.CircleGeometry(1,64);
+  const waterFX=extra?expansionWaterSurface(extra):null;
   let pool = new T.Mesh(
     surfaceGeometry,
-    new T.MeshStandardMaterial({
+    waterFX?.material??new T.MeshStandardMaterial({
       color: wet ? 0x628d84 : 0x958e68,
       roughness: 0.24,
     }),
@@ -519,7 +521,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     }
     water.position.x = Math.sin(t * 0.7) * 0.39;
     motes.position.x = Math.sin(t * 0.24) * 2;
-    pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
+    if(waterFX)waterFX.update(t,skyTarget);else pool.material.roughness = 0.25 + Math.sin(t) * 0.07;
   };
   return Object.assign(animate,{height,obstacles,habitat,texturedSaplings:textured.filter(t=>juvenile(t[3])).length,texturedMaturePines:textured.filter(t=>t[3]===4||t[3]===5).length,texturedCoastalTrees:textured.filter(t=>t[3]===6||t[3]===7).length,texturedForestTrees:textured.filter(t=>t[3]>=8).length,setWeather(sky){if(habitat)skyTarget=sky;},
     blocked(ray,distance){

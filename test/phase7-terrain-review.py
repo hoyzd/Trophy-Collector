@@ -16,6 +16,7 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True,service_workers="block")
     errors=[]
     page.on("pageerror",lambda error:errors.append(str(error)))
+    page.on("console",lambda msg:errors.append(msg.text) if msg.type=="error" and ("Shader" in msg.text or "WebGL" in msg.text) else None)
     page.goto(os.environ.get("GAME_URL","http://127.0.0.1:3000/"))
     metadata=[]
     for width,height in sizes:

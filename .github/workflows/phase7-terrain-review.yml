@@ -6,9 +6,11 @@ on:
       - 'src/v4ExpansionTerrain.js'
       - 'src/v4FieldScale.js'
       - 'src/v4TerrainSightline.js'
+      - 'src/v4ExpansionWaterSurface.js'
       - 'src/v4Habitat.js'
       - 'src/world.js'
       - 'test/phase7-terrain-review.py'
+      - 'test/phase7-water-review.py'
       - '.github/workflows/phase7-terrain-review.yml'
 permissions:
   contents: read
@@ -35,9 +37,12 @@ jobs:
             sleep 1
           done
           python test/phase7-terrain-review.py
+          GAME_URL=http://127.0.0.1:3000/ python test/phase7-water-review.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: phase7-terrain-review
-          path: phase7-terrain-review/
+          path: |
+            phase7-terrain-review/
+            phase7-water-review/
           if-no-files-found: error
