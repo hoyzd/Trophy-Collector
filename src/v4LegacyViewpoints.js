@@ -105,7 +105,7 @@ const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.z);
 const validTerrain=(world,profile)=>world&&world.habitat?.name===profile.terrain.name&&
  world.habitat.half===profile.terrain.half&&world.habitat.far===profile.terrain.far&&
  typeof world.height==="function"&&typeof world.water==="function"&&Array.isArray(world.obstacles);
-const offsets=[[0,0],...Array.from({length:4},(_,i)=>i+1).flatMap(r=>
+const offsets=[[0,0],...Array.from({length:6},(_,i)=>i+1).flatMap(r=>
  [[-r,0],[r,0],[0,-r],[0,r],[-r,-r],[-r,r],[r,-r],[r,r]])];
 const pad=1.05;
 function clearFootprint(p,world,terrain){
@@ -127,9 +127,20 @@ export function resolveLegacyViewpoint(world,region,id,cover,{clearSightline}={}
   const height=world.height(p.x,p.z);
   if(!Number.isFinite(height))continue;
   const origin={...p,y:height+eye};
-  for(const [tx,tz] of [[0,0],[-5,0],[5,0],[0,-6],[-8,-4],[8,-4],[0,5]]){
-   const focus={x:clamp(profile.focus.x+tx,-profile.terrain.half+2,profile.terrain.half-2),
-    z:clamp(profile.focus.z+tz,-profile.terrain.far+2,p.z-8)};
+  // Try the authored distant focal point first, then genuine nearer lanes
+  // in a small fan around that planned direction. Dense wooded terrain can
+  // obscure every distant centre-line while still offering meaningful local
+  // sightings. Keep an actual ray check and minimum 12m lane; no unsafe pose.
+  const primary=[[0,0],[-5,0],[5,0],[0,-6],[-8,-4],[8,-4],[0,5]].map(([tx,tz])=>({
+   x:profile.focus.x+tx,z:profile.focus.z+tz}));
+  const center=Math.atan2(p.x-profile.focus.x,p.z-profile.focus.z);
+  const fan=[15,21,30].flatMap(d=>[0,-.18,.18,-.36,.36,-.54,.54].map(offset=>{
+   const yaw=clamp(center+offset,-1.09,1.09);
+   return {x:p.x-Math.sin(yaw)*d,z:p.z-Math.cos(yaw)*d};
+  }));
+  for(const targetPoint of [...primary,...fan]){
+   const focus={x:clamp(targetPoint.x,-profile.terrain.half+2,profile.terrain.half-2),
+    z:clamp(targetPoint.z,-profile.terrain.far+2,p.z-8)};
    if(Math.hypot(focus.x-p.x,focus.z-p.z)<12)continue;
    const yaw=Math.atan2(p.x-focus.x,p.z-focus.z);
    if(Math.abs(yaw)>1.1)continue;
