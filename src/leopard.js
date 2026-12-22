@@ -61,6 +61,31 @@ function standingPose(root){
  root.updateMatrixWorld(true);
 }
 
+// Calibrate the toe direction using the actual visible, weighted surface.
+// The donor's foot/finger local axes are not consistent across left/right
+// limbs, so using identical Euler angles can curl a paw in the air.
+function plantVisiblePaws(root,mesh){
+ const weights=mesh.geometry.attributes.skinWeight,indices=mesh.geometry.attributes.skinIndex;
+ const names=["Bip01_L_Finger0_023","Bip01_R_Finger0_028","Bip01_L_Foot_036","Bip01_R_Foot_040"];
+ const point=new T.Vector3(),axis=new T.Vector3(0,0,1);
+ for(const name of names){
+  const bone=root.getObjectByName(name),center=new T.Vector3();let count=0;
+  root.updateMatrixWorld(true);mesh.skeleton.update();
+  for(let i=0;i<weights.count;i++){
+   let k=0;for(let j=1;j<4;j++)if(weights.getComponent(i,j)>weights.getComponent(i,k))k=j;
+   if(mesh.skeleton.bones[indices.getComponent(i,k)]!==bone)continue;
+   mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);center.add(point);count++;
+  }
+  if(!count||!bone?.isBone)throw Error("Missing visible paw "+name);
+  const delta=center.multiplyScalar(1/count).sub(bone.getWorldPosition(new T.Vector3()));
+  if(Math.hypot(delta.x,delta.y)<.001)throw Error("Degenerate visible paw "+name);
+  const angle=Math.atan2(-.18,1)-Math.atan2(delta.y,delta.x);
+  const q=bone.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromAxisAngle(axis,angle));
+  bone.quaternion.copy(bone.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q)).normalize();
+ }
+ root.updateMatrixWorld(true);mesh.skeleton.update();
+}
+
 // Slow four-beat gait, with a stance phase and a separate lifted swing.
 // Compute targets in unscaled donor coordinates and solve the actual two
 // proximal limb segments. The third hind segment retains its neutral angle.
@@ -193,7 +218,7 @@ export function candidateLeopard(asset,scene,genes=null,sharedScene=null){
  const nub=root.getObjectByName("Bip01_HeadNub_012"),sourceNub=asset.scene.getObjectByName("Bip01_HeadNub_012");
  if(!nub||!sourceNub||sourceNub.position.lengthSq()<1)throw Error("Missing authored head reference");
  nub.position.copy(sourceNub.position);nub.quaternion.copy(sourceNub.quaternion);nub.scale.copy(sourceNub.scale);
- root.updateMatrixWorld(true);standingPose(root);
+ root.updateMatrixWorld(true);standingPose(root);plantVisiblePaws(root,meshes[0]);
  const joints=meshes[0].skeleton.bones,neutral=joints.map(b=>({p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
  const neutralBox=new T.Box3().setFromObject(root,true),neutralSize=neutralBox.getSize(new T.Vector3());
  if(!Number.isFinite(neutralSize.length())||neutralSize.length()<=0)throw Error("Invalid leopard bounds");
