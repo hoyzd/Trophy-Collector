@@ -91,8 +91,9 @@ function pigmentation(mat,g,cfg){
   s.vertexShader="attribute float pigmentMask; varying float mask; varying vec3 rest;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nrest=position;mask=pigmentMask;");
   s.fragmentShader="varying float mask; varying vec3 rest; uniform vec3 mark;\n"+s.fragmentShader.replace("#include <color_fragment>",`
    #include <color_fragment>
-   float n=sin(248.*rest.y+16.*rest.x+sin(44.*rest.z))*sin(203.*rest.z-22.*rest.x);
-   float fur=.87+.13*n;
+   float n=sin(163.*rest.y+32.*rest.x+3.*sin(67.*rest.z))*sin(207.*rest.z-54.*rest.x+3.*sin(81.*rest.y));
+   float m=sin(83.*rest.x+121.*rest.z)*sin(93.*rest.y-24.*rest.x);
+   float fur=.92+.065*n+.025*m;
    diffuseColor.rgb*=mix(1.,fur,mask);
    if(mark.z>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.18,.13)+diffuseColor.rgb*.22,mask);
    if(mark.x==1.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.43,.35),.36*mask);
@@ -143,7 +144,9 @@ export function originalAnimal(scene,spec,boss,g){
   spine.position.y=rest-dip;
   legs.forEach((leg,i)=>{
    const delay=cfg.bird?i*.5:lerp(i*.25,[0,.32,.12,.44][i],run),phase=(cycle+1-delay)%1;
-   leg.solve(phase,motion,dip,stride,stance,cfg.bird?.17+.13*run:.065+.06*run);
+   if(motion<.0001&&dip<.001){
+    const n=names[i];for(const suffix of ["","Knee","Foot"])joint(n+suffix).rotation.set(0,0,0);
+   }else leg.solve(phase,motion,dip,stride,stance,cfg.bird?.17+.13*run:.065+.06*run);
    if(Math.floor(cycle-delay)!==Math.floor(prev-delay)&&trail?.step)trail.step(a,leg.foot.getWorldPosition(point),t);
   });
   const time=t+(a.phase??0);
