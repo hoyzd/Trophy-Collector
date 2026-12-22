@@ -101,12 +101,49 @@ const outbackRows=[
  ["australian-outback.dam-route",14,1,"Feral camel","dry-dam-route",1.5,-19]
 ];
 const alaskaDescriptions=authoredRows(alaskaRows,"alaska-clue-1"),outbackDescriptions=authoredRows(outbackRows,"outback-clue-1");
-export const expansionClueDescriptors=region=>[...coloradoDescriptions,...floridaDescriptions,...brazilDescriptions,...canadaDescriptions,...texasDescriptions,...alaskaDescriptions,...outbackDescriptions].filter(d=>d.region===region).map(d=>({...d}));
-const byJob=new Map([...descriptions,...coloradoDescriptions,...floridaDescriptions,...brazilDescriptions,...canadaDescriptions,...texasDescriptions,...alaskaDescriptions,...outbackDescriptions].map(d=>[d.jobId,d]));
+const montanaRows=[
+ ["montana.blaze-clue",15,0,"Mule","pine-blaze-fork",1.3,-19],
+ ["montana.bronze-call",15,1,"Elk","meadow-call-record",-1.4,-19],
+ ["montana.broken-tip",15,4,"Mountain goat","shale-horn-tip",1.2,-20],
+ ["montana.slate-clue",15,3,"Gray wolf","slate-coat-record",-1.3,-18],
+ ["montana.claw-mark",15,5,"Grizzly","cabin-claw-board",1.5,-19]
+];
+const siberiaRows=[
+ ["siberia.black-silk-clue",16,0,"Sable","taiga-fur-record",-1.3,-18],
+ ["siberia.throat-clue",16,1,"Siberian musk deer","spruce-throat-record",1.4,-19],
+ ["siberia.uneven-palms",16,2,"Moose","taiga-palm-record",-1.4,-20],
+ ["siberia.ivory-clue",16,4,"Wild boar","taiga-root-tusk",1.4,-18],
+ ["siberia.winter-route",16,2,"Brown bear","winter-route-post",2.2,-22]
+];
+const montanaDescriptions=authoredRows(montanaRows,"montana-clue-1"),siberiaDescriptions=authoredRows(siberiaRows,"siberia-clue-1");
+const louisianaRows=[
+ ["louisiana.chewed-bank",17,2,"Nutria","bayou-chewed-roots",-1.3,-19],
+ ["louisiana.jewel-plume",17,0,"Wood duck","jewel-wing-feather",1.2,-18],
+ ["louisiana.bent-marker",17,5,"Feral hog","bayou-bent-marker",-1.4,-20],
+ ["louisiana.willow-flank",17,4,"Bobcat","willow-pattern-record",1.3,-19],
+ ["louisiana.anchor-scar",17,0,"American alligator","bayou-float-record",3,-19]
+];
+const newZealandRows=[
+ ["new-zealand.palm-clue",18,5,"Fallow deer","fallow-palm-fragment",1.4,-19],
+ ["new-zealand.needle-clue",18,2,"Chamois","needle-horn-sign",-1.3,-20],
+ ["new-zealand.mantle-clue",18,3,"Himalayan tahr","fern-mantle-record",1.4,-18],
+ ["new-zealand.hook-clue",18,3,"Feral goat","saddle-hook-fragment",-1.5,-22],
+ ["new-zealand.lodge-drawing",18,5,"Red deer","lodge-rack-drawing",-2.2,-22]
+];
+const himalayanRows=[
+ ["himalayas.stone-clue",19,2,"Blue sheep","blue-sheep-stone",1.4,-19],
+ ["himalayas.throat-record",19,0,"Musk deer","alpine-throat-record",-1.3,-18],
+ ["himalayas.mane-record",19,5,"Himalayan tahr","alpine-mane-cloth",1.4,-19],
+ ["himalayas.damaged-yak-horn",19,1,"Wild yak","yak-horn-sign",-1.4,-20],
+ ["himalayas.phantom-prints",19,5,"Snow leopard","snowcat-paw-sign",-2.3,-22]
+];
+const louisianaDescriptions=authoredRows(louisianaRows,"louisiana-clue-1"),newZealandDescriptions=authoredRows(newZealandRows,"new-zealand-clue-1"),himalayanDescriptions=authoredRows(himalayanRows,"himalayas-clue-1");
+export const expansionClueDescriptors=region=>[...coloradoDescriptions,...floridaDescriptions,...brazilDescriptions,...canadaDescriptions,...texasDescriptions,...alaskaDescriptions,...outbackDescriptions,...montanaDescriptions,...siberiaDescriptions,...louisianaDescriptions,...newZealandDescriptions,...himalayanDescriptions].filter(d=>d.region===region).map(d=>({...d}));
+const byJob=new Map([...descriptions,...coloradoDescriptions,...floridaDescriptions,...brazilDescriptions,...canadaDescriptions,...texasDescriptions,...alaskaDescriptions,...outbackDescriptions,...montanaDescriptions,...siberiaDescriptions,...louisianaDescriptions,...newZealandDescriptions,...himalayanDescriptions].map(d=>[d.jobId,d]));
 // Earlier artwork revisions are archive-only. They can validate an exact
 // historic shipped review but never spawn an obsolete prop in live gameplay.
 const coloradoHistory=Object.freeze(coloradoDescriptions.map(d=>Object.freeze({...d,revision:"colorado-clue-1"})));
-const descriptorRevisions=new Map([...descriptions,...legacyHistory,...coloradoDescriptions,...coloradoHistory,...floridaDescriptions,...brazilDescriptions,...canadaDescriptions,...texasDescriptions,...alaskaDescriptions,...outbackDescriptions].map(d=>[d.jobId+"/"+d.revision,d]));
+const descriptorRevisions=new Map([...descriptions,...legacyHistory,...coloradoDescriptions,...coloradoHistory,...floridaDescriptions,...brazilDescriptions,...canadaDescriptions,...texasDescriptions,...alaskaDescriptions,...outbackDescriptions,...montanaDescriptions,...siberiaDescriptions,...louisianaDescriptions,...newZealandDescriptions,...himalayanDescriptions].map(d=>[d.jobId+"/"+d.revision,d]));
 export const archivedClueDescriptor=(jobId,revision)=>{const d=descriptorRevisions.get(jobId+"/"+revision);return d?{...d}:null;};
 const witnesses=new WeakMap();
 const finite=n=>typeof n==="number"&&Number.isFinite(n);
@@ -798,6 +835,230 @@ function buildClue(style,region){
    box(.16,.845,.065,.24,.14,.008,0xb7ac8c,0,0,-.06);
    rod([.07,.81,.075],[.15,.87,.075],.008,0x675b47);rod([.15,.87,.075],[.24,.83,.075],.008,0x675b47);
    for(let i=0;i<5;i++){const a=i*1.94,r=mesh(new T.IcosahedronGeometry(1,0),0xa48b65,Math.sin(a)*.25,.032,Math.cos(a)*.22);r.scale.set(.052,.035,.046);}
+   break;
+  }
+  case "pine-blaze-fork":{
+   // Weathered pine blaze and naturally irregular carved twin-fork motif.
+   cylinder(0,.69,0,.20,.27,1.38,0x70604c,0,0,0,13);
+   for(let i=0;i<11;i++){const a=i*2.1;rod([Math.sin(a)*.23,.09,Math.cos(a)*.23],[Math.sin(a+.1)*.19,1.31,Math.cos(a+.1)*.19],.015,0x544838);}
+   box(0,.72,.22,.25,.36,.025,0xb99f78);
+   for(const side of [-1,1]){
+    rod([0,.60,.24],[side*.095,.83,.23],.012,0x6c5740);
+    rod([side*.067,.76,.24],[side*.13,.80,.21],.008,0x6c5740);
+    rod([side*.067,.76,.24],[side*.084,.88,.21],.008,0x6c5740);
+   }
+   break;
+  }
+  case "meadow-call-record":{
+   // Field recorder on a weathered pack, no invented animal audio.
+   const pack=ball(0,.15,0,.28,.15,.22,0x70745b);
+   box(0,.29,.03,.23,.15,.13,0x4f5246,0,0,.1);
+   box(0,.32,.101,.16,.065,.009,0x929b82,0,0,.1);
+   rod([-.08,.365,0],[-.14,.57,-.02],.012,0x464d43);
+   for(let i=0;i<4;i++)ball(-.07+i*.043,.25,.104,.015,.013,.009,0xabb29c);
+   ring(.19,.15,.03,.09,.014,0x77715e);
+   break;
+  }
+  case "shale-horn-tip":{
+   const rocks=[];
+   for(let i=0;i<6;i++){const a=i*2.2,r=mesh(new T.IcosahedronGeometry(1,0),i%2?0x8b948e:0x6f7975,Math.sin(a)*.32,.045,Math.cos(a)*.25);r.scale.set(.13,.045,.10);rocks.push(r);}
+   const pts=[[-.28,.075,.06],[-.15,.14,.04],[.02,.19,.02],[.17,.22,-.015],[.29,.28,-.045]];
+   for(let i=1;i<pts.length;i++)rod(pts[i-1],pts[i],.046-i*.005,i%2?0x6d685b:0x8a816d);
+   ball(.29,.28,-.045,.018,.018,.016,0xb0a68c);
+   break;
+  }
+  case "slate-coat-record":{
+   // Slate-backed protected observation note; no manufactured photograph.
+   const r=mesh(new T.IcosahedronGeometry(1,1),0x777e79,0,.14,0);r.scale.set(.32,.17,.24);
+   box(0,.29,.035,.29,.16,.025,0xbeb39b,0,0,-.10);
+   ball(-.02,.29,.054,.11,.036,.006,0x8c877b);ball(-.045,.313,.058,.070,.020,.005,0x504e46);
+   for(let i=0;i<3;i++)box(.05,.35-i*.025,.056,.057,.005,.005,0x6a665c);
+   break;
+  }
+  case "cabin-claw-board":{
+   // Actual weathered timber with marked gouges, no identity assertion.
+   for(let i=0;i<3;i++)box(-.18+i*.18,.38,0,.17,.76,.08,i%2?0x92795a:0x766249,0,0,.025*i);
+   for(let i=0;i<4;i++){
+    const x=-.12+i*.072;
+    rod([x,.25,.048],[x+.09,.59,.048],.014,0xc2ac85);
+    for(let j=0;j<3;j++)rod([x+.012*j,.28+j*.07,.053],[x+.035+j*.011,.34+j*.065,.064],.004,0xd0b994);
+   }
+   break;
+  }
+  case "taiga-fur-record":{
+   // Hand-authored dark-coat sketch and loose fibers on a field ledger.
+   box(0,.12,0,.40,.10,.28,0x6d5743,0,.22);
+   box(0,.18,.03,.33,.018,.22,0xd1c7ad,0,.22);
+   ball(-.03,.191,.02,.10,.009,.055,0x40382f);
+   for(let i=0;i<13;i++)rod([-.10+i*.014,.19,.04],[i*.012,.20,.10+Math.sin(i)*.012],.004,i%2?0x302a25:0x554a3f);
+   break;
+  }
+  case "spruce-throat-record":{
+   cylinder(0,.34,0,.07,.08,.68,0x6f5d46,0,0,.10);
+   box(0,.54,0,.33,.24,.048,0x88755a,0,0,-.09);
+   box(0,.55,.029,.28,.19,.010,0xd0c5a9,0,0,-.09);
+   ball(0,.57,.045,.060,.071,.007,0x8e7660);
+   ball(-.012,.535,.054,.026,.040,.007,0xdcd1b5);ball(.012,.535,.054,.024,.040,.007,0xd4c8ad);
+   box(0,.65,.045,.09,.028,.013,steel);
+   break;
+  }
+  case "taiga-palm-record":{
+   organicPatch(1.20,.85,0x756e61);
+   rod([-.42,.065,-.10],[.03,.23,.07],.047,0xb8ac91);
+   const palm=ball(.18,.235,.10,.26,.052,.18,0xc9bba0);palm.rotation.z=.30;
+   for(let i=0;i<6;i++)rod([.02+i*.052,.23,.17],[.01+i*.068,.31+.057*Math.sin(i*.9),.24+Math.sin(i)*.028],.018,0xd4c9b0);
+   rod([.10,.24,.035],[.16,.37,-.05],.023,0xc1b59b);
+   break;
+  }
+  case "taiga-root-tusk":{
+   organicPatch(1.25,.88,0x645340);
+   for(let i=0;i<7;i++){const a=i*1.9;ball(Math.sin(a)*.50,.045,Math.cos(a)*.32,.105,.037,.079,i%2?0x71614b:0x4e4336);}
+   const pts=[[-.20,.065,.10],[-.08,.10,.09],[.05,.14,.07],[.17,.22,.05]];
+   for(let i=1;i<pts.length;i++)rod(pts[i-1],pts[i],.041-i*.006,0xc9b99b);
+   print(.30,-.18,1.1,.09,0x4c4033);
+   rod([-.48,.05,-.11],[-.10,.12,-.03],.045,0x7a5b42);
+   break;
+  }
+  case "winter-route-post":{
+   // Weathered forest survey marker with a pale drift around its base.
+   organicPatch(.95,.8,0xb9b9ad);
+   box(0,.51,0,.095,1.02,.10,0x77684e,0,0,.04);
+   box(0,.83,0,.32,.17,.065,0x9f9073,0,0,-.04);
+   for(let i=0;i<4;i++)box(-.11+i*.065,.83,.045,.048,.014,.008,i%2?0x6f6658:0xc7b999);
+   for(const [x,z] of [[-.18,-.10],[.22,.15]]){ball(x,.035,z,.11,.011,.10,0x77776b);for(let i=0;i<4;i++)ball(x-.09+i*.057,.034,z+.108,.026,.010,.032,0x77776b);}
+   break;
+  }
+  case "bayou-chewed-roots":{
+   organicPatch(1.24,.90,0x695844);
+   for(let i=0;i<6;i++){
+    const x=-.40+i*.16,z=-.24+Math.sin(i*1.8)*.11;
+    rod([x,.055,z],[x+.16,.24,z+.25],.043,0x7e6545);
+    ball(x+.16,.24,z+.25,.037,.034,.032,0xc7ab7a);
+   }
+   for(let i=0;i<8;i++)rod([-.49+i*.12,.031,.20],[-.37+i*.109,.19,.31],.011,0x7c8554);
+   break;
+  }
+  case "jewel-wing-feather":{
+   rod([-.35,.045,-.06],[.37,.082,.13],.013,0xbdb19b);
+   for(let i=0;i<15;i++)for(const side of [-1,1]){
+    const x=-.3+i*.043,z=-.04+i*.01,w=Math.sin((i+1)*Math.PI/17)*.145;
+    const c=i<5?0x574c41:i<10?0x3f675c:0x45616b;
+    rod([x,.052,z],[x+.064,.059,z+side*w],.009,c);
+    if(i>7)rod([x+.032,.058,z+side*w*.6],[x+.069,.06,z+side*w],.005,0x8d9f94);
+   }
+   break;
+  }
+  case "bayou-bent-marker":{
+   organicPatch(.88,.7,0x73614d);
+   box(0,.30,0,.085,.62,.09,0x756148,0,0,.51);
+   box(-.14,.51,0,.27,.16,.057,0xb6a37c,0,0,.37);
+   for(let i=0;i<5;i++)rod([-.07,.16+i*.06,.048],[.02,.23+i*.055,.05],.010,0xd1b88c);
+   for(const [x,z] of [[-.24,.23],[.19,-.17]])print(x,z,1.1,.15,0x4e4032);
+   break;
+  }
+  case "willow-pattern-record":{
+   rod([-.17,.03,-.025],[-.23,.68,.06],.043,0x7f7354);
+   rod([-.23,.42,.04],[.14,.69,.05],.032,0x8d7d56);
+   box(.02,.47,.11,.30,.22,.035,0x9b8e6b,0,0,-.12);
+   box(.02,.48,.132,.25,.18,.009,0xd6c9a3,0,0,-.12);
+   for(let i=0;i<11;i++)ball(-.075+(i%4)*.062,.438+Math.floor(i/4)*.039,.144,.012,.015,.005,0x79614c);
+   for(let i=0;i<8;i++){const leaf=ball(-.22+i*.056,.52+Math.sin(i*.82)*.095,.093,.066,.009,.026,0x718550);leaf.rotation.z=i*.35;}
+   break;
+  }
+  case "bayou-float-record":{
+   ring(-.20,.15,.02,.17,.039,0x9c8c6b,Math.PI/2);
+   rod([-.20,.15,.02],[.13,.12,.16],.019,0x82785d);
+   for(let i=0;i<8;i++)ring(.13+i*.026,.07,.16+Math.sin(i*.64)*.021,.028,.010,0xa2926d,0,Math.PI/2,i*.4);
+   box(.12,.20,-.14,.29,.035,.22,0x72614b,0,.17,-.08);
+   box(.12,.224,-.14,.24,.009,.17,0xcbbda0,0,.17,-.08);
+   rod([.05,.233,-.18],[.18,.234,-.09],.009,0x71604c);
+   for(let i=0;i<3;i++)rod([.08+i*.035,.236,-.16+i*.017],[.12+i*.035,.236,-.19+i*.017],.005,0x7b6b57);
+   break;
+  }
+  case "fallow-palm-fragment":{
+   organicPatch(.86,.72,0x827258);
+   rod([-.39,.055,-.12],[-.05,.18,.01],.032,0xb6a487);
+   const palm=ball(.12,.20,.08,.21,.044,.14,0xc7b596);palm.rotation.z=.31;
+   for(let i=0;i<5;i++)rod([.02+i*.053,.20+.011*i,.15],[-.02+i*.072,.27+.041*Math.sin(i),.23+.03*Math.cos(i)],.013,0xd7c7aa);
+   for(let i=0;i<4;i++)ball(Math.cos(i*1.7)*.30,.035,Math.sin(i*1.7)*.23,.032,.008,.043,0x6d7e50);
+   break;
+  }
+  case "needle-horn-sign":{
+   const r=mesh(new T.IcosahedronGeometry(1,1),0x7c8580,0,.10,0);r.scale.set(.32,.13,.24);
+   const pts=[[-.13,.16,-.05],[-.06,.28,-.02],[.02,.42,.02],[.10,.48,.07],[.19,.43,.10]];
+   for(let i=1;i<pts.length;i++)rod(pts[i-1],pts[i],.031-i*.004,i%2?0x605849:0x817360);
+   ball(.19,.43,.10,.013,.016,.012,0x9c8d74);
+   break;
+  }
+  case "fern-mantle-record":{
+   organicPatch(.9,.7,0x756950);
+   for(let i=0;i<7;i++){
+    const a=i*1.2;rod([-.28,.027,.11],[-.28+Math.cos(a)*.35,.17, .11+Math.sin(a)*.31],.009,0x6a8754);
+    for(let j=1;j<5;j++){const t=j/5;ball(-.28+Math.cos(a)*.35*t,.075+.09*t,.11+Math.sin(a)*.31*t,.045,.008,.027,0x6e8a4e);}
+   }
+   box(.06,.04,-.12,.32,.024,.22,0xa49272,0,.14);
+   ball(.07,.058,-.12,.115,.008,.064,0x51463a);
+   for(let i=0;i<9;i++)rod([-.02+i*.021,.061,-.15],[.03+i*.019,.062,-.065],.004,i%2?0x65513e:0x443b32);
+   break;
+  }
+  case "saddle-hook-fragment":{
+   for(let i=0;i<5;i++){const a=i*2.1,r=mesh(new T.IcosahedronGeometry(1,0),0x84867c,Math.cos(a)*.28,.05,Math.sin(a)*.24);r.scale.set(.10,.06,.085);}
+   const pts=[];for(let i=0;i<=14;i++){const a=.25+i*.17;pts.push([Math.cos(a)*.25,.10+Math.sin(a)*.24,.06*Math.sin(i*.35)]);}
+   for(let i=1;i<pts.length;i++)rod(pts[i-1],pts[i],.050*(1-i/pts.length*.57),i%2?0xa19377:0x877b65);
+   ball(pts.at(-1)[0],pts.at(-1)[1],pts.at(-1)[2],.021,.023,.018,0xc5b69b);
+   break;
+  }
+  case "lodge-rack-drawing":{
+   for(let i=0;i<4;i++)box(-.22+i*.145,.35,0,.14,.70,.085,i%2?0x8a7155:0x6b5944,0,0,.025*i);
+   box(0,.43,.052,.42,.32,.024,0xb2a181);
+   box(0,.44,.068,.39,.28,.009,0xd9c9a8);
+   for(const side of [-1,1]){
+    rod([0,.33,.081],[side*.14,.55,.081],.009,0x71614b);
+    for(let i=1;i<4;i++)rod([side*.035*i,.36+i*.055,.081],[side*(.048*i+.028),.40+i*.056,.081],.006,0x71614b);
+   }
+   rod([-.10,.49,.084],[-.13,.43,.084],.008,0x71614b);
+   break;
+  }
+  case "blue-sheep-stone":{
+   const rock=mesh(new T.IcosahedronGeometry(1,1),0x7f878a,0,.095,0);rock.scale.set(.43,.16,.31);
+   const pts=[];for(let i=0;i<=19;i++){const a=.08+i*.12;pts.push([Math.cos(a)*.31,.19+Math.sin(a)*.24,.06*Math.sin(i*.2)]);}
+   for(let i=1;i<pts.length;i++)rod(pts[i-1],pts[i],.055*(1-i/pts.length*.62),i%2?0xb3a487:0x958975);
+   break;
+  }
+  case "alpine-throat-record":{
+   const stone=mesh(new T.IcosahedronGeometry(1,1),0x777f78,0,.12,0);stone.scale.set(.32,.16,.23);
+   box(.025,.27,0,.31,.024,.24,0x85775c,0,.18,-.08);
+   box(.025,.286,0,.26,.010,.20,0xd6c8aa,0,.18,-.08);
+   ball(0,.295,0,.055,.006,.083,0x8c755c);
+   ball(-.009,.303,.025,.028,.007,.035,0xded1b6);
+   for(let i=0;i<4;i++)box(.07,.30,-.06+i*.031,.049,.005,.009,0x6e6658);
+   break;
+  }
+  case "alpine-mane-cloth":{
+   rod([-.17,.03,-.05],[-.20,.57,.01],.039,0x726d5d);
+   rod([.18,.025,.01],[.20,.54,.02],.033,0x8a8271);
+   const cloth=mesh(new T.PlaneGeometry(.35,.22,7,5),0xc3bba3,0,.43,.058);
+   cloth.material.side=T.DoubleSide;const pos=cloth.geometry.attributes.position;
+   for(let i=0;i<pos.count;i++)pos.setZ(i,.018*Math.sin(pos.getX(i)*29+pos.getY(i)*9));pos.needsUpdate=true;cloth.geometry.computeVertexNormals();
+   ball(0,.43,.085,.09,.075,.008,0x695844);
+   for(let i=0;i<10;i++)rod([-.08+i*.017,.47,.093],[-.045+i*.013,.37,.097],.005,i%2?0x4f4638:0x6b5843);
+   break;
+  }
+  case "yak-horn-sign":{
+   organicPatch(1.05,.76,0x77756a);
+   const pts=[];for(let i=0;i<=18;i++){const t=i/18;pts.push([-.40+.80*t,.085+.24*Math.sin(t*Math.PI*.91),.065*Math.sin(t*4.1)]);}
+   for(let i=1;i<pts.length;i++)rod(pts[i-1],pts[i],.085*(1-i/pts.length*.71),i%3?0x9a8b73:0x7c7362);
+   ball(pts.at(-1)[0],pts.at(-1)[1],pts.at(-1)[2],.024,.026,.021,0xb8aa90);
+   for(let i=0;i<6;i++){const a=i*2.22,r=mesh(new T.IcosahedronGeometry(1,0),0x8b8d83,Math.sin(a)*.45,.035,Math.cos(a)*.30);r.scale.set(.065,.035,.052);}
+   break;
+  }
+  case "snowcat-paw-sign":{
+   organicPatch(1.18,.93,0xb7bcb7);
+   for(const [x,z] of [[-.24,-.17],[.22,.24]]){
+    ball(x,.033,z,.115,.009,.095,0x898e89);
+    for(let i=0;i<4;i++)ball(x-.095+i*.065,.032,z+.12+Math.sin(i*Math.PI/3)*.036,.035,.010,.038,0x8c908b);
+   }
+   for(let i=0;i<6;i++)ball(Math.cos(i*2.3)*.52,.027,Math.sin(i*2.3)*.39,.030,.008,.024,0x929790);
    break;
   }
   default:return null;
