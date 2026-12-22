@@ -40,3 +40,7 @@
 - Ordinary campaign settlement validates exact authored contract reward/XP rather than accepting arbitrary natural amounts. Existing atomic rollback is retained.
 - Local combined build/test: 604/604 passes, including synthetic geometry tests solely for event verifier behavior. Actual staged Chromium field CI on 5f071ce, workflow 51165225153 job 158020620329, passed unavailable-route/preserved-profile checks and camera-assisted actual field sighting, touch movement and same resident recovery after reload. Artifact 17593460349. This does not establish a complete unseeded region, real scripted animation, or verified physical mobile-device performance.
 - Latest main advanced to 0571776 during the test; this is an isolated pre-reconciliation candidate. No published regions.
+
+## Published main reconciliation
+- Merged exact main 0571776fe81ef125420ab9081d56ac7a9c2a8a70, retaining Phase 6 traditional archery and shared workshop integration. Only shared field overlap retained the Phase 7 movement before the published camera multiplier; published archery CSS was retained alongside Phase 7 controls. Build files regenerated, no Phase 6 catalog changes made by this branch. Combined build/test 615/615 passes. Exact combined browser CI pending.
+- The 9f336 campaign route browser workflow passed as well. Inspection of prior successful screenshots found obscured/dark binocular presentation and stale private fixture HUD title; gameplay receipt and exact recovery proofs are valid, but screenshots do not qualify as aesthetic or region model approval.
