@@ -86,7 +86,7 @@ export function loadOhio() {
 // Only staged expansion fields request the additional source-derived
 // young/mature trees and terrain textures; legacy Ohio's loading budget is unchanged.
 export function loadExpansionScenery(){
-  return loadScenery(["grass.glb","shrub.glb","stone.glb","fern.glb","timber.glb","litter.jpg",
+  return loadScenery(["grass.glb","shrub.glb","stone.glb","fern.glb","timber.glb","litter.jpg","sky.webp",
      "tree.webp","pine-card-1.webp","pine-card-2.webp","pine-card-3.webp","mature-pine-1.webp","mature-pine-2.webp","sabal-palm-card.webp","red-mangrove-card.webp","bald-cypress-card.webp","amazon-kapok-card.webp","cypress-bark.webp","kapok-bark.webp"]);
 }
 export async function loadScenery(files) {
