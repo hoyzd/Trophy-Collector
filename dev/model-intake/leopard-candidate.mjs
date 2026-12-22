@@ -5,14 +5,22 @@ import * as T from "../../vendor/three.module.min.js";
 import {rigInstance,releaseSkin} from "../../src/rig.js";
 export function leopardGaitClock(duration){
  if(!Number.isFinite(duration)||duration<=0)throw Error("Invalid run clip");
- let time=0,weight=0;
+ let time=0,weight=0,walkPhase=0,walkWeight=0,feeding=0,resting=0,attention=0;
+ const approach=(x,y,k,dt)=>y+(x-y)*Math.exp(-k*dt);
  return (dt,speed,mode)=>{
   if(!Number.isFinite(dt)||dt<0||dt>.25||!Number.isFinite(speed)||speed<0)throw Error("Invalid gait input");
-  const run=["run","flee","charge","sprint"].includes(mode);
-  const wanted=run?T.MathUtils.smoothstep(speed,.4,1.2):0;
-  weight=wanted+(weight-wanted)*Math.exp(-8*dt);
-  if(weight>1e-5)time=(time+dt*T.MathUtils.clamp(speed/2,.65,1.65))%duration;
-  return {time,weight};
+  const stopped=["rest","bed","bedding","drink","feed","graze","watch","alert"].includes(mode);
+  const velocity=stopped?0:speed;
+  const run=["run","flee","charge","sprint","trot"].includes(mode);
+  const wanted=run?T.MathUtils.smoothstep(velocity,.4,1.2):0;
+  weight=approach(weight,wanted,8,dt);
+  walkWeight=approach(walkWeight,T.MathUtils.smoothstep(velocity,.02,.28),8,dt);
+  feeding=approach(feeding,["feed","drink","graze"].includes(mode)?1:0,3,dt);
+  resting=approach(resting,["rest","bed","bedding"].includes(mode)?1:0,2,dt);
+  attention=approach(attention,mode==="alert"?1:0,5,dt);
+  if(weight>1e-5)time=(time+dt*T.MathUtils.clamp(velocity/2,.65,1.65))%duration;
+  walkPhase=(walkPhase+velocity*dt/.34)%1;
+  return {time,weight,walkPhase,walkWeight,feeding,resting,attention};
  };
 }
 // Build an initial weight-bearing stance from actual bone lengths. Directions
@@ -44,6 +52,68 @@ function standingPose(root){
  root.updateMatrixWorld(true);
 }
 
+// Slow four-beat gait, with a stance phase and a separate lifted swing.
+// Compute targets in unscaled donor coordinates and solve the actual two
+// proximal limb segments. The third hind segment retains its neutral angle.
+function createSlowPose(root,outer,donorStride){
+ const j=n=>root.getObjectByName(n);
+ const pt=b=>outer.worldToLocal(b.getWorldPosition(new T.Vector3()));
+ const worldQ=()=>outer.getWorldQuaternion(new T.Quaternion());
+ const aim=(b,child,target)=>{
+  outer.updateMatrixWorld(true);
+  const from=child.getWorldPosition(new T.Vector3()).sub(b.getWorldPosition(new T.Vector3())).normalize();
+  const to=target.clone().sub(pt(b)).applyQuaternion(worldQ()).normalize();
+  if(from.lengthSq()<.9||to.lengthSq()<.9)throw Error("Degenerate leopard leg");
+  const q=b.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromUnitVectors(from,to));
+  b.quaternion.copy(b.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q)).normalize();
+ };
+ const legs=[];
+ for(const [side,ids,delay] of [["L",[20,21,22,33,34,35,36],0],["R",[25,26,27,37,38,39,40],.5]]){
+  const n=(name,i)=>j("Bip01_"+side+"_"+name+"_"+String(i).padStart(3,"0"));
+  for(const [kind,chain,offset] of [["fore",[n("UpperArm",ids[0]),n("Forearm",ids[1]),n("Hand",ids[2])],.25],["hind",[n("Thigh",ids[3]),n("Calf",ids[4]),n("HorseLink",ids[5]),n("Foot",ids[6])],0]]){
+   if(chain.some(b=>!b?.isBone))throw Error("Missing leopard leg");
+   const [a,b,c,d]=chain,paw=d??c;
+   const home=pt(paw),first=pt(a).distanceTo(pt(b)),second=pt(b).distanceTo(pt(c));
+   const distal=d?pt(d).sub(pt(c)):null,pawQ=paw.getWorldQuaternion(new T.Quaternion());
+   legs.push({kind,a,b,c,d,paw,home,first,second,distal,pawQ,delay:delay+offset});
+  }
+ }
+ const neck=j("Bip01_Neck_09"),head=j("Bip01_Head_011"),spine=j("Bip01_Spine1_07");
+ const tail=j("BN_Tail_01_042");
+ const yaw=(b,axis,amount)=>{if(b)b.quaternion.multiply(new T.Quaternion().setFromAxisAngle(axis,amount));};
+ return state=>{
+  const {walkPhase,walkWeight,feeding,resting,attention}=state;
+  // Gait follows the fixed neutral skeleton, with separate left/right phases.
+  for(const leg of legs){
+   const {kind,a,b,c,d,paw,home,first,second,distal,pawQ,delay}=leg;
+   const phase=(walkPhase+delay)%1,stance=.70;
+   const swing=phase>stance?(phase-stance)/(1-stance):0;
+   const travel=phase<=stance?.5-phase/stance:-.5+T.MathUtils.smoothstep(swing,0,1);
+   const target=home.clone();
+   target.x+=travel*donorStride*walkWeight;
+   target.y+=Math.sin(Math.PI*swing)**2*donorStride*.23*walkWeight;
+   if(resting>.001){target.x+=(kind==="fore"?-.25:.27)*donorStride*resting;target.y+=donorStride*.36*resting;}
+   if(distal)target.sub(distal);
+   const hip=pt(a),delta=target.clone().sub(hip),raw=delta.length(),axis=delta.normalize();
+   const reach=T.MathUtils.clamp(raw,Math.abs(first-second)+.001,first+second-.001);
+   const along=(first*first+reach*reach-second*second)/(2*reach);
+   const perpendicular=new T.Vector3(kind==="fore"?-1:1,0,0);
+   perpendicular.addScaledVector(axis,-perpendicular.dot(axis)).normalize();
+   const elbow=hip.clone().addScaledVector(axis,along).addScaledVector(perpendicular,Math.sqrt(Math.max(0,first*first-along*along)));
+   const end=hip.clone().addScaledVector(axis,reach);
+   aim(a,b,elbow);aim(b,c,end);
+   if(d)aim(c,d,end.clone().add(distal));
+   outer.updateMatrixWorld(true);
+   paw.quaternion.copy(paw.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(pawQ)).normalize();
+  }
+  yaw(neck,new T.Vector3(0,0,1),-.22*feeding+.10*attention);
+  yaw(head,new T.Vector3(0,0,1),-.12*feeding+.05*attention);
+  yaw(spine,new T.Vector3(0,0,1),.025*Math.sin(walkPhase*Math.PI*4)*walkWeight);
+  yaw(tail,new T.Vector3(0,1,0),.10*Math.sin(walkPhase*Math.PI*2)*walkWeight);
+  outer.updateMatrixWorld(true);
+ };
+}
+
 export function candidateLeopard(asset,scene){
  const outer=new T.Group(),root=rigInstance(asset.scene,new T.Sphere(new T.Vector3(),150));
  outer.add(root);scene.add(outer);
@@ -64,13 +134,19 @@ export function candidateLeopard(asset,scene){
  const origin=outer.worldToLocal(pelvis.getWorldPosition(new T.Vector3())),rootHome=root.position.clone();
  const mixer=new T.AnimationMixer(root),action=mixer.clipAction(clip);action.play();action.paused=true;
  const clock=leopardGaitClock(clip.duration),point=new T.Vector3();
+ const slowPose=createSlowPose(root,outer,.34/scale);
+ let disposed=false;
  function pose(dt,speed,mode){
   const g=clock(dt,speed,mode);
   // Reset to bind first; mixer owns only authored tracks, then blend the
   // resulting sampled pose against the neutral. Avoid previous-frame drift.
   for(const [i,b] of joints.entries()){b.position.copy(neutral[i].p);b.quaternion.copy(neutral[i].q);b.scale.copy(neutral[i].s)}
-  action.time=g.time;mixer.update(0);
-  for(const [i,b] of joints.entries()){b.position.lerp(neutral[i].p,1-g.weight);b.quaternion.slerp(neutral[i].q,1-g.weight);b.scale.lerp(neutral[i].s,1-g.weight)}
+  root.position.copy(rootHome);outer.position.y=0;outer.updateMatrixWorld(true);
+  slowPose(g);
+  const slow=joints.map(b=>({p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
+  if(g.weight>1e-5){action.time=g.time;mixer.update(0);
+   for(const [i,b] of joints.entries()){b.position.lerp(slow[i].p,1-g.weight);b.quaternion.slerp(slow[i].q,1-g.weight);b.scale.lerp(slow[i].s,1-g.weight)}
+  }
   root.position.copy(rootHome);outer.position.y=0;outer.updateMatrixWorld(true);
   const drift=outer.worldToLocal(pelvis.getWorldPosition(new T.Vector3())).sub(origin);
   root.position.x-=drift.x;root.position.z-=drift.z;
@@ -85,5 +161,5 @@ export function candidateLeopard(asset,scene){
   return g;
  }
  pose(0,0,"watch");
- return {root:outer,meshes,pose,neutralSize,clipDuration:clip.duration,dispose(){mixer.stopAllAction();mixer.uncacheRoot(root);for(const m of meshes)releaseSkin(m);outer.removeFromParent();}};
+ return {root:outer,meshes,pose,neutralSize,clipDuration:clip.duration,dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(root);for(const m of meshes)releaseSkin(m);outer.removeFromParent();}};
 }
