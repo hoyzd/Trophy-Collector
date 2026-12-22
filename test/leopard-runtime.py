@@ -53,7 +53,7 @@ with sync_playwright() as p:
       });
       const eye=skinRegion("BN_Eye_L_01_017").center,mouth=skinRegion("BN_Mouth_0_016").center;
       const stance={soleSpread:Math.max(...feet.map(p=>p.min))-Math.min(...feet.map(p=>p.min)),foreOffsets,eyeAboveMouth:eye.y-mouth.y,mouthForward:mouth.x-eye.x};
-      const stancePass=stance.soleSpread<.12&&foreOffsets.every(p=>Math.abs(p.x)<.18&&p.y>.12)&&stance.eyeAboveMouth>.02&&stance.mouthForward>-.06;
+      const stancePass=stance.soleSpread<.045&&foreOffsets.every(p=>Math.abs(p.x)<.18&&p.y>.12)&&stance.eyeAboveMouth>.02&&stance.mouthForward>-.06;
       // Capture the neutral actor before shot/save tests. Even if a later
       // integration assertion fails, the visual review remains available.
       const previewHost=document.createElement("div");
