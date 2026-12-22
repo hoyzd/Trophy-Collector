@@ -15,6 +15,7 @@ import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
 import {createExpansionController} from "./v4ExpansionController.js";
 import {expansionBuildRegistry} from "./v4ExpansionRegistry.js";
+import {canonicalLegacyVerifier} from "./v4LegacyRequiredRuntime.js";
 import {legacyExpansionComplete} from "./v4ExpansionLegacyGate.js";
 import {expansionAtlasRows,expansionSurveyMenu} from "./v4ExpansionSurveyMenu.js";
 import {expansionSurveyField} from "./v4ExpansionSurveyField.js";
@@ -285,7 +286,7 @@ function campaignExpansion(){
   if(expansionState!==s){
     expansionState=s;
     expansionController=createExpansionController({state:s,registry:expansionBuildRegistry(),
-      legacyComplete:()=>legacyExpansionComplete(s),persist:()=>save()});
+      legacyComplete:()=>legacyExpansionComplete(s,canonicalLegacyVerifier(species)?.verifyRequiredLegacyCampaign),persist:()=>save()});
   }
   return expansionController;
 }

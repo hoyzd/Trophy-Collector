@@ -1,3 +1,4 @@
+import {validRequiredLegacySave} from "./v4LegacyRequiredRuntime.js";
 import {archeryCatalog,archeryWeapon} from "./v4Archery.js";
 import {validFinishes} from "./v4ImmersionKit.js";
 import {validAttachments} from "./v4AttachmentInventory.js";
@@ -303,6 +304,7 @@ export function restore(raw) {
     s.version !== 2 ||
     !validAccount(s) ||
     !validAccount(s.freeHunt,true) ||
+    ((Object.hasOwn(s,"v4RequiredLegacy")||s.freeHunt.harvests?.some?.(r=>r?.requiredLegacyTrophy!==undefined))&&!validRequiredLegacySave(s,species)) ||
     !readExpansionProgress(s.freeHunt.expansionProgress) ||
     !validateExpansionArchive(s.freeHunt.expansionProgress,s.freeHunt.harvests,species,expansionBuildRegistry()) ||
     !validTrials(s.freeHunt,species,validReport,ratings) ||

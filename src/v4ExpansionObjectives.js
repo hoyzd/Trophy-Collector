@@ -1,3 +1,4 @@
+import {matches as objectiveFactsMatch} from "./v4Objectives.js";
 // Pure objective evaluator for the expansion bridge. Events must be emitted
 // by trusted field gameplay, not read from editable saves or UI requests.
 const kinds=new Set(["sighting","harvest","track","evidence","shed"]);
@@ -46,18 +47,8 @@ function validEvent(e,session){
  if(e.kind==="harvest")return natural(e.weapon)&&natural(e.hits)&&e.hits>0&&e.recovered===true;
  return true;
 }
-function matches(r,e){
- if(e.kind!==r.kind)return false;
- for(const [k,v] of Object.entries(r.where)){
-  if(k==="sites"){if(!v.includes(e.site))return false;continue;}
-  const min=k.startsWith("min"),max=k.startsWith("max");
-  if(min||max){
-   const suffix=k.slice(3),key=suffix[0].toLowerCase()+suffix.slice(1),f=e[key];
-   if(typeof f!=="number"||!Number.isFinite(f)||f<0||min&&f<v||max&&f>v)return false;
-  }else if(e[k]!==v)return false;
- }
- return true;
-}
+function matches(r,e){return e.kind===r.kind&&objectiveFactsMatch(e,r.where);}
+
 export function evaluateObjective(objective,session){
  if(!validObjective(objective)||!plain(session)||!text(session.id)||!natural(session.region)||!Array.isArray(session.events))return null;
  // Invalid or foreign events do not count. An invalid same-session harvest

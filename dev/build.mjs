@@ -13,6 +13,7 @@ const marker="// End generated release manifest.\n";
 export function outputs(){
   const files=["index.html","style.css","manifest.webmanifest","icon.png","small.png","savanna.jpg","kudu.svg",
     "vendor/title.woff2","vendor/three.module.min.js",
+    "planning/v4LegacyCampaignData.js","planning/v4LegacyEvidenceMigration.js","planning/v4LegacyFieldProof.js",
     ...readdirSync(resolve(root,"src"),{recursive:true}).map(f=>"src/"+f.replaceAll("\\","/"))
       .filter(f=>/\.(js|svg|glb|jpg|webp|md)$/.test(f)&&f!=="src/build.js")];
   const worker=read("sw.js").toString().split(marker);
