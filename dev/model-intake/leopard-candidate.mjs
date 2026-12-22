@@ -45,9 +45,9 @@ function standingPose(root){
   aim(b("UpperArm",ids[0]),b("Forearm",ids[1]),[-.22,-1,z*.04]);
   aim(b("Forearm",ids[1]),b("Hand",ids[2]),[.12,-1,0]);
   aim(b("Hand",ids[2]),b("Finger0",ids[3]),[.87,-.30,0]);
-  aim(b("Thigh",ids[4]),b("Calf",ids[5]),[.62,-.82,z*.05]);
-  aim(b("Calf",ids[5]),b("HorseLink",ids[6]),[-.68,-.86,0]);
-  aim(b("HorseLink",ids[6]),b("Foot",ids[7]),[.31,-1,0]);
+  aim(b("Thigh",ids[4]),b("Calf",ids[5]),[.42,-1,z*.05]);
+  aim(b("Calf",ids[5]),b("HorseLink",ids[6]),[-.37,-1,0]);
+  aim(b("HorseLink",ids[6]),b("Foot",ids[7]),[.16,-1,0]);
  }
  root.updateMatrixWorld(true);
 }
@@ -78,7 +78,7 @@ function createSlowPose(root,outer,donorStride){
    legs.push({kind,a,b,c,d,paw,home,first,second,distal,pawQ,delay:delay+offset});
   }
  }
- const neck=j("Bip01_Neck_09"),head=j("Bip01_Head_011"),spine=j("Bip01_Spine1_07");
+ const neck=j("Bip01_Neck_09"),neckMid=j("Bip01_Neck1_010"),head=j("Bip01_Head_011"),nose=j("Bip01_HeadNub_012"),spine=j("Bip01_Spine1_07");
  const tail=j("BN_Tail_01_042");
  const yaw=(b,axis,amount)=>{if(b)b.quaternion.multiply(new T.Quaternion().setFromAxisAngle(axis,amount));};
  return state=>{
@@ -106,8 +106,21 @@ function createSlowPose(root,outer,donorStride){
    outer.updateMatrixWorld(true);
    paw.quaternion.copy(paw.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(pawQ)).normalize();
   }
-  yaw(neck,new T.Vector3(0,0,1),-.22*feeding+.10*attention);
-  yaw(head,new T.Vector3(0,0,1),-.12*feeding+.05*attention);
+  // Donor bone axes differ: aim its actual neck segments down in the
+  // animal coordinate frame instead of assuming a local Euler axis.
+  if(feeding>.0001||attention>.0001){
+   for(const [bone,child,low,high] of [
+    [neck,neckMid,[.45,-1,0],[1,.3,0]],
+    [neckMid,head,[.6,-1,0],[1,.2,0]],
+    [head,nose,[.9,-.5,0],[1,.08,0]]
+   ]){
+    if(!bone||!child)throw Error("Missing leopard head chain");
+    outer.updateMatrixWorld(true);
+    const from=pt(bone),delta=pt(child).sub(from),length=delta.length();
+    const direction=delta.normalize().lerp(new T.Vector3(...(feeding>attention?low:high)).normalize(),Math.max(feeding,attention)).normalize();
+    aim(bone,child,from.addScaledVector(direction,length));
+   }
+  }
   yaw(spine,new T.Vector3(0,0,1),.025*Math.sin(walkPhase*Math.PI*4)*walkWeight);
   yaw(tail,new T.Vector3(0,1,0),.10*Math.sin(walkPhase*Math.PI*2)*walkWeight);
   outer.updateMatrixWorld(true);
