@@ -10,10 +10,12 @@ name=os.environ.get("SPECIES","Buffalo")
 if name not in {"Buffalo","Bushpig","Ostrich"}:
     raise ValueError("Unsupported authored candidate")
 import subprocess, shutil
-subprocess.run(["node","--input-type=module","-e",
-    "import {generate} from './dev/authoredWildlife.mjs'; import {writeFileSync} from 'node:fs'; const name=process.argv[1]; const result=generate(name); writeFileSync('src/assets/'+name.toLowerCase()+'-v2.glb',result.bytes); console.log(JSON.stringify(result.stats));",
-    name],check=True)
+subprocess.run(["node","dev/build-authored-wildlife.mjs","--out",str(out),name],check=True)
+generated=out/(name.lower()+"-v2.glb")
 candidate=Path("src/assets/"+name.lower()+"-v2.glb")
+shutil.copyfile(generated,candidate)
+manifest=json.loads((out/"authored-manifest.json").read_text())
+assert len(manifest)==1 and manifest[0]["species"]==name
 data=candidate.read_bytes()
 assert len(data)<1800000, "Candidate exceeds mobile asset budget"
 magic,version,size,json_size,json_type=struct.unpack_from("<4sIIII",data)
@@ -48,6 +50,7 @@ for i in range(n):
     xyz=struct.unpack_from("<3f",data,start(attrs["POSITION"])+12*i)
     assert all(math.isfinite(x) for x in xyz)
 fingerprint={"species":name,"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data),"triangles":ix["count"]//3,"vertices":n,"joints":joint_count}
+assert all(fingerprint[key]==manifest[0][key] for key in ("species","sha256","bytes","triangles","vertices","joints"))
 (out/(name.lower()+"-asset.json")).write_text(json.dumps(fingerprint,indent=2))
 shutil.copyfile(candidate,out/(name.lower()+"-refined.glb"))
 with sync_playwright() as p:
