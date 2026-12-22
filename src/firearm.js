@@ -1,5 +1,5 @@
 import * as T from "../vendor/three.module.min.js";
-import {specialists,marsh} from "./specialists.js";
+import {specialists,marsh,ranchLever} from "./specialists.js";
 import {repeater} from "./series.js";
 import { loadAsset } from "./assets.js";
 import { rod } from "./models.js";
@@ -17,6 +17,9 @@ const profiles = [
   [0x83ae83,true,.91,0x394a40,.42],
   [0xbe623e,false,1.25,0xe2b379,1.63],
   [0xffffff,false,1,0x404449,1.38],
+  // IDs 9–12 use the separate archery renderer.
+  null,null,null,null,
+  [0xaab8ad,false,1,0x737b7d,.70],
 ];
 
 // A single shared soft flash, anchored to the muzzle in model space.
@@ -61,7 +64,7 @@ export async function firearm(index, silent, preview=false, frost=false, custom=
     return {root,flash,slide,cycle(open,pull){slide.position.x=-.063*pull}};
   }
   const [stock,wrapped,length,metal] = profiles[index];
-  const special=index===repeater;
+  const special=index===repeater||index===ranchLever;
   const [template,leverModel]=await Promise.all([loadAsset("rifle.glb"),special?loadAsset("repeater.glb"):null]);
   const bolt = template.scene.clone();
   const part = suffix => bolt.getObjectByName("bolt_action_rifle_7_62"+suffix);
@@ -94,7 +97,7 @@ export async function firearm(index, silent, preview=false, frost=false, custom=
   }
   frost=frost&&!custom;
   finish(receiver,custom?.stock??stock);
-  if(specialists[index]&&!frost&&!custom){
+  if(specialists[index]&&!special&&!frost&&!custom){
     // One mesh contains both the stock and barrel. Use the embedded metal
     // channel so wood stain never bleeds onto the blued steel.
     receiver.material.color.setHex(0xffffff);

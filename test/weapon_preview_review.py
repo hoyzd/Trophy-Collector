@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         for index in range(count):
             selector=f'#preview[data-rifle="{index}"]'
             page.wait_for_selector(selector)
-            assert page.get_attribute("#preview","data-asset")==("archery" if index>=9 else "rifle")
+            assert page.get_attribute("#preview","data-asset")==("archery" if page.evaluate("async id=>!!(await import('./src/v4Archery.js')).archeryWeapon(id)",index) else "rifle")
             page.locator("#preview").scroll_into_view_if_needed()
             page.wait_for_timeout(180)
             page.screenshot(path=out/f"{width}-{index:02d}-armory.png")
