@@ -21,11 +21,13 @@ mkdirSync(out,{recursive:true});
 const report=[];
 for(const name of selected){
  const {bytes,stats}=generate(name);
+ if(bytes.length!==stats.bytes||stats.joints!==(name==="Ostrich"?14:19)||stats.species!==name)throw Error("Unexpected generated rig "+name);
+ if(stats.bounds.some(([low,high])=>!Number.isFinite(low)||!Number.isFinite(high)||high<=low))throw Error("Invalid model bounds "+name);
  const again=generate(name).bytes;
  const digest=data=>createHash("sha256").update(data).digest("hex");
  const sha256=digest(bytes);
  if(sha256!==digest(again))throw Error("Non-deterministic asset "+name);
- if(stats.bytes>1800000||stats.triangles>48000||stats.vertices>65535)throw Error("Mobile budget exceeded "+name);
+ if(stats.bytes>1800000||stats.triangles<=0||stats.triangles>48000||stats.vertices<=0||stats.vertices>65535)throw Error("Mobile budget exceeded "+name);
  const file=name.toLowerCase()+"-v2.glb";
  if(check&&digest(readFileSync(resolve(shipped,file)))!==sha256)throw Error("Committed asset is not reproducible: "+file);
  writeFileSync(resolve(out,file),bytes);
