@@ -6,7 +6,7 @@ import { decode, randomStream } from "./dna.js";
 import {personality,wildlifeRevision,weatherHabitat} from "./v4WildlifeFoundation.js";
 import {recordCameraVisit,validCameraHistory} from "./v4CameraHistory.js";
 import {habitatTick,validHabitatImprovement,habitatAttraction,habitatGrazing,habitatRest,habitatNutrition} from "./v4Habitat.js";
-import {ohioNavigationSpace,planNavigation,navigationSegmentClear,navigationAtX} from "./v4Navigation.js";
+import {ohioNavigationSpace,planNavigation,navigationSegmentClear,navigationAtX,roundNavigation} from "./v4Navigation.js";
 export const ohio = 7;
 export const locations = [
   "Crop field",
@@ -334,7 +334,10 @@ export function farmRoutePath(r,limits){
  const area=farmNavSpace(r,limits),[a,stop,b]=navEndpoints(r);
  const one=planNavigation(a,stop,area,{padding:navPadding,budget:900}),two=planNavigation(stop,b,area,{padding:navPadding,budget:900});
  if(!one||!two)return null;
- const path=[...one,...two.slice(1)];
+ // Preserve the exact feeding/bedding stop while rounding both travel
+ // legs. Their shared stop is never moved by curve smoothing.
+ const first=roundNavigation(one,area,{padding:navPadding,maxPoints:10}),last=roundNavigation(two,area,{padding:navPadding,maxPoints:10});
+ const path=[...first,...last.slice(1)];
  if(path.length>20||path.some((p,i)=>i&&p.x<=path[i-1].x+.01))return null;
  return path;
 }

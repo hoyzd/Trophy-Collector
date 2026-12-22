@@ -133,3 +133,32 @@ export function navigationAtX(path,x){
  }
  return {z:path.at(-1).z,yaw:0};
 }
+
+// Round a corner only when every replacement segment remains traversable.
+// Keep exact endpoints, a bounded saved vertex count and a sharp-corner
+// fallback when the obstacle is too close for a comfortable bend.
+export function roundNavigation(path,space,{padding=.6,reach=2.8,maxPoints=20}={}){
+ if(!Array.isArray(path)||path.length<3)return path;
+ const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
+ const out=[path[0]];
+ for(let i=1;i<path.length-1;i++){
+  const a=path[i-1],b=path[i],c=path[i+1],ab=distance(a,b),bc=distance(b,c);
+  const angle=Math.atan2(c.z-b.z,c.x-b.x)-Math.atan2(b.z-a.z,b.x-a.x);
+  let bend=null;
+  if(ab>.1&&bc>.1&&Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle)))>.035&&out.length+5+path.length-i-1<=maxPoints){
+   for(const scale of [1,.5,.25]){
+    const r=Math.min(reach,ab*.32,bc*.32)*scale;
+    if(r<.12)continue;
+    const from=mix(b,a,r/ab),to=mix(b,c,r/bc);
+    const samples=[from,...[.25,.5,.75].map(t=>mix(mix(from,b,t),mix(b,to,t),t)),to];
+    const check=[out.at(-1),...samples,c];
+    if(check.every((p,j)=>!j||navigationSegmentClear(check[j-1],p,space,padding))){
+     bend=samples;break;
+    }
+   }
+  }
+  out.push(...(bend??[b]));
+ }
+ out.push(path.at(-1));
+ return out;
+}

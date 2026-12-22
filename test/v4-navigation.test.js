@@ -45,3 +45,29 @@ test("world-space monotonic sampling is independent of movement direction",async
  assert.equal(navigationAtX(path,5).z,-22);
  assert.equal(navigationAtX(path,0).z,-23);
 });
+
+test("safe corners round gradually while keeping exact endpoints and vertex budget",async()=>{
+ const {roundNavigation}=await import("../src/v4Navigation.js");
+ const area={bounds:{minX:-20,maxX:20,minZ:-40,maxZ:-5},obstacles:[]};
+ const path=[{x:-12,z:-22},{x:0,z:-28},{x:12,z:-22}];
+ const curved=roundNavigation(path,area);
+ assert.ok(curved.length>path.length&&curved.length<=20);
+ assert.deepEqual(curved[0],path[0]);assert.deepEqual(curved.at(-1),path.at(-1));
+ assert.ok(curved.every((p,i)=>!i||p.x>curved[i-1].x&&navigationSegmentClear(curved[i-1],p,area)));
+ const headings=points=>points.slice(1).map((p,i)=>Math.atan2(p.z-points[i].z,p.x-points[i].x));
+ const maxTurn=points=>{const h=headings(points);return Math.max(...h.slice(1).map((v,i)=>Math.abs(v-h[i])))};
+ assert.ok(maxTurn(curved)<maxTurn(path)*.6);
+ assert.deepEqual(roundNavigation(path,area,{maxPoints:3}),path);
+});
+test("rounding never cuts through actual grove or water clearance",async()=>{
+ const {roundNavigation}=await import("../src/v4Navigation.js");
+ const route=planNavigation(a,b,space),curved=roundNavigation(route,space);
+ assert.deepEqual(curved[0],a);assert.deepEqual(curved.at(-1),b);
+ assert.ok(curved.every((p,i)=>!i||navigationSegmentClear(curved[i-1],p,space)));
+ const blocked={bounds:{minX:-20,maxX:20,minZ:-40,maxZ:-5},obstacles:[],water:(x,z)=>Math.abs(x)<.8&&z>-24.8};
+ const corner=[{x:-10,z:-20},{x:0,z:-25},{x:10,z:-20}];
+ // Original segments remain clear of this narrower barrier.
+ const wet={...blocked,water:(x,z)=>Math.abs(x)<.25&&z>-24.8};
+ assert.ok(corner.every((p,i)=>!i||navigationSegmentClear(corner[i-1],p,wet)));
+ assert.ok(roundNavigation(corner,wet).every((p,i,pts)=>!i||navigationSegmentClear(pts[i-1],p,wet)));
+});
