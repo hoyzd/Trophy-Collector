@@ -73,7 +73,7 @@ export function inspectEasternAppendageMeasurement({candidate,identity,measureme
  // Preserve all three measured spans, no fabricated weighted score or
  // empirical rarity estimate before cohort distribution and visual review.
  return {species:name,supported:true,measurement:{species:name,identity:identity.seed,cohort:"adult-male-review",
-   method:speciesMethods[name],unit:"cm",beardSpanCm:v.Beard*100,leftSpurSpanCm:v.SpurL*100,rightSpurSpanCm:v.SpurR*100},
+   method:speciesMethods[name],unit:"cm",beardSpanCm:Math.round(v.Beard*1000)/10,leftSpurSpanCm:Math.round(v.SpurL*1000)/10,rightSpurSpanCm:Math.round(v.SpurR*1000)/10},
    bodyVersion,sourceCommit,weightMeasured:false,cohortEligibleForCalibration:false,score:null,rarity:null,reviewOnly:true,releaseAuthorized:false};
 }
 // Validate an independently generated canonical game-score calibration
@@ -110,7 +110,7 @@ export function auditCandidateRarityCalibration({spec,genes,sourceCommit,generat
 // performance. Same saved identity/DNA, different recorded ages only.
 export function auditEasternAgeSequence({report,youngIdentity,oldIdentity,youngCandidate,oldCandidate,bodyVersion,sourceCommit,candidateSha256,measurementReportSha256,visualStatus}={}){
  const name="Eastern wild turkey",fail=reason=>unsupported(name,reason);
- if(!["unreviewed","rejected"].includes(visualStatus)||!sha(sourceCommit)||!sha256(candidateSha256)||!sha256(measurementReportSha256)||!youngIdentity||!oldIdentity||
+ if(!["unreviewed","rejected","partial-review"].includes(visualStatus)||!sha(sourceCommit)||!sha256(candidateSha256)||!sha256(measurementReportSha256)||!youngIdentity||!oldIdentity||
     youngIdentity.seed!==oldIdentity.seed||youngIdentity.dna!==oldIdentity.dna||
     !natural(youngIdentity.months)||!natural(oldIdentity.months)||oldIdentity.months<=youngIdentity.months)
   return fail("missing-same-individual-age-evidence");
@@ -120,7 +120,14 @@ export function auditEasternAgeSequence({report,youngIdentity,oldIdentity,youngC
  const parts=["Beard","SpurL","SpurR"],fields=["beardSpanCm","leftSpurSpanCm","rightSpurSpanCm"];
  if(!parts.every(k=>natural(report.young.counts?.[k])&&report.young.counts[k]>=20&&report.young.counts[k]===report.old.counts?.[k])||
     !fields.every(k=>old.measurement[k]>young.measurement[k]))return fail("paired-geometry-count-or-growth-mismatch");
+ const attaches=[report.young.attachmentM,report.old.attachmentM];
+ const hasAttachment=attaches.some(v=>v!==undefined);
+ // The exact candidate browser review uses a <12 mm nearest *model vertex*
+ // threshold. This is a rig/geometry continuity observation, not proof of
+ // correct anatomy; duplicate source projections and stylization can pass.
+ if((hasAttachment||visualStatus==="partial-review")&&!attaches.every(v=>v&&Object.keys(v).length===2&&["SpurL","SpurR"].every(k=>finite(v[k])&&v[k]>=0&&v[k]<.012)))return fail("missing-or-detached-spur-geometry");
+ const attachmentMm=hasAttachment?attaches.map(v=>({left:Math.round(v.SpurL*10000)/10,right:Math.round(v.SpurR*10000)/10})):null;
  return {species:name,supported:true,sourceCommit,candidateSha256,measurementReportSha256,visualStatus,bodyVersion,identity:youngIdentity.seed,
   young:{months:youngIdentity.months,measurement:young.measurement},old:{months:oldIdentity.months,measurement:old.measurement},
-  vertexCounts:{...report.young.counts},score:null,rarity:null,cohortEligibleForCalibration:false,reviewOnly:true,releaseAuthorized:false};
+  vertexCounts:{...report.young.counts},attachmentMm,score:null,rarity:null,cohortEligibleForCalibration:false,reviewOnly:true,releaseAuthorized:false};
 }

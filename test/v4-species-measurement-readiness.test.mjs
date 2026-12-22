@@ -125,14 +125,15 @@ test("paired Eastern same-individual age report checks exact candidate/source ha
  catch(err){if(err.code==="ERR_MODULE_NOT_FOUND"){t.skip("Independent Eastern review module absent");return;}throw err;}
  let exact=process.env.PHASE7_EASTERN_MEASUREMENT_REPORT;
  let pinned=false;
- if(!exact)try{exact=await readFile(new URL("../docs/phase7/evidence/eastern-rejected-measurement-51170766093.json",import.meta.url),"utf8");pinned=true;assert.equal(createHash("sha256").update(exact).digest("hex"),"06880b160fe3851f062157326ecbe6e1840a147859a0dc69af1eed45280bb142");}catch(err){if(err.code!=="ENOENT")throw err;}
+ if(!exact)try{exact=await readFile(new URL("../docs/phase7/evidence/eastern-partial-measurement-fc73da8c.json",import.meta.url),"utf8");pinned=true;assert.equal(createHash("sha256").update(exact).digest("hex"),"baed2f9faca3f130270466a39e513e9a45b821b5284c74215417111133b78fd2");}catch(err){if(err.code!=="ENOENT")throw err;}
  const youngIdentity={seed:exact?"ab".repeat(16):id,dna:exact?"aa".repeat(46):genome(id),months:24,sex:"Male",condition:1};
  const oldIdentity={...youngIdentity,months:72},youngCandidate=mod.easternAdultMale(youngIdentity),oldCandidate=mod.easternAdultMale(oldIdentity);
  const fixture=m=>({m:{identity:youngIdentity.seed,actualModelLengthsM:{Beard:m,SpurL:m/8,SpurR:m/9},reviewOnly:true,trophyScore:null,rarity:null},counts:{Beard:50,SpurL:24,SpurR:24}});
  const report=exact?JSON.parse(exact):{young:fixture(.18),old:fixture(.25)};
  const args={report,youngIdentity,oldIdentity,youngCandidate,oldCandidate,bodyVersion:"eastern-adult-male-review-v1",
-  sourceCommit:process.env.PHASE7_EASTERN_SOURCE_COMMIT??(pinned?"d5d08ea8bc93dcc7305c99921a1a65cdcaa5252f":commit),candidateSha256:process.env.PHASE7_EASTERN_CANDIDATE_SHA??(pinned?"03896d913a385149f56ee1197538d5eec485432c0b03b8d3a60f39d7af5b5ab8":hex),
-  measurementReportSha256:process.env.PHASE7_EASTERN_MEASUREMENT_SHA??(pinned?"06880b160fe3851f062157326ecbe6e1840a147859a0dc69af1eed45280bb142":hex),visualStatus:exact?"rejected":"unreviewed"};
+  sourceCommit:process.env.PHASE7_EASTERN_SOURCE_COMMIT??(pinned?"fc73da8ca2c6d7915429fa1c9079c9001956c416":commit),candidateSha256:process.env.PHASE7_EASTERN_CANDIDATE_SHA??(pinned?"73e2320aa25b212b74786e3d559b2f8bfbda69433f76fad620ded6dfcd781b27":hex),
+  measurementReportSha256:process.env.PHASE7_EASTERN_MEASUREMENT_SHA??(pinned?"baed2f9faca3f130270466a39e513e9a45b821b5284c74215417111133b78fd2":hex),visualStatus:process.env.PHASE7_EASTERN_VISUAL_STATUS??(exact?"partial-review":"unreviewed")};
+ if(exact)assert.equal(createHash("sha256").update(exact).digest("hex"),args.measurementReportSha256);
  const r=auditEasternAgeSequence(args);assert.equal(r.supported,true,JSON.stringify(r));assert.equal(r.score,null);assert.equal(r.rarity,null);assert.equal(r.releaseAuthorized,false);assert.equal(r.visualStatus,args.visualStatus);
  assert.equal(auditEasternAgeSequence({...args,visualStatus:"approved"}).supported,false);
  const bad=structuredClone(report);bad.old.counts.SpurL+=1;
@@ -140,5 +141,12 @@ test("paired Eastern same-individual age report checks exact candidate/source ha
  const noGrowth=structuredClone(report);noGrowth.old.m.actualModelLengthsM.Beard=noGrowth.young.m.actualModelLengthsM.Beard;
  assert.equal(auditEasternAgeSequence({...args,report:noGrowth}).supported,false);
  assert.equal(auditEasternAgeSequence({...args,oldIdentity:{...oldIdentity,seed:"99".repeat(16)}}).supported,false);
- if(exact)console.log("Exact Eastern paired measured geometry",JSON.stringify({young:r.young,old:r.old,vertexCounts:r.vertexCounts}));
+ if(args.visualStatus==="partial-review"){
+  assert.ok(r.attachmentMm?.every(v=>v.left<12&&v.right<12));
+  const detached=structuredClone(report);detached.old.attachmentM.SpurL=.021;
+  assert.equal(auditEasternAgeSequence({...args,report:detached}).reason,"missing-or-detached-spur-geometry");
+  const noAttachment=structuredClone(report);delete noAttachment.young.attachmentM;
+  assert.equal(auditEasternAgeSequence({...args,report:noAttachment}).supported,false);
+ }
+ if(exact)console.log("Exact Eastern paired measured geometry",JSON.stringify({young:r.young,old:r.old,vertexCounts:r.vertexCounts,attachmentMm:r.attachmentMm,visualStatus:r.visualStatus}));
 });
