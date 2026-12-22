@@ -86,7 +86,7 @@ with sync_playwright() as pw:
       const {genetics}=await import('/src/genetics.js');
       const {fauna}=await import('/src/game.js');
       const spec=fauna.find(x=>x.name==='Leopard');
-      const baseGenes=genetics(spec,false,'9'.repeat(32));
+      const baseGenes=genetics(spec,'9'.repeat(32));
       const variants=[];
       const variantScene=new T.Scene();
       variantScene.background=new T.Color(0x344840);
@@ -104,8 +104,10 @@ with sync_playwright() as pw:
         variants.push({coat,variant:instance.appearance.variant,image,materialIsolated:instance.meshes[0].material!==a.meshes[0].material});
         instance.dispose();
       }
-      const large=candidateLeopard(asset,variantScene,{...baseGenes,unit:1,frame:1.1,chest:1.1});
-      const small=candidateLeopard(asset,variantScene,{...baseGenes,unit:.55,frame:.9,chest:.9});
+      const adultGenes=genetics(spec,'9'.repeat(32),0,false,{months:84,sex:'Male'});
+      const youngGenes=genetics(spec,'9'.repeat(32),0,false,{months:6,sex:'Female'});
+      const large=candidateLeopard(asset,variantScene,adultGenes);
+      const small=candidateLeopard(asset,variantScene,youngGenes);
       const largeSize=new T.Box3().setFromObject(large.root,true).getSize(new T.Vector3()),smallSize=new T.Box3().setFromObject(small.root,true).getSize(new T.Vector3());
       const appearancePass=variants.every((v,i)=>v.variant===i&&v.materialIsolated)&&new Set(variants.map(v=>v.image)).size===5&&largeSize.x>smallSize.x*1.5&&largeSize.y>smallSize.y*1.5;
       large.dispose();small.dispose();
