@@ -280,6 +280,19 @@ function clearance(site,occupied){
     return [low-d,high-d];
   };
 }
+// Ordinary new trips select a real lateral destination within their
+// reserved strip. Food stations, water and existing saved routes keep
+// their exact established geometry. This is not yet unrestricted 2D AI.
+const destinationLimit=span=>Math.min(46,span*.58);
+export function farmDestinationStop(site,span,dir,hunger,caution,risk,rng){
+ const limit=destinationLimit(span);
+ const refuge=unit(.18+.48*caution+.52*risk-.24*hunger);
+ // A cautious deer favors the side of its known bedding pocket; hungry
+ // animals sample the full available strip rather than a center stop.
+ const beddingSide=Math.sign(habitats[site].bedding[0]);
+ const x=rng()<refuge?beddingSide*limit*(.48+.52*rng()):(rng()*2-1)*limit;
+ return dir*x;
+}
 function route(w,a,at,first,counts,leader){
   const rng=randomStream(a.seed+"/route/"+at);
   const personality=farmPersonality(a),temper=cautionOf(a);
@@ -322,7 +335,9 @@ function route(w,a,at,first,counts,leader){
   const water=!leader && isCreek(site) && !food && !occupied.some(b=>b.trip.water) &&
     (first===1 || first===5 || rng()<thirst*.94);
   if(food)lane=0;
-  const stop = leader ? leader.stop : food ? dir*resources(site)[food][0]-.69 : dir*(rng()-.5)*5.8;
+  const wideStop=!!leader?.wideStop||(!leader&&first===undefined&&!food&&!water);
+  const stop = leader ? leader.stop : food ? dir*resources(site)[food][0]-.69 :
+    wideStop?farmDestinationStop(site,span,dir,hunger,temper,pressure(plot,at),randomStream(a.seed+"/destination/"+at)):dir*(rng()-.5)*5.8;
   // Cross open ground briskly. Stalk the bank at a walk and slow on
   // approach to a meal. Pair members share a pace and an offset in time.
   const travel=first===undefined;
@@ -345,6 +360,7 @@ function route(w,a,at,first,counts,leader){
     pressure(plot,at)<.18 && rng()<habitatRest(plot,habitatTick(w,at),hour>9 && hour<15 ? .47 : .14);
   a.trip = {
     ...(travel?{travel:true}:{}),
+    ...(wideStop?{wideStop:true}:{}),
     ...(rest?{rest:true}:{}),
     ...(water?{}:{entry:offset(),exit:offset()}),
     site,
@@ -500,7 +516,9 @@ function decide(w,a,now){
     if(plan)r.graze=plan;
   }
   if(!alarm && rng()<.44+.34*cautious){
-    r.pause={distance:3+rng()*(r.span-7)*.75,duration:2+5*rng()};
+    // A destination close to either edge has a shorter departure leg.
+    const length=Math.min(r.span,r.span+(r.turn?r.stop:-r.stop));
+    r.pause={distance:3+rng()*Math.max(0,length-7)*.75,duration:2+5*rng()};
   }
 }
 function linkPair(a,b,now,rival){
@@ -755,7 +773,7 @@ export function updateFarm(w, now = w.seconds) {
             const delay=.55*(size-1);
             if(r.start+delay+1.2>now+9)break;
             route(w,follower,now,undefined,counts,{...r,start:r.start+delay,
-              stop:Math.max(-3,Math.min(3,r.stop+3*rng()-1.5))});
+              stop:Math.max(-(r.wideStop?destinationLimit(r.span):3),Math.min(r.wideStop?destinationLimit(r.span):3,r.stop+3*rng()-1.5))});
             if(follower.trip.until===undefined){
               size++;
               counts[r.site]++;
@@ -876,7 +894,8 @@ export function validFarm(w) {
         r.lane >= 0 &&
         r.lane <= 1 &&
         Number.isFinite(r.stop) &&
-        Math.abs(r.stop) <= 3
+        (r.wideStop===undefined||r.wideStop===true&&!r.food&&!r.water&&r.span===clearing[r.site]) &&
+        Math.abs(r.stop) <= (r.wideStop?destinationLimit(r.span):3)
       );
     })
   );

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { fresh, restore, regions, species } from "../src/game.js";
 import { plan, deploy, harvest } from "../src/free.js";
 import { habitat, advance, express } from "../src/population.js";
-import { ohio, configure, updateFarm, position, flush, alertDeer, arrived, farmGrazing } from "../src/farm.js";
+import { ohio, configure, updateFarm, position, flush, alertDeer, arrived, farmGrazing, farmDestinationStop } from "../src/farm.js";
 const fixture = () => {
   const s = fresh(),
     w = habitat(s.freeHunt, ohio, regions[ohio], "7".repeat(32));
@@ -186,4 +186,40 @@ test("real Ohio decisions produce saved grazing bouts that survive reload and ca
  const broken=structuredClone(saved);
  broken.freeHunt.wildlife.regions[7].Whitetail.find(a=>a.seed===record.seed).trip.graze.distance=99;
  assert.throws(()=>restore(JSON.stringify(broken)));
+});
+
+test("ordinary Ohio destinations use the full reserved strip and actual bedding side",()=>{
+ const rng=()=>.1;
+ const left=farmDestinationStop(0,82,1,0,1,1,rng);
+ const mirrored=farmDestinationStop(0,82,-1,0,1,1,rng);
+ assert.ok(left<-20&&mirrored===-left);
+ const right=farmDestinationStop(4,105,1,0,1,1,rng);
+ assert.ok(right>20&&right<=46);
+ for(const site of [0,1,2,3,4,5,6,7]){
+  const span=[82,36,34,43,105,29,41,72][site];
+  for(const n of [0,.1,.3,.5,.8,.99]){
+   const stop=farmDestinationStop(site,span,1,.8,.1,0,()=>n);
+   assert.ok(Math.abs(stop)<=Math.min(46,span*.58));
+  }
+ }
+});
+test("new real Ohio routes use wider destinations and restore without moving residents",()=>{
+ const {s,w,group}=fixture();
+ let record;
+ for(let t=0;t<480&&!record;t++){
+  advance(w,1,species);
+  record=group.find(a=>a.trip?.wideStop&&Math.abs(a.trip.stop)>3);
+ }
+ assert.ok(record,"expected a new wide destination");
+ const trip=record.trip,at=w.seconds;
+ assert.deepEqual(position(trip,at),position(JSON.parse(JSON.stringify(trip)),at));
+ const restored=restore(JSON.stringify(s));
+ assert.deepEqual(position(restored.freeHunt.wildlife.regions[7].Whitetail.find(a=>a.seed===record.seed).trip,at),position(trip,at));
+ const invalid=structuredClone(restored);
+ invalid.freeHunt.wildlife.regions[7].Whitetail.find(a=>a.seed===record.seed).trip.stop=1000;
+ assert.throws(()=>restore(JSON.stringify(invalid)));
+ const moving={site:0,start:0,dir:1,speed:1,lane:.2,wait:25,stop:32,span:82,entry:1,exit:-2,wideStop:true,travel:true};
+ const alarmAt=arrived(moving)+4,before=position(moving,alarmAt);
+ flush({trip:moving},alarmAt,3);
+ assert.ok(Math.hypot(position(moving,alarmAt).x-before.x,position(moving,alarmAt).z-before.z)<1e-8);
 });
