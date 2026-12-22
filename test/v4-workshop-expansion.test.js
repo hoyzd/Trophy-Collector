@@ -30,3 +30,9 @@ test("an unowned weapon must be purchased before an upgrade action is accepted",
  assert.equal(buy(a,13,0),false);assert.equal(JSON.stringify(a),before);
  assert.ok(buy(a,13));assert.ok(buy(a,13,0));assert.equal(a.gear[13][0],1);
 });
+import {workshopPalette} from "../src/v4WeaponArt.js";
+test("combined game prop palette reflects both equipped choices and restores factory",()=>{
+ assert.equal(workshopPalette(),null);assert.equal(workshopPalette({stock:{color:0xff0000}}),0xff0000);
+ assert.equal(workshopPalette({stock:{color:0xff0000},grip:{color:0x0000ff}}),0xb80047);
+ assert.equal(workshopPalette({stock:{color:-1},grip:{color:0x123456}}),0x123456);
+});

@@ -3,7 +3,7 @@ import {specialists,marsh,ranchLever} from "./specialists.js";
 import {repeater} from "./series.js";
 import { loadAsset } from "./assets.js";
 import { rod } from "./models.js";
-import {opticArt} from "./v4WeaponArt.js";
+import {opticArt,workshopPalette} from "./v4WeaponArt.js";
 
 // Presentation only. Profiles index the existing rifle roster, never save data.
 // Stock tint, wrap, optic length, hardware and kick.
@@ -183,7 +183,7 @@ export async function firearm(index, silent, preview=false, frost=false, custom=
     scope.scale.copy(initialScale);
     for(const [mat,color] of scopeColors){mat.color.copy(color);if(opt)mat.color.setHex(opt.color);}
     if(opt)scope.scale.y*=opt.shape;
-    const palette=look.stock?.color??look.grip?.color;
+    const palette=workshopPalette(look);
     if(maskedStain)stainColor.setHex(Number.isInteger(palette)?palette:stock);
     for(const [mat,color] of bodyColors){mat.color.copy(color);if(!maskedStain&&Number.isInteger(palette))mat.color.setHex(palette);}
     root.updateMatrixWorld(true);
