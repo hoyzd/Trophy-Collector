@@ -16,3 +16,4 @@ test("Expedition workshop",()=>exercise(2,"expedition-field-stock","stock",3));
 test("Phantom workshop",()=>exercise(3,"phantom-trail-stock","stock",2));
 test("Sovereign workshop",()=>exercise(4,"sovereign-grip","grip",3));
 test("Credit lever exclusive and shared workshop",()=>{exercise(13,"ranch-field-stock","stock",5);const s=wallet(13),a=s.freeHunt;assert.ok(commitAttachment(a,13,"stock","heritage-trail-stock","buy"));assert.ok(compatibleAttachment(5,"heritage-trail-stock"));assert.ok(!compatibleAttachment(1,"heritage-trail-stock"));});
+test("Specialist workshops are distinct",()=>{exercise(6,"alder-field-stock","stock",7);exercise(7,"bastion-comfort-grip","grip",6);});

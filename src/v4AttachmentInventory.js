@@ -47,6 +47,11 @@ export const gameAttachments=Object.freeze(Object.fromEntries([
  define("ranch-field-stock","stock","Ranch field",[13],390,650,{"focus":3,"agility":-2}),
  define("heritage-trail-stock","stock","Heritage trail",[5,13],450,650,{"agility":3,"comfort":-2}),
  define("heritage-field-grip","grip","Heritage sporting grip",[5,13],260,650,{"comfort":3,"focus":-1})
+,
+ define("alder-field-stock","stock","Alder field",[6],260,270,{"focus":2,"agility":-1}),
+ define("alder-trail-grip","grip","Alder trail",[6],190,270,{"agility":2,"comfort":-1}),
+ define("bastion-field-stock","stock","Bastion field",[7],480,1800,{"focus":3,"agility":-2}),
+ define("bastion-comfort-grip","grip","Bastion comfort",[7],340,1800,{"comfort":3,"focus":-2})
 ].map(item=>[item.id,item])));
 const keys=Object.freeze(["focus","agility","comfort"]);
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
@@ -146,6 +151,10 @@ const art=Object.freeze({
  "ranch-field-stock":{color:0x695039},
  "heritage-trail-stock":{color:0x6d7560},
  "heritage-field-grip":{color:0x6c4d38},
+ "alder-field-stock":{color:0x5a7554},
+ "alder-trail-grip":{color:0x4a6351},
+ "bastion-field-stock":{color:0x80553c},
+ "bastion-comfort-grip":{color:0x574d40},
  "field-grip":{color:0x48514a},
  "scout-field-stock":{color:0x76523d},"scout-travel-stock":{color:0x4f5e5e},
  "meridian-field-stock":{color:0x68533c},"meridian-trail-stock":{color:0x536154}
