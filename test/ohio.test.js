@@ -284,3 +284,75 @@ test("Ohio path planning respects exact stop and can reject a blocked reserved r
  assert.equal(farmRoutePath({...trip,water:true},[-9,9]),null);
  assert.equal(farmRoutePath(trip,[0,0]),null);
 });
+
+test("new Ohio paths use real travel distance even when a route doubles back",async()=>{
+ const {farmPathLengths}=await import("../src/farm.js");
+ const {rangeAt}=await import("../src/landscape.js");
+ const z=-rangeAt(0,.5),trip={site:0,span:82,dir:1,speed:1,lane:.5,stop:12,entry:0,exit:0,travel:true,wideStop:true,wait:24,start:0,arc:true,
+ nav:[{x:-82,z},{x:-20,z:z-8},{x:-24,z:z-12},{x:12,z},{x:82,z}]};
+ const lengths=farmPathLengths(trip);
+ assert.ok(lengths.inbound>94);
+ assert.equal(arrived(trip),lengths.inbound);
+ for(let t=3;t<lengths.inbound-3;t+=.2){
+  const p=position(trip,t),q=position(trip,t+.001);
+  assert.ok(Math.hypot(q.x-p.x,q.z-p.z)<.0011);
+  assert.deepEqual(position(JSON.parse(JSON.stringify(trip)),t),p);
+ }
+ const at=63,p=position(trip,at),a={trip};
+ flush(a,at,3);
+ const q=position(trip,at);
+ assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<1e-8);
+});
+test("legacy monotonic route timing remains unchanged until redispatch",()=>{
+ const trip={site:0,span:82,dir:1,speed:1,lane:.5,stop:12,entry:0,exit:0,travel:true,wideStop:true,wait:24,start:0};
+ assert.equal(arrived(trip),94);
+});
+
+test("open Ohio routes traverse actual terrain instead of treating a grove depth as a wall",async()=>{
+ const {farmOpenRoute}=await import("../src/farm.js");
+ const {rangeAt}=await import("../src/landscape.js");
+ const {ohioNavigationSpace,navigationSegmentClear}=await import("../src/v4Navigation.js");
+ // Force the target depth adjacent to a real grove, with an approach
+ // across its depth. The path must detour, not stop at the old band.
+ const lane=Array.from({length:101},(_,i)=>i/100).reduce((a,b)=>Math.abs(rangeAt(2,a)-47)<Math.abs(rangeAt(2,b)-47)?a:b);
+ const trip={site:2,span:34,dir:1,speed:1,lane,stop:8,entry:4,exit:-4,travel:true,wideStop:true};
+ const path=farmOpenRoute(trip,[]);
+ assert.ok(path&&path.length>=3);
+ const space=ohioNavigationSpace(2);
+ space.bounds.minX-=.45;space.bounds.maxX+=.45;space.bounds.minZ-=.45;space.bounds.maxZ+=.45;
+ assert.ok(path.every((p,i)=>!i||navigationSegmentClear(path[i-1],p,space,.45)));
+ assert.ok(new Set(path.map(p=>p.z)).size>=3);
+ const peer={...trip,nav:path,arc:true,openNav:true};
+ assert.equal(farmOpenRoute(trip,[peer]),null);
+});
+test("real independent dispatches use open navigation and preserve saved positions",()=>{
+ const {s,w,group}=fixture();
+ let actor;
+ for(let t=0;t<850&&!actor;t++){
+  advance(w,1,species);
+  actor=group.find(a=>a.trip?.openNav&&a.trip.start<=w.seconds);
+ }
+ assert.ok(actor,"expected at least one real independent open route");
+ const trip=actor.trip,now=w.seconds,before=position(trip,now);
+ const restored=restore(JSON.stringify(s));
+ assert.deepEqual(position(restored.freeHunt.wildlife.regions[7].Whitetail.find(a=>a.seed===actor.seed).trip,now),before);
+ flush(actor,now,3);
+ assert.ok(Math.hypot(before.x-position(trip,now).x,before.z-position(trip,now).z)<1e-8);
+ assert.deepEqual(restore(JSON.stringify(s)),s);
+});
+
+test("spatial route planner can share an occupied depth band without sharing its physical route",async()=>{
+ const {farmOpenRoute}=await import("../src/farm.js");
+ const {rangeAt}=await import("../src/landscape.js");
+ const {sweptNavigation,navigationSegmentClear,ohioNavigationSpace}=await import("../src/v4Navigation.js");
+ const lane=Array.from({length:101},(_,i)=>i/100).reduce((a,b)=>Math.abs(rangeAt(0,a)-140)<Math.abs(rangeAt(0,b)-140)?a:b);
+ const trip={site:0,span:82,dir:1,speed:1,lane,stop:-46,entry:0,exit:0,travel:true,wideStop:true};
+ const occupied={site:0,nav:[{x:-82,z:-80},{x:0,z:-180},{x:82,z:-80}]};
+ const path=farmOpenRoute(trip,[occupied]);
+ assert.ok(path,"physical detour should exist within a previously reserved depth band");
+ assert.ok(path.some(p=>p.z<-180));
+ const area=ohioNavigationSpace(0,sweptNavigation(occupied.nav,1.35,3));
+ for(const key of ["minX","minZ"])area.bounds[key]-=.45;
+ for(const key of ["maxX","maxZ"])area.bounds[key]+=.45;
+ assert.ok(path.every((p,i)=>!i||navigationSegmentClear(path[i-1],p,area,.45)));
+});

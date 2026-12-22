@@ -162,3 +162,17 @@ export function roundNavigation(path,space,{padding=.6,reach=2.8,maxPoints=20}={
  out.push(path.at(-1));
  return out;
 }
+
+export function sweptNavigation(path,clearance=1.8,spacing=3){
+ if(!Array.isArray(path)||path.length<2||!Number.isFinite(spacing)||spacing<=0||!Number.isFinite(clearance)||clearance<0)return [];
+ const result=[];
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],length=distance(a,b),steps=Math.max(1,Math.ceil(length/spacing));
+  for(let j=0;j<=steps;j++){
+   if(i>1&&j===0)continue;
+   const t=j/steps;
+   result.push({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,r:clearance+spacing*.5});
+  }
+ }
+ return result;
+}

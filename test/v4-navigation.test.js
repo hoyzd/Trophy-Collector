@@ -71,3 +71,12 @@ test("rounding never cuts through actual grove or water clearance",async()=>{
  assert.ok(corner.every((p,i)=>!i||navigationSegmentClear(corner[i-1],p,wet)));
  assert.ok(roundNavigation(corner,wet).every((p,i,pts)=>!i||navigationSegmentClear(pts[i-1],p,wet)));
 });
+
+test("swept route protection reserves actual spatial footprints, not an entire depth band",async()=>{
+ const {sweptNavigation}=await import("../src/v4Navigation.js");
+ const route=[{x:-12,z:-24},{x:0,z:-20},{x:12,z:-24}],obstacles=sweptNavigation(route,1.35,3);
+ const area={bounds:{minX:-20,maxX:20,minZ:-40,maxZ:-5},obstacles};
+ assert.equal(navigationSegmentClear({x:0,z:-30},{x:0,z:-10},area),false);
+ assert.equal(navigationSegmentClear({x:-17,z:-22},{x:-17,z:-18},area),true);
+ assert.ok(obstacles.length>3);
+});
