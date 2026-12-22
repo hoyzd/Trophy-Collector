@@ -241,6 +241,26 @@ export function candidateLeopardField(asset,scene,genes){
  actor.add(animal.root);scene.add(actor);
  const mesh=animal.meshes[0],point=new T.Vector3();
  const head=animal.root.getObjectByName("Bip01_Head_011"),neck=animal.root.getObjectByName("Bip01_Neck_09");
+ // Derive the candidate torso envelope from the neutral skinned surface
+ // actually weighted to the trunk. This is a classifier, not X-ray anatomy.
+ actor.updateMatrixWorld(true);mesh.skeleton.update();
+ const box=new T.Box3(),weights=mesh.geometry.attributes.skinWeight,indices=mesh.geometry.attributes.skinIndex;
+ for(let i=0;i<weights.count;i++){
+  let k=0;for(let j=1;j<4;j++)if(weights.getComponent(i,j)>weights.getComponent(i,k))k=j;
+  const bone=mesh.skeleton.bones[indices.getComponent(i,k)];
+  if(!/Spine|Pelvis/.test(bone?.name??""))continue;
+  mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);
+  box.expandByPoint(actor.worldToLocal(point));
+ }
+ const torso={position:box.getCenter(new T.Vector3()),scale:box.getSize(new T.Vector3()).multiplyScalar(.5)};
+ if(![torso.scale.x,torso.scale.y,torso.scale.z].every(v=>Number.isFinite(v)&&v>.001))throw Error("Invalid leopard trunk envelope");
+ const anchor=part=>/Head|Eye|Ear|Jaw|Tongue|Nose/.test(part.name)?head:part;
+ function skinZone(part,p){
+  if(anchor(part)===head)return "Head";
+  if(/Neck/.test(part.name))return "Neck";
+  if(/Spine|Pelvis/.test(part.name)&&box.containsPoint(p))return "Torso";
+  return "Body";
+ }
  let disposed=false;
  const paws=[["Bip01_L_Hand_022",.25],["Bip01_L_Foot_036",0],["Bip01_R_Hand_027",.75],["Bip01_R_Foot_040",.5]].map(([name,offset])=>({bone:animal.root.getObjectByName(name),offset}));
  if(paws.some(p=>!p.bone?.isBone))throw Error("Missing leopard paw");
@@ -273,7 +293,7 @@ export function candidateLeopardField(asset,scene,genes){
   previousPhase=mode==="walk"?state.walkPhase:null;
   return state;
  }
- return {root:actor,head,neck,meshes:animal.meshes,appearance,
+ return {root:actor,head,neck,meshes:animal.meshes,appearance,torso,anchor,skinZone,
   fieldPose(a,dt,trail,t,height){return update(a,dt,height,a.mode,trail,t);},
   collapse(a,dt,height){const state=update(a,dt,height,"down");a.settled=state.settled;return state;},
   dispose(){if(disposed)return;disposed=true;animal.dispose();actor.removeFromParent();}
