@@ -1,6 +1,6 @@
 import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
-import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps} from "./v4Habitat.js";
+import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps,visitorTerrainCandidate} from "./v4Habitat.js";
 
 export function light(scene) {
   scene.add(new T.HemisphereLight(0xfff5df, 0xb59886, 1.65));
@@ -128,7 +128,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
     2 + rand() * (forest ? 11 : 5),
     habitat?-(20+rand()*(habitat.far-17)):-29-rand()*31,
   ]).filter(([x,h,z])=>!habitat||!solidWater(x,z));
-  if(habitat)for(const t of visitorCover(habitat))trees.push([t.x,t.h,t.z]);
+  if(habitat)for(const t of visitorCover(habitat))if(!solidWater(t.x,t.z))trees.push([t.x,t.h,t.z]);
   trees.push([-10, 5, -15], [13, 6, -17]);
   for(const [x,h,z] of trees)if(z>-(habitat?.far??31)-1)obstacles.push({x,z,r:h*.057,tree:true});
   const trunks=batch(new T.CylinderGeometry(0.48, 1, 1, 7), trees.length, (i) => {
@@ -209,10 +209,14 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   const cover=[];
   if(solid){
     const brushProps=solid.filter(o=>o.kind==="brush");
-    const brush=batch(new T.IcosahedronGeometry(1,1),brushProps.length,i=>{
-      const {x,z,r,h}=brushProps[i];
-      obstacles.push({x,z,r:r*.78});
-      return [x,h*.38,z,r,h*.62,r,forest?0x40562a:c===3?0x817047:0x696d36];
+    // One central solid shrub plus irregular overlapping leafy lobes.
+    // The smaller lobes stay inside the same conservative footprint.
+    const brush=batch(new T.IcosahedronGeometry(1,1),brushProps.length*3,i=>{
+      const {x,z,r,h}=brushProps[Math.floor(i/3)],part=i%3;
+      if(!part)obstacles.push({x,z,r:r*.78});
+      const angle=Math.floor(i/3)*2.399963+part*2.1;
+      const offset=part?r*.4:0,k=part?.59:1;
+      return [x+Math.cos(angle)*offset,h*(part?.27:.38),z+Math.sin(angle)*offset,r*k,h*(part?.44:.62),r*k,forest?0x40562a:c===3?0x817047:0x696d36];
     });
     cover.push(brush);
   }
@@ -334,8 +338,13 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       const old=ray.far;
       ray.far=distance;
       const hit=ray.intersectObjects([trunks,rocks,...cover],false).length>0;
+      // Ridges must conceal real animals, not just look like raised scenery.
+      // Avoid the expensive ground-mesh raycast unless a bounded height
+      // sample suggests an intersection before the target.
+      const terrain=habitat&&!hit&&visitorTerrainCandidate(ray.ray.origin,ray.ray.direction,distance,height)&&
+        ray.intersectObject(ground,false).some(o=>o.distance<distance-.08);
       ray.far=old;
-      return hit;
+      return hit||!!terrain;
     },
     water:(x,z)=>(x/pool.scale.x)**2+((z-pool.position.z)/7)**2<=1});
 }

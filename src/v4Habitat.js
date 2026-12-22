@@ -88,6 +88,17 @@ export function visitorTerrain(profile,region,x,z){
  const bank=clamp((pool-1)/.65,0,1),distance=clamp((depth-8)/16,0,1);
  return bank*distance*profile.relief*(.5+.27*Math.sin(x*.11+depth*.09)+.23*Math.cos(depth*.15-x*.06));
 }
+// Conservative terrain broad-phase for a sightline. The renderer verifies
+// the candidate against the actual ground mesh before reporting blockage.
+export function visitorTerrainCandidate(origin,direction,distance,height){
+ if(!Number.isFinite(distance)||distance<=0)return false;
+ const step=Math.max(1,distance/96),start=Math.min(step*.5,distance*.5);
+ for(let t=start;t<distance-.08;t+=step){
+  const x=origin.x+direction.x*t,z=origin.z+direction.z*t,y=origin.y+direction.y*t;
+  if(y<height(x,z)+.2)return true;
+ }
+ return false;
+}
 export function visitorCover(profile){
  if(!profile)return [];
  return profile.groves.flatMap(({x,z,r},i)=>Array.from({length:5},(_,j)=>{
@@ -108,10 +119,18 @@ export function visitorLandscapeProps(profile,region){
   for(let band=0;band<3;band++)for(let i=0;i<count;i++){
    const r=kind==="rock"?.42+1.18*rng():.85+1.05*rng();
    for(let attempt=0;attempt<12;attempt++){
-    const x=(rng()*2-1)*(profile.half-r-1);
+    let x=(rng()*2-1)*(profile.half-r-1);
     const near=profile.near+(profile.far-profile.near)*band/3;
     const far=profile.near+(profile.far-profile.near)*(band+1)/3;
-    const z=-(near+r+(far-near-2*r)*rng());
+    let z=-(near+r+(far-near-2*r)*rng());
+    // Edges of groves collect undergrowth; retain scattered cover and
+    // a uniform fallback so every depth band still has open routes.
+    if(kind==="brush"&&attempt<6&&rng()<.72){
+     const grove=profile.groves[Math.floor(rng()*profile.groves.length)];
+     const angle=rng()*Math.PI*2,reach=grove.r*(.7+1.1*rng());
+     const gx=grove.x+Math.cos(angle)*reach,gz=grove.z+Math.sin(angle)*reach;
+     if(Math.abs(gx)+r<profile.half&&-gz>=near+r&&-gz<=far-r){x=gx;z=gz;}
+    }
     if((z>-22&&Math.abs(x)<5)||water(x,z)||items.some(o=>Math.hypot(x-o.x,z-o.z)<r+o.r+.45))continue;
     items.push({kind,x,z,r,h:kind==="rock"?.3+1.05*rng():.9+1.25*rng()});
     break;

@@ -71,6 +71,30 @@ with sync_playwright() as pw:
     }""")
     assert [x["count"] for x in result]==[8,16,24,40],result
     print("Actual regional model stress samples (software renderer; not device FPS): "+json.dumps(result),flush=True)
+    # All approved maps must build actual solid cover and provide physical
+    # obstruction, not just a larger number in a configuration file.
+    structures=page.evaluate("""async()=>{
+      const T=await import('./vendor/three.module.min.js');
+      const {world}=await import('./src/world.js');
+      const {visitorLandscapeProps}=await import('./src/v4Habitat.js');
+      const result=[];
+      for(let region=0;region<7;region++){
+        const scene=new T.Scene(),terrain=world(scene,region,0,false,undefined,true);
+        scene.updateMatrixWorld(true);
+        const p=terrain.habitat,props=visitorLandscapeProps(p,region);
+        const brush=props.find(o=>o.kind==='brush'&&o.z<-p.far*.66);
+        if(!brush||!terrain.obstacles.some(o=>o.x===brush.x&&o.z===brush.z))throw Error('Missing deep brush footprint '+region);
+        const ground=terrain.height(brush.x,brush.z);
+        const ray=new T.Raycaster(new T.Vector3(brush.x,ground+brush.h+3,brush.z),new T.Vector3(0,-1,0));
+        if(!terrain.blocked(ray,brush.h+2.8))throw Error('Deep brush has no real obstruction '+region);
+        if(!props.some(o=>o.kind==='rock'&&o.z<-p.far*.66))throw Error('Missing deep rock cover '+region);
+        result.push({region,width:p.half*2,depth:p.far,solid:props.length,footprints:terrain.obstacles.length});
+        scene.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose?.()}});
+      }
+      return result;
+    }""")
+    assert len(structures)==7 and all(x["solid"]>90 for x in structures),structures
+    print("Seven actual regional terrain/cover obstruction checks: "+json.dumps(structures),flush=True)
     # Real menu/deployment flow in a clean save; check live regional migration.
     page.evaluate("""async()=>{
       const {fresh}=await import('./src/game.js');

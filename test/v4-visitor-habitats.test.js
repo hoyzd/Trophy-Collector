@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {visitorHabitat,visitorTerrain,visitorCover,visitorEntry,visitorLandscapeProps} from "../src/v4Habitat.js";
+import {visitorHabitat,visitorTerrain,visitorCover,visitorEntry,visitorLandscapeProps,visitorTerrainCandidate} from "../src/v4Habitat.js";
 import {visitorDecision} from "../src/v4WildlifeFoundation.js";
 test("every visitor region has distinct real encounter bounds and bounded relief",()=>{
  const profiles=Array.from({length:7},(_,i)=>visitorHabitat(i));
@@ -48,4 +48,13 @@ test("each expanded region has deep physical cover, distinct densities and dry l
  }
  const brush=i=>visitorLandscapeProps(visitorHabitat(i),i).filter(o=>o.kind==="brush").length;
  assert.ok(brush(5)>brush(0)&&brush(4)>brush(3));
+});
+
+test("owner-approved regional dimensions remain fixed and hills can conceal actual sightlines",()=>{
+ assert.deepEqual(Array.from({length:7},(_,i)=>{const p=visitorHabitat(i);return [p.half*2,p.far]}),
+ [[104,105],[96,92],[88,78],[110,110],[86,88],[72,73],[98,98]]);
+ const origin={x:0,y:2,z:0},direction={x:0,y:0,z:-1};
+ assert.equal(visitorTerrainCandidate(origin,direction,30,()=>0),false);
+ assert.equal(visitorTerrainCandidate(origin,direction,30,(x,z)=>z<-12&&z>-18?3:0),true);
+ assert.equal(visitorTerrainCandidate(origin,direction,10,(x,z)=>z<-12?4:0),false);
 });
