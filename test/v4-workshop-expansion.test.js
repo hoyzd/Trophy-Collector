@@ -87,3 +87,5 @@ test("every workshop catalog item has a matching preview palette and a complete 
   assert.ok(a.attachments.owned.includes(item.id));
  }
 });
+
+test("the original longbow grip ID is preserved separately from the new shared lever grip",()=>{assert.deepEqual(gameAttachments["heritage-field-grip"].models,[12]);assert.deepEqual(gameAttachments["heritage-lever-grip"].models,[5,13]);exercise(12,"heritage-field-grip","grip",13);exercise(13,"heritage-lever-grip","grip",12);});
