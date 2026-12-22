@@ -15,7 +15,7 @@ with sync_playwright() as pw:
           const p=reviewDuskyAdult({seed:'ab'.repeat(16),dna:'aa'.repeat(46),sex,months:36});if(!p||p.releaseReady)throw Error('No correct original adult grouse');
           const model=await new GLTFLoader().loadAsync('/'+p.path);const scene=new T.Scene();scene.background=new T.Color('#37403b');
           scene.add(new T.HemisphereLight(0xf3f6f4,0x8a8b80,2.3));const sun=new T.DirectionalLight(0xffefd9,2.8);sun.position.set(3,4,5);scene.add(sun);scene.add(model.scene);
-          let mesh;model.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o});if(!mesh||mesh.skeleton.bones.length!==(sex==='Male'?34:32)||!mesh.material.map||!mesh.material.normalMap)throw Error('Wrong original grouse');
+          let mesh;model.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o});if(!mesh||mesh.skeleton.bones.length!==(sex==='Male'?54:52)||!mesh.material.map||!mesh.material.normalMap)throw Error('Wrong original grouse');
           mesh.frustumCulled=false;model.scene.scale.set(...p.scale);const bones=Object.fromEntries(mesh.skeleton.bones.map(x=>[x.name,x]));
           const mixer=new T.AnimationMixer(model.scene),v=new T.Vector3(),pos=mesh.geometry.attributes.position,sk=mesh.geometry.attributes.skinIndex,sw=mesh.geometry.attributes.skinWeight;
           function pose(clip,f){const c=model.animations.find(a=>a.name===clip);if(!c)throw Error('Missing '+clip);mixer.stopAllAction();mixer.clipAction(c).reset().play();mixer.setTime(c.duration*f);scene.updateMatrixWorld(true);mesh.skeleton.update();}

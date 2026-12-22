@@ -9,7 +9,7 @@ ROOT=Path(__file__).parent;sys.path.insert(0,str(ROOT.parent.parent));sys.path.i
 from skin import pack,smooth
 from build_candidates import load_glb
 from reptile_gait import quat_between,walk_cycle
-TAIL=18;ROWS={'dusky-grouse-male':True,'dusky-grouse-female':False}
+TAIL=18;PRIMARY=10;ROWS={'dusky-grouse-male':True,'dusky-grouse-female':False}
 def unit(x):
     x=np.asarray(x,float);return x/max(float(np.linalg.norm(x)),1e-12)
 def texture(male):
@@ -81,6 +81,7 @@ def make(male):
         for side,sign in [('L',1),('R',-1)]:
             k='Leg'+side;b(k,(.015,.115,.037*sign),'Spine');b(k+'Hock',(-.008,.057,.04*sign),k);b(k+'Foot',(.02,.018,.040*sign),k+'Hock')
             b('Wing'+side,(.080,.226,.075*sign),'Spine');b('WingHand'+side,(-.035,.222,.093*sign),'Wing'+side)
+            for i in range(PRIMARY):b('Primary'+side+'%02d'%i,(-.025+.005*i,.182+.009*i,.095*sign),'WingHand'+side)
             if male:b('AirSac'+side,(.155,.252,.041*sign),'Neck')
         def uv_patch(k,u,v):return((k+.006+.988*u)/4,.006+.988*v)
         def palette(k):return uv_patch(3,(k+.5)/8,.5)
@@ -141,7 +142,7 @@ def make(male):
             for i in range(steps-1):
                 for j in range(ns):x=s+i*(ns+1)+j;y=x+ns+1;face(x,x+1,y);face(x+1,y+1,y)
         # Small dark beak, eyes, and species-specific eye comb.
-        taper([.241,.275,0],[.031,-.007,0],.009,.001,0,'Head')
+        taper([.240,.275,0],[.031,-.008,0],.012,.0018,0,'Head')
         for side,sign in [('L',1),('R',-1)]:
             ellipsoid([.224,.294,.030*sign],[.006,.006,.003],1,'Head')
             ellipsoid([.219,.305,.030*sign],[.012 if male else .007,.0035 if male else .0025,.0025],3 if male else 7,'Head')
@@ -158,12 +159,12 @@ def make(male):
                 # each side; scale-hidden in ordinary non-display poses.
                 ellipsoid([.155,.252,.041*sign],[.030,.025,.011],5,'AirSac'+side)
                 ellipsoid([.155,.252,.052*sign],[.020,.017,.010],4,'AirSac'+side)
-        def feather(anchor,direction,width,zone,bone,normal_hint):
-            a=np.asarray(anchor);d=np.asarray(direction);axis=unit(d);across=unit(np.cross(normal_hint,axis));normal=unit(np.cross(axis,across));s=len(points);steps=22;cols=9
+        def feather(anchor,direction,width,zone,bone,normal_hint,steps=22,cols=9):
+            a=np.asarray(anchor);d=np.asarray(direction);axis=unit(d);across=unit(np.cross(normal_hint,axis));normal=unit(np.cross(axis,across));s=len(points)
             for i in range(steps):
                 t=i/(steps-1);tip=math.sqrt(max(.002,1-(max(0,t-.85)/.15)**2));shape=(.16+.84*smooth(t,0,.27))*tip
                 for j in range(cols):
-                    k=2*j/(cols-1)-1;p=a+d*t+across*(k*width*shape*.5)+normal*(.005*(1-k*k)*math.sin(math.pi*t));vertex(p,normal,uv_patch(zone,(k+1)*.5,t),{bone:1.})
+                    k=2*j/(cols-1)-1;p=a+d*t+across*(k*width*shape*.5)+normal*(.005*(1-k*k)*math.sin(math.pi*t)+.004*t*t);vertex(p,normal,uv_patch(zone,(k+1)*.5,t),{bone:1.})
             for i in range(steps-1):
                 for j in range(cols-1):m=s+i*cols+j;n=m+cols;face(m,m+1,n);face(m+1,n+1,n)
         rays=[]
@@ -171,16 +172,33 @@ def make(male):
             th=math.radians(-85+170*i/(TAIL-1));name='Rectrix%02d'%i
             L=(.148 if male else .133)-.012*abs(math.sin(th));d=np.array([-.037,L*math.cos(th),L*math.sin(th)]);rays.append(d.tolist())
             feather(anchors[name]/size,d,.033,2,name,[-1.,0,0])
-        # Separate bilateral flight feather planes; folded geometry lies
-        # along flanks, wing-arm rotation extends to ~0.65m wingspan.
+        # Layered contour feathers interrupt the smooth torso silhouette.
+        # Only small genuine feather surfaces; no unrelated source model.
+        for sign in [-1,1]:
+            for rowid,angle in enumerate([.52,1.02,1.52]):
+                for i,x in enumerate(np.linspace(-.10,.105,6)):
+                    cy,ww,hh=profile(x);ny=math.cos(angle);nz=sign*math.sin(angle)
+                    a=np.array([x,cy+hh*ny*.985,ww*nz*.985])
+                    d=np.array([-.044-.006*math.sin(i),-.012*ny,-.008*nz])
+                    feather(a,d,.024,0,'Spine',[0,ny,nz],steps=10,cols=5)
+        # Independent primary feathers with unequal lengths and divergent
+        # tips create anatomically digitated, tapered wing planform rather
+        # than moving a rectangular paddle; layered inner secondaries and
+        # coverts maintain a continuous leading edge.
         for side,sign in [('L',1),('R',-1)]:
             arm='Wing'+side;hand='WingHand'+side
-            for i in range(10):
-                a=np.array([.018+.008*i,.218-.006*i,sign*(.092+.001*i)])
-                feather(a,[-.178-.035*math.sin(math.pi*i/9),-.015-.005*i,.008*sign],.0275,1,hand,[0,0,sign])
-            for i in range(8):
-                a=np.array([.078-.012*i,.237-.010*i,sign*(.079+.003*i)])
-                feather(a,[-.092-.018*math.sin(math.pi*i/7),-.034,.010*sign],.029,1,arm,[0,0,sign])
+            for i in range(PRIMARY):
+                k='Primary'+side+'%02d'%i;a=anchors[k]/size
+                L=.113+.105*math.sin(math.pi*(i+.4)/11)
+                d=np.array([-L,-.065+.011*i,.005*sign])
+                feather(a,d,.021+.003*math.sin(math.pi*i/9),1,k,[0,0,sign])
+            for i in range(9):
+                a=np.array([.081-.012*i,.239-.009*i,sign*(.080+.0025*i)])
+                feather(a,[-.095-.029*math.sin(math.pi*i/8),-.046,.009*sign],.030,1,arm,[0,0,sign])
+            for rid in range(2):
+                for i in range(8):
+                    a=np.array([.065-.011*i,.238-.029*rid,sign*(.088+.005*rid)])
+                    feather(a,[-.062-.012*math.sin(i*.6),-.024,.004*sign],.025,1,arm,[0,0,sign],steps=14,cols=7)
         mat=dict(pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0.,roughnessFactor=.88),normalTexture=dict(index=1,scale=.66),doubleSided=True)
         src['asset']['extras']['rectrixDirections']=rays;src['asset']['extras']['originalDesign']=True;src['asset']['extras']['sourceReferences']=['https://cpw.state.co.us/species/dusky-grouse','https://www.allaboutbirds.org/guide/Dusky_Grouse/id']
         return points,normals,uvs,faces,lambda x,y,z:weightmap[(x,y,z)],[1024,1024],mat
@@ -193,7 +211,7 @@ def matrix_quat(R):
         k=int(np.argmax(np.diag(R)));j=(k+1)%3;l=(k+2)%3;f=math.sqrt(max(1e-12,1+R[k,k]-R[j,j]-R[l,l]))*2;q=np.zeros(4);q[k]=.25*f;q[j]=(R[j,k]+R[k,j])/f;q[l]=(R[l,k]+R[k,l])/f;q[3]=(R[l,j]-R[j,l])/f
     return unit(q)
 def frame_quat(ray,i):
-    a=unit(ray);u=unit(np.cross([-1.,0,0],a));n=unit(np.cross(a,u));t=unit([-1.,.035,.20*(i/(TAIL-1)-.5)]);v=unit(np.cross([0,1.,0],t));m=unit(np.cross(t,v))
+    a=unit(ray);u=unit(np.cross([-1.,0,0],a));n=unit(np.cross(a,u));t=unit([-1.,.065,.35*(i/(TAIL-1)-.5)]);v=unit(np.cross([0,1.,0],t));m=unit(np.cross(t,v))
     return matrix_quat(np.column_stack([t,v,m])@np.column_stack([a,u,n]).T)
 def flight_quat(sign,flap):
     # Folded primary plane is vertical, normal lateral. Open wing into
@@ -224,7 +242,7 @@ def bake(path,male):
                 a=doc['nodes'][names[key+'Hock']]['translation'];b=doc['nodes'][names[key+'Foot']]['translation'];poses=[walk_cycle(a,b,j/(count-1)+offset,.021,.010,raise_y) for j in range(count)]
                 for j,s in enumerate(['','Hock','Foot']):track(key+s,[p[j] for p in poses])
             else:
-                for s,pitch in [('' , .65),('Hock',-.55),('Foot',-.15)]:angle(key+s,[pitch if clip in ['Fly','Glide'] else 0.]*count)
+                for s,pitch in [('' , -1.10),('Hock',-.55),('Foot',-.40)]:angle(key+s,[pitch if clip in ['Fly','Glide'] else 0.]*count)
             wing='Wing'+side
             # Wing-arm yaw turns folded rearward feather planes outward;
             # shoulder roll flaps, distal hand adjusts phase.
@@ -233,6 +251,9 @@ def bake(path,male):
                 rows=[flight_quat(sgn,.10+.73*math.cos(t) if clip=='Fly' else .035) for t in phase]
                 track(wing,rows);angle('WingHand'+side,[sgn*.16*math.sin(t-.35) if clip=='Fly' else 0 for t in phase],0)
             else:angle(wing,[.02*math.sin(t) for t in phase]);angle('WingHand'+side,[0.]*count)
+            for i in range(PRIMARY):
+                k='Primary'+side+'%02d'%i;spread=(i-(PRIMARY-1)/2)/((PRIMARY-1)/2)
+                angle(k,[(.12*spread+.035*math.sin(t-.4*i)) if clip=='Fly' else .10*spread if clip=='Glide' else -.08*spread for t in phase])
             if male:track('AirSac'+side,[(1.,1.,1.) if clip=='Display' else (.005,.005,.005)]*count,'scale')
         for i,ray in enumerate(rays):
             q=[0,0,0,1] if clip=='Display' else frame_quat(ray,i);track('Rectrix%02d'%i,[q]*count)
