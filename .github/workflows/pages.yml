@@ -67,6 +67,7 @@ jobs:
           done
           echo "Verified published revision $(cat src/build.js)"
       - name: Production browser smoke in fresh isolated session
+        timeout-minutes: 8
         env:
           GAME_URL: ${{ steps.deploy.outputs.page_url }}
         run: python test/gear.py
