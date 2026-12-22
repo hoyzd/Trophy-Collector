@@ -1,0 +1,17 @@
+[
+  {
+    "id": "eastern-turkey-hen",
+    "species": "Meleagris gallopavo",
+    "sex": "Female",
+    "calibration": "Eastern M. g. silvestris adult female original torso/feathered neck/gray head and tail; unclassified same-species CC0 donor lower legs only; review-only",
+    "path": "dev/model-intake/phase7-eastern-turkey/candidates/eastern-turkey-hen.glb",
+    "source": "https://mint.gg/free-3d-models/wild-turkey",
+    "sourceSha256": "d9292d36adbb14083f86908a7ecac1e4f2bd8dcd582a1d0476caf932b9a1b55c",
+    "sha256": "29578f875051768c781c2f6259466df907b25b5072deba79704d34d74538e643",
+    "bytes": 3632716,
+    "license": "CC0-1.0",
+    "provenance": "Original authored female body, neck/head, feather surfaces and texture atlas; only appropriately licensed same-species source lower-leg/foot geometry retained, source male spur tips removed; not a resized tom",
+    "status": "review-only",
+    "releaseReady": false
+  }
+]

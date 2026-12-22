@@ -14,6 +14,8 @@ if '--serpents' in sys.argv:
     from build_serpents import CONFIG as profiles
 elif '--dusky-grouse' in sys.argv:
     profiles={'dusky-grouse-male':{},'dusky-grouse-female':{}}
+elif '--eastern-hen' in sys.argv:
+    profiles={'eastern-turkey-hen':{}}
 elif '--eastern-turkey' in sys.argv:
     profiles={'eastern-wild-turkey':{'fan':True}}
 elif '--flightless' in sys.argv:
@@ -71,7 +73,7 @@ def inspect(name):
             result+=np.einsum('nij,nj->ni',matrices[indices[:,k]],hp)[:,:3]*weights[:,k,None]
         return result
     walk=next((c for c in doc['animations'] if c['name'] in ('Walk','Hop','Slither')),None)
-    extra='Fly' if '--dusky-grouse' in sys.argv else 'Run' if '--flightless' in sys.argv else 'Display' if 'fan' in profiles[name] else 'Swim'; swim=next(c for c in doc['animations'] if c['name']==extra)
+    extra='Peck' if '--eastern-hen' in sys.argv else 'Fly' if '--dusky-grouse' in sys.argv else 'Run' if '--flightless' in sys.argv else 'Display' if 'fan' in profiles[name] else 'Swim'; swim=next(c for c in doc['animations'] if c['name']==extra)
     frames=len(read(walk['samplers'][0]['input']));quarter=(frames-1)//4;half=(frames-1)//2
     move=walk['name']
     samples=[('Neutral side',pose(),0,0),('Neutral overhead',pose(),0,-math.pi/2),
@@ -79,6 +81,9 @@ def inspect(name):
              (move+' quarter',pose(walk,quarter),0,-.20),(move+' half overhead',pose(walk,half),0,-math.pi/2),
              (extra+' start overhead',pose(swim,0),0,-math.pi/2),(extra+' quarter',pose(swim,quarter),.30,-.35),
              (extra+' half overhead',pose(swim,half),0,-math.pi/2)]
+    if '--eastern-hen' in sys.argv:
+        idle=next(c for c in doc['animations'] if c['name']=='Idle');alert=next(c for c in doc['animations'] if c['name']=='Alert')
+        samples=[('Hen folded side',pose(idle,0),0,0),('Hen rear',pose(idle,0),-1.0,-.15),('Hen head and body',pose(idle,0),.8,-.1),('Walk side',pose(walk,0),0,0),('Walk opposite',pose(walk,quarter),.4,-.12),('Alert head',pose(alert,quarter),0,0),('Peck quarter',pose(swim,quarter),.2,-.15),('Peck alternate',pose(swim,half),.5,-.15),('Hen front',pose(idle,0),1.2,-.15)]
     if '--eastern-turkey' in sys.argv:
         idle=next(c for c in doc['animations'] if c['name']=='Idle')
         samples=[('Folded idle side',pose(idle,0),0,0),('Folded overhead',pose(idle,0),0,-math.pi/2),

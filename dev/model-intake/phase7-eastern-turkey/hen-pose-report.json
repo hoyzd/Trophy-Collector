@@ -1,0 +1,36 @@
+[
+  {
+    "species": "eastern-turkey-hen",
+    "status": "pose-review-required",
+    "edgeStretchP99": 1.083,
+    "lowestVertexM": -0.0,
+    "bindHeightM": 0.762,
+    "bindProjectedLengthM": 0.672,
+    "locomotionClip": "Walk",
+    "clipMetrics": {
+      "Idle": {
+        "edgeStretchP99": 1.011,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Walk": {
+        "edgeStretchP99": 1.05,
+        "lowestVertexM": 0.0,
+        "requiresRepair": false
+      },
+      "Alert": {
+        "edgeStretchP99": 1.03,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      },
+      "Peck": {
+        "edgeStretchP99": 1.083,
+        "lowestVertexM": -0.0,
+        "requiresRepair": false
+      }
+    },
+    "sourceReplacementRequired": false,
+    "releaseReady": false,
+    "numericRepairFlag": false
+  }
+]

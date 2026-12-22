@@ -35,7 +35,15 @@ jobs:
           assert hashlib.sha256(p.read_bytes()).hexdigest()==row['sha256']
           PY
           python dev/model-intake/phase7-eastern-turkey/test_candidate.py dev/model-intake/phase7-eastern-turkey/candidates/eastern-wild-turkey.glb
-          node --test dev/model-intake/phase7-eastern-turkey/test_individual.mjs
+          python dev/model-intake/phase7-eastern-turkey/test_hen.py dev/model-intake/phase7-eastern-turkey/candidates/eastern-turkey-hen.glb
+          python - <<'PYH'
+          import hashlib,json
+          from pathlib import Path
+          r=json.loads(Path('dev/model-intake/phase7-eastern-turkey/manifest-hen.json').read_text())[0]
+          assert not r['releaseReady'] and r['sex']=='Female'
+          assert hashlib.sha256(Path(r['path']).read_bytes()).hexdigest()==r['sha256']
+          PYH
+          node --test dev/model-intake/phase7-eastern-turkey/test_individual.mjs dev/model-intake/phase7-eastern-turkey/test_hen_variant.mjs
           python dev/model-intake/phase7-nonmammal/render_review.py dev/model-intake/phase7-eastern-turkey/candidates --eastern-turkey
           python - <<'PY'
           import json
@@ -44,11 +52,22 @@ jobs:
           assert not r['releaseReady'] and not r['numericRepairFlag']
           assert set(r['clipMetrics'])=={'Idle','Walk','Display','Alert'}
           PY
+          mkdir -p phase7-eastern-hen-cpu
+          cp dev/model-intake/phase7-eastern-turkey/candidates/eastern-turkey-hen.glb phase7-eastern-hen-cpu/
+          python dev/model-intake/phase7-nonmammal/render_review.py phase7-eastern-hen-cpu --eastern-hen
+          python - <<'PYH'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('phase7-eastern-hen-cpu/pose-review/pose-report.json').read_text())[0]
+          assert not r['releaseReady'] and not r['numericRepairFlag']
+          assert set(r['clipMetrics'])=={'Idle','Walk','Alert','Peck'}
+          PYH
       - name: Render actual fold/display, wing bars, beard and spur growth in mobile-landscape WebGL
         run: |
           python -m http.server 3000 >/tmp/phase7-eastern-turkey-http.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
           python dev/model-intake/phase7-eastern-turkey/browser_review.py
+          python dev/model-intake/phase7-eastern-turkey/hen_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -56,4 +75,6 @@ jobs:
           path: |
             dev/model-intake/phase7-eastern-turkey/candidates/pose-review/
             phase7-eastern-turkey-review/
+            phase7-eastern-hen-review/
+            phase7-eastern-hen-cpu/pose-review/
           if-no-files-found: warn
