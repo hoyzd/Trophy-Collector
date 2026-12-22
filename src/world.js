@@ -55,11 +55,11 @@ function atlasRockDetail(source){
  }catch{return null;}
 }
 function distantRidges(scene,profile,scenery){
- const atlasSite=profile.id==="colorado"&&profile.site===0;
- const detail=atlasSite?atlasRockDetail(scenery?.stone?.material?.map):null;
+ const colorado=profile.id==="colorado";
+ const detail=colorado?atlasRockDetail(scenery?.stone?.material?.map):null;
  for(const {rows,band,color} of skylineRidges(profile)){
   const atlas=profile.id==="colorado"&&profile.site===0;
-  const positions=[],colors=[],uvs=[],base=new T.Color(atlas?0x8c8577:color).lerp(new T.Color(profile.sky),atlas?.12+band*.22:.26+band*.15);
+  const positions=[],colors=[],uvs=[],base=new T.Color(colorado?0x8c8577:color).lerp(new T.Color(profile.sky),colorado?.12+band*.22:.26+band*.15);
   const snow=new T.Color(0xe0e7ec).lerp(new T.Color(profile.sky),band*.12);
   const add=(p,light)=>{
    positions.push(p.x,p.y,p.z);
@@ -68,7 +68,7 @@ function distantRidges(scene,profile,scenery){
    if(detail)uvs.push(p.x/31+(p.z+profile.far)*.012,(p.y-.28*p.z)/24);
   };
   const sunDir=new T.Vector3(-.45,.74,.49).normalize();
-  const triangle=(a,b,c)=>{const n=new T.Vector3(b.x-a.x,b.y-a.y,b.z-a.z).cross(new T.Vector3(c.x-a.x,c.y-a.y,c.z-a.z)).normalize();if(n.y<0)n.negate();const light=atlas?.62+.61*Math.max(0,n.dot(sunDir)):.82+.33*Math.max(0,n.dot(sunDir));add(a,light);add(b,light);add(c,light);};
+  const triangle=(a,b,c)=>{const n=new T.Vector3(b.x-a.x,b.y-a.y,b.z-a.z).cross(new T.Vector3(c.x-a.x,c.y-a.y,c.z-a.z)).normalize();if(n.y<0)n.negate();const light=colorado?.62+.61*Math.max(0,n.dot(sunDir)):.82+.33*Math.max(0,n.dot(sunDir));add(a,light);add(b,light);add(c,light);};
   for(let j=0;j<rows.length-1;j++)for(let i=0;i<rows[j].length-1;i++){
    const a=rows[j][i],b=rows[j][i+1],c=rows[j+1][i],d=rows[j+1][i+1];
    triangle(a,c,b);triangle(b,c,d);
@@ -78,7 +78,7 @@ function distantRidges(scene,profile,scenery){
   g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
   if(detail)g.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,map:detail}));
-  if(atlas)mesh.name="atlas-colorado-rock-ridge-"+band;
+  if(colorado)mesh.name="atlas-colorado-rock-ridge-"+band;
   scene.add(mesh);
  }
 }
@@ -114,7 +114,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   // Reuse the already credited CC0 Poly Haven panorama. Its source is an
   // upper-hemisphere crop, so map only the upper dome and keep the horizon
   // blended toward the site's atmospheric color. No external runtime fetch.
-  const atlasClouds=extra?.id==="colorado"&&extra.site===0&&scenery?.sky;
+  const atlasClouds=extra?.id==="colorado"&&scenery?.sky;
   if(atlasClouds){
     const uv=dome.attributes.uv, pos=dome.attributes.position,skyColor=new T.Color(sky);
     for(let i=0;i<uv.count;i++){
