@@ -114,6 +114,11 @@ with sync_playwright() as pw:
       // Exercise the actor interface away from the origin and on a real slope.
       const field=candidateLeopardField(asset,variantScene,adultGenes);
       const actor={root:field.root,velocity:.48,mode:"walk",hurt:0};
+      const trunk=field.meshes[0].skeleton.bones.find(b=>/Spine/.test(b.name));
+      const pawBone=field.meshes[0].skeleton.bones.find(b=>b.name==="Bip01_L_Hand_022");
+      const headTip=field.meshes[0].skeleton.bones.find(b=>b.name==="Bip01_HeadNub_012");
+      const center=field.torso.position.clone();
+      const classifierPass=field.torso.scale.toArray().every(v=>Number.isFinite(v)&&v>.001)&&field.anchor(headTip)===field.head&&field.skinZone(headTip,center)==="Head"&&field.skinZone(field.neck,center)==="Neck"&&field.skinZone(trunk,center)==="Torso"&&field.skinZone(pawBone,center)==="Body"&&field.skinZone(trunk,center.clone().addScalar(100))==="Body";
       const terrain=(x,z)=>.09*x-.06*z+.2;
       actor.root.position.set(14,0,-26);actor.root.rotation.y=1.1;
       const worldPoint=new T.Vector3(),groundError=()=>{
@@ -143,13 +148,14 @@ with sync_playwright() as pw:
       maxGroundError=Math.max(maxGroundError,groundError());
       const terrainPass=actor.settled&&maxGroundError<.005&&Math.abs(actor.root.position.x-positionBefore.x)<1e-6&&Math.abs(actor.root.position.z-positionBefore.z)<1e-6&&Math.abs(actor.root.rotation.y-yawBefore)<1e-6;
       field.dispose();
-      const result={standingHead,drinkingHead,drinkingPass,collapsePass,appearancePass,terrainPass,fieldScalePass,steps:steps.length,maxGroundError,coatVariants:variants.map(({image,...v})=>v),largeSize:largeSize.toArray(),smallSize:smallSize.toArray(),ground,roll,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
+      const result={standingHead,drinkingHead,drinkingPass,collapsePass,appearancePass,terrainPass,fieldScalePass,classifierPass,steps:steps.length,maxGroundError,coatVariants:variants.map(({image,...v})=>v),largeSize:largeSize.toArray(),smallSize:smallSize.toArray(),ground,roll,walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
       a.dispose();b.dispose();renderer.dispose();return result;
     }""")
     assert not errors,errors
     page.locator("main").screenshot(path=str(out/"leopard-motion.jpg"))
     (out/"leopard-report.json").write_text(json.dumps(report,indent=2))
     browser.close()
+    assert report['classifierPass'], 'Leopard candidate classifier failed'
     assert report['fieldScalePass'], f"Leopard scale or paw contact failed: {report['steps']}"
     assert report['terrainPass'], f"Leopard field grounding failed: {report['maxGroundError']}"
     assert report['appearancePass'], 'Leopard genetic appearance or rendering failed'
