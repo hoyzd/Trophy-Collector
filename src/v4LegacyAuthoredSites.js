@@ -17,14 +17,28 @@ export function reserveAuthoredSite(site,label){
  const value=Number.isInteger(site)&&site>=0&&site<reserveSites.length?reserveSites[site]:null;
  return value&&value.label===label?value:null;
 }
-// Only exact, explicit generic name matches. Other authored African terrain
-// features require real authored-scene geometry; never map by array index.
+// Explicit authored scenes by exact canonical label. Other terrain features
+// require authored geometry or a specific exact generic candidate, never index.
+const serengetiRows=[
+ ["Dry wash","serengeti.grassland-shoulder","dry-wash"],
+ ["Termite flats","serengeti.deep-plain-lookout","termite-flats"],
+ ["Herd crossing","serengeti.western-grove-lane","herd-crossing"],
+ ["River bank","serengeti.acacia-margin","river-bank"],
+ ["Acacia ridge","serengeti.eastern-pan-bank","acacia-ridge"],
+ ["Open savanna","serengeti.open-savanna","original-open"]
+];
+const serengetiSites=Object.freeze(serengetiRows.map(([label,viewpointId,feature],site)=>Object.freeze({
+ region:0,regionId:"serengeti",site,label,viewpointId,feature,revision:"serengeti-authored-landmark-1"
+})));
+export function serengetiAuthoredSite(site,label){
+ const value=Number.isInteger(site)&&site>=0&&site<serengetiSites.length?serengetiSites[site]:null;
+ return value&&value.label===label?value:null;
+}
 const genericCandidates=Object.freeze([
- Object.freeze({region:0,regionId:"serengeti",site:5,label:"Open savanna",viewpointId:"serengeti.open-savanna"}),
  Object.freeze({region:2,regionId:"okavango",site:2,label:"Floodplain",viewpointId:"okavango.floodplain"})
 ]);
 export function legacyAuthoredSiteCandidate(region,site,label){
- const row=region===6?reserveAuthoredSite(site,label):genericCandidates.find(r=>r.region===region&&r.site===site&&r.label===label);
+ const row=region===6?reserveAuthoredSite(site,label):region===0?serengetiAuthoredSite(site,label):genericCandidates.find(r=>r.region===region&&r.site===site&&r.label===label);
  return row&&legacyViewpoint(region,row.viewpointId)?row:null;
 }
 export function auditLegacyAuthoredSites(authoredCatalog){

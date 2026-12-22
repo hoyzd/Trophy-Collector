@@ -5,10 +5,12 @@ on:
     paths:
       - 'src/v4LegacyAuthoredSites.js'
       - 'src/v4ReserveLandmarks.js'
+      - 'src/v4LegacyLandmarkLayer.js'
       - 'src/v4LegacyViewpoints.js'
       - 'src/v4Habitat.js'
       - 'src/world.js'
       - 'test/reserve_landmarks_review.py'
+      - 'test/legacy_authored_landmarks_review.py'
       - '.github/workflows/reserve-landmark-review.yml'
 permissions:
   contents: read

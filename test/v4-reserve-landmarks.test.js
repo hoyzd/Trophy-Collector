@@ -16,7 +16,7 @@ test("authored indices are explicit, not viewpoint indices, and no candidate gra
  const catalog=[{id:"serengeti",sites:["Dry wash","Termite flats","Herd crossing","River bank","Acacia ridge","Open savanna"]},
  {id:"okavango",sites:["Ferry landing","Reed island","Floodplain","Papyrus channel","Termite island","Elephant path"]},{id:"reserve",sites:labels}];
  const audit=auditLegacyAuthoredSites(catalog);
- assert.equal(audit.length,42);assert.equal(audit.filter(r=>r.viewpointId).length,8);
+ assert.equal(audit.length,42);assert.equal(audit.filter(r=>r.viewpointId).length,13);
  assert.ok(audit.every(r=>r.available===false&&r.reviewed===false));
  assert.equal(legacyAuthoredSiteCandidate(0,0,"Open savanna"),null,"do not infer from same label at misaligned index");
  assert.equal(legacyAuthoredSiteCandidate(0,5,"Open savanna").viewpointId,"serengeti.open-savanna");

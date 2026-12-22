@@ -107,23 +107,22 @@ const validTerrain=(world,profile)=>world&&world.habitat?.name===profile.terrain
  typeof world.height==="function"&&typeof world.water==="function"&&Array.isArray(world.obstacles);
 const offsets=[[0,0],...Array.from({length:6},(_,i)=>i+1).flatMap(r=>
  [[-r,0],[r,0],[0,-r],[0,r],[-r,-r],[-r,r],[r,-r],[r,r]])];
-const pad=1.05;
-function clearFootprint(p,world,terrain){
+function clearFootprint(p,world,terrain,pad=1.05){
  if(!point(p)||Math.abs(p.x)>terrain.half-2||p.z>0||p.z<-(terrain.far-2))return false;
  if(world.water(p.x,p.z)||Array.from({length:8},(_,i)=>i*Math.PI/4).some(a=>world.water(p.x+pad*Math.cos(a),p.z+pad*Math.sin(a))))return false;
  return world.obstacles.every(o=>point(o)&&Number.isFinite(o.r)&&o.r>=0&&
    Math.hypot(p.x-o.x,p.z-o.z)>=o.r+pad);
 }
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-export function resolveLegacyViewpoint(world,region,id,cover,{clearSightline}={}){
+export function resolveLegacyViewpoint(world,region,id,cover,{clearSightline,clearance=1.05,preferredFocus}={}){
  const profile=legacyViewpointProfile(region,id);
- if(!profile||!validTerrain(world,profile))return null;
+ if(!profile||!validTerrain(world,profile)||!Number.isFinite(clearance)||clearance<1.05||clearance>3)return null;
  const eye=cover==="stand"?3.3:1.46;
  // Existing route deliberately keeps identical camera height, origin and aim.
  if(profile.site.default)return {id:profile.site.id,x:0,y:eye,z:0,yaw:0,pitch:cover==="stand"?-.15:-.039,default:true,checkedSightline:false};
  for(const [dx,dz] of offsets){
   const p={x:profile.anchor.x+dx,z:profile.anchor.z+dz};
-  if(!clearFootprint(p,world,profile.terrain))continue;
+  if(!clearFootprint(p,world,profile.terrain,clearance))continue;
   const height=world.height(p.x,p.z);
   if(!Number.isFinite(height))continue;
   const origin={...p,y:height+eye};
@@ -138,7 +137,12 @@ export function resolveLegacyViewpoint(world,region,id,cover,{clearSightline}={}
    const yaw=clamp(center+offset,-1.09,1.09);
    return {x:p.x-Math.sin(yaw)*d,z:p.z-Math.cos(yaw)*d};
   }));
-  for(const targetPoint of [...primary,...fan]){
+  // An authored physical landmark layer may prefer the actual scene's
+  // feature positions, without bypassing the real visibility checks. The
+  // original default, generic site focus and ray-fan fallbacks are retained.
+  const featureTargets=Array.isArray(preferredFocus)?preferredFocus.filter(point).slice(0,8).flatMap(q=>
+   [[0,0],[-3,0],[3,0],[0,-4]].map(([x,z])=>({x:q.x+x,z:q.z+z}))):[];
+  for(const targetPoint of [...featureTargets,...primary,...fan]){
    const focus={x:clamp(targetPoint.x,-profile.terrain.half+2,profile.terrain.half-2),
     z:clamp(targetPoint.z,-profile.terrain.far+2,p.z-8)};
    if(Math.hypot(focus.x-p.x,focus.z-p.z)<12)continue;
