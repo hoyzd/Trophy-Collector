@@ -6,7 +6,7 @@ out=Path("candidate-review")
 out.mkdir(exist_ok=True)
 with sync_playwright() as pw:
     browser=pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
-    page=browser.new_page(viewport={"width":1160,"height":840},service_workers="block")
+    page=browser.new_page(viewport={"width":1160,"height":1580},service_workers="block")
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto("http://127.0.0.1:3000/style.css")
@@ -31,7 +31,24 @@ with sync_playwright() as pw:
         img.src=renderer.domElement.toDataURL();await img.decode();card.append(img,label);panel.append(card);
         rows.push({label,size:size.toArray(),min:box.min.toArray()});
       };
-      await capture('Inverse-bind neutral side',0);await capture('Inverse-bind neutral three quarter',.75);
+      await capture('Neutral standing side',0);await capture('Neutral standing three quarter',.75);
+      const paw=a.meshes[0].skeleton.bones.find(x=>x.name==="Bip01_L_Hand_022");
+      if(!paw)throw Error("Paw missing");
+      const positions=[];
+      for(let i=0;i<90;i++){
+        const g=a.pose(1/60,.48,"walk");
+        if(g.weight!==0||g.walkWeight<0||g.walkWeight>1)throw Error("Walk incorrectly uses gallop");
+        positions.push(paw.getWorldPosition(new T.Vector3()).toArray());
+      }
+      const range=k=>Math.max(...positions.map(p=>p[k]))-Math.min(...positions.map(p=>p[k]));
+      if(range(0)<.03||range(1)<.005)throw Error("Slow walk has no paw travel");
+      await capture('Four-beat walk phase A',0);
+      for(let i=0;i<15;i++)a.pose(1/60,.48,"walk");
+      await capture('Four-beat walk phase B',.75);
+      for(let i=0;i<150;i++)a.pose(1/60,0,"drink");
+      await capture('Drinking candidate pose',0);
+      for(let i=0;i<180;i++)a.pose(1/60,0,"rest");
+      await capture('Rest candidate pose',.75);
       for(let i=0;i<90;i++)a.pose(1/60,2,"run");
       await capture('Authored gallop phase A',0);
       for(let i=0;i<8;i++)a.pose(1/60,2,"run");
@@ -47,7 +64,7 @@ with sync_playwright() as pw:
       if(state.weight<.99)throw Error('Gallop failed to engage');
       for(let i=0;i<120;i++)state=clock(1/60,0,'watch');
       if(state.weight>1e-5)throw Error('Gallop failed to disengage');
-      const result={duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
+      const result={walkPawTravel:[range(0),range(1),range(2)],duration:a.clipDuration,joints:a.meshes[0].skeleton.bones.length,neutralSize:a.neutralSize.toArray(),rows};
       a.dispose();b.dispose();renderer.dispose();return result;
     }""")
     assert not errors,errors
