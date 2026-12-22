@@ -7,16 +7,24 @@ import * as T from "../vendor/three.module.min.js";
 const rows=[["serengeti.chipped-hoof",0,0,"Gazelle","chipped-hoof",0.3,-10.5],["serengeti.clay-grooves",0,1,"Warthog","silt-grooves",1.2,-11.2],["serengeti.red-strap",0,2,"Wildebeest","red-strap",-1,-10.7],["serengeti.lightning-mark",0,3,"Zebra","striped-fiber",1.5,-12],["serengeti.bell-buckle",0,4,"Lion","bell-buckle",-1.4,-11.5],["rift-valley.acrobatic-clue",1,0,"Impala","paired-hooves",-0.8,-11.1],["rift-valley.spiral-bark",1,1,"Kudu","spiral-bark",1.4,-12.2],["rift-valley.salt-clue",1,2,"Eland","salt-crystals",-1.5,-12],["rift-valley.branch-clue",1,3,"Leopard","branch-claw",1.1,-10.3],["rift-valley.toll-clue",1,4,"Buffalo","broken-rail",-1.3,-13.4],["okavango.dry-island",2,4,"Lechwe","landing-marker",1.7,-9.3],["okavango.rope-hair",2,0,"Waterbuck","rope-fiber",-1,-10.5],["okavango.ferry-wake",2,3,"Crocodile","wake-trace",1.5,-11.1],["okavango.damaged-hull",2,0,"Hippo","damaged-hull",2.1,-12.3],["okavango.old-migration",2,5,"Elephant","large-tracks",-1.1,-12.2],["kalahari.salt-lines",3,0,"Oryx","salt-lines",0.6,-11],["kalahari.fence-gap",3,2,"Springbok","fence-crossing",-1.2,-13.1],["kalahari.grille-feather",3,3,"Ostrich","feather",1,-9.8],["kalahari.released-collar",3,4,"Cheetah","released-collar",-1.7,-10.2],["kalahari.polished-stump",3,2,"Rhino","polished-stump",1.4,-13.4],["west-congo.fallen-fruit",4,0,"Duiker","fallen-fruit",0.5,-9.9],["west-congo.silt-grooves",4,1,"Bongo","silt-grooves",-0.8,-10.7],["west-congo.blocked-fork",4,2,"Okapi","striped-fiber",1.7,-12.1],["west-congo.root-crate",4,3,"Bushpig","root-crate",-1.4,-11.3],["west-congo.canopy-clue",4,4,"Leopard","canopy-fork",1.2,-12.6],["east-congo.reed-marker",5,0,"Sitatunga","splayed-hoof",-1,-10.1],["east-congo.lantern-mark",5,1,"Bushpig","chewed-root",1.4,-11.2],["east-congo.paired-bark",5,2,"Bongo","paired-bark",-1.3,-12.2],["east-congo.wire-fragment",5,5,"Bongo","wire-fragment",1.4,-9.5],["east-congo.rail-marks",5,3,"Buffalo","broken-rail",-1.4,-12.4],["east-congo.split-post",5,4,"Buffalo","split-post",1.7,-10.5],["east-congo.memory-turn",5,5,"Elephant","large-tracks",-1.5,-12.3]];
 const originalDescriptions=Object.freeze(rows.map(([jobId,region,site,species,style,x,z])=>
  Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"legacy-clue-1"})));
-// Exact physical Serengeti landmark review found two original offsets
-// blocked by real cover. Keep old descriptor revisions archive-only and
-// move the two current props to inspected nearby dry sightlines.
-const serengetiOffsets=new Map([
+// Exact authored Serengeti physical review: three positions improved
+// beyond one clear ray to whole-prop sightlines. All five source art
+// revisions remain immutable and previous placement records archive-only.
+const previousOffsets=new Map([
  ["serengeti.red-strap",{x:-2,z:-10.5}],
  ["serengeti.bell-buckle",{x:-2,z:-11}]
 ]);
-const legacyHistory=Object.freeze(originalDescriptions.filter(d=>serengetiOffsets.has(d.jobId)));
-const descriptions=Object.freeze(originalDescriptions.map(d=>serengetiOffsets.has(d.jobId)?
- Object.freeze({...d,...serengetiOffsets.get(d.jobId),revision:"legacy-clue-2"}):d));
+const currentOffsets=new Map([
+ ["serengeti.chipped-hoof",{x:0,z:-10.5}],
+ ["serengeti.red-strap",{x:-2.5,z:-10.5}],
+ ["serengeti.bell-buckle",{x:-.5,z:-11.5}]
+]);
+const legacyHistory=Object.freeze([
+ ...originalDescriptions.filter(d=>d.region===0),
+ ...originalDescriptions.filter(d=>previousOffsets.has(d.jobId)).map(d=>Object.freeze({...d,...previousOffsets.get(d.jobId),revision:"legacy-clue-2"}))
+]);
+const descriptions=Object.freeze(originalDescriptions.map(d=>d.region===0?
+ Object.freeze({...d,...(currentOffsets.get(d.jobId)??{}),revision:previousOffsets.has(d.jobId)?"legacy-clue-3":"legacy-clue-2"}):d));
 // Colorado physical record props reuse the same live ray/dwell witness.
 // Coordinates are staged dry-ground candidates, not a reviewed runtime site.
 const coloradoRows=[
@@ -99,7 +107,7 @@ export const legacyClueDescriptors=()=>descriptions.map(d=>({...d}));
 // Small authored meshes instead of generic pins/placeholder text. Colors and
 // silhouettes distinguish actual sign, damaged objects, and route markers.
 // They stay static and cannot serve as proof of a dynamic scene.
-function buildClue(style){
+function buildClue(style,region){
  const g=new T.Group(),mats=new Map();
  const material=(color,roughness=.92,metalness=0)=>{
   const key=[color,roughness,metalness].join("/");
@@ -120,6 +128,27 @@ function buildClue(style){
   m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return m;
  };
  const base=(w=1.1,d=.86,color=soil)=>box(0,.025,0,w,.05,d,color);
+ const organicPatch=(w,d,color)=>{
+  const shape=new T.Shape();
+  for(let i=0;i<30;i++){
+   const a=i*Math.PI/15,r=1+.10*Math.sin(i*1.9)+.08*Math.cos(i*.47);
+   const x=w*.5*Math.cos(a)*r,z=d*.5*Math.sin(a)*r;
+   if(i===0)shape.moveTo(x,z);else shape.lineTo(x,z);
+  }
+  shape.closePath();return mesh(new T.ShapeGeometry(shape),color,0,.023,0,-Math.PI/2);
+ };
+ const ribbon=(color)=>{
+  const vertices=[],indices=[],n=20;
+  for(let i=0;i<=n;i++){
+   const t=i/n,x=-.47+t*.94,y=.055+.025*Math.sin(t*Math.PI*2),z=.045*Math.sin(i*.37);
+   const w=.063*(1-.10*Math.sin(i*2.1))*(i===n?.55:1);
+   vertices.push(x,y,z-w,x,y+.008*Math.sin(i),z+w);
+   if(i<n){let k=2*i;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const strip=mesh(geo,color,0,0,0);strip.material.side=T.DoubleSide;
+  for(let i=0;i<5;i++)rod([.44,.063,-.043+i*.018],[.51+i*.012,.045,-.05+i*.022],.004,0x9b4f39);
+ };
  const print=(x,z,scale=1,splay=0,color=dark)=>{
   for(const side of [-1,1]){
    const m=ball(x+side*.084*scale,.055,z,.066*scale,.014,.13*scale,color);
@@ -161,17 +190,39 @@ function buildClue(style){
   for(let i=0;i<8;i++)rod([.03+i*.02,.105,.1],[.05+i*.02,.23,.11+i*.007],.006,0xe9e1d2);
  };
  switch(style){
-  case "chipped-hoof":hoofBed(false,.0,true);break;
+  case "chipped-hoof":
+   if(region===0){
+    organicPatch(1.0,1.08,0xb39965);
+    print(-.19,-.2,1,.04,0x66533a);print(.19,.22,.87,.04,0x69543b);
+    box(-.13,.062,-.29,.033,.013,.06,0xb39965,0,0,.2);
+    for(let i=0;i<6;i++)ball(Math.sin(i*2.5)*.44,.026,Math.cos(i*2.5)*.42,.023,.008,.025,0x8b7750);
+   }else hoofBed(false,.0,true);break;
   case "paired-hooves":hoofBed();break;
   case "splayed-hoof":hoofBed(false,.25);break;
   case "large-tracks":hoofBed(true);break;
   case "salt-lines":hoofBed();for(let i=0;i<10;i++)ball(-.42+i*.085,.06,.36,.038,.012,.03,0xe3dcc5);break;
-  case "silt-grooves":base(1.1,.85,clay);for(const x of [-.22,.22])box(x,.052,0,.073,.012,.69,dark,0,.14);break;
+  case "silt-grooves":
+   if(region===0){
+    organicPatch(1.18,.87,0xa97047);
+    for(const x of [-.22,.22]){
+     let prior;for(let i=0;i<=11;i++){const p=[x+Math.sin(i*.57)*.023,.036,-.34+i*.061];if(prior)rod(prior,p,.026,0x66442e);prior=p;}
+     for(let i=0;i<7;i++)ball(x+.065,.030,-.26+i*.084,.024,.007,.037,0xb47c53);
+    }
+   }else {base(1.1,.85,clay);for(const x of [-.22,.22])box(x,.052,0,.073,.012,.69,dark,0,.14);}break;
   case "red-strap":
-   for(let i=0;i<7;i++)box(-.34+i*.1,.06+(i%3)*.025,.04*Math.sin(i),.12,.04,.14,0x923f2c,0,i*.025);
-   ring(.37,.08,0,.096,.022,steel,Math.PI/2);break;
-  case "striped-fiber":fiber(true);break;
-  case "bell-buckle":ring(0,.12,0,.22,.035,0x997548,Math.PI/2);rod([-.18,.14,0],[.18,.14,0],.027,steel);box(.04,.09,-.13,.19,.04,.15,0x742c21,0,.25);break;
+   if(region===0){ribbon(0x8b4733);ring(-.47,.071,0,.095,.017,0x81765d,Math.PI/2);}
+   else {for(let i=0;i<7;i++)box(-.34+i*.1,.06+(i%3)*.025,.04*Math.sin(i),.12,.04,.14,0x923f2c,0,i*.025);ring(.37,.08,0,.096,.022,steel,Math.PI/2);}break;
+  case "striped-fiber":
+   fiber(true);
+   if(region===0){rod([-.24,.10,-.14],[-.40,.22,.12],.024,old);rod([.23,.24,.08],[.37,.34,-.08],.027,old);
+    for(let i=0;i<6;i++)rod([-.11+i*.025,.24,.06],[.02+i*.019,.28,.12+i*.008],.004,i%2?0xd7d2c5:0x3c3530);}
+   break;
+  case "bell-buckle":
+   ring(0,.11,0,.22,.029,0x91764a,Math.PI/2);
+   rod([-.18,.13,0],[.18,.13,0],.020,0x7b7662);
+   if(region===0){box(.035,.067,-.13,.17,.025,.12,0x643e2d,0,.25);
+    for(let i=0;i<5;i++)rod([-.04+i*.026,.070,-.18],[.02+i*.014,.055,-.24],.004,0x7f5034);}
+   else box(.04,.09,-.13,.19,.04,.15,0x742c21,0,.25);break;
   case "spiral-bark":bark(true);break;
   case "paired-bark":bark(false);break;
   case "salt-crystals":
@@ -360,7 +411,7 @@ export function legacyClueField({job,view,scene,terrain,readView}={}){
     typeof terrain?.height!=="function"||typeof terrain.water!=="function"||typeof terrain.blocked!=="function"||
     terrain.water(placement.x,placement.z))return null;
  const height=terrain.height(placement.x,placement.z),boundViewRevision=view.revision;if(!finite(height))return null;
- const root=buildClue(desc.style);if(!root||!root.children.length)return null;
+ const root=buildClue(desc.style,desc.region);if(!root||!root.children.length)return null;
  root.position.set(placement.x,height+.015,placement.z);scene.add(root);root.updateMatrixWorld(true);
  const ray=new T.Raycaster(),screen=new T.Vector2();
  let since,last,closed=false,witnessed=false;
