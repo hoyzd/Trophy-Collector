@@ -57,11 +57,11 @@ def maker(src,read,joint):
     scale=CONFIG['targetLengthM']/(maxx-minx)
     def world(v):return np.array([(v[0]-mid)*scale,(v[1]-lo)*scale,v[2]*scale])
     def bone(name,anchor,parent=None):BONES[name]=world(anchor);joint(name,BONES[name],parent)
-    bone('Spine',(.04,-.10,0));bone('Neck',(.50,.06,0),'Spine');bone('Head',(.60,.44,0),'Neck')
+    bone('Spine',(.04,-.10,0));bone('BodyVolume',(.04,-.10,0),'Spine');bone('Neck',(.50,.06,0),'Spine');bone('Head',(.60,.44,0),'Neck')
     for side,sgn in [('L',1),('R',-1)]:
         key='Leg'+side
         bone(key,(.095,-.58,.125*sgn),'Spine');bone(key+'Hock',(.095,-.73,.125*sgn),key);bone(key+'Foot',(.13,-.87,.135*sgn),key+'Hock')
-        bone('Wing'+side,(.18,.02,.31*sgn),'Spine');bone('Spur'+side,(.072,-.765,.116*sgn),key+'Hock')
+        bone('Wing'+side,(.18,.02,.31*sgn),'BodyVolume');bone('Spur'+side,(.066,-.805,.128*sgn),key+'Hock')
     bone('FanPivot',(-.40,-.02,0),'Spine')
     for i in range(FEATHER_COUNT):
         angle=math.radians(-89+178*i/(FEATHER_COUNT-1))
@@ -75,7 +75,7 @@ def maker(src,read,joint):
         for k in list(w):w[k]*=1-t
         if t:w[key]=w.get(key,0)+t
     def body_weight(x,y,z):
-        w={'Spine':1.}
+        w={'BodyVolume':1.};mix(w,'Spine',1-smooth(x,-.42,-.23));mix(w,'Spine',smooth(x,.47,.63))
         s='L' if z>=0 else 'R';k='Leg'+s;lw=(1-smooth(y,-.64,-.53))*smooth(abs(z),.035,.075)
         mix(w,k,lw);mix(w,k+'Hock',lw*(1-smooth(y,-.76,-.67)));mix(w,k+'Foot',lw*(1-smooth(y,-.88,-.79)))
         t=smooth(x,.29,.49)*smooth(y,-.16,.20);mix(w,'Neck',t);mix(w,'Head',smooth(x,.49,.63)*smooth(y,.25,.43))
@@ -84,7 +84,7 @@ def maker(src,read,joint):
     # attached display wing surfaces are retained for same-species silhouette;
     # new feather envelope overlays the previously plain gray primaries.
     def is_fan(v):
-        x,y,z=v;return x<-.425 or (x<-.30 and y>-.04 and abs(z)>.47) or (y<-.39 and abs(z)>.28 and -.20<x<.63)
+        x,y,z=v;return x<-.425 or (x<-.30 and y>-.04 and abs(z)>.47) or (y<-.39 and abs(z)>.28 and -.20<x<.63) or (x<.060 and -.835<y<-.785 and .110<abs(z)<.146)
     source2new={}
     rawtri=read(p['indices'],{5123:'H',5125:'I'}[src['accessors'][p['indices']]['componentType']])
     for f in range(0,len(rawtri),3):
@@ -145,6 +145,16 @@ def maker(src,read,joint):
             a=world((.12+.036*i,-.24+.048*i,sgn*(.43-.006*i)))
             d=np.array([-.235-.014*i,-.16+.008*i,.015*sgn])
             feather(a,d,.074+(.006 if i>3 else 0),1,key,.012)
+    # Dark layered secondary coverts soften the transition from puffed
+    # body plumage into alternating primary flight feathers, leaving their
+    # diagnostic broad bands visible instead of a flat checkerboard panel.
+    for side,sgn in [('L',1),('R',-1)]:
+        key='Wing'+side
+        for band in range(2):
+            for i in range(7):
+                a=world((.38-.065*i,.12-.15*band+.012*i,sgn*(.425+.018*band)))
+                d=np.array([-.085-.013*math.sin(i*.6),-.058-.012*band,.007*sgn])
+                feather(a,d,.057,2,key,.012)
     # Beard bristles are separate fine tapered surfaces, not a painted black
     # chest patch. Adult eastern male reference; not a score claim.
     rng=np.random.default_rng(139);a0=BONES['Beard']
@@ -157,8 +167,8 @@ def maker(src,read,joint):
     for side,sgn in [('L',1),('R',-1)]:
         key='Spur'+side;a=BONES[key];steps=12;segments=12;start=len(points)
         for i in range(steps):
-            t=i/(steps-1);center=a+np.array([-.021*t,.006*t*t,.0015*sgn*t])
-            radius=.0052*(1-t)**.75+.00015
+            t=i/(steps-1);center=a+np.array([-.021*t,-.006*t+.011*t*t,.0015*sgn*t])
+            radius=.0063*(1-t)**.75+.00015
             for j in range(segments+1):
                 th=2*math.pi*j/segments;n=np.array([0.,math.cos(th),math.sin(th)])
                 row(center+n*radius,n,uv_patch(3,j/segments,t),{key:1.})
@@ -214,6 +224,7 @@ def bake(path):
                 for j,s in enumerate(['','Hock','Foot']):track(k+s,[p[j] for p in poses])
             else:
                 for s in ['','Hock','Foot']:track(k+s,[(0,0,0,1)]*count)
+        track('BodyVolume',[(1.,1.,1.) if clip=='Display' else (1.08,.85,.90)]*count,'scale')
         root=doc['nodes'][names['Spine']]['translation'];track('Spine',[(root[0],root[1]+(.006 if clip=='Walk' else 0),root[2]) for t in phase],'translation')
         angle('FanPivot',[.024*math.sin(t) if clip=='Display' else 0 for t in phase])
         for i,ray in enumerate(rays):

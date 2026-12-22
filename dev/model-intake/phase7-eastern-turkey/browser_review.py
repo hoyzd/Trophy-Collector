@@ -16,7 +16,7 @@ with sync_playwright() as pw:
       const scene=new T.Scene();scene.background=new T.Color('#37403b');scene.add(new T.HemisphereLight(0xf3f6f4,0x8a8b80,2.2));
       const sun=new T.DirectionalLight(0xffefd9,2.8);sun.position.set(3,4,5);scene.add(sun);scene.add(model.scene);
       let mesh;model.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o});
-      if(!mesh||!mesh.material.map||!mesh.material.normalMap||mesh.skeleton.bones.length!==33)throw Error('Wrong Eastern skinned model');
+      if(!mesh||!mesh.material.map||!mesh.material.normalMap||mesh.skeleton.bones.length!==34)throw Error('Wrong Eastern skinned model');
       mesh.frustumCulled=false;const bones=Object.fromEntries(mesh.skeleton.bones.map(b=>[b.name,b]));
       const mixer=new T.AnimationMixer(model.scene),v=new T.Vector3(),seed='ab'.repeat(16),dna='aa'.repeat(46);
       const geom=mesh.geometry.attributes,all=geom.position.count,partIDs=Object.fromEntries(['Beard','SpurL','SpurR'].map(n=>[n,mesh.skeleton.bones.indexOf(bones[n])]));
