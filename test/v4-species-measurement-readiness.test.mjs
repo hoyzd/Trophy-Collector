@@ -1,0 +1,89 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {candidateMeasurementMethods,inspectCandidateDonorBounds,inspectIndividualMeasurement,inspectEasternAppendageMeasurement,auditCandidateRarityCalibration} from "../planning/v4SpeciesMeasurementReadiness.js";
+import {genome} from "../src/dna.js";
+import {trophyRarities,trophyScoreCutoffs} from "../src/genetics.js";
+const id="1".repeat(32),commit="a".repeat(40),hex="a".repeat(64);
+async function manifest(name,t){
+ const env=process.env.PHASE7_MEASUREMENT_MANIFESTS;
+ if(env)return JSON.parse(env).find(m=>m.species===name)??null;
+ try{return JSON.parse(await readFile(new URL("../dev/model-intake/"+(name==="Marmot"?"marmot":"pronghorn")+"-original-manifest.json",import.meta.url),"utf8"));}
+ catch(err){if(err.code==="ENOENT"){t.skip("Independent exact donor manifest not present");return null;}throw err;}
+}
+test("neutral actual donor bounding boxes are geometry facts, not individual weight, age, score, or rarity",async t=>{
+ for(const name of ["Pronghorn","Marmot"]){
+  const m=await manifest(name,t);if(!m)return;
+  const opts={manifestCommit:process.env.PHASE7_MEASUREMENT_MANIFEST_COMMIT??commit,axes:"x-forward-y-up-z-width",units:"m"},r=inspectCandidateDonorBounds(m,opts);
+  assert.equal(r.supported,true);assert.equal(r.score,null);assert.equal(r.rarity,null);assert.equal(r.releaseAuthorized,false);
+  assert.equal(r.measurement.extentXcm,(m.bounds[0][1]-m.bounds[0][0])*100);
+  assert.equal(r.measurement.unit,"cm");assert.equal(r.storedWeightKg,undefined);
+  assert.equal(inspectCandidateDonorBounds(m,{...opts,units:"unknown"}).supported,false);
+  assert.equal(inspectCandidateDonorBounds({...m,sourceCommit:null},opts).supported,false);
+ }
+});
+const g={seed:id,age:4,maturity:1,sex:"Male",kg:3.6,version:2},body={identity:id,species:"Marmot",bodyVersion:"review-marmot-fixture",complete:true,partsUnit:"cm",parts:[],measured:true,lengthCm:55,heightCm:20,widthCm:15};
+test("canonical body measurement needs exact rendered dimensions, never inferred weight or generic antler metrics",()=>{
+ const r=inspectIndividualMeasurement({spec:{name:"Marmot"},genes:g,rendered:body});
+ assert.equal(r.measurement.method,"body-volume-proxy-v1");assert.equal(r.measurement.value,16500);assert.equal(r.storedWeightKg,3.6);
+ assert.equal(r.weightMeasured,false);assert.equal(r.score,null);assert.equal(r.rarity,null);
+ assert.equal(inspectIndividualMeasurement({spec:{name:"Marmot"},genes:g,rendered:{...body,measured:false}}).supported,false);
+ assert.equal(inspectIndividualMeasurement({spec:{name:"Marmot"},genes:g,rendered:{...body,identity:"wrong"}}).supported,false);
+ assert.equal(inspectIndividualMeasurement({spec:{name:"Marmot"},genes:{...g,maturity:.3},rendered:body}).cohortEligibleForCalibration,false);
+ assert.equal(inspectIndividualMeasurement({spec:{name:"Warbler"},genes:g,rendered:body}).supported,false);
+});
+test("canonical horn path capture is geometry-first and shed sheaths cannot acquire a score",()=>{
+ const horn={side:-1,kind:"Horn",radius:1,path:[[0,0,0],[0,20,0]]};
+ const r={...body,species:"Pronghorn",bodyVersion:"review-pronghorn-fixture",parts:[horn]};
+ const v=inspectIndividualMeasurement({spec:{name:"Pronghorn"},genes:g,rendered:r});
+ assert.equal(v.measurement.method,"geometry-raw-v1");assert.equal(v.rarity,null);
+ assert.equal(inspectIndividualMeasurement({spec:{name:"Pronghorn"},genes:{...g,sex:"Female"},rendered:r}).cohortEligibleForCalibration,false);
+ assert.equal(inspectIndividualMeasurement({spec:{name:"Pronghorn"},genes:g,rendered:{...r,parts:[]}}).supported,false);
+ assert.equal(inspectIndividualMeasurement({spec:{name:"Pronghorn"},genes:g,rendered:{...r,partsUnit:"m"}}).supported,false);
+});
+test("Eastern adult male appendage spans remain separate physical geometry values; no invented game points",()=>{
+ const identity={seed:id,sex:"Male",months:36,dna:genome(id)};
+ const candidate={id,months:36,dna:identity.dna,reviewOnly:true,releaseReady:false};
+ const measurement={identity:id,reviewOnly:true,trophyScore:null,rarity:null,actualModelLengthsM:{Beard:.22,SpurL:.03,SpurR:.027}};
+ const args={candidate,identity,measurement,bodyVersion:"review-eastern-fixture",sourceCommit:commit};
+ const r=inspectEasternAppendageMeasurement(args);
+ assert.equal(r.measurement.beardSpanCm,22);assert.equal(r.measurement.leftSpurSpanCm,3);assert.equal(r.measurement.rightSpurSpanCm,2.7);
+ assert.equal(r.cohortEligibleForCalibration,false);assert.equal(r.score,null);assert.equal(r.rarity,null);
+ assert.equal(inspectEasternAppendageMeasurement({...args,identity:{...identity,sex:"Female"}}).supported,false);
+ assert.equal(inspectEasternAppendageMeasurement({...args,measurement:{...measurement,identity:"other"}}).supported,false);
+ assert.equal(inspectEasternAppendageMeasurement({...args,measurement:{...measurement,trophyScore:90}}).supported,false);
+});
+test("calibration never accepts unsupported age or sex, stale points thresholds, or raw geometry units",()=>{
+ assert.deepEqual(trophyRarities,["Common","Uncommon","Rare","Super Rare","Legendary","Mythical","Once in a Lifetime","Unicorn"]);
+ const args={spec:{name:"Pronghorn"},genes:{...g,sex:"Female"},sourceCommit:commit,generatorVersion:0,cohort:"mature-female",method:"canonical-game-points-v1",cutoffs:[100,120,140],scoreHistogram:[[80,65536]]};
+ assert.equal(auditCandidateRarityCalibration(args).reason,"female-pronghorn-upper-tiers-disabled");
+ const mature={...args,genes:{...g},cohort:"mature-male"};
+ assert.equal(auditCandidateRarityCalibration({...mature,genes:{...g,maturity:.4}}).ready,false);
+ assert.equal(auditCandidateRarityCalibration({...mature,spec:{name:"Eastern wild turkey"}}).ready,false);
+ assert.equal(auditCandidateRarityCalibration({...mature,method:"geometry-raw-v1"}).reason,"wrong-calibration-measurement-method");
+ assert.equal(auditCandidateRarityCalibration({...mature,cutoffs:[100,120,110]}).ready,false);
+ const cut=trophyScoreCutoffs(mature.spec,mature.genes);
+ if(cut){
+  // This is a fixture regression for the validator, NOT actual calibration.
+  const h=[[Math.floor(cut[0])-1,65209],[cut[0],294],[cut[1],27],[cut[2],6]];
+  const v=auditCandidateRarityCalibration({...mature,cutoffs:cut,scoreHistogram:h});
+  assert.equal(v.ready,true);assert.equal(v.releaseAuthorized,false);assert.deepEqual(v.observed,[327,33,6]);
+  assert.equal(auditCandidateRarityCalibration({...mature,cutoffs:cut,scoreHistogram:[[cut[2],65536]]}).ready,false);
+ }
+});
+
+test("exact staged Eastern phenotype preserves recorded identity and does not grant female/juvenile measurement",async t=>{
+ let mod;
+ try{mod=await import("../dev/model-intake/phase7-eastern-turkey/individual.mjs");}
+ catch(err){if(err.code==="ERR_MODULE_NOT_FOUND"){t.skip("Independent Eastern review module absent");return;}throw err;}
+ const identity={seed:id,sex:"Male",months:36,dna:genome(id),condition:1};
+ const c=mod.easternAdultMale(identity);
+ assert.equal(c.id,id);assert.equal(c.rarity,null);assert.equal(c.score,null);
+ for(const i of [{...identity,months:12},{...identity,sex:"Female"}])assert.equal(mod.easternAdultMale(i),null);
+ // Fixture vertices exercise the actual staged measurement API only; real
+ // GPU geometry is required separately before promoting measurement evidence.
+ const q={anchor:[0,0,0],points:Array.from({length:30},(_,n)=>[n*.001,0,0])};
+ const m=mod.measuredEasternAppendages(c,{Beard:q,SpurL:q,SpurR:q});
+ const r=inspectEasternAppendageMeasurement({candidate:c,identity,measurement:m,bodyVersion:"eastern-review-fixture",sourceCommit:commit});
+ assert.equal(r.supported,true);assert.equal(r.score,null);assert.equal(r.rarity,null);
+});

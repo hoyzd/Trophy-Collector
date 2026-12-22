@@ -1,0 +1,102 @@
+// Build-time measurement evidence only. No gameplay award, live registration,
+// rarity promotion, score override or historical animal reroll is authorized.
+import {capturePhenotype} from "../src/v4Phenotype.js";
+import {captureBodyDimensions,trophyMeasurement} from "../src/v4TrophyMeasurement.js";
+import {validDNA} from "../src/dna.js";
+import {trophyRarities,trophyScoreCutoffs} from "../src/genetics.js";
+const finite=x=>typeof x==="number"&&Number.isFinite(x);
+const positive=x=>finite(x)&&x>0;
+const text=x=>typeof x==="string"&&x.length>0;
+const sha=x=>typeof x==="string"&&/^[a-f0-9]{40}$/.test(x);
+const sha256=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+const seed=x=>typeof x==="string"&&/^[a-f0-9]{32}$/.test(x);
+const natural=x=>Number.isSafeInteger(x)&&x>=0;
+const sex=x=>["Male","Female"].includes(x);
+const speciesMethods=Object.freeze({"Pronghorn":"geometry-raw-v1","Marmot":"body-volume-proxy-v1","Eastern wild turkey":"eastern-appendage-spans-v1"});
+export const candidateMeasurementMethods=speciesMethods;
+const unsupported=(species,reason)=>({species,supported:false,reason,measurement:null,score:null,rarity:null,reviewOnly:true,releaseAuthorized:false});
+export function inspectCandidateDonorBounds(manifest,{manifestCommit,axes,units}={}){
+ const name=manifest?.species;
+ if(!Object.hasOwn(speciesMethods,name))return unsupported(name,"unsupported-species");
+ if(!sha(manifestCommit)||!sha(manifest.sourceCommit)||!sha256(manifest.sha256)||manifest.reviewOnly!==true||
+    manifest.liveRegistration!==false||manifest.visualAcceptance!==false||!text(manifest.provenance)||
+    axes!=="x-forward-y-up-z-width"||units!=="m"||!Array.isArray(manifest.bounds)||manifest.bounds.length!==3||
+    manifest.bounds.some(p=>!Array.isArray(p)||p.length!==2||!p.every(finite)||p[1]<=p[0]))
+  return unsupported(name,"invalid-pinned-donor-geometry");
+ // A neutral candidate's model bounding box can distinguish huge/squashed
+ // assets. These are extents, not a measured animal's nose-tail/body length,
+ // live weight, sex/age identity, or record-book measurements.
+ const [extentXcm,extentYcm,extentZcm]=manifest.bounds.map(([min,max])=>(max-min)*100);
+ return {species:name,supported:true,measurement:{method:"neutral-donor-bounds-v1",unit:"cm",extentXcm,extentYcm,extentZcm},
+  candidateSha256:manifest.sha256,manifestCommit,sourceCommit:manifest.sourceCommit,score:null,rarity:null,reviewOnly:true,releaseAuthorized:false};
+}
+function individualCohort(g){
+ if(!seed(g?.seed)||!sex(g.sex)||!finite(g.age)||g.age<0||!finite(g.maturity)||g.maturity<0||g.maturity>1)return null;
+ return (g.maturity>=.95?"mature":"immature")+"-"+g.sex.toLowerCase();
+}
+export function inspectIndividualMeasurement({spec,genes,rendered}={}){
+ const name=spec?.name,method=Object.hasOwn(speciesMethods,name)?speciesMethods[name]:null;
+ if(!method||name==="Eastern wild turkey")return unsupported(name,"unsupported-canonical-individual-method");
+ const cohort=individualCohort(genes);
+ if(!cohort||rendered?.identity!==genes.seed||!text(rendered.bodyVersion)||rendered.complete!==true||
+    rendered.species!==name||rendered.partsUnit!=="cm"||!Array.isArray(rendered.parts))return unsupported(name,"missing-exact-rendered-identity");
+ let p=capturePhenotype(spec,genes,rendered);
+ if(!p)return unsupported(name,"canonical-phenotype-capture-failed");
+ if(name==="Pronghorn"){
+  // Only the horn/prong parts actually captured by the shared renderer
+  // are valid. A shed sheath, socket, or gene-derived length is not a trophy.
+  if(!p.metrics||!p.parts.some(x=>x.kind==="Horn")||p.parts.some(x=>!["Horn","Prong"].includes(x.kind)))
+   return unsupported(name,"no-exact-sheath-geometry");
+ }else{
+  if(p.parts.length)return unsupported(name,"body-species-unexpected-crown");
+  p=captureBodyDimensions(p,rendered);
+  if(!p)return unsupported(name,"actual-body-dimensions-required");
+ }
+ const m=trophyMeasurement(p,cohort);
+ if(!m||m.method!==method)return unsupported(name,"wrong-canonical-measurement-method");
+ // The measured raw geometry or body volume proxy is demonstrably not the
+ // legacy points index, measured mass, or an upper-tier rarity classification.
+ return {species:name,supported:true,measurement:m,bodyVersion:p.bodyVersion,
+  storedWeightKg:p.storedWeightKg,weightMeasured:false,cohortEligibleForCalibration:cohort.startsWith("mature-")&&!(name==="Pronghorn"&&genes.sex==="Female"),
+  score:null,rarity:null,reviewOnly:true,releaseAuthorized:false};
+}
+export function inspectEasternAppendageMeasurement({candidate,identity,measurement,bodyVersion,sourceCommit}={}){
+ const name="Eastern wild turkey";
+ if(!seed(identity?.seed)||identity.sex!=="Male"||!validDNA(identity.dna)||!natural(identity.months)||identity.months<24||
+    candidate?.id!==identity.seed||candidate.months!==identity.months||candidate.dna!==identity.dna||candidate.reviewOnly!==true||candidate.releaseReady!==false||
+    measurement?.identity!==identity.seed||measurement.reviewOnly!==true||measurement.trophyScore!==null||measurement.rarity!==null||
+    !sha(sourceCommit)||!text(bodyVersion))return unsupported(name,"missing-exact-eastern-adult-male-evidence");
+ const v=measurement.actualModelLengthsM;
+ if(!v||!["Beard","SpurL","SpurR"].every(k=>positive(v[k]))||Object.keys(v).length!==3)return unsupported(name,"actual-three-appendage-spans-required");
+ // Preserve all three measured spans, no fabricated weighted score or
+ // empirical rarity estimate before cohort distribution and visual review.
+ return {species:name,supported:true,measurement:{species:name,identity:identity.seed,cohort:"adult-male-review",
+   method:speciesMethods[name],unit:"cm",beardSpanCm:v.Beard*100,leftSpurSpanCm:v.SpurL*100,rightSpurSpanCm:v.SpurR*100},
+   bodyVersion,sourceCommit,weightMeasured:false,cohortEligibleForCalibration:false,score:null,rarity:null,reviewOnly:true,releaseAuthorized:false};
+}
+// Validate an independently generated canonical game-score calibration
+// distribution; must not compare points with physical cm or volume proxies.
+export function auditCandidateRarityCalibration({spec,genes,sourceCommit,generatorVersion,cohort,method,cutoffs,scoreHistogram,minimumSamples=65536}={}){
+ const name=spec?.name,notReady=reason=>({species:name,cohort,ready:false,reason,rarities:[...trophyRarities],reviewOnly:true,releaseAuthorized:false});
+ if(!["Pronghorn","Marmot"].includes(name)||!sha(sourceCommit)||!natural(minimumSamples)||minimumSamples<65536||
+    !genes||genes.version!==2||!sex(genes.sex)||!finite(genes.age)||genes.age<0||genes.maturity<.95||genes.maturity>1||!finite(genes.maturity)||(genes.generatorVersion??0)!==generatorVersion||!natural(generatorVersion)||
+    cohort!=="mature-"+genes.sex.toLowerCase())return notReady("unsupported-exact-calibration-cohort");
+ if(name==="Pronghorn"&&genes.sex==="Female")return notReady("female-pronghorn-upper-tiers-disabled");
+ if(method!=="canonical-game-points-v1")return notReady("wrong-calibration-measurement-method");
+ const canonical=trophyScoreCutoffs(spec,genes);
+ if(!Array.isArray(canonical)||canonical.length!==3||!Array.isArray(cutoffs)||cutoffs.length!==3||
+    cutoffs.some((v,i)=>!positive(v)||v!==canonical[i]||(i>0&&v<=cutoffs[i-1])))return notReady("unbound-canonical-cutoffs");
+ if(!Array.isArray(scoreHistogram)||!scoreHistogram.length||scoreHistogram.some(r=>!Array.isArray(r)||r.length!==2||!natural(r[0])||!natural(r[1])||r[1]===0)||
+    new Set(scoreHistogram.map(r=>r[0])).size!==scoreHistogram.length)return notReady("invalid-exact-score-distribution");
+ const count=scoreHistogram.reduce((n,r)=>n+r[1],0);
+ if(!natural(count)||count<minimumSamples)return notReady("insufficient-mature-sample");
+ const observed=cutoffs.map(v=>scoreHistogram.reduce((n,r)=>n+(r[0]>=v?r[1]:0),0));
+ // Preserve existing intended diagnostic bands for these three upper tiers.
+ // No promotions or threshold mutation; rare must remain nonzero and
+ // exceptionally rare. Discrete game scores may produce conservative ties.
+ const maxRates=[.006,.00065,.00015],rates=observed.map(n=>n/count);
+ if(rates.some((r,i)=>r<=0||r>maxRates[i])||observed[0]<=observed[1]||observed[1]<=observed[2])
+  return {...notReady("upper-tier-distribution-outside-review-band"),count,observed,rates};
+ return {species:name,cohort,method,ready:true,sourceCommit,generatorVersion,count,cutoffs:[...cutoffs],observed,rates,
+  rarities:[...trophyRarities],reviewOnly:true,releaseAuthorized:false};
+}
