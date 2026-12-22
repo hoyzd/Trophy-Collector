@@ -24,3 +24,19 @@ test("distinct fictional presentation styles produce finite, visible geometry at
  assert.equal(new Set(signatures).size,catalogPropStyles.length);
  assert.throws(()=>catalogProp("unknown"));
 });
+
+test("catalog surface art is bounded, deterministic, palette-compatible and shared between preview and field",()=>{
+ const textures=new Set();
+ for(const style of catalogPropStyles){
+  const preview=catalogProp(style,true),field=catalogProp(style,false);
+  const collect=rig=>{const maps=[];rig.root.traverse(o=>{if(o.isMesh){if(o.material.map)maps.push(o.material.map);if(o.material.roughnessMap)maps.push(o.material.roughnessMap);}});return maps;};
+  const a=collect(preview),b=collect(field);
+  assert.equal(a.length,2);assert.deepEqual(a,b);
+  for(const t of a){const {data,width,height}=t.image;assert.equal(width,64);assert.equal(height,64);assert.equal(data.length,64*64*4);
+   assert.ok(data[0]>=190&&data[0]<=255);assert.equal(data[3],255);
+   assert.ok(data.some((v,i)=>i%4===0&&v!==data[0]));textures.add(t);}
+  assert.equal(preview.setWorkshopLook({stock:{color:0x345678}}).palette,true);
+  assert.deepEqual(collect(preview),a);
+ }
+ assert.equal(textures.size,catalogPropStyles.length*2);
+});
