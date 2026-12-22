@@ -1,4 +1,4 @@
-import {fieldSupplies, selectedScope, scopePowers, validMounts} from "./supplies.js";
+import {fieldSupplies, selectedScope, scopePowers, validMounts, scopeFits} from "./supplies.js";
 import {canPurchase, purchase} from "./inventory.js";
 import {marsh} from "./specialists.js";
 
@@ -14,8 +14,8 @@ export function scopeWorkspace(wallet,gun,selection){
   if(!eligible(wallet,gun))return null;
   const mounted=selectedScope(wallet,gun);
   if(mounted!==""&&!byId(mounted))return null;
-  const selected=selection===""||byId(selection)?selection:mounted;
-  const cards=[{id:"",name:"Standard sight",price:0,xp:0},...scopes].map(item=>{
+  const selected=scopeFits(gun,selection)&&(selection===""||byId(selection))?selection:mounted;
+  const cards=[{id:"",name:"Standard sight",price:0,xp:0},...scopes.filter(item=>scopeFits(gun,item.id))].map(item=>{
     const owned=item.id===""||wallet.stock[item.id]===1;
     const equipped=item.id===mounted;
     const action=equipped?"equipped":owned?"equip":
@@ -30,7 +30,7 @@ export function scopeWorkspace(wallet,gun,selection){
 // Preserve the effective sight of every other owned weapon, including legacy
 // accounts that implicitly mount their highest owned scope. No reroll or auto-buy.
 export function commitScopeSelection(wallet,gun,id){
-  if(id!==""&&!byId(id))return false;
+  if(!scopeFits(gun,id)||(id!==""&&!byId(id)))return false;
   const view=scopeWorkspace(wallet,gun,id);
   if(!view||!["equip","buy"].includes(view.candidate.action))return false;
   const mounts={...wallet.mounts};
@@ -63,5 +63,5 @@ export function renderScopeWorkspace(view){
       `<button class="opticCard" data-action="opticPreview:${esc(card.id)}" aria-pressed="${card.id===view.selected}">
       <small>${card.equipped?"MOUNTED":card.owned?"OWNED":card.action==="locked"?card.xp+" XP":card.price+" CR"}</small>
       <b>${esc(card.name)}</b><span>${esc(zoom(card))}</span></button>`).join("")}</div>
-    <small>Preview does not spend credits. Higher magnification has a narrower view; choose for the hunt.</small></div>`;
+    <small>Preview does not spend credits. Only compatible optics are shown. Other owned optics stay in inventory. Higher magnification has a narrower view; choose for the hunt.</small></div>`;
 }

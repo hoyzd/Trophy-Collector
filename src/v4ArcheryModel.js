@@ -9,28 +9,48 @@ export function archeryModel(scene,style){
   const metal=new T.MeshStandardMaterial({color:0x515a5b,metalness:.52,roughness:.35});
   const cord=new T.LineBasicMaterial({color:0xc8b58b});
   const shafts=new T.MeshStandardMaterial({color:0xa79d80,roughness:.6});
-  const sightMetal=new T.MeshBasicMaterial({color:0x202725});
+  const sightMetal=new T.MeshStandardMaterial({color:0x242b2b,roughness:.46,metalness:.54});
+  const trim=new T.MeshStandardMaterial({color:0x768078,roughness:.4,metalness:.6});
+  const grip=new T.MeshStandardMaterial({color:0x191e1c,roughness:.94});
   const marker=new T.MeshBasicMaterial({color:0xa6f577});
   function shape(geometry,mat,x,y,z=0){
     const o=new T.Mesh(geometry,mat);o.position.set(x,y,z);root.add(o);return o;
   }
   function box(x,y,z,w,h,d,mat){return shape(new T.BoxGeometry(w,h,d),mat,x,y,z);}
+  // Beveled illustrative silhouettes and trim only; not engineering geometry.
+  function panel(points,depth,mat,x=0,y=0,z=0){
+    const s=new T.Shape();points.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));s.closePath();
+    const geo=new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:2,steps:1,curveSegments:8});
+    geo.translate(0,0,-depth/2);return shape(geo,mat,x,y,z);
+  }
   function limb(points,width){
     const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
     return shape(new T.TubeGeometry(curve,16,width,8,false),olive,0,0);
   }
   let ends,rest;
   if(style==="compound"){
-    box(0,0,0,.12,.32,.13,dark);
+    panel([[-.075,-.23],[.045,-.30],[.13,-.18],[.08,-.06],[.08,.07],[.14,.19],[.05,.30],[-.08,.23],[-.04,.11],[-.045,-.11]],.10,dark);
+    panel([[-.09,-.12],[.04,-.15],[.065,-.07],[.065,.08],[.035,.15],[-.09,.12]],.14,grip);
+    for(const side of [-1,1]){
+      panel([[-.045,.145],[.055,.145],[.10,.20],[.025,.25],[-.035,.22]],.014,trim,0,0,side*.061);
+      panel([[-.045,-.145],[.055,-.145],[.10,-.20],[.025,-.25],[-.035,-.22]],.014,trim,0,0,side*.061);
+    }
     for(const side of [-1,1]){
       limb([[0,side*.12,0],[.12,side*.37,0],[-.02,side*.61,0],[-.17,side*.75,0]],.038);
-      shape(new T.TorusGeometry(.095,.023,8,22),metal,-.17,side*.75);
+      shape(new T.TorusGeometry(.095,.023,12,32),metal,-.17,side*.75);
+      shape(new T.CylinderGeometry(.039,.039,.09,20),trim,-.17,side*.75).rotation.x=Math.PI/2;
+      shape(new T.TorusGeometry(.061,.008,8,24),dark,-.17,side*.75,.037);
       box(-.04,side*.30,0,.1,.08,.13,metal);
     }
     ends=[[-.17,.75,0],[-.17,-.75,0]];rest=[-.17,0,0];
   }else if(style==="crossbow"){
-    box(-.28,0,0,.94,.13,.18,dark);
-    box(-.59,-.14,0,.26,.23,.16,olive);
+    panel([[-.81,.025],[-.63,.06],[-.39,.055],[-.22,.09],[.22,.07],[.25,-.055],[-.34,-.075],[-.51,-.13],[-.76,-.15],[-.83,-.105]],.16,olive);
+    panel([[-.58,-.055],[-.39,-.085],[-.47,-.25],[-.59,-.27],[-.62,-.21]],.14,grip);
+    panel([[-.83,.025],[-.80,.03],[-.76,-.14],[-.82,-.15]],.18,grip);
+    for(const side of [-1,1]){
+      panel([[-.70,-.04],[-.45,-.015],[-.37,-.045],[-.54,-.10],[-.70,-.105]],.012,dark,0,0,side*.092);
+      panel([[-.24,-.02],[.15,.018],[.20,-.03],[-.21,-.045]],.012,trim,0,0,side*.091);
+    }
     box(.12,.09,0,.56,.05,.10,metal);
     for(const side of [-1,1]){
       limb([[.31,0,0],[.23,0,side*.33],[.03,0,side*.61]],.045);
@@ -52,7 +72,9 @@ export function archeryModel(scene,style){
     const tube=shape(new T.CylinderGeometry(.128,.128,.17,32,1,true),sightMetal,aperture.x-.085,aperture.y,aperture.z);
     tube.rotation.z=Math.PI/2;
   }
-  const dot=shape(new T.SphereGeometry(.012,10,8),marker,...aperture.toArray());dot.name="GameSightCenter";
+  const edge=shape(new T.TorusGeometry(.12,.005,8,40),trim,aperture.x+.013,aperture.y,aperture.z);
+  edge.rotation.y=Math.PI/2;
+  const dot=shape(new T.SphereGeometry(.009,12,10),marker,...aperture.toArray());dot.name="GameSightCenter";
   const resting=new T.Vector3(.49,-.48,-1.72),alignedPosition=new T.Vector3();
   const state=archeryState(style,6);
   function pose(snapshot=state.snapshot()){
@@ -74,5 +96,5 @@ export function archeryModel(scene,style){
     root.updateMatrixWorld(true);
   }
   pose();
-  return {root,state,pose,fieldPose,sightCenter:dot,dispose(){root.traverse(o=>o.geometry?.dispose());for(const m of [dark,olive,metal,cord,shafts,sightMetal,marker])m.dispose();root.removeFromParent();}};
+  return {root,state,pose,fieldPose,sightCenter:dot,dispose(){root.traverse(o=>o.geometry?.dispose());for(const m of [dark,olive,metal,cord,shafts,sightMetal,marker,trim,grip])m.dispose();root.removeFromParent();}};
 }
