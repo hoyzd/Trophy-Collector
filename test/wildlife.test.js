@@ -265,3 +265,27 @@ test("new crocodile harvests retain their body revision without rewriting legacy
  assert.equal(restored.harvests.at(-1).bodyVersion,"crocodile-2");
 });
 
+
+test("replacement wildlife removes only the harvested persistent resident and cannot pay twice",()=>{
+ for(const name of ["Buffalo","Bushpig","Ostrich"]){
+  const spec=species.find(s=>s.name===name),c=regions.findIndex(pool=>pool.includes(spec));
+  const save=fresh(),account=save.freeHunt,h=plan(save,c,[],0);
+  assert.ok(deploy(account,h));assert.ok(h.species.includes(spec));
+  const world=habitat(account,c,h.species,"a1".repeat(16));
+  const record=visitor(world,c,spec,0,new Set(),()=>0);
+  const genes=express(world,spec,record),version=name.toLowerCase()+"-2";
+  const before=world.regions[c][name].filter(r=>r!==record).map(r=>r.seed);
+  const actor={spec,genes,record,bodyVersion:version,zones:["Body"]};
+  const report=harvest(account,h,actor,24);
+  assert.ok(report,name);assert.equal(report.bodyVersion,version);
+  const credits=account.credits;
+  assert.equal(harvest(account,h,actor,24),undefined);
+  assert.equal(account.credits,credits);
+  const restored=restore(JSON.stringify(save)).freeHunt;
+  assert.deepEqual(restored.wildlife.regions[c][name].map(r=>r.seed),before);
+  assert.deepEqual(restored.harvests.at(-1).genes,report.genes);
+  assert.equal(restored.harvests.at(-1).genes.seed,record.seed);
+  assert.equal(restored.harvests.at(-1).bodyVersion,version);
+  assert.equal(restored.credits,credits);
+ }
+});
