@@ -45,3 +45,8 @@ export function contractEquipmentStatus(wallet,kind,region,reviewed){
  const offers=models.map(id=>equipmentOffer(wallet,id)),owned=offers.filter(x=>x.owned);
  return {status:owned.length?"owned":offers.some(x=>x.status==="available")?"available":"blocked",models:offers};
 }
+
+export const campaignEquipmentKinds=Object.freeze(["rifle","shotgun","bow","crossbow","double-rifle","pistol","air-rifle","heavy-rifle","straight-pull","ar","spear","revolver","small-game","slingshot","lever-action","falling-block","muzzleloader"]);
+export function equipmentCoverage(wallet,region,reviewedByClass={}){
+ return campaignEquipmentKinds.map(kind=>({kind,registered:equipmentClassModels(kind),...contractEquipmentStatus(wallet,kind,region,Object.hasOwn(reviewedByClass,kind)?reviewedByClass[kind]:[])}));
+}

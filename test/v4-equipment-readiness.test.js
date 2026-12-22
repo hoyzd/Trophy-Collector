@@ -34,3 +34,11 @@ test("contract status accepts no inferred substitute or duplicate review",()=>{
  assert.equal(contractEquipmentStatus(a,"rifle",7,[0]).status,"owned");
  assert.equal(contractEquipmentStatus(a,"lever-action",7,[13]).status,"blocked");
 });
+import {campaignEquipmentKinds,equipmentCoverage} from "../src/v4EquipmentReadiness.js";
+test("coverage includes every mandatory class without promoting any unreviewed hunt",()=>{
+ const a=fresh().freeHunt,rows=equipmentCoverage(a,7,{rifle:[0]});
+ assert.equal(rows.length,17);assert.equal(new Set(campaignEquipmentKinds).size,17);
+ assert.equal(rows.find(x=>x.kind==="rifle").status,"owned");
+ assert.deepEqual(rows.find(x=>x.kind==="muzzleloader").registered,[]);
+ assert.equal(rows.find(x=>x.kind==="bow").status,"unreviewed");
+});
