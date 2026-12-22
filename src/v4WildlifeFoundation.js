@@ -162,9 +162,9 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
    const goal=local[0]??visitorShelterGoal(p,habitat,obstacles,clear,sheltered);
    if(goal)return travel(goal,"shelter");
  }
- if(group&&Math.hypot(group.x-p.x,group.z-p.z)>2.5&&r()<.55){
-   const goal=bounded(group.x,group.z);
-   if(clear(goal.x,goal.z))return travel(goal);
+ if(group&&Math.hypot(group.x-p.x,group.z-p.z)>2.5&&(group.family||r()<.55)){
+   const goal=visitorSocialGoal(p,group,habitat,clear,water);
+   if(goal)return travel(goal,group.family?"family":"group");
  }
  if(r()<.18+.3*temper)return {mode:"watch",duration:2+3*r()};
  const sheltered=dry.filter(v=>obstacles.some(o=>o.tree&&Math.hypot(v.x-o.x,v.z-o.z)<4));
@@ -245,4 +245,25 @@ export function visitorArrival(position,goal,purpose,water,obstacles){
   return covered||d<=.12;
  }
  return true;
+}
+
+/** Follow near a companion without walking into its body or a water hazard. */
+export function visitorSocialGoal(position,group,habitat,clear,water){
+ const half=habitat?.half??15,far=habitat?.far??27;
+ const dx=position.x-group.x,dz=position.z-group.z,d=Math.hypot(dx,dz);
+ if(!Number.isFinite(d)||d<=2.5)return null;
+ const radius=group.family?1.6:2.5,base=Math.atan2(dz,dx);
+ for(const angle of [0,.7,-.7,1.4,-1.4,Math.PI]){
+  const x=group.x+radius*Math.cos(base+angle),z=group.z+radius*Math.sin(base+angle);
+  if(x>=-half&&x<=half&&z>=-far&&z<=-10&&clear(x,z)&&!water(x,z))return {x,z};
+ }
+ return null;
+}
+
+/** Finish purposeful activity, without indefinitely extending a visitor's stay. */
+export function visitorActivityExpiry(expires,baseExpiry,at,choice){
+ if(![expires,baseExpiry,at,choice?.duration].every(Number.isFinite)||choice.duration<=0||expires<=at)return expires;
+ const purposeful=choice.mode==="walk"&&["water","shelter","family"].includes(choice.purpose)||["graze","drink","rest"].includes(choice.mode);
+ if(!purposeful)return expires;
+ return Math.max(expires,Math.min(baseExpiry+60,at+choice.duration+2));
 }

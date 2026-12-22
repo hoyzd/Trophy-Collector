@@ -13,9 +13,13 @@ test("groups use existing family and herd identities without marking them seen e
  assert.equal(claimCompanion(w,6,spec,young,active),false);
  assert.deepEqual(visitorCompanions(w,6,spec,mom,new Set([mom.seed,peer.seed]),2,()=>0),[]);
 });
-test("mature deer males and solitary species do not form artificial groups",()=>{
- const a=resident(1,0,"Male"),b=resident(2,0,"Male"),w={seconds:1200,regions:{6:{Elk:[a,b],Okapi:[a,b]}}};
- assert.deepEqual(visitorCompanions(w,6,{name:"Elk",type:"deer"},a,new Set(),2,()=>0),[]);
+test("existing bachelor groups are seasonal, solitary species remain solitary",()=>{
+ const a=resident(1,0,"Male"),b=resident(2,0,"Male"),doe=resident(3,0,"Female"),w={seconds:1200,regions:{6:{Elk:[a,b,doe],Okapi:[a,b]}}};
+ const elk={name:"Elk",type:"deer"};
+ assert.deepEqual(visitorCompanions(w,6,elk,a,new Set(),2,()=>0),[b]);
+ assert.deepEqual(visitorCompanions(w,6,elk,a,new Set([b.seed]),2,()=>0),[]);
+ w.seconds=30*45;
+ assert.deepEqual(visitorCompanions(w,6,elk,a,new Set(),2,()=>0),[]);
  assert.deepEqual(visitorCompanions(w,6,{name:"Okapi",type:"horse"},a,new Set(),2,()=>0),[]);
 });
 test("companion placements respect physical bounds and unavailable space",()=>{

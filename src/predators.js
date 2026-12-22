@@ -16,6 +16,15 @@ const natural=new Set(["walk","watch","graze","rest","drink"]);
 const available=(a,t)=>natural.has(a.mode)&&!a.departing&&!a.hurt&&!a.bleed&&
   !(a.quietUntil>t)&&a.expires>t+1;
 const distance=(a,b)=>a.root.position.distanceTo(b.root.position);
+ // Only field actors with a known routine use the hunger gate. Older
+ // scripted scenarios keep their authored behavior. A successful feeding
+ // interval resets the meal clock, not a mere sighting or failed chase.
+export function predatorHungry(cat,t){
+ const last=cat.routine?.lastMeal;
+ if(!Number.isFinite(last))return true;
+ const interval=cat.spec.name==="Cheetah"?36:cat.spec.name==="Leopard"?46:58;
+ return t-last>=interval;
+}
 // At comparable distances, a resting or feeding animal is a better
 // opportunity than an attentive one. Distance and actual terrain still gate
 // approaches; the score never creates an animal or guarantees a pursuit.
@@ -96,7 +105,7 @@ export function stalking(herd,t,obstacles,habitat,onCapture){
       if(cat.mode==="feed"){cat.mode="watch";cat.timer=2;}
     }
     if(!cat.stalk){
-      if(!available(cat,t)||cat.genes.maturity<.53)continue;
+      if(!available(cat,t)||cat.genes.maturity<.53||(habitat&&!predatorHungry(cat,t)))continue;
       let best=Infinity,prey;
       for(const b of herd){
         if(b===cat||!suitablePrey(cat,b)||!available(b,t))continue;
