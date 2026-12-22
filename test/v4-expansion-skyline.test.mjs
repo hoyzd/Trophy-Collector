@@ -10,7 +10,7 @@ test("mountain scenery has distinct bounded continuous profiles and snowlines",(
   if(!ridge.length)continue;
   assert.equal(ridge.length,3);
   for(const layer of ridge){
-   assert.equal(layer.rows.length,13);
+   assert.equal(layer.rows.length,id==="colorado"&&site===0?25:13);
    for(const row of layer.rows){
     assert.equal(row.length,289);
     for(const [i,v] of row.entries()){
@@ -36,7 +36,7 @@ test("Colorado atlas benchmark has higher distinct ridges and varied exposed roc
  for(let i=0;i<3;i++){
   const peak=layer=>Math.max(...layer.rows.at(-1).map(v=>v.y));
   assert.ok(peak(actual[i])>peak(baseline[i])*1.3);
-  const upper=actual[i].rows.slice(8).flat();
+  const upper=actual[i].rows.slice(Math.floor(actual[i].rows.length*.62)).flat();
   assert.ok(upper.some(v=>v.snow<.2)&&upper.some(v=>v.snow>.8));
   assert.ok(actual[i].rows.flat().every(v=>v.shade>=.43&&v.shade<=1.18));
  }
