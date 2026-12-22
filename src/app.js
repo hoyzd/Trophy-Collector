@@ -23,7 +23,7 @@ import {hydrateAtlasAnimals} from "./atlasWildlife.js";
 import {ammoOptions,selectAmmoProfile} from "./v4AmmoProfiles.js";
 import {sightStyle,setSightStyle,sightOptions} from "./v4SightStyle.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
-import {supported,fieldBuilder,savedBuilder} from "./wildlife.js";
+import {supported,fieldBuilder,savedBuilder,currentBodyVersion} from "./wildlife.js";
 import {canid,loadCanid} from "./canid.js";
 import {board,boardLink,dialogue} from "./board.js";
 import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order,names} from "./story.js";
@@ -789,6 +789,18 @@ async function start(h,expansion=null) {
         undefined]);
       h.build=build;
       h.scenery=props;
+      if(expansion){
+        // Preload the exact saved body revision for a persistent regional
+        // wound. Never re-render historical contact against a replacement.
+        h.woundBuilders=new Map();
+        const bySpecies=s.freeHunt.wildlife?.regions?.[h.c]??{};
+        for(const spec of cast)for(const record of bySpecies[spec.name]??[]){
+          const wound=record.regionalWound;
+          if(wound?.site!==h.expansionField.site||wound.bodyVersion===currentBodyVersion(spec))continue;
+          if(expansion.kind!=="free"&&(wound.originJob!==fieldLaunch?.contract?.id||wound.gun!==h.gun))continue;
+          h.woundBuilders.set(record.seed,{version:wound.bodyVersion,build:await savedBuilder(spec,wound.bodyVersion,false)});
+        }
+      }
       if(!host.isConnected){expansion?.abandon();activeExpansion=null;return;}
       if(expansion&&h.expansionArtifacts?.length){h.expansionEvidenceTextures=await loadExpansionEvidence(h.expansionArtifacts);
         if(!host.isConnected){for(const texture of h.expansionEvidenceTextures.values())texture.dispose();expansion.abandon();activeExpansion=null;return;}}

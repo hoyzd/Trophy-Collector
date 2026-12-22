@@ -24,7 +24,7 @@ with sync_playwright() as p:
     action("region6")
     action("deploy")
     page.wait_for_function("document.querySelector('#ammo')?.textContent")
-    async_setup = """async kind=>{
+    async_setup = """async ([kind,resume])=>{
       const T=await import('./vendor/three.module.min.js');
       const {play,stop}=await import('./src/hunt.js');
       const {fresh,restore,species,regions}=await import('./src/game.js');
@@ -36,7 +36,7 @@ with sync_playwright() as p:
       const spec=species.find(s=>s.name==='Mule');
       // Strictly private test array: production registry remains empty.
       if(regions.length===8)regions.push([spec]);
-      const state=fresh();state.freeHunt.gear[0][0]=3;
+      const state=resume?restore(localStorage.getItem("phase7.test-only.fixture")):fresh();state.freeHunt.gear[0][0]=3;
       habitat(state.freeHunt,8,[spec],"d".repeat(32),true,true);
       const field=document.querySelector('#field');
       field.className='';field.querySelector('#pausePanel').hidden=true;field.querySelector('#collect').hidden=true;
@@ -55,7 +55,7 @@ with sync_playwright() as p:
       const regionField={id:'colorado',site:0};
       const hunt={free:true,ohio:false,c:8,i:0,expansionField:regionField,species:[spec],kit:[],gun:0,time:150,minimum:0,title:'Private integrated field test',scenery,
         build:(...args)=>{const actor=build(...args);observed.push(actor);return actor;}};
-      const launch={contract:{region:8,site:0,readiness:'reviewed',survey:kind==='sighting',objective,id:'private-fixture'},field:regionField,session,equipped:0,roster:[spec.name]};
+      const launch={contract:{region:8,site:0,readiness:'reviewed',survey:kind==='sighting',objective,id:'colorado.private-fixture'},field:regionField,session,equipped:0,roster:[spec.name]};
       // Camera/ray assistance aims at an actual rendered actor's torso. The
       // game still decides occlusion, contact, recovery and objective proof.
       if(!window.phase7RayOriginal)window.phase7RayOriginal=T.Raycaster.prototype.setFromCamera;
@@ -65,7 +65,7 @@ with sync_playwright() as p:
         const candidates=f?.observed.filter(a=>a.root?.parent&&a.spec&&!a.paid&&(f.kind==='harvest'||a.mode!=='down'))??[];
         const actor=f?.kind==='harvest'?(candidates.find(a=>a.mode==='down')??candidates[0]):candidates[Math.floor(performance.now()/1500)%Math.max(1,candidates.length)];
         if(actor&&actor.torso&&camera?.isPerspectiveCamera&&Math.abs(coords.x)<.01&&Math.abs(coords.y)<.01){
-          const point=actor.torso.getWorldPosition(new T.Vector3());
+          const point=actor.torso.getWorldPosition?actor.torso.getWorldPosition(new T.Vector3()):actor.root.localToWorld(actor.torso.position.clone());
           camera.lookAt(point);camera.updateMatrixWorld(true);
         }
         return window.phase7RayOriginal.call(this,coords,camera);
@@ -78,7 +78,7 @@ with sync_playwright() as p:
       play(field,hunt,state,(reason)=>{fixture.done=true;fixture.error=reason||"";fixture.result=session.completedResult();},save,()=>null,launch);
     }"""
     try:
-        page.evaluate(async_setup,"sighting")
+        page.evaluate(async_setup,["sighting",False])
         expect(page.locator("#fire")).to_be_hidden()
         expect(page.locator("#scope")).to_be_hidden()
         page.wait_for_function("phase7FieldFixture.done || phase7FieldFixture.observed.some(a=>a.spec&&a.root.parent)")
@@ -96,7 +96,7 @@ with sync_playwright() as p:
         assert sight["cameraX"]>0,sight
         assert sight["saveOk"] and not sight["error"] and sight["result"]["complete"],sight
         assert len(sight["result"]["proof"]["events"])==1,sight
-        page.evaluate(async_setup,"harvest")
+        page.evaluate(async_setup,["harvest",False])
         page.wait_for_function("phase7FieldFixture.done || phase7FieldFixture.observed.some(a=>a.spec&&a.root.parent)")
         assert not page.evaluate("phase7FieldFixture.done"),page.evaluate("({error:phase7FieldFixture.error,saveError:phase7FieldFixture.saveError})")
         for _ in range(4):
@@ -105,6 +105,22 @@ with sync_playwright() as p:
             if page.evaluate("phase7FieldFixture.observed.some(a=>a.mode==='down')"):
                 break
         page.wait_for_function("phase7FieldFixture.observed.some(a=>a.mode==='down')",timeout=60000)
+        # Abandon the actual rendered field before recovery, then reload the
+        # exact privately persisted wound. No synthetic hit or corpse data.
+        page.tap("#pause")
+        page.tap("#quit")
+        page.wait_for_function("phase7FieldFixture.done")
+        prior=page.evaluate("""()=>{
+          const saved=JSON.parse(localStorage.getItem('phase7.test-only.fixture'));
+          const wounded=saved.freeHunt.wildlife.regions[8].Mule.find(a=>a.regionalWound?.hp===0);
+          return {wound:wounded?.regionalWound,count:saved.freeHunt.harvests.length};
+        }""")
+        assert prior["count"]==0 and prior["wound"] and prior["wound"]["hp"]==0,prior
+        page.reload()
+        action("page9");action("region6");action("deploy")
+        page.wait_for_function("document.querySelector('#ammo')?.textContent")
+        page.evaluate(async_setup,["harvest",True])
+        page.wait_for_function("seed=>phase7FieldFixture.observed.some(a=>a.mode==='down'&&a.record?.seed===seed)",arg=prior["wound"]["seed"],timeout=60000)
         page.tap("#binoculars")
         page.wait_for_selector("#recoverAnimal:not([hidden])",timeout=60000)
         page.screenshot(path=out/"recover-actual-render.png")
@@ -117,9 +133,21 @@ with sync_playwright() as p:
         }""")
         assert result["saveOk"] and not result["error"] and result["count"]==1 and result["result"]["complete"],result
         assert result["report"]["c"]==8 and result["report"]["site"]==0 and result["report"]["impacts"]
+        assert result["report"]["genes"]["seed"]==prior["wound"]["seed"],result
+        assert result["report"]["impacts"]==prior["wound"]["impacts"],result
         assert result["report"]["genes"]["seed"] not in result["membership"]
         assert not errors,errors
     except Exception:
+        print("Page errors:",errors,flush=True)
+        try:
+            print("Fixture state:",page.evaluate("""()=>{
+              const f=window.phase7FieldFixture;return {clock:document.querySelector('#clock')?.textContent,notice:document.querySelector('#notice')?.textContent,
+                inspection:document.querySelector('#inspection')?.textContent,done:f?.done,error:f?.error,saveError:f?.saveError,
+                progress:f?.session?.progress(),actors:f?.observed?.slice(-8).map(a=>({mode:a.mode,visible:a.root?.visible,site:a.record?.regionalWound?.site,
+                  parent:!!a.root?.parent,x:a.root?.position.x,z:a.root?.position.z,hp:a.hp,settled:a.settled,seed:a.record?.seed}))};
+            }"""),flush=True)
+        except Exception as diagnostic:
+            print("Diagnostic unavailable:",diagnostic,flush=True)
         page.screenshot(path=out/"failure.png")
         raise
     finally:

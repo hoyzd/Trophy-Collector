@@ -35,13 +35,15 @@ export function tracks(scene,terrain,audioCue=null){
       }else add(t,x,z,yaw,r*1.1,r*.85,0x504335,21,false,identity);
       if(a.bleed>0)add(t,x+.12*Math.sin(t*52),z+.06*Math.cos(t*61),yaw,.02+.002*a.bleed,.025,0x611e18,38);
     },
-    read(camera,t){
+    read(camera,t,occlusion=false){
       // Read only evidence under the binoculars. Never reveal a live position.
       let best=.28, found;
-      const v=new T.Vector3();
+      const v=new T.Vector3(),origin=occlusion?camera.getWorldPosition(new T.Vector3()):null;
       for(const s of slots){
         if(t-s.t>=s.duration || s.ripple)continue;
-        v.set(s.x,terrain.height(s.x,s.z)+.018,s.z).project(camera);
+        v.set(s.x,terrain.height(s.x,s.z)+.018,s.z);
+        if(origin){const direction=v.clone().sub(origin),distance=direction.length();if(distance<=0||terrain.blocked(new T.Raycaster(origin,direction.normalize()),Math.max(0,distance-.04)))continue;}
+        v.project(camera);
         const d=Math.hypot(v.x,v.y);
         if(v.z>=1 || v.z< -1 || d>=best)continue;
         best=d;

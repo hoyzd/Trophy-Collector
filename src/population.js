@@ -1,4 +1,5 @@
 import {expansionShedLocation,acceptsRegionalShed,retainGroundSheds,validGroundShedCapacity} from "./v4ExpansionShedLocation.js";
+import {validRegionalWound,regionalWoundState} from "./v4RegionalWound.js";
 import {isVisitorSlot,regionKey} from "./v4RegionSlots.js";
 import {localCalendar} from "./v4RegionalCalendar.js";
 import {expansionResidentAvailable,expansionResidentPartition} from "./v4ExpansionEcology.js";
@@ -130,7 +131,7 @@ export function express(w,spec,a,c){
 export function visitor(w,c,spec,effort,active,random=Math.random,eligible=()=>true,site){
   const group=w.regions?.[c]?.[spec.name]??[];
   const {tick}=calendar(w);
-  const candidates=group.filter(a=>a.seen!==tick&&!active.has(a.seed)&&eligible(a,tick)&&(+c<8||expansionResidentAvailable(+c,spec,a,site)));
+  const candidates=group.filter(a=>a.seen!==tick&&!active.has(a.seed)&&!a.regionalWound&&eligible(a,tick)&&(+c<8||expansionResidentAvailable(+c,spec,a,site)));
   if(!candidates.length)return;
   // Gear preferentially draws high potential residents. Never reroll a resident.
   const weights=candidates.map(a=>{
@@ -187,7 +188,7 @@ export function retireUnrecovered(w,c,spec,record){
 export function retirePredated(w,c,spec,record){
   if(!isVisitorSlot(c)||!record)return false;
   const group=w.regions?.[c]?.[spec.name],i=group?.indexOf(record)??-1;
-  if(i<0||record.injury)return false;
+  if(i<0||record.injury||record.regionalWound)return false;
   if(!archiveLineage(w,spec.name,record,"predated",calendar(w).tick))return false;
   group.splice(i,1);
   return true;
@@ -244,6 +245,16 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
         // A mortally struck resident awaits recovery at its original site.
         // Off-property time cannot breed, shed, heal or retire that animal.
         if(a.injury?.pendingTag)continue;
+        if(a.regionalWound){
+          if(active.has(a.seed))continue;
+          const recovery=regionalWoundState(a.regionalWound,at);
+          if(recovery?.status==="expired"){
+            if(w.geneticsRevision===wildlifeRevision)archiveLineage(w,name,a,"departed",tick);
+            group.splice(i,1);continue;
+          }
+          if(recovery?.status==="healed")delete a.regionalWound;
+          else continue;
+        }
         if(deer && month===(name==="Moose"?0:name==="Elk"?2:1))shed(w,spec,a,tick,c);
         if(!active.has(a.seed)&&(age>=life || r()<.001+.09*Math.max(0,age/life-.72) || (group.length>=limit&&r()<.012))){
           if(ohioHerd){recordFarmEvent(w,tick,group,"departures");archiveRelative(w,a,"departed",tick,group);}
@@ -257,7 +268,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
       }
 
       if(group.length<limit && month===(deer?5:3)){
-        const adults=group.filter(a=>!a.injury?.pendingTag && tick-a.born>=life*.21 && a.health>.65);
+        const adults=group.filter(a=>!a.injury?.pendingTag&&!a.regionalWound && tick-a.born>=life*.21 && a.health>.65);
         const mothers=adults.filter(a=>a.sex==="Female");
         // June racks are still growing. Estimate last October's hard rack
         // at current condition once per selected resident Ohio sire.
@@ -317,13 +328,14 @@ export function validWildlife(w,regions){
       if(!Array.isArray(group)||group.length>populationLimit(c,spec,w))return false;
       for(const a of group){
         if(a?.visitorAlarm!==undefined&&(+c===ohio||!Number.isFinite(a.visitorAlarm)||a.visitorAlarm<0||a.visitorAlarm>w.seconds+1e-6))return false;
+        if(a?.regionalWound!==undefined&&(+c<8||a.injury!==undefined||!validRegionalWound(a.regionalWound,a,+c,w.seconds,tick)))return false;
         if(a?.injury!==undefined){
           if(+c!==ohio || !validInjury(a.injury,w.seconds))return false;
           const g=a.injury.genes;
           if(g!==undefined && (!validGenes(g) || (!g.farmRack && !a.injury.pendingTag) || g.seed!==a.seed || g.dna!==a.dna))return false;
         }
         // Bound age at the end of the original tag year for held recoveries.
-        const ageTick=a?.injury?.pendingTag ? Math.min(tick,12*a.injury.pendingTag.year+7) : tick;
+        const ageTick=a?.injury?.pendingTag ? Math.min(tick,12*a.injury.pendingTag.year+7) : a?.regionalWound ? Math.min(tick,a.born+a.regionalWound.ageMonths) : tick;
         if(!a||!validStudies(a,tick)||!validSightings(a)||(a.observed!==undefined&&(!nat(a.observed)||a.observed>tick||a.observed<a.born))||ids.has(a.seed)||!hex(a.seed)||!validDNA(a.dna)||!["Male","Female"].includes(a.sex)||
           ![0,1].includes(a.herd)||!Number.isSafeInteger(a.born)||a.born>tick||ageTick-a.born>traits[spec.name][1]*12+12||
           !Number.isInteger(a.seen)||a.seen>tick||!Number.isFinite(a.home)||Math.abs(a.home)>4||
@@ -353,7 +365,7 @@ const solitaryNames=new Set(["Duiker","Okapi","Sitatunga","Bongo"]);
 // young with their mother, rather than gathering unrelated adult males
 // and fawns just because they have the same regional herd index.
 export function socialCompanion(spec,leader,other,tick,month){
- if(!leader||!other||leader===other||solitaryNames.has(spec.name))return false;
+ if(!leader||!other||leader===other||leader.regionalWound||other.regionalWound||solitaryNames.has(spec.name))return false;
  const age=tick-leader.born,otherAge=tick-other.born;
  const related=other.parents?.[0]===leader.seed||leader.parents?.[0]===other.seed;
  if(related&&(age<24||otherAge<24))return true;
@@ -381,7 +393,7 @@ export function visitorCompanions(w,c,spec,leader,active,limit=2,random=Math.ran
 }
 export function claimCompanion(w,c,spec,record,active,site){
  const {tick}=calendar(w);
- if(!w.regions[c]?.[spec.name]?.includes(record)||record.seen===tick||active.has(record.seed)||(+c>=8&&!expansionResidentAvailable(+c,spec,record,site)))return false;
+ if(!w.regions[c]?.[spec.name]?.includes(record)||record.seen===tick||active.has(record.seed)||record.regionalWound||(+c>=8&&!expansionResidentAvailable(+c,spec,record,site)))return false;
  record.seen=tick;return true;
 }
 
@@ -396,4 +408,20 @@ export function socialLeader(actor,herd,tick,month){
  const mother=candidates.find(b=>record.parents?.[0]===b.record.seed&&tick-record.born<24);
  const target=mother??candidates.reduce((best,b)=>!best||b.root.position.distanceToSquared(p)<best.root.position.distanceToSquared(p)?b:best,null);
  return target?{x:target.root.position.x,z:target.root.position.z,family:target===mother}:null;
+}
+
+// A wounded/downed resident returns only to its exact previous viewpoint.
+// Normal visitor rolls and companion selection never recreate it elsewhere.
+export function pendingRegionalRecovery(w,region,site,roster,active,{originJob,gun}={}){
+ if(!w||region<8||!Array.isArray(roster)||!(active instanceof Set))return null;
+ const tick=calendar(w).tick;
+ for(const spec of roster)for(const resident of w.regions?.[region]?.[spec.name]??[]){
+  const wound=resident.regionalWound;
+  if(active.has(resident.seed)||wound?.site!==site||!validRegionalWound(wound,resident,region,w.seconds,tick)||
+    !expansionResidentAvailable(region,spec,resident,site)||
+    (originJob!==undefined&&(wound.originJob!==originJob||wound.gun!==gun)))continue;
+  const condition=regionalWoundState(wound,w.seconds);
+  if(condition?.status==="wounded"||condition?.status==="down")return {spec,resident,wound,condition};
+ }
+ return null;
 }

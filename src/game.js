@@ -305,7 +305,9 @@ export function restore(raw) {
     !readExpansionProgress(s.freeHunt.expansionProgress) ||
     !validateExpansionArchive(s.freeHunt.expansionProgress,s.freeHunt.harvests,species) ||
     !validTrials(s.freeHunt,species,validReport,ratings) ||
-    ("wildlife" in s.freeHunt && !validWildlife(s.freeHunt.wildlife,regions)) ||
+    ("wildlife" in s.freeHunt && (!validWildlife(s.freeHunt.wildlife,regions)||
+      Object.values(s.freeHunt.wildlife.regions).some(r=>Object.values(r).some(g=>g.some(a=>a.regionalWound&&
+        (!rifles[a.regionalWound.gun]||!s.freeHunt.gear[a.regionalWound.gun])))))) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
       validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && (r.c<8?chapters[r.c]:validHarvestRegion(r,regions,species)) && validGenes(r.genes) &&
       (r.c!==7||species[r.id]===deer[0]&&r.genes.version===2&&r.genes.rack===3&&Number.isInteger(r.site)&&Object.hasOwn(locations,r.site)) &&

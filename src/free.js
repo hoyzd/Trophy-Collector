@@ -4,6 +4,7 @@ import {validContact} from "./impact.js";
 import {validGenes} from "./genetics.js";
 import {currentBodyVersion} from "./wildlife.js";
 import {expansionGearMatches} from "./v4ExpansionGear.js";
+import {validRegionalWound} from "./v4RegionalWound.js";
 import {recordQuality} from "./v4PropertyManagement.js";
 import {annualHunt,settleTag} from "./ohioTags.js";
 import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
@@ -115,13 +116,13 @@ function settleHarvest(account,h,a,distance) {
   account.credits+=reward;
   const xp=h.ghost?300:Math.round((tuning.xp+trophyXP(a.genes))*premium.xp);
   account.xp+=xp;
-  const gun=tag && a.record.injury?.pendingTag ? a.record.injury.gun??account.gun : account.gun;
+  const gun=h.c>=8&&a.record.regionalWound?a.record.regionalWound.gun:tag && a.record.injury?.pendingTag ? a.record.injury.gun??account.gun : account.gun;
   const report={...expansionHarvestSite(h),...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun,date:Date.now(),reward,xp};
   if(h.ohio&&!h.ghost&&account.wildlife.farm.names?.[a.genes.seed])report.nickname=account.wildlife.farm.names[a.genes.seed];
   if(tag)report.tag=tag;
   if(bonus)report.stewardship=bonus;
-  if(report.gun===marsh)report.shell=a.impacts?.at(-1)?.shell??h.shell??"slug";
+  if(report.gun===marsh)report.shell=a.impacts?.at(-1)?.shell??a.record?.regionalWound?.shell??h.shell??"slug";
   if(a.bodyVersion)report.bodyVersion=a.bodyVersion;
   if(trail.length)report.cameraSites=trail;
   if(h.ghost){
@@ -146,9 +147,12 @@ export function harvestExpansionVerified(account,h,a,distance,persist){
     !Array.isArray(group)||!group.includes(a?.record)||!Array.isArray(account.harvests)||
     !Array.isArray(h.species)||!h.species.includes(a.spec)||!h.started||account.gun!==h.gun||!account.gear?.[h.gun]||
     a.mode!=="down"||a.settled!==true||a.naturalLoss||a.paid||a.record.seed!==a.genes?.seed||!validGenes(a.genes)||
-    !currentBodyVersion(a.spec)||a.bodyVersion!==currentBodyVersion(a.spec)||!Number.isFinite(distance)||distance<=0||
+    !currentBodyVersion(a.spec)||!Number.isFinite(distance)||distance<=0||
     !Array.isArray(a.impacts)||!a.impacts.length||a.impacts.length>32||!Array.isArray(a.zones)||
     a.zones.length!==a.impacts.length||!a.impacts.every((hit,i)=>validContact(hit)&&hit.zone===a.zones[i]&&Object.hasOwn(ratings,hit.zone)))return null;
+ const wound=a.record.regionalWound;
+ if(wound&&(!validRegionalWound(wound,a.record,h.c,w.seconds,calendar(w).tick)||!account.gear?.[wound.gun]||wound.bodyVersion!==a.bodyVersion||JSON.stringify(wound.genes)!==JSON.stringify(a.genes)||JSON.stringify(wound.impacts)!==JSON.stringify(a.impacts)||wound.distance!==distance))return null;
+ if(!wound&&a.bodyVersion!==currentBodyVersion(a.spec))return null;
  const id=species.indexOf(a.spec);
  // An exact registered roster is mandatory. Empty or incomplete slots fail
  // closed; subsequent region registration supplies only reviewed species.
