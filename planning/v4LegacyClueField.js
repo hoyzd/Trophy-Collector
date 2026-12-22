@@ -5,8 +5,18 @@
 // is mandatory before any descriptor becomes a playable field.
 import * as T from "../vendor/three.module.min.js";
 const rows=[["serengeti.chipped-hoof",0,0,"Gazelle","chipped-hoof",0.3,-10.5],["serengeti.clay-grooves",0,1,"Warthog","silt-grooves",1.2,-11.2],["serengeti.red-strap",0,2,"Wildebeest","red-strap",-1,-10.7],["serengeti.lightning-mark",0,3,"Zebra","striped-fiber",1.5,-12],["serengeti.bell-buckle",0,4,"Lion","bell-buckle",-1.4,-11.5],["rift-valley.acrobatic-clue",1,0,"Impala","paired-hooves",-0.8,-11.1],["rift-valley.spiral-bark",1,1,"Kudu","spiral-bark",1.4,-12.2],["rift-valley.salt-clue",1,2,"Eland","salt-crystals",-1.5,-12],["rift-valley.branch-clue",1,3,"Leopard","branch-claw",1.1,-10.3],["rift-valley.toll-clue",1,4,"Buffalo","broken-rail",-1.3,-13.4],["okavango.dry-island",2,4,"Lechwe","landing-marker",1.7,-9.3],["okavango.rope-hair",2,0,"Waterbuck","rope-fiber",-1,-10.5],["okavango.ferry-wake",2,3,"Crocodile","wake-trace",1.5,-11.1],["okavango.damaged-hull",2,0,"Hippo","damaged-hull",2.1,-12.3],["okavango.old-migration",2,5,"Elephant","large-tracks",-1.1,-12.2],["kalahari.salt-lines",3,0,"Oryx","salt-lines",0.6,-11],["kalahari.fence-gap",3,2,"Springbok","fence-crossing",-1.2,-13.1],["kalahari.grille-feather",3,3,"Ostrich","feather",1,-9.8],["kalahari.released-collar",3,4,"Cheetah","released-collar",-1.7,-10.2],["kalahari.polished-stump",3,2,"Rhino","polished-stump",1.4,-13.4],["west-congo.fallen-fruit",4,0,"Duiker","fallen-fruit",0.5,-9.9],["west-congo.silt-grooves",4,1,"Bongo","silt-grooves",-0.8,-10.7],["west-congo.blocked-fork",4,2,"Okapi","striped-fiber",1.7,-12.1],["west-congo.root-crate",4,3,"Bushpig","root-crate",-1.4,-11.3],["west-congo.canopy-clue",4,4,"Leopard","canopy-fork",1.2,-12.6],["east-congo.reed-marker",5,0,"Sitatunga","splayed-hoof",-1,-10.1],["east-congo.lantern-mark",5,1,"Bushpig","chewed-root",1.4,-11.2],["east-congo.paired-bark",5,2,"Bongo","paired-bark",-1.3,-12.2],["east-congo.wire-fragment",5,5,"Bongo","wire-fragment",1.4,-9.5],["east-congo.rail-marks",5,3,"Buffalo","broken-rail",-1.4,-12.4],["east-congo.split-post",5,4,"Buffalo","split-post",1.7,-10.5],["east-congo.memory-turn",5,5,"Elephant","large-tracks",-1.5,-12.3]];
-const descriptions=Object.freeze(rows.map(([jobId,region,site,species,style,x,z])=>
+const originalDescriptions=Object.freeze(rows.map(([jobId,region,site,species,style,x,z])=>
  Object.freeze({kind:"field-record",id:jobId+".clue",jobId,region,site,species,style,x,z,revision:"legacy-clue-1"})));
+// Exact physical Serengeti landmark review found two original offsets
+// blocked by real cover. Keep old descriptor revisions archive-only and
+// move the two current props to inspected nearby dry sightlines.
+const serengetiOffsets=new Map([
+ ["serengeti.red-strap",{x:-2,z:-10.5}],
+ ["serengeti.bell-buckle",{x:-2,z:-11}]
+]);
+const legacyHistory=Object.freeze(originalDescriptions.filter(d=>serengetiOffsets.has(d.jobId)));
+const descriptions=Object.freeze(originalDescriptions.map(d=>serengetiOffsets.has(d.jobId)?
+ Object.freeze({...d,...serengetiOffsets.get(d.jobId),revision:"legacy-clue-2"}):d));
 // Colorado physical record props reuse the same live ray/dwell witness.
 // Coordinates are staged dry-ground candidates, not a reviewed runtime site.
 const coloradoRows=[
@@ -24,7 +34,7 @@ const byJob=new Map([...descriptions,...coloradoDescriptions].map(d=>[d.jobId,d]
 // Earlier artwork revisions are archive-only. They can validate an exact
 // historic shipped review but never spawn an obsolete prop in live gameplay.
 const coloradoHistory=Object.freeze(coloradoDescriptions.map(d=>Object.freeze({...d,revision:"colorado-clue-1"})));
-const descriptorRevisions=new Map([...descriptions,...coloradoDescriptions,...coloradoHistory].map(d=>[d.jobId+"/"+d.revision,d]));
+const descriptorRevisions=new Map([...descriptions,...legacyHistory,...coloradoDescriptions,...coloradoHistory].map(d=>[d.jobId+"/"+d.revision,d]));
 export const archivedClueDescriptor=(jobId,revision)=>{const d=descriptorRevisions.get(jobId+"/"+revision);return d?{...d}:null;};
 const witnesses=new WeakMap();
 const finite=n=>typeof n==="number"&&Number.isFinite(n);
