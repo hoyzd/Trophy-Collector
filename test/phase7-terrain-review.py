@@ -45,6 +45,14 @@ with sync_playwright() as pw:
               const {half,far,name,key}=terrain.habitat;
               if(key!==id+'/'+site||terrain.obstacles.length<30)throw Error('Missing cover '+key);
               if(['conifer','alpine'].includes(terrain.habitat.treeKind)&&terrain.habitat.treeCount>=12&&!terrain.texturedSaplings)throw Error('Textured saplings not used '+key);
+              if(id==='colorado'&&site===0&&width===568){
+                const fallbackScene=new T.Scene(),fallbackScenery=Object.fromEntries(Object.entries(scenery).filter(([key])=>!key.startsWith('pine-card-')));
+                const fallback=world(fallbackScene,region,0,false,fallbackScenery,true,{id,site});
+                if(fallback.texturedSaplings!==0||JSON.stringify(fallback.obstacles)!==JSON.stringify(terrain.obstacles))throw Error('Optional scenery changed physical wildlife cover');
+                for(const x of [-18,0,14])for(const z of [-12,-32,-45])if(fallback.height(x,z)!==terrain.height(x,z))throw Error('Optional scenery changed terrain height');
+                fallbackScene.traverse(o=>{if(!Object.values(scenery).some(a=>a?.geometry===o.geometry))o.geometry?.dispose();if(o.material&&!Object.values(scenery).some(a=>a?.material===o.material))o.material.dispose?.()});
+              }
+
               camera.position.set(0,terrain.height(0,0)+1.46,0);
               camera.rotation.order='YXZ';
               const weather=visitorWeather(region,key,330,6);

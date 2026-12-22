@@ -1,5 +1,5 @@
 import {skylineRidges} from "./v4ExpansionSkyline.js";
-import {expansionSite,expansionHeight,expansionWater} from "./v4ExpansionTerrain.js";
+import {expansionSite,expansionHeight,expansionWater,expansionWaterBoundary} from "./v4ExpansionTerrain.js";
 import {fieldView,fieldCoordinate} from "./v4FieldScale.js";
 import {fieldSurface,terrainOccludes} from "./v4TerrainSightline.js";
 import * as T from "../vendor/three.module.min.js";
@@ -169,15 +169,20 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
   // Offset patches keep the reflected highlights inexpensive on mobile.
+  const boundary=extra?expansionWaterBoundary(extra):[];
+  const surfaceGeometry=boundary.length?new T.ShapeGeometry(new T.Shape(boundary.map(([x,z])=>new T.Vector2(x,-z)))):new T.CircleGeometry(1,64);
   let pool = new T.Mesh(
-    new T.CircleGeometry(1, 64),
+    surfaceGeometry,
     new T.MeshStandardMaterial({
       color: wet ? 0x628d84 : 0x958e68,
       roughness: 0.24,
     }),
   );
-  pool.position.set(extra?.water?.x??0, 0.012, extra?.water?.z??-(wet ? 24 : 26));
-  pool.scale.set(extra?.water?.rx??(wet ? 24 : 10), extra?.water?.rz??7, 1);
+  if(boundary.length){pool.position.set(0,.012,0);}
+  else{
+    pool.position.set(extra?.water?.x??0, 0.012, extra?.water?.z??-(wet ? 24 : 26));
+    pool.scale.set(extra?.water?.rx??(wet ? 24 : 10), extra?.water?.rz??7, 1);
+  }
   if(extra&&!extra.water)pool.visible=false;
   pool.rotation.x = -Math.PI / 2;
   scene.add(pool);
@@ -429,7 +434,8 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       (extra?.water?.z??-(wet ? 24 : 26)) + rand() * (extra?.water?extra.water.rz:9) - (extra?.water?extra.water.rz*.5:4),
     );
     o.scale.x = rand() * 1.2;
-    water.add(o);
+    if(!extra||expansionWater(extra,o.position.x,o.position.z))water.add(o);
+    else{o.geometry.dispose();o.material.dispose();}
   }
   let dust = new T.BufferGeometry();
   dust.setAttribute(
