@@ -102,3 +102,24 @@ test("purposeful trips and sustained activities get bounded completion time",()=
  assert.equal(expire({mode:"rest",duration:NaN}),100);
  assert.equal(visitorActivityExpiry(Infinity,Infinity,90,{mode:"rest",duration:20}),Infinity);
 });
+
+test("moderate fatigue seeks real dry shelter in severe weather or the resting phase",()=>{
+ const tree={x:0,z:-36,r:1,tree:true},input={...base,lastDrink:100,lastMeal:100,lastRest:74,habitat:{half:45,far:65},obstacles:[tree]};
+ for(const sky of [{phase:"Day",shelter:.85},{night:true,phase:"Night"}]){
+  const route=visitorDecision({...input,sky});
+  assert.equal(route.purpose,"shelter");
+  const d=Math.hypot(route.goal.x-tree.x,route.goal.z-tree.z);
+  assert.ok(d>=tree.r+.8&&d<4);
+  assert.equal(visitorDecision({...input,position:route.goal,sky}).mode,"rest");
+  assert.deepEqual(route,visitorDecision({...input,sky}));
+ }
+ assert.notEqual(visitorDecision({...input,sky:{phase:"Day",shelter:0}}).purpose,"shelter");
+});
+test("wet ground below a canopy cannot count as dry bedding",()=>{
+ const tree={x:2,z:-16,r:.3,tree:true},input={...base,lastDrink:100,lastMeal:100,lastRest:74,obstacles:[tree],sky:{shelter:.85},water:x=>x<=.1};
+ const route=visitorDecision(input);
+ assert.equal(route.purpose,"shelter");
+ assert.ok(!input.water(route.goal.x,route.goal.z));
+ assert.equal(visitorDecision({...input,position:route.goal}).mode,"rest");
+ assert.notEqual(visitorDecision({...input,water:()=>true}).mode,"rest");
+});

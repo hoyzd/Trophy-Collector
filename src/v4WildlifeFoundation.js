@@ -156,7 +156,9 @@ export function visitorDecision({seed,step=0,temper=.5,type,at=0,lastMeal=0,last
  if(!predator&&hunger>.4&&!water(p.x,p.z)&&r()<.45+.45*hunger)return {mode:"graze",duration:10+9*r()};
  const needsRest=fatigue>.65-seasonalFatigue||(sky?.shelter??0)>.7&&fatigue>.3||restPhase&&fatigue>.25;
  if(needsRest&&cover&&!water(p.x,p.z))return {mode:"rest",duration:14+10*r()+(restPhase?7:0)};
- if(needsRest&&!cover&&fatigue>.65){
+ // The same weather/time-of-day rest threshold must apply outside cover.
+ // Seek actual dry shelter instead of waiting for exhaustion in the open.
+ if(needsRest){
    const sheltered=(x,z)=>!water(x,z)&&obstacles.some(o=>o.tree&&Math.hypot(x-o.x,z-o.z)<4);
    const local=dry.filter(v=>sheltered(v.x,v.z));
    const goal=local[0]??visitorShelterGoal(p,habitat,obstacles,clear,sheltered);
