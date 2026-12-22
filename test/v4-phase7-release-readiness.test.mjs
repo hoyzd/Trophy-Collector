@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {expansionCatalog} from "../src/v4ExpansionCampaignData.js";
 import {expansionDrafts} from "../src/v4ExpansionDrafts.js";
+import {expansionWeaponModels} from "../src/v4ExpansionRuntimeCatalog.js";
 import {compileDraft} from "../src/v4ExpansionDraftCompiler.js";
 const pins={campaign:"a".repeat(40),legacy:"b".repeat(40),terrain:"c".repeat(40),reptile:"d".repeat(40),legacyViewpoints:"f".repeat(40)};
 const hash="a".repeat(64);
@@ -42,6 +43,12 @@ test("one invocation correlates exact 900 assignments and fails closed on unreso
  assert.ok(a.economy.projection.remainingCredits>0);assert.equal(a.economy.witnessedPrefix<45,true);
  assert.ok(a.blockedAssignments>=Math.max(a.economy.blocked,a.wildlife.blocked));
  assert.equal(a.wildlife.stagedLegacyViewpointCount,c.source.legacyViewpointProfiles.length);
+ if(expansionWeaponModels()["lever-action"]?.includes(13)){
+  const required=c.source.drafts.flatMap(d=>d.jobs.filter(j=>j.requiredClass==="lever-action").map(j=>j.id));
+  assert.equal(required.length,4);assert.ok(required.every(id=>a.assignments.find(x=>x.id===id)?.economy.length===0));
+  assert.ok(required.some(id=>a.assignments.find(x=>x.id===id)?.wildlife.length>0));
+  assert.equal(a.releaseAuthorized,false);assert.equal(a.diagnosticRegionPrefix,0);
+ }
  if(c.source.legacyViewpointProfiles.length){const {legacyViewpoints,...without}=pins;assert.throws(()=>c.bundle.runPhase7ReadinessBundle({...unreviewed,sourcePins:without}),/Pin exact staged legacy viewpoint/);}
  assert.match(a.scenarioDigest,/^[a-f0-9]{64}$/);
  assert.equal(a.scenarioDigest,c.bundle.runPhase7ReadinessBundle(unreviewed).scenarioDigest);
