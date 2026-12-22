@@ -147,6 +147,18 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
         const v=base.clone().multiplyScalar(.72+.28*patches);
         if(extra.treeKind==="cypress"||extra.shape==="forest")v.lerp(moss,.16+.13*patches);
         if(extra.shape==="ridge"||extra.shape==="dune")v.lerp(rockTone,.13*patches);
+        if(extra.id==="colorado"&&extra.site===0){
+          // Blend color according to the same terrain and shoreline used by
+          // the physical field, with gradual transitions instead of a flat tint.
+          const slope=Math.hypot((rawHeight(x+1,z)-rawHeight(x-1,z))*.5,(rawHeight(x,z+1)-rawHeight(x,z-1))*.5);
+          const w=extra.water;
+          const shore=Math.abs(Math.hypot((x-w.x)/w.rx,(z-w.z)/w.rz)-1);
+          const wetEdge=(1-T.MathUtils.smoothstep(shore,.04,.30))*(1-T.MathUtils.smoothstep(slope,.25,.65));
+          const scree=T.MathUtils.smoothstep(slope,.22,.68);
+          v.lerp(new T.Color(0x81906a),(.23+.21*patches)*(1-scree));
+          v.lerp(new T.Color(0xb9ad99),scree*.62);
+          v.lerp(new T.Color(0x93856a),wetEdge*.38);
+        }
         if(snowSite&&y>extra.relief*.12)v.lerp(new T.Color(0xfcffff),Math.min(.72,y/Math.max(1,extra.relief))*(.5+.5*patches));
         shade.push(v.r,v.g,v.b);
       }
