@@ -8,24 +8,36 @@ const markerId="healed-arrow-remnant";
 const finite=v=>Number.isFinite(v?.x)&&Number.isFinite(v?.y)&&Number.isFinite(v?.z);
 const vertex=(mesh,i)=>mesh.getVertexPosition(i,new T.Vector3()).applyMatrix4(mesh.matrixWorld);
 function worldTriangle(mesh,indices){return indices.map(i=>vertex(mesh,i));}
+function scarTexture(){
+ const width=64,height=96,pixels=new Uint8Array(width*height*4);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const u=(x+.5-width/2)/(width*.5),v=(y+.5-height/2)/(height*.5),n=Math.sin(x*13.21+y*7.19)*Math.cos(y*11.31-x*5.17);
+  // Feathered fur recoloration, a subtle irregular healed crease, not a
+  // solid painted sticker or open wound. Fine directional color texture.
+  const radial=Math.hypot((u+.11*v+.035*n)/.72,v/.92);
+  const fade=T.MathUtils.smoothstep(1-radial,0,.48);
+  const crease=Math.exp(-Math.pow((u-.06*Math.sin(v*8))/.12,2))*Math.max(0,1-v*v);
+  const hair=.5+.5*Math.sin(x*1.78+y*.29+2.1*n);
+  const i=(y*width+x)*4,shade=9*(hair-.5)+5*n-15*crease;
+  pixels[i]=Math.max(0,Math.min(255,121+shade));
+  pixels[i+1]=Math.max(0,Math.min(255,85+shade));
+  pixels[i+2]=Math.max(0,Math.min(255,58+shade));
+  pixels[i+3]=Math.round(255*fade*(.24+.48*crease));
+ }
+ const map=new T.DataTexture(pixels,width,height,T.RGBAFormat);map.colorSpace=T.SRGBColorSpace;
+ map.magFilter=T.LinearFilter;map.minFilter=T.LinearFilter;map.needsUpdate=true;return map;
+}
+function disposeVisual(g){g.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();});}
 function visualGroup(){
  const g=new T.Group();g.name="Survivor healed visual marker";g.userData.visualOnly=true;
- const mat=new T.MeshStandardMaterial({color:0x816453,roughness:1,side:T.DoubleSide});
- const scar=new T.Shape();
- for(let i=0;i<20;i++){
-  const a=i*Math.PI/10,r=1+.09*Math.sin(i*2.19);
-  const x=Math.cos(a)*.032*r,y=Math.sin(a)*.052*r;
-  if(!i)scar.moveTo(x,y);else scar.lineTo(x,y);
- }
- scar.closePath();const patch=new T.Mesh(new T.ShapeGeometry(scar),mat);g.add(patch);
- // Small healed crease and an old broken decorative remnant. No active
- // wound, impact, collision or equipment behavior is represented.
- const crease=new T.Mesh(new T.CapsuleGeometry(.007,.035,3,7),new T.MeshStandardMaterial({color:0x57483f,roughness:1}));
- crease.rotation.z=.18;crease.position.z=.004;g.add(crease);
- const stub=new T.Mesh(new T.CylinderGeometry(.010,.013,.092,8),new T.MeshStandardMaterial({color:0xa88a64,roughness:.95}));
- stub.rotation.x=Math.PI*.40;stub.rotation.z=-.24;stub.position.set(-.008,.01,.045);g.add(stub);
- const broken=new T.Mesh(new T.IcosahedronGeometry(.014,0),new T.MeshStandardMaterial({color:0xd0b186,roughness:1}));
- broken.position.set(.002,.025,.091);broken.scale.set(.65,.46,1.15);g.add(broken);
+ const mat=new T.MeshStandardMaterial({map:scarTexture(),color:0xffffff,roughness:1,side:T.DoubleSide,transparent:true,alphaTest:.02,depthWrite:false});
+ const patch=new T.Mesh(new T.PlaneGeometry(.072,.112),mat);patch.renderOrder=1;g.add(patch);
+ // Weathered decorative remnant with a visibly snapped, pale end.
+ // No active wound, collision, impact or equipment behavior is represented.
+ const stub=new T.Mesh(new T.CylinderGeometry(.008,.011,.082,9),new T.MeshStandardMaterial({color:0x8f7959,roughness:1}));
+ stub.rotation.x=Math.PI*.42;stub.rotation.z=-.21;stub.position.set(-.004,.008,.039);g.add(stub);
+ const broken=new T.Mesh(new T.IcosahedronGeometry(.012,0),new T.MeshStandardMaterial({color:0xb8a27b,roughness:1}));
+ broken.position.set(.003,.019,.078);broken.scale.set(.61,.47,1.16);g.add(broken);
  g.traverse(o=>{if(o.isMesh){o.raycast=()=>{};o.castShadow=false;o.receiveShadow=true;}});
  return g;
 }
@@ -69,14 +81,14 @@ export function attachOhioSurvivorMark(actor,profile,registry){
   group.updateMatrixWorld(true);
   return true;
  }
- if(!update()){group.removeFromParent();group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});return null;}
+ if(!update()){group.removeFromParent();disposeVisual(group);return null;}
  return Object.freeze({group,update,
   // This is only an attached-renderer descriptor. Browser QA and real
   // in-field identification must later authorize use in a saved encounter.
   candidateEvidence(){return !closed&&group.visible&&group.parent===actor.root?Object.freeze({
-   id:markerId,identity:profile.genes.seed,bodyVersion:actor.bodyVersion,markRevision:"healed-mark-candidate-1",
+   id:markerId,identity:profile.genes.seed,bodyVersion:actor.bodyVersion,markRevision:"healed-mark-candidate-2",
    triangle:[...indices],barycentric:weights.toArray(),reviewed:false
   }):null;},
-  dispose(){if(closed)return;closed=true;group.removeFromParent();group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});}
+  dispose(){if(closed)return;closed=true;group.removeFromParent();disposeVisual(group);}
  });
 }

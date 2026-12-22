@@ -149,7 +149,7 @@ export function ohioRequiredTrophyDrafts(registry){
      !spec||!validOhioSurvivorCandidate(profile,registry))throw Error("Invalid staged Ohio dedicated profile");
   return {id:trophy.id,region:7,boardIndex:4,species:trophy.species,
    readiness:"draft",reviewed:false,legacyArchive:null,profile,markIntent:{
-    revision:"healed-mark-candidate-1",kind:"healed-arrow-remnant",surface:"shoulder",
+    revision:"healed-mark-candidate-2",kind:"healed-arrow-remnant",surface:"shoulder",
     requirement:"Actual visible articulated skin-surface attachment; no synthetic mark record or animal identity.",
     rendered:false
    },blocking:[...pending]};
