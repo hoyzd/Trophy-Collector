@@ -63,17 +63,23 @@ function scatter(animal,cat,t){
 // Alert calls propagate through nearby same-species companions, not the
 // whole map. Delay increases with each link in the warning chain.
 export function herdWarning(herd,source,t,obstacles){
- const queue=[{actor:source,delay:0}],visited=new Set([source]),result=[];
+ const queue=[{actor:source,delay:0}],best=new Map([[source,0]]),result=[];
+ // Process the earliest warning first. A later-discovered shorter route
+ // must supersede a slower relay, independent of the active herd order.
  while(queue.length){
+  queue.sort((a,b)=>a.delay-b.delay);
   const {actor,delay}=queue.shift();
+  if(delay!==best.get(actor))continue;
+  if(actor!==source)result.push({actor,delay});
   if(delay>=.84)continue;
   for(const other of herd){
-   if(visited.has(other)||other.spec!==source.spec||!available(other,t))continue;
+   if(other===source||other.spec!==source.spec||!available(other,t))continue;
    const gap=distance(actor,other);
    if(gap>8||!openLane(actor,other,obstacles))continue;
-   visited.add(other);
    const next=delay+.18+gap*.055;
-   if(next<=1.2){result.push({actor:other,delay:next});queue.push({actor:other,delay:next});}
+   if(next>1.2||next>=(best.get(other)??Infinity))continue;
+   best.set(other,next);
+   queue.push({actor:other,delay:next});
   }
  }
  return result;
