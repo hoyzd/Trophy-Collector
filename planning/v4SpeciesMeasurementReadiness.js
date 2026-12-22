@@ -108,9 +108,9 @@ export function auditCandidateRarityCalibration({spec,genes,sourceCommit,generat
 // bytes and measurement report checksum by the calling evidence verifier.
 // This checks report consistency, not visual naturalness or physical device
 // performance. Same saved identity/DNA, different recorded ages only.
-export function auditEasternAgeSequence({report,youngIdentity,oldIdentity,youngCandidate,oldCandidate,bodyVersion,sourceCommit,candidateSha256,measurementReportSha256}={}){
+export function auditEasternAgeSequence({report,youngIdentity,oldIdentity,youngCandidate,oldCandidate,bodyVersion,sourceCommit,candidateSha256,measurementReportSha256,visualStatus}={}){
  const name="Eastern wild turkey",fail=reason=>unsupported(name,reason);
- if(!sha(sourceCommit)||!sha256(candidateSha256)||!sha256(measurementReportSha256)||!youngIdentity||!oldIdentity||
+ if(!["unreviewed","rejected"].includes(visualStatus)||!sha(sourceCommit)||!sha256(candidateSha256)||!sha256(measurementReportSha256)||!youngIdentity||!oldIdentity||
     youngIdentity.seed!==oldIdentity.seed||youngIdentity.dna!==oldIdentity.dna||
     !natural(youngIdentity.months)||!natural(oldIdentity.months)||oldIdentity.months<=youngIdentity.months)
   return fail("missing-same-individual-age-evidence");
@@ -120,7 +120,7 @@ export function auditEasternAgeSequence({report,youngIdentity,oldIdentity,youngC
  const parts=["Beard","SpurL","SpurR"],fields=["beardSpanCm","leftSpurSpanCm","rightSpurSpanCm"];
  if(!parts.every(k=>natural(report.young.counts?.[k])&&report.young.counts[k]>=20&&report.young.counts[k]===report.old.counts?.[k])||
     !fields.every(k=>old.measurement[k]>young.measurement[k]))return fail("paired-geometry-count-or-growth-mismatch");
- return {species:name,supported:true,sourceCommit,candidateSha256,measurementReportSha256,bodyVersion,identity:youngIdentity.seed,
+ return {species:name,supported:true,sourceCommit,candidateSha256,measurementReportSha256,visualStatus,bodyVersion,identity:youngIdentity.seed,
   young:{months:youngIdentity.months,measurement:young.measurement},old:{months:oldIdentity.months,measurement:old.measurement},
   vertexCounts:{...report.young.counts},score:null,rarity:null,cohortEligibleForCalibration:false,reviewOnly:true,releaseAuthorized:false};
 }

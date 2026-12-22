@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
+import {createHash} from "node:crypto";
 import {candidateMeasurementMethods,inspectCandidateDonorBounds,inspectIndividualMeasurement,inspectEasternAppendageMeasurement,auditCandidateRarityCalibration,auditEasternAgeSequence} from "../planning/v4SpeciesMeasurementReadiness.js";
 import {genome} from "../src/dna.js";
 import {trophyRarities,trophyScoreCutoffs} from "../src/genetics.js";
@@ -122,15 +123,18 @@ test("paired Eastern same-individual age report checks exact candidate/source ha
  let mod;
  try{mod=await import("../dev/model-intake/phase7-eastern-turkey/individual.mjs");}
  catch(err){if(err.code==="ERR_MODULE_NOT_FOUND"){t.skip("Independent Eastern review module absent");return;}throw err;}
- const exact=process.env.PHASE7_EASTERN_MEASUREMENT_REPORT;
+ let exact=process.env.PHASE7_EASTERN_MEASUREMENT_REPORT;
+ let pinned=false;
+ if(!exact)try{exact=await readFile(new URL("../docs/phase7/evidence/eastern-rejected-measurement-51170766093.json",import.meta.url),"utf8");pinned=true;assert.equal(createHash("sha256").update(exact).digest("hex"),"06880b160fe3851f062157326ecbe6e1840a147859a0dc69af1eed45280bb142");}catch(err){if(err.code!=="ENOENT")throw err;}
  const youngIdentity={seed:exact?"ab".repeat(16):id,dna:exact?"aa".repeat(46):genome(id),months:24,sex:"Male",condition:1};
  const oldIdentity={...youngIdentity,months:72},youngCandidate=mod.easternAdultMale(youngIdentity),oldCandidate=mod.easternAdultMale(oldIdentity);
  const fixture=m=>({m:{identity:youngIdentity.seed,actualModelLengthsM:{Beard:m,SpurL:m/8,SpurR:m/9},reviewOnly:true,trophyScore:null,rarity:null},counts:{Beard:50,SpurL:24,SpurR:24}});
  const report=exact?JSON.parse(exact):{young:fixture(.18),old:fixture(.25)};
  const args={report,youngIdentity,oldIdentity,youngCandidate,oldCandidate,bodyVersion:"eastern-adult-male-review-v1",
-  sourceCommit:process.env.PHASE7_EASTERN_SOURCE_COMMIT??commit,candidateSha256:process.env.PHASE7_EASTERN_CANDIDATE_SHA??hex,
-  measurementReportSha256:process.env.PHASE7_EASTERN_MEASUREMENT_SHA??hex};
- const r=auditEasternAgeSequence(args);assert.equal(r.supported,true,JSON.stringify(r));assert.equal(r.score,null);assert.equal(r.rarity,null);assert.equal(r.releaseAuthorized,false);
+  sourceCommit:process.env.PHASE7_EASTERN_SOURCE_COMMIT??(pinned?"d5d08ea8bc93dcc7305c99921a1a65cdcaa5252f":commit),candidateSha256:process.env.PHASE7_EASTERN_CANDIDATE_SHA??(pinned?"03896d913a385149f56ee1197538d5eec485432c0b03b8d3a60f39d7af5b5ab8":hex),
+  measurementReportSha256:process.env.PHASE7_EASTERN_MEASUREMENT_SHA??(pinned?"06880b160fe3851f062157326ecbe6e1840a147859a0dc69af1eed45280bb142":hex),visualStatus:exact?"rejected":"unreviewed"};
+ const r=auditEasternAgeSequence(args);assert.equal(r.supported,true,JSON.stringify(r));assert.equal(r.score,null);assert.equal(r.rarity,null);assert.equal(r.releaseAuthorized,false);assert.equal(r.visualStatus,args.visualStatus);
+ assert.equal(auditEasternAgeSequence({...args,visualStatus:"approved"}).supported,false);
  const bad=structuredClone(report);bad.old.counts.SpurL+=1;
  assert.equal(auditEasternAgeSequence({...args,report:bad}).supported,false);
  const noGrowth=structuredClone(report);noGrowth.old.m.actualModelLengthsM.Beard=noGrowth.young.m.actualModelLengthsM.Beard;
