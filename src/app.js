@@ -7,6 +7,8 @@ import {traits} from "./genetics.js";
 import {lineageView} from "./v4FarmEvidence.js";
 import {availableTags} from "./ohioTags.js";
 import { scopeWorkspace, commitScopeSelection } from "./v4ArmoryOptics.js";
+import {partCategories,partView,isPartCategory,partSlot,renderPartWorkspace} from "./v4AttachmentWorkspace.js";
+import {commitAttachment,attachmentLook} from "./v4AttachmentInventory.js";
 import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmoryCategories, renderAttachmentWorkspace } from "./v4ArmoryUpgrades.js";
 import {readLocalProfile,exportLocalProfile,installLocalProfile,persistLocalProfile,prepareProfileRelease,saveKey} from "./v4LocalProfile.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
@@ -463,7 +465,7 @@ function render(page = 8) {
   if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
   if (tab === 2){
     const finish=activeCategory()==="finish"?finishView()?.candidate.appearance:appearance(wallet,g);
-    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost,finish);
+    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost,finish,workshopLook(wallet,g));
     bindAttachmentScroll(main.querySelector(".opticCards"),g,activeCategory());
     updateArmoryComparison();
   }
@@ -512,7 +514,7 @@ function contracts() {
 const armorySize=()=>freeMode?rifles.length:repeater;
 // Transient per-weapon, per-category state; never stored in the save.
 const armoryCategory=new Map(),attachmentSelections=new Map(),attachmentScroll=new Map();
-const categories=()=>freeMode&&!archeryWeapon(g)?[...armoryCategories(account(),g),...(finishWorkspace(account(),g)?[{id:"finish",label:"Finishes"}]:[])]:[];
+const categories=()=>freeMode?[...armoryCategories(account(),g),...partCategories(account(),g),...(!archeryWeapon(g)&&finishWorkspace(account(),g)?[{id:"finish",label:"Finishes"}]:[])]:[];
 function activeCategory(){
   const available=categories(),preferred=armoryCategory.get(g);
   return available.some(c=>c.id===preferred)?preferred:available[0]?.id;
@@ -522,8 +524,16 @@ const attachmentSelection=(category)=>attachmentSelections.get(attachmentKey(g,c
 const opticView=()=>freeMode?scopeWorkspace(account(),g,attachmentSelection("scope")):null;
 const upgradeView=()=>upgradeWorkspace(account(),g,activeCategory(),attachmentSelection(activeCategory()));
 const finishView=()=>finishWorkspace(account(),g,attachmentSelection("finish"));
+function workshopLook(wallet=account(),gun=g){
+  const category=activeCategory();
+  if(!freeMode)return {};
+  const look=attachmentLook(wallet,gun,partSlot(category),attachmentSelection(category));
+  if(!archeryWeapon(gun))look.optic=category==="scope"?scopeWorkspace(wallet,gun,attachmentSelection(category))?.candidate.id??"":selectedScope(wallet,gun);
+  return look;
+}
 function attachmentMarkup(){
   const category=activeCategory();
+  if(isPartCategory(category))return renderPartWorkspace(partView(account(),g,category,attachmentSelection(category)));
   return category==="finish"?renderFinishWorkspace(finishView()):category?renderAttachmentWorkspace(account(),g,category,attachmentSelection(category)):"";
 }
 function bindAttachmentScroll(cards,weapon,category){
@@ -553,6 +563,7 @@ function refreshAttachmentPanel(previousCategory=activeCategory()){
   if(!next)return;
   bindAttachmentScroll(next.querySelector(".opticCards"),g,activeCategory());
   updateArmoryComparison();
+  main.querySelector("#preview")?.setPartPreview?.(workshopLook());
   if(focus)Array.from(next.querySelectorAll("button")).find(b=>b.dataset.action===focus)?.focus({preventScroll:true});
 }
 const fieldBalance=()=>series(s,allSpecies).balance;
@@ -985,6 +996,21 @@ async function handleAction(a,e) {
   if(a.startsWith("customFinish:")&&tab===2&&freeMode&&activeCategory()==="finish"){
     const id=a.slice("customFinish:".length),view=finishView();
     if(view?.selected===id&&selectFinish(account(),g,id)){save();return render(2);}return;
+  }
+  if(a.startsWith("partPreview:")||a.startsWith("partCommit:")){
+    if(tab!==2||!freeMode||!isPartCategory(activeCategory()))return;
+    const category=activeCategory(),view=partView(account(),g,category,attachmentSelection(category));
+    if(!view)return;
+    if(a.startsWith("partPreview:")){
+      const id=a.slice("partPreview:".length);
+      if(view.cards.some(c=>c.id===id)){attachmentSelections.set(attachmentKey(g,category),id);refreshAttachmentPanel();}
+    }else{
+      const [,action,id]=a.split(":");
+      if(view.candidate.id===id&&commitAttachment(account(),g,partSlot(category),id,action)){
+        save();toast=view.candidate.label+(action==="buy"?" · Purchased":" · Equipped");render(2);
+      }
+    }
+    return;
   }
   if(a.startsWith("armoryCategory:")||a.startsWith("opticPreview:")||a==="opticCommit"||
      a.startsWith("upgradePreview:")||a.startsWith("upgradeCommit:")){

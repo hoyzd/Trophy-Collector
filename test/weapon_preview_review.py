@@ -17,7 +17,8 @@ with sync_playwright() as pw:
         page.goto(os.getenv("GAME_URL","http://127.0.0.1:3000/"))
         page.tap(".routes [data-action=page9]")
         page.tap("nav [data-action=page2]")
-        for index in range(11):
+        count=page.evaluate("async()=> (await import('./src/game.js')).rifles.length")
+        for index in range(count):
             selector=f'#preview[data-rifle="{index}"]'
             page.wait_for_selector(selector)
             assert page.get_attribute("#preview","data-asset")==("archery" if index>=9 else "rifle")
@@ -32,8 +33,8 @@ with sync_playwright() as pw:
             page.mouse.up()
             page.wait_for_timeout(180)
             page.locator("#preview").screenshot(path=out/f"{width}-{index:02d}-rotated.png")
-            if index<10:page.tap("[data-action=next]")
+            if index<count-1:page.tap("[data-action=next]")
         assert not errors,errors
         page.close()
     browser.close()
-print("Captured both landscape layouts and rotated previews for all eleven current weapon models")
+print("Captured both landscape layouts and rotated previews for all current weapon models")

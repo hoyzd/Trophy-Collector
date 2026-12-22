@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {landscapeArt,landscapeForRegion,landscapeSheet} from "../src/ui/expansion/landscapes.js";
+import {landscapeArt,landscapeForRegion,landscapeSheet,reviewedLandscapeForRegion} from "../src/ui/expansion/landscapes.js";
 
 const expected=["colorado","florida","brazil","canada","texas","alaska","australian-outback","montana","siberia","louisiana","new-zealand","himalayas"];
 const legacy=["serengeti","rift-valley","okavango","kalahari","west-congo","east-congo","reserve","ohio"];
@@ -45,4 +45,20 @@ test("Phase 7 WebP sprite has exact 384x256 tiles and mobile payload budget",()=
     width=(bits&0x3fff)+1;height=((bits>>>14)&0x3fff)+1;
   }else assert.fail("unsupported WebP header "+chunk);
   assert.equal(width,4*384);assert.equal(height,3*256);
+});
+
+test("player-facing atlas art requires both reviewed content and the current campaign availability",()=>{
+  const states=new Map([[8,{available:true}],[9,{available:false,reason:"previous"}],[10,{available:true}],[11,{available:"true"}]]);
+  const controller={readySlots:()=>[8,9,11],status:slot=>states.get(slot)};
+  assert.equal(reviewedLandscapeForRegion("colorado",controller),landscapeForRegion("colorado"));
+  assert.equal(reviewedLandscapeForRegion("florida",controller),null,"reviewed but progression locked");
+  assert.equal(reviewedLandscapeForRegion("brazil",controller),null,"status cannot substitute for review");
+  assert.equal(reviewedLandscapeForRegion("canada",controller),null,"availability must be boolean true");
+  assert.equal(reviewedLandscapeForRegion("texas",controller),null);
+  for(const id of [...legacy,"__proto__","unknown",null,8])assert.equal(reviewedLandscapeForRegion(id,controller),null);
+  for(const c of [null,undefined,{readySlots:[8],status:()=>({available:true})},{readySlots:()=>["8"],status:()=>({available:true})}])
+    assert.equal(reviewedLandscapeForRegion("colorado",c),null);
+  // Reevaluate the actual live controller, never cache a previous gate result.
+  states.set(8,{available:false,reason:"archive"});
+  assert.equal(reviewedLandscapeForRegion("colorado",controller),null);
 });
