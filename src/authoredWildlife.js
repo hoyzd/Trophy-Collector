@@ -7,9 +7,9 @@ import {randomStream} from "./dna.js";
 const {smoothstep,damp,lerp}=T.MathUtils;
 const supportCache=new WeakMap();
 const configs={
- Buffalo:{center:[-.06,.82,0],radii:[.64,.35,.31],stride:.67,lift:.08,rest:.13,graze:.97},
- Bushpig:{center:[-.12,.69,0],radii:[.55,.29,.24],stride:.57,lift:.08,rest:.16,graze:.76},
- Ostrich:{center:[-.11,1.08,0],radii:[.53,.32,.31],stride:.83,lift:.15,rest:.28,graze:1.15}
+ Buffalo:{center:[-.06,.82,0],radii:[.64,.35,.31],stride:.67,lift:.08,rest:.35,graze:1.23,feedDip:.19},
+ Bushpig:{center:[-.12,.69,0],radii:[.55,.29,.24],stride:.57,lift:.08,rest:.29,graze:1.18,feedDip:.16},
+ Ostrich:{center:[-.11,1.08,0],radii:[.53,.32,.31],stride:.83,lift:.15,rest:.51,graze:1.15,feedDip:.29}
 };
 export function authoredWildlife(asset,scene,spec,boss,g){
  const cfg=configs[spec.name],bird=spec.name==="Ostrich",buff=spec.name==="Buffalo";
@@ -136,7 +136,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   const speed=stationary?0:Math.max(0,a.velocity||0)/unit,run=smoothstep(speed,.7,2.4),stride=cfg.stride+(bird?.66:.44)*run,stance=.64-.22*run;
   movement=damp(movement,speed>0?1:0,9,dt);feeding=damp(feeding,["graze","drink","feed"].includes(a.mode)?1:0,4,dt);bedding=damp(bedding,a.mode==="rest"?1:0,4,dt);alert=damp(alert,["alert","flee","charge"].includes(a.mode)?1:0,5,dt);
   const prior=phase;phase+=speed*dt/Math.max(.22,stride*length);const wave=phase*Math.PI*2,clock=t+(a.phase||0);
-  const dip=movement*.022*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+(bird?.09:.025)*feeding;
+  const dip=movement*.022*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+cfg.feedDip*feeding;
   spine.position.y=rest-dip;
   const contacts=[];
   for(const [i,leg] of legs.entries()){
@@ -146,16 +146,16 @@ export function authoredWildlife(asset,scene,spec,boss,g){
    if(movement>.05&&Math.floor(phase-delay)!==Math.floor(prior-delay)&&trail?.step)contacts.push(leg);
   }
   neck.rotation.z=.014*Math.sin(clock*1.5)-cfg.graze*feeding-.07*bedding+.05*alert;
-  head.rotation.z=(bird?.41:.54)*feeding+.016*Math.cos(clock*2)-.04*alert;
+  head.rotation.z=(bird?.41:.13)*feeding+.016*Math.cos(clock*2)-.04*alert;
   head.rotation.y=.15*Math.sin(clock*.86)*(1-movement)*(1-feeding);
   if(bird){
    // A running bird leans its neck into travel without curling its head
    // like a feeding bird. Distribute bend over the articulated neck.
    const running=run*movement*(1-feeding)*(1-bedding);
-   neck.rotation.z=-.80*feeding-.36*running-.12*bedding+.05*alert+.014*Math.sin(clock*1.5);
-   mid.rotation.z=-.78*feeding-.15*running+.045*Math.sin(clock*1.1)*(1-running);
-   upper.rotation.z=-.91*feeding+.19*running+.035*Math.cos(clock*.8);
-   head.rotation.z=.40*feeding+.24*running+.025*Math.cos(clock*1.9);
+   neck.rotation.z=-1.65*feeding-.36*running-.12*bedding+.05*alert+.014*Math.sin(clock*1.5);
+   mid.rotation.z=-1.00*feeding-.15*running+.045*Math.sin(clock*1.1)*(1-running);
+   upper.rotation.z=-.43*feeding+.19*running+.035*Math.cos(clock*.8);
+   head.rotation.z=.80*feeding+.24*running+.025*Math.cos(clock*1.9);
   }
   if(tail){tail.rotation.y=.12*Math.sin(clock*2.5)+.08*movement*Math.sin(wave);tail.rotation.z=(bird?.09:buff?.13:.17)*Math.sin(clock*2);}
   if(brush)brush.rotation.y=.19*Math.sin(clock*3-1);
