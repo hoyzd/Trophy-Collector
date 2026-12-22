@@ -1,0 +1,42 @@
+name: Weapon visual acceptance review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/v4WeaponPreview.js'
+      - 'src/hunt.js'
+      - 'src/firearm.js'
+      - 'src/v4ArcheryModel.js'
+      - 'test/weapon_preview_review.py'
+      - '.github/workflows/weapon-preview-review.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/chromium ]; then
+            browser="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            sudo ln -s "$browser" /usr/bin/chromium
+          fi
+      - run: |
+          python -m http.server 3000 >/tmp/trophy-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python test/weapon_preview_review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weapon-preview-review
+          path: weapon-review/
+          if-no-files-found: warn
