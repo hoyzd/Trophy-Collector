@@ -2,6 +2,7 @@
 import * as T from "../vendor/three.module.min.js";
 import {rigInstance,releaseSkin,groundRig,rollRig,limb} from "./rig.js";
 import {crown} from "./anatomy.js";
+import {formation} from "./trophy.js";
 import {randomStream} from "./dna.js";
 const {smoothstep,damp,lerp}=T.MathUtils;
 const configs={
@@ -52,14 +53,46 @@ export function authoredWildlife(asset,scene,spec,boss,g){
  if(!bird){
   root.updateMatrixWorld(true);
   const anchor=root.worldToLocal(head.getWorldPosition(new T.Vector3()));
-  // The broad frontal bone is slightly behind the old generic skull socket.
-  // Translate the entire pair as a unit, so spread and arc lengths stay exact.
-  if(buff){anchor.x-=.035*length;anchor.y+=.028;}
+  // Seat both scored horns against the actual frontal surface, not the
+  // generic skull origin. Translate the pair together to retain exact
+  // measured lengths, spread, asymmetry and archived trophy geometry.
+  if(buff){
+   anchor.x-=.035*length;
+   const vertices=mesh.geometry.attributes.position;
+   const parts=formation(spec,g);
+   let target=Infinity;
+   for(const part of parts){
+    const base=part.path[0],x=anchor.x+.01*base[0]/unit,z=anchor.z+.01*base[2]/unit;
+    let surface=-Infinity;
+    for(let i=0;i<vertices.count;i++){
+     if(Math.abs(vertices.getX(i)*length-x)<.065&&Math.abs(vertices.getZ(i)*width-z)<.065)
+      surface=Math.max(surface,vertices.getY(i));
+    }
+    if(Number.isFinite(surface)){
+     const embed=T.MathUtils.clamp(.005*part.radius/unit,.025,.085);
+     target=Math.min(target,surface-.01*base[1]/unit-embed);
+    }
+   }
+   if(Number.isFinite(target))anchor.y=T.MathUtils.clamp(target,anchor.y-.16,anchor.y+.015);
+  }
   crownRoot=crown(head,spec,g,boss);
   // Keep the measured centimeter paths at their original scale, attached
   // to the actual horn/tusk socket. No duplicate fixed donor trophies.
   crownRoot.matrix.copy(head.matrixWorld.clone().invert().multiply(root.matrixWorld).multiply(new T.Matrix4().compose(anchor,new T.Quaternion(),new T.Vector3().setScalar(.01/unit))));
   crownRoot.matrixAutoUpdate=false;
+  // The original horn loft is open at its root. Close that ring without
+  // moving any measured vertices or reordering its existing hit triangles.
+  if(buff)for(const horn of crownRoot.children){
+   const n=horn.userData.rings?.[0],geo=horn.geometry;
+   if(!Number.isInteger(n)||n<3||!geo?.index)continue;
+   const pos=geo.attributes.position;
+   const a=new T.Vector3().fromBufferAttribute(pos,0),b=new T.Vector3().fromBufferAttribute(pos,1),c=new T.Vector3().fromBufferAttribute(pos,2);
+   const along=new T.Vector3().fromBufferAttribute(pos,n+1).sub(a);
+   const reverse=b.sub(a).cross(c.sub(a)).dot(along)>0;
+   const indices=Array.from(geo.index.array);
+   for(let j=1;j<n-1;j++)indices.push(0,...(reverse?[j+1,j]:[j,j+1]));
+   geo.setIndex(indices);
+  }
  }
  function skinZone(part,p){
   if(part===head||ears.includes(part))return "Head";
