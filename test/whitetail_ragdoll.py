@@ -65,10 +65,12 @@ with sync_playwright() as pw:
           }
         }
         if(Math.abs(bottom)>.002)throw Error('settled terrain contact '+bottom);
+        const travel=Math.hypot(a.root.position.x,a.root.position.z);
+        if(travel>3.5)throw Error('excessive collapse sliding '+JSON.stringify({specimen:i,travel,steps:a.ragdoll.steps}));
         const settled=a.root.matrixWorld.toArray(),steps=a.ragdoll.steps;
         for(let k=0;k<30;k++)fall(a,1/60,height);
         if(steps!==a.ragdoll.steps||settled.some((x,k)=>x!==a.root.matrixWorld.elements[k]))throw Error('settled solver still moving');
-        result.push({unit:genes.unit,roll:a.root.rotation.x,steps,contacts:a.ragdoll.contacts,meshContacts:a.ragdoll.meshContacts??0,bottom,maxChange,x:a.root.position.x,slept:a.ragdoll.quiet>.35});
+        result.push({unit:genes.unit,roll:a.root.rotation.x,steps,contacts:a.ragdoll.contacts,meshContacts:a.ragdoll.meshContacts??0,bottom,maxChange,x:a.root.position.x,travel,slept:a.ragdoll.quiet>.35});
         capture(a,i,240);
         a.root.removeFromParent();a.dispose();
       }

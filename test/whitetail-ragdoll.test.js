@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {Vector3} from "../vendor/three.module.min.js";
-import {integrateHinge,terrainImpulse,trunkContact,rockContact} from "../src/buck/ragdoll.js";
+import {integrateHinge,terrainImpulse,trunkContact,rockContact,groundFriction} from "../src/buck/ragdoll.js";
 test("passive hinges remain bounded under extreme gravity and contact torques",()=>{
  const j={angle:0,v:0,min:-1.4,max:.8,damping:4};
  for(let i=0;i<900;i++){
@@ -34,4 +34,14 @@ test("oriented rock contact respects visible height, width and rotation",()=>{
  const top=rockContact(new Vector3(0,.38,0),o);
  assert.ok(top&&top.normal.y>.99);
  assert.equal(rockContact(new Vector3(0,.6,0),o),null);
+});
+
+test("supported friction dissipates tangent speed without reversing or changing normal velocity",()=>{
+ const normal=new Vector3(0,1,0),v=new Vector3(3,-.2,4);
+ groundFriction(v,normal,2);
+ assert.ok(Math.abs(Math.hypot(v.x,v.z)-3)<1e-8);
+ assert.equal(v.y,-.2);
+ groundFriction(v,normal,10);
+ assert.ok(Math.hypot(v.x,v.z)<1e-8);
+ assert.equal(v.y,-.2);
 });

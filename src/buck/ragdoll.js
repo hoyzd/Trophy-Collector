@@ -19,6 +19,11 @@ export function terrainImpulse(velocity,normal,friction=.72){
  if(magnitude>0)tangent.multiplyScalar(Math.max(0,1-friction*(-approach)/magnitude));
  return tangent.addScaledVector(normal,-approach*.06);
 }
+export function groundFriction(v,n,budget){
+ const tangent=v.clone().addScaledVector(n,-v.dot(n)),len=tangent.length();
+ if(len>0)v.addScaledVector(tangent,-Math.min(1,Math.max(0,budget)/len));
+ return v;
+}
 function normalAt(height,p){
  const d=.08;
  return V(height(p.x-d,p.z)-height(p.x+d,p.z),2*d,height(p.x,p.z-d)-height(p.x,p.z+d)).normalize();
@@ -152,44 +157,44 @@ function step(a,s,height){
   const d=height(p.x,p.z)-p.y;
   if(d>depth){depth=d;deepest=p;}
  }
+ // Coarse supports and sampled skin/rack supports share the same
+ // impulse response. A skin correction alone must not cancel gravity
+ // while leaving all of the original horizontal momentum intact.
+ if(s.steps%4===0){
+  const sample=meshLowest(a,height,false);
+  if(sample.bottom<0){
+   s.meshContacts=(s.meshContacts??0)+1;
+   s.meshSupport=s.elapsed+.045;
+   if(-sample.bottom>depth){depth=-sample.bottom;deepest=sample.point;}
+  }
+ }
  if(deepest){
   s.contacts++;
   const n=normalAt(height,deepest),r=deepest.clone().sub(s.center);
   const axes={x:V(Math.cos(s.yaw),0,-Math.sin(s.yaw)),z:V(Math.sin(s.yaw),0,Math.cos(s.yaw))};
   const omega=axes.x.clone().multiplyScalar(s.angular.x).addScaledVector(axes.z,s.angular.z);
-  const pointVelocity=s.velocity.clone().add(omega.cross(r));
-  const approach=pointVelocity.dot(n);
+  const approach=s.velocity.clone().add(omega.cross(r)).dot(n);
   if(approach<0){
    const lever=r.clone().cross(n),ix=lever.dot(axes.x),iz=lever.dot(axes.z);
    const inertiaX=Math.max(.04,.13*s.unit*s.unit),inertiaZ=Math.max(.08,.38*s.unit*s.unit);
-   const impulse=-1.04*approach/(1+ix*ix/inertiaX+iz*iz/inertiaZ);
+   const impulse=-1.02*approach/(1+ix*ix/inertiaX+iz*iz/inertiaZ);
    s.velocity.addScaledVector(n,impulse);
    s.angular.x+=ix*impulse/inertiaX;s.angular.z+=iz*impulse/inertiaZ;
-   const tangent=s.velocity.clone().addScaledVector(n,-s.velocity.dot(n)),len=tangent.length();
-   if(len)s.velocity.addScaledVector(tangent,-Math.min(1,.68*impulse/len));
+   groundFriction(s.velocity,n,.55*impulse);
   }
   s.center.y+=depth+.001;
-  // Resting friction dissipates small oscillations but gravity can still
-  // move the body down an incline.
+  s.supportNormal=n;s.supportUntil=s.elapsed+.045;
   s.angular.multiplyScalar(.955);
-  s.velocity.multiplyScalar(.987);
   updateRoot(a,s);
  }
  props(a,s,height);
- // Fixed-clock mesh support avoids render-frame-dependent corrections.
- if(s.steps%4===0){
-  const floor=meshGround(a,s,height,false);
-  if(floor<=0){
-   // Actual mesh penetration is a physical ground contact even if
-   // the coarse body proxies never reached the floor.
-   s.meshSupport=s.elapsed+.06;
-   s.meshContacts=(s.meshContacts??0)+1;
-   if(!deepest)s.contacts++;
-   if(s.velocity.y<0)s.velocity.y=0;
-  }
+ if(s.supportNormal&&s.supportUntil>s.elapsed){
+  // Coulomb friction from the supported weight, including between
+  // sampled skin contacts. No air drag pretending to be ground friction.
+  groundFriction(s.velocity,s.supportNormal,.64*G*dt*Math.max(.2,s.supportNormal.y));
  }
  s.angular.x=clamp(s.angular.x,-5,5);s.angular.z=clamp(s.angular.z,-4,4);
- const supported=!!deepest||(s.meshSupport??0)>s.elapsed||(s.propSupport??0)>s.elapsed;
+ const supported=!!deepest||(s.supportUntil??0)>s.elapsed||(s.propSupport??0)>s.elapsed;
  const lying=Math.abs(Math.cos(root.rotation.x)*Math.cos(root.rotation.z))<.48;
  if(s.elapsed>.55&&supported&&lying&&s.velocity.lengthSq()<1.2){
   // Dissipate low-energy contact oscillations, not a prescribed pose.
@@ -201,16 +206,21 @@ function step(a,s,height){
  const jointSpeed=Math.max(...s.joints.map(j=>Math.abs(j.v)));
  s.quiet=supported&&lying&&energy<.085&&jointSpeed<1.2?s.quiet+dt:0;
 }
-function meshGround(a,s,height,exact){
- const p=V();let bottom=Infinity;
+function meshLowest(a,height,exact){
+ const p=V();let bottom=Infinity,point=null;
  a.root.updateMatrixWorld(true);
  for(const mesh of [...a.meshes,...(a.crownRoot?.children??[]).filter(o=>o.isMesh)]){
   const attr=mesh.geometry.attributes.position;
   for(let i=0;i<attr.count;i+=exact?1:17){
    mesh.getVertexPosition(i,p).applyMatrix4(mesh.matrixWorld);
-   bottom=Math.min(bottom,p.y-height(p.x,p.z));
+   const gap=p.y-height(p.x,p.z);
+   if(gap<bottom){bottom=gap;point=p.clone();}
   }
  }
+ return {bottom,point};
+}
+function meshGround(a,s,height,exact){
+ const {bottom}=meshLowest(a,height,exact);
  if(Number.isFinite(bottom)&&(bottom<0||exact)){
   s.center.y-=bottom;updateRoot(a,s);
  }
