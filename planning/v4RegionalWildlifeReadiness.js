@@ -49,9 +49,10 @@ const nonMammalNames=Object.freeze({
 });
 const candidateRank={"source-only":1,"review-only":2};
 export function collectWildlifeReviewCandidates({mammalSources=[],stagedMammals=[],nonMammals=[],serpents=[],authoredCandidates=[]}={}){
- const candidates=new Map(),invalid=[];
+ const candidates=new Map(),invalid=[],identitiesByChecksum=new Map();
  function add(name,status,source,sha256,sourceRef){
   if(!text(name)||!text(sourceRef)||!hex(sha256)){invalid.push({name,source,reason:"invalid-candidate-manifest"});return;}
+  const known=identitiesByChecksum.get(sha256)??new Set();known.add(name);identitiesByChecksum.set(sha256,known);
   const list=candidates.get(name)??[];
   list.push({name,status,source,sha256,sourceRef});candidates.set(name,list);
  }
@@ -85,7 +86,12 @@ export function collectWildlifeReviewCandidates({mammalSources=[],stagedMammals=
   }
   add(p.species,"review-only","authored-candidate",p.sha256,p.generator+"@"+p.sourceCommit);
  }
- for(const entries of candidates.values())entries.sort((a,b)=>candidateRank[b.status]-candidateRank[a.status]);
+ for(const [name,entries] of candidates){
+  const exact=entries.filter(r=>{if(identitiesByChecksum.get(r.sha256).size===1)return true;invalid.push({name,source:r.source,reason:"conflicting-exact-candidate-checksum"});return false;});
+  exact.sort((a,b)=>candidateRank[b.status]-candidateRank[a.status]||a.sha256.localeCompare(b.sha256)||a.sourceRef.localeCompare(b.sourceRef));
+  const unique=exact.filter((r,i)=>exact.findIndex(other=>other.sha256===r.sha256)===i);
+  if(unique.length)candidates.set(name,unique);else candidates.delete(name);
+ }
  return {candidates,invalid};
 }
 function bestCandidate(index,name){return index.get(name)?.[0]??null;}
@@ -130,7 +136,7 @@ function rosterEntry(label,slot,index,visualReviews,registry){
   // A current live exact model may be reused but does not grant release
   // readiness for a new region, nor an accepted new campaign roster.
   modelAvailable:!runtime.reason,manualVisualApproved,
-  candidate:best??null,relatedCandidate:related??null,relatedRuntimeName:relatedRuntime?.name??null};
+  candidate:best??null,candidateAlternatives:index.get(runtime.name)??[],relatedCandidate:related??null,relatedRuntimeName:relatedRuntime?.name??null};
 }
 // Input is the actual staged legacyViewpointProfile() results from the
 // independent physical viewpoint module, not authored campaign labels or a
@@ -145,6 +151,7 @@ export function collectStagedLegacyViewpoints(profiles=[]){
     !text(site.id)||!site.id.startsWith(site.regionId+".")||!text(site.label)||
     !Number.isFinite(p.terrain?.half)||p.terrain.half<=0||!Number.isFinite(p.terrain?.far)||p.terrain.far<=0||
     !Number.isFinite(p.anchor?.x)||!Number.isFinite(p.anchor?.z)||!Number.isFinite(p.focus?.x)||!Number.isFinite(p.focus?.z)||
+    Math.abs(p.anchor.x)>p.terrain.half||Math.abs(p.focus.x)>p.terrain.half||p.anchor.z>0||p.focus.z>0||p.anchor.z<-p.terrain.far||p.focus.z<-p.terrain.far||
     ids.has(site.id)||bySite.has(key))throw Error("Invalid or duplicate staged legacy viewpoint");
   ids.add(site.id);
   bySite.set(key,{id:site.id,label:site.label,anchor:{x:p.anchor.x,z:p.anchor.z},focus:{x:p.focus.x,z:p.focus.z}});

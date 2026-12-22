@@ -18,10 +18,11 @@ async function inputs(t){
   throw err;
  }
  const manifests=process.env.PHASE7_READINESS_MANIFESTS?JSON.parse(process.env.PHASE7_READINESS_MANIFESTS):{};
- const paths={mammalSources:"../dev/model-intake/expansion-batch-01.json",stagedMammals:"../src/assets/expansion/manifest.json",nonMammals:"../dev/model-intake/phase7-nonmammal/manifest.json",serpents:"../dev/model-intake/phase7-serpents/manifest.json",authoredCandidates:"../dev/model-intake/pronghorn-original-manifest.json"};
+ const paths={mammalSources:"../dev/model-intake/expansion-batch-01.json",stagedMammals:"../src/assets/expansion/manifest.json",nonMammals:"../dev/model-intake/phase7-nonmammal/manifest.json",serpents:"../dev/model-intake/phase7-serpents/manifest.json",authoredCandidates:["../dev/model-intake/pronghorn-original-manifest.json","../dev/model-intake/marmot-original-manifest.json"]};
  for(const [key,path] of Object.entries(paths))if(!Object.hasOwn(manifests,key)){
-  try{const manifest=JSON.parse(await readFile(new URL(path,import.meta.url),"utf8"));manifests[key]=Array.isArray(manifest)?manifest:[manifest];}
-  catch(err){if(err.code!=="ENOENT")throw err;manifests[key]=[];}
+  manifests[key]=[];
+  for(const file of Array.isArray(path)?path:[path])try{const manifest=JSON.parse(await readFile(new URL(file,import.meta.url),"utf8"));manifests[key].push(...(Array.isArray(manifest)?manifest:[manifest]));}
+  catch(err){if(err.code!=="ENOENT")throw err;}
  }
  let legacyViewpointProfiles=JSON.parse(process.env.PHASE7_LEGACY_VIEWPOINT_PROFILES??"[]");
  if(!legacyViewpointProfiles.length)try{const v=await import("../src/v4LegacyViewpoints.js");legacyViewpointProfiles=Array.from({length:7},(_,slot)=>v.legacyViewpoints(slot).map(x=>v.legacyViewpointProfile(slot,x.id))).flat();}catch(err){if(err.code!=="ERR_MODULE_NOT_FOUND")throw err;}
