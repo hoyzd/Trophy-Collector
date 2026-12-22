@@ -4,9 +4,9 @@ import {writeFileSync} from 'node:fs';
 import {genetics} from '../../src/genetics.js';
 import {expansionSpeciesReview} from '../../src/v4ExpansionSpeciesReview.js';
 import {wildlifeRevision} from '../../src/v4WildlifeFoundation.js';
-const name=process.argv[2]??'Bighorn sheep',spec=expansionSpeciesReview[name],samples=65536,output=[];if(!['Bighorn sheep','Mountain goat'].includes(name))throw Error('Unsupported review species');
+const name=process.argv[2]??'Bighorn sheep',spec=expansionSpeciesReview[name],samples=65536,output=[];if(!['Bighorn sheep','Mountain goat','Snowshoe hare'].includes(name))throw Error('Unsupported review species');
 for(const revision of ['legacy','inherited'])for(const sex of ['Male','Female']){
- const histogram={},mature=96;
+ const histogram={},mature=name==='Snowshoe hare'?36:96;
  for(let i=0;i<samples;i++){
   const seed=`${i.toString(16).padStart(8,'0')}abcd01ef${(Math.imul(i+1,0x9e3779b1)>>>0).toString(16).padStart(8,'0')}cd0f9999`;
   const g=genetics(spec,seed,revision==='legacy'?1:0,false,{months:mature,sex,month:5,generatorVersion:revision==='legacy'?null:wildlifeRevision});
@@ -17,4 +17,4 @@ for(const revision of ['legacy','inherited'])for(const sex of ['Male','Female'])
  output.push({species:spec.name,revision,sex,samples,mature,maximum,cutoffs,counts:cutoffs.map(countAt),histogram});
  console.log(revision,sex,cutoffs,cutoffs.map(countAt));
 }
-writeFileSync(new URL(name==='Mountain goat'?'mountain-goat-review/rarity-report.json':'bighorn-review/rarity-report.json',import.meta.url),JSON.stringify(output,null,2)+'\n');
+writeFileSync(new URL(name==='Snowshoe hare'?'snowshoe-hare-review/rarity-report.json':name==='Mountain goat'?'mountain-goat-review/rarity-report.json':'bighorn-review/rarity-report.json',import.meta.url),JSON.stringify(output,null,2)+'\n');

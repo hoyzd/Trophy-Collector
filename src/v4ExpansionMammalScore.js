@@ -7,6 +7,7 @@ export const mammalScoreWeights=Object.freeze({
  "Black bear":Object.freeze([.78,.07,.15]),
  "Coyote":Object.freeze([.52,.33,.15]),
  "Red fox":Object.freeze([.61,.28,.11]),
+ "Snowshoe hare":Object.freeze([.60,.26,.14]),
  Marmot:Object.freeze([.74,.12,.14]),
  Pronghorn:Object.freeze([.58,.29,.13])
 });

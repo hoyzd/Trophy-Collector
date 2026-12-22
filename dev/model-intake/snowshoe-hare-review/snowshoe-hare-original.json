@@ -1,0 +1,27 @@
+{
+  "species": "Snowshoe hare",
+  "vertices": 19116,
+  "triangles": 35624,
+  "joints": 19,
+  "feathers": 118,
+  "bytes": 1327592,
+  "bounds": [
+    [
+      -0.24679015108366675,
+      0.2570010964968064
+    ],
+    [
+      0.0026087900480097626,
+      0.33849262251550516
+    ],
+    [
+      -0.11889328844294268,
+      0.1188932884429427
+    ]
+  ],
+  "guardHairAndWhiskerBlades": 118,
+  "sha256": "978151309fb37115ed2de6fed155df3cd4db925b8aae9a98a478206a17e89c06",
+  "reviewOnly": true,
+  "liveRegistration": false,
+  "provenance": "original authored model, no donor mesh"
+}

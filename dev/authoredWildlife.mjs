@@ -1,6 +1,6 @@
 // Original reproducible wildlife geometry. No external source model or dependencies.
 export function generate(name){
- const shapes=[],bones=[],blades=[],verts=[],colors=[],joints=[],weights=[],tri=[];
+ const shapes=[],bones=[],blades=[],rigidEyes=[],verts=[],colors=[],joints=[],weights=[],tri=[];
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,sub=(a,b)=>a.map((x,i)=>x-b[i]),add=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,k)=>a.map(x=>x*k),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),norm=a=>Math.sqrt(dot(a,a)),unit=a=>mul(a,1/Math.max(1e-10,norm(a))),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  const rgb=hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255);
  const bone=(key,p,parent=null)=>{if(bones.some(b=>b.key===key))throw Error("duplicate bone");bones.push({key,p,parent});return key};
@@ -16,7 +16,55 @@ export function generate(name){
  const blade=(a,b,c,w,key,hex,bend=.016)=>blades.push({a,b,c,w,key,color:rgb(hex),bend});
  const rng=(()=>{let s=316263;return()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)})();
  const mammal=name!=="Ostrich",buff=name==="Buffalo";
- if(name==="Marmot"){
+ if(name==="Snowshoe hare"){
+  // Original North American snowshoe hare in horizontal locomotion pose.
+  // Distinct short tail, high rounded haunch, long furry hind feet, tall
+  // ears with black tips. No seated donor mesh or other hare substitution.
+  const spine=bone("Spine",[-.035,.165,0]),neck=bone("Neck",[.122,.186,0],spine),head=bone("Head",[.186,.219,0],neck),tail=bone("Tail",[-.197,.145,0],spine),brush=bone("Brush",[-.226,.13,0],tail);
+  ell([-.061,.166,0],[.157,.096,.079],spine,"967653",-.11,.010);
+  ell([-.151,.181,0],[.090,.103,.081],spine,"876e52",.20,.009);
+  ell([.064,.154,0],[.101,.075,.065],spine,"a18158",-.18,.007);
+  ell([-.013,.111,0],[.138,.047,.061],spine,"d5c5a5",.03,.007);
+  ell([.129,.184,0],[.053,.058,.048],neck,"9e805b",-.21,.006);
+  ell([.184,.218,0],[.053,.052,.044],head,"927552",-.10,.005);
+  ell([.214,.199,0],[.035,.029,.030],head,"b39b78",-.24,.0035);
+  ell([.248,.200,0],[.010,.009,.014],head,"302a29",-.18,.002);
+  ell([.217,.179,0],[.027,.015,.026],head,"e5d9bf",-.10,.003);
+  seg([-.190,.147,0],[-.222,.133,.003],.023,.019,tail,"8b7052",.006);
+  ell([-.226,.133,0],[.022,.019,.019],brush,"c4b69b",.04,.003);
+  for(let i=0;i<112;i++){
+   const x=-.18+.30*rng(),z=(rng()-.5)*.127;
+   const y=.166+.096*Math.sqrt(Math.max(.04,1-((x+.061)/.159)**2-(z/.080)**2));
+   const q=.0015+.0035*rng();blade([x,y-.001,z],[x-.003,y+q*.43,z],[x-.006,y+q*.69,z+(rng()-.5)*.003],.00043,spine,["a48560","8e7859","b29a72"][i%3],.0005);
+  }
+  for(const sign of [-1,1]){
+   const side=sign>0?"L":"R",ear=bone("Ear"+side,[.151,.247,sign*.030],head);
+   // Tall, soft-edged pinna with black dorsal rim/tip, warm inner fur.
+   seg([.153,.247,sign*.031],[.139,.282,sign*.040],.015,.014,ear,"9d805d",.004);
+   ell([.137,.287,sign*.043],[.015,.043,.011],ear,"a48866",.19,.003);
+   ell([.140,.289,sign*.052],[.009,.035,.004],ear,"bc9b88",.19,.0018);
+   seg([.134,.314,sign*.043],[.122,.340,sign*.039],.014,.004,ear,"383129",.002);
+   ell([.204,.226,sign*.041],[.013,.010,.008],head,"6d533e",-.03,.0015);
+   ell([.206,.226,sign*.047],[.009,.008,.005],head,"211b13",0,.001);
+   ell([.205,.229,sign*.051],[.0018,.0016,.0011],head,"ded3b9",0,.00045);
+   rigidEyes.push({center:[.205,.226,sign*.047],normal:unit([.36,.08,sign*.93]),key:head});
+   for(let i=0;i<3;i++)blade([.232,.192+i*.004,sign*.029],[.243,.194+i*.004,sign*.048],[.257,.190+i*.004,sign*(.065+i*.005)],.00055,head,"d8ccb5",.0004);
+   const hind="Hind"+side,fore="Fore"+side;
+   // Powerful folded hindquarters, large fur-covered feet with natural
+   // long forward extension; distinct slim forefeet.
+   const hip=[-.123,.164,sign*.065],hk=[-.080,.084,sign*.075],hf=[-.141,.025,sign*.078];
+   bone(hind,hip,spine);bone(hind+"Knee",hk,hind);bone(hind+"Foot",hf,hind+"Knee");
+   ell([-.126,.135,sign*.065],[.084,.081,.054],hind,"967755",-.54,.010);
+   seg(hip,hk,.048,.030,hind,"947756",.006);seg(hk,hf,.029,.023,hind+"Knee","a78d6a",.0055);
+   ell([-.092,.025,sign*.077],[.061,.022,.032],hind+"Foot","c7b797",.03,.0048);
+   for(let toe=-1;toe<=1;toe++)ell([-.041,.022,sign*.077+toe*.014],[.019,.012,.010],hind+"Foot","b8a88e",0,.002);
+   const sh=[.076,.143,sign*.052],fk=[.095,.080,sign*.055],ff=[.116,.020,sign*.056];
+   bone(fore,sh,spine);bone(fore+"Knee",fk,fore);bone(fore+"Foot",ff,fore+"Knee");
+   ell([.083,.126,sign*.051],[.030,.056,.033],fore,"a58760",-.20,.006);
+   seg(sh,fk,.027,.017,fore,"a88a66",.004);seg(fk,ff,.017,.014,fore+"Knee","bbab8b",.004);
+   ell([.131,.018,sign*.056],[.027,.015,.022],fore+"Foot","c6b89d",-.05,.0035);
+  }
+ }else if(name==="Marmot"){
   // Original yellow-bellied marmot in a genuine horizontal locomotion
   // pose. Keep the distinct previously reviewed upright donor only for
   // alert-reference comparison, never move its welded seated limbs.
@@ -238,7 +286,7 @@ export function generate(name){
   if(!s.kind){const dx=x-s.c[0],dy=y-s.c[1],u=dx*s.cs+dy*s.sn,v=-dx*s.sn+dy*s.cs,w=z-s.c[2],a=s.r[0],b=s.r[1],c=s.r[2],k0=Math.sqrt((u/a)**2+(v/b)**2+(w/c)**2),k1=Math.sqrt((u/(a*a))**2+(v/(b*b))**2+(w/(c*c))**2);return k1>1e-8?k0*(k0-1)/k1:-Math.min(a,b,c)}
   const dx=x-s.a[0],dy=y-s.a[1],dz=z-s.a[2],t=clamp((dx*s.ab[0]+dy*s.ab[1]+dz*s.ab[2])/s.len);return Math.hypot(dx-s.ab[0]*t,dy-s.ab[1]*t,dz-s.ab[2]*t)-mix(s.r0,s.r1,t);
  };
- const step=name==="Marmot"?.0065:name==="Pronghorn"?.0145:name==="Ostrich"?.0165:.023,lo=[0,1,2].map(i=>Math.floor((Math.min(...shapes.map(s=>s.lo[i]))-.09)/step)*step),hi=[0,1,2].map(i=>Math.ceil((Math.max(...shapes.map(s=>s.hi[i]))+.09)/step)*step);
+ const step=name==="Snowshoe hare"?.006:name==="Marmot"?.0065:name==="Pronghorn"?.0145:name==="Ostrich"?.0165:.023,lo=[0,1,2].map(i=>Math.floor((Math.min(...shapes.map(s=>s.lo[i]))-.09)/step)*step),hi=[0,1,2].map(i=>Math.ceil((Math.max(...shapes.map(s=>s.hi[i]))+.09)/step)*step);
  const dims=hi.map((x,i)=>Math.round((x-lo[i])/step)+1),[nx,ny,nz]=dims,idx=(x,y,z)=>(x*ny+y)*nz+z;
  const field=new Float32Array(nx*ny*nz);field.fill(1);
  for(const s of shapes){
@@ -259,6 +307,15 @@ export function generate(name){
  // nearest overlapping implicit surface; lower limb chains stay intact.
  const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
  function reviewShoulderWeights(p,prior){
+  if(name==="Snowshoe hare"){
+   const [x,y,z]=p,side=z>=0?"L":"R",fore=.42*smooth(.020,.065,x)*(1-smooth(.148,.204,x))*smooth(.013,.035,Math.abs(z))*(1-smooth(.083,.174,y)),hind=0;
+   const envelope=Math.max(fore,hind),chain=fore>=hind?"Fore":"Hind";
+   if(envelope<.0001)return prior;
+   const foot=1-smooth(.033,.059,y),knee=(1-foot)*(1-smooth(chain==="Hind"?.065:.074,chain==="Hind"?.110:.112,y)),upper=1-foot-knee;
+   const total=[...prior.values()].reduce((a,b)=>a+b,0),out=new Map([...prior].map(([k,v])=>[k,v/total*(1-envelope)]));
+   for(const [suffix,value] of [["",upper],["Knee",knee],["Foot",foot]]){const k=boneIndex.get(chain+side+suffix);out.set(k,(out.get(k)??0)+value*envelope);}
+   return out;
+  }
   if(name!=="Pronghorn")return prior;
   const [x,y,z]=p,lateral=Math.abs(z);
   const envelope=smooth(.08,.16,x)*(1-smooth(.33,.42,x))*smooth(.42,.49,y)*(1-smooth(.72,.82,y))*smooth(.015,.05,lateral);
@@ -274,9 +331,14 @@ export function generate(name){
   const a=[Math.floor(x),Math.floor(y),Math.floor(z)],f=[x-a[0],y-a[1],z-a[2]].map(t=>t*t*(3-2*t));
   let n=0;for(let i=0;i<2;i++)for(let j=0;j<2;j++)for(let k=0;k<2;k++)n+=hash(a[0]+i,a[1]+j,a[2]+k)*(i?f[0]:1-f[0])*(j?f[1]:1-f[1])*(k?f[2]:1-f[2]);return n;
  }
- function vertex(p,color,ws){
-  const i=verts.length;verts.push(p);const candidate=name==="Pronghorn"||name==="Marmot";
-  const n=candidate?.89+.14*furNoise(p[0]*62,p[1]*170,p[2]*170)+.035*furNoise(p[0]*14,p[1]*20,p[2]*19):.93+.07*Math.sin(p[0]*183+p[1]*127)*Math.sin(p[2]*193-p[1]*81)+.045*Math.sin(p[0]*51-p[1]*27+p[2]*56);
+ function vertex(p,color,ws,rigidDetail=false){
+  const i=verts.length;verts.push(p);const candidate=name==="Pronghorn"||name==="Marmot"||name==="Snowshoe hare";
+  const n=rigidDetail?1:candidate?.89+.14*furNoise(p[0]*62,p[1]*170,p[2]*170)+.035*furNoise(p[0]*14,p[1]*20,p[2]*19):.93+.07*Math.sin(p[0]*183+p[1]*127)*Math.sin(p[2]*193-p[1]*81)+.045*Math.sin(p[0]*51-p[1]*27+p[2]*56);
+  if(name==="Snowshoe hare"){
+   const [x,y,z]=p,white=rgb("e2d7bb"),dark=rgb("302b25"),belly=(1-clamp((y-.105)/.041))*clamp((y-.015)/.037)*clamp((x+.20)/.08)*clamp((.15-x)/.06),ear=clamp((y-.308)/.023)*clamp((.167-x)/.02)*clamp((x-.102)/.018);
+   const innerEar=clamp((y-.255)/.035)*(1-clamp((y-.307)/.014))*clamp((.163-x)/.025)*clamp((x-.117)/.025)*clamp((Math.abs(z)-.041)/.012);
+   const inner=rgb("b89988");color=color.map((v,j)=>mix(mix(mix(v,white[j],.85*belly),inner[j],.8*innerEar),dark[j],ear));
+  }
   if(name==="Marmot"){
    const [x,y,z]=p;
    const warm=rgb("c9a45c"),russet=rgb("99734c"),dark=rgb("554838");
@@ -312,7 +374,7 @@ export function generate(name){
    const w=Math.exp(-(d-closest)/.019),j=boneIndex.get(s.key);ws.set(j,(ws.get(j)??0)+w);tot+=w;
    // Separate localized visible pigment from skin weighting. The previous
    // shared falloff diluted original tiny dark eyes, nose and hoof marks.
-   const cw=name==="Marmot"?Math.exp(-(d-closest)/.0045):name==="Pronghorn"?Math.exp(-(d-closest)/.009):w;
+   const cw=name==="Snowshoe hare"?Math.exp(-(d-closest)/.0045):name==="Marmot"?Math.exp(-(d-closest)/.0045):name==="Pronghorn"?Math.exp(-(d-closest)/.009):w;
    colorTot+=cw;color=add(color,mul(s.color,cw));
   }
   cells[ci(x,y,z)]=vertex(p,mul(color,1/colorTot),ws);
@@ -325,6 +387,18 @@ export function generate(name){
   const start=verts.length,ws=new Map([[boneIndex.get(f.key),1]]),widthAxis=unit(cross(unit(sub(f.c,f.a)),[0,0,1]));
   for(let i=0;i<=6;i++){const t=i/6,p=add(add(mul(f.a,(1-t)**2),mul(f.b,2*t*(1-t))),mul(f.c,t*t)),width=f.w*Math.max(.025,Math.sin(Math.PI*t)**.56);for(let j=0;j<5;j++){const u=j/2-1,point=add(add(p,mul(widthAxis,u*width)),[0,0,Math.sign(p[2]||1)*f.bend*(1-u*u)*Math.sin(Math.PI*t)]);vertex(point,mul(f.color,1-.14*Math.abs(u)+.07*Math.cos(i*1.7+j*2)),ws)}}
   for(let i=0;i<6;i++)for(let j=0;j<4;j++){const a=start+i*5+j,b=a+1,c=a+6,d=a+5;tri.push(a,b,c,a,c,d)}
+ }
+ for(const eye of rigidEyes){
+  const normal=eye.normal,center=sub(eye.center,mul(normal,.0012)),horizontal=unit(sub([1,0,0],mul(normal,normal[0]))),vertical=unit(cross(normal,horizontal)),rings=6,segments=24,base=verts.length,skin=new Map([[boneIndex.get(eye.key),1]]),faces=[];
+  const dark=rgb("15110d"),amber=rgb("55402a"),rim=rgb("292117"),white=rgb("9f937c");
+  const paint=(u,v)=>{const r=Math.hypot(u,v),a=Math.atan2(v,u),h=.24*Math.exp(-(((u+.25)/.16)**2+((v-.32)/.15)**2));let color=r<.47?dark:r>.82?rim:amber.map((x,i)=>x*(.74+.26*Math.sin(19*a+6*r)**2));return color.map((x,i)=>mix(x,white[i],h));};
+  vertex(add(center,mul(normal,.0019)),paint(0,0),skin,true);
+  for(let j=1;j<=rings;j++)for(let k=0;k<segments;k++){
+   const t=j/rings,a=k/segments*2*Math.PI,u=t*Math.cos(a),v=t*Math.sin(a);let p=add(add(center,mul(horizontal,.0098*u)),mul(vertical,.0088*v));p=add(p,mul(normal,.0019*(1-t*t)-.0016*t**4));vertex(p,paint(u,v),skin,true);
+  }
+  const back=verts.length;vertex(add(center,mul(normal,-.003)),rim,skin,true);
+  for(let k=0;k<segments;k++){const l=(k+1)%segments;faces.push([base,base+1+k,base+1+l]);for(let j=0;j<rings-1;j++){const a=base+1+j*segments+k,b=base+1+j*segments+l,c=a+segments,d=b+segments;faces.push([a,c,d],[a,d,b]);}faces.push([back,base+1+(rings-1)*segments+l,base+1+(rings-1)*segments+k]);}
+  let volume=0;for(const [a,b,c] of faces)volume+=dot(verts[a],cross(verts[b],verts[c]));for(const [a,b,c] of faces)tri.push(...(volume<0?[a,c,b]:[a,b,c]));
  }
  const normals=verts.map(()=>[0,0,0]);
  for(let i=0;i<tri.length;i+=3){const [a,b,c]=tri.slice(i,i+3),n=cross(sub(verts[b],verts[a]),sub(verts[c],verts[a]));for(const j of [a,b,c])normals[j]=add(normals[j],n)}

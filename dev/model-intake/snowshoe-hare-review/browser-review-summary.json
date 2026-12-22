@@ -1,0 +1,846 @@
+{
+  "reviewOnly": true,
+  "renderer": "Chrome 159 software WebGL, no physical device approval",
+  "threshold": 1.6,
+  "fullNpmTests": {
+    "pass": 609,
+    "fail": 0,
+    "skip": 0
+  },
+  "runs": [
+    {
+      "name": "hare-browser",
+      "frames": 576,
+      "violations": 222,
+      "maxZoneP99": 2.5946135441376708,
+      "cases": [
+        {
+          "label": "Male summer",
+          "width": 844,
+          "height": 390,
+          "sha": "7cdc7797a746c300e3dd167411b3206112a26d6193805e2377f196f727c93609",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 70,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 26,
+          "worstZone": 2.5946135441376708,
+          "minimumClearance": -0.004042334028571654,
+          "maximumClearance": 0.07178738658819502
+        },
+        {
+          "label": "Same male winter",
+          "width": 844,
+          "height": 390,
+          "sha": "7cdc7797a746c300e3dd167411b3206112a26d6193805e2377f196f727c93609",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 1,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 70,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 26,
+          "worstZone": 2.5946135441376708,
+          "minimumClearance": -0.004042334028571654,
+          "maximumClearance": 0.07178738658819502
+        },
+        {
+          "label": "Female summer",
+          "width": 844,
+          "height": 390,
+          "sha": "7cdc7797a746c300e3dd167411b3206112a26d6193805e2377f196f727c93609",
+          "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+          "age": 2.5,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1,
+          "score": 62,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 30,
+          "worstZone": 2.5845165320420964,
+          "minimumClearance": -0.004250522933844536,
+          "maximumClearance": 0.06289582442330453
+        },
+        {
+          "label": "Juvenile summer",
+          "width": 844,
+          "height": 390,
+          "sha": "7cdc7797a746c300e3dd167411b3206112a26d6193805e2377f196f727c93609",
+          "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "age": 0.2,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 0.3,
+          "score": 28,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 40,
+          "frames": 19,
+          "violations": 29,
+          "worstZone": 2.5734711119423173,
+          "minimumClearance": -0.003139536291189904,
+          "maximumClearance": 0.04644075222446002
+        },
+        {
+          "label": "Male summer",
+          "width": 568,
+          "height": 320,
+          "sha": "7cdc7797a746c300e3dd167411b3206112a26d6193805e2377f196f727c93609",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 70,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 26,
+          "worstZone": 2.5946135441376708,
+          "minimumClearance": -0.004042334028571654,
+          "maximumClearance": 0.07178738658819502
+        },
+        {
+          "label": "Same male winter",
+          "width": 568,
+          "height": 320,
+          "sha": "7cdc7797a746c300e3dd167411b3206112a26d6193805e2377f196f727c93609",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 1,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 70,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 26,
+          "worstZone": 2.5946135441376708,
+          "minimumClearance": -0.004042334028571654,
+          "maximumClearance": 0.07178738658819502
+        },
+        {
+          "label": "Female summer",
+          "width": 568,
+          "height": 320,
+          "sha": "7cdc7797a746c300e3dd167411b3206112a26d6193805e2377f196f727c93609",
+          "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+          "age": 2.5,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1,
+          "score": 62,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 30,
+          "worstZone": 2.5845165320420964,
+          "minimumClearance": -0.004250522933844536,
+          "maximumClearance": 0.06289582442330453
+        },
+        {
+          "label": "Juvenile summer",
+          "width": 568,
+          "height": 320,
+          "sha": "7cdc7797a746c300e3dd167411b3206112a26d6193805e2377f196f727c93609",
+          "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "age": 0.2,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 0.3,
+          "score": 28,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 40,
+          "frames": 19,
+          "violations": 29,
+          "worstZone": 2.5734711119423173,
+          "minimumClearance": -0.003139536291189904,
+          "maximumClearance": 0.04644075222446002
+        }
+      ]
+    },
+    {
+      "name": "hare-v2-male",
+      "frames": 72,
+      "violations": 40,
+      "maxZoneP99": 3.1839729536090733,
+      "cases": [
+        {
+          "label": "Male summer",
+          "width": 844,
+          "height": 390,
+          "sha": "cd90a721e97f25de3acebf4d1981d60c4a71c8c4a52ff06b7827d41d7b1cd240",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 40,
+          "worstZone": 3.1839729536090733,
+          "minimumClearance": -0.00027750976514699655,
+          "maximumClearance": 0.07329717394242675
+        }
+      ]
+    },
+    {
+      "name": "hare-v3-male",
+      "frames": 72,
+      "violations": 4,
+      "maxZoneP99": 1.7556921191419785,
+      "cases": [
+        {
+          "label": "Male summer",
+          "width": 844,
+          "height": 390,
+          "sha": "79a5c769b674d3f3f1caeded1d81c0d6e6e27401f83955dd75688613cb626a67",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 4,
+          "worstZone": 1.7556921191419785,
+          "minimumClearance": -0.0013634547258524199,
+          "maximumClearance": 0.07322113713171864
+        }
+      ]
+    },
+    {
+      "name": "hare-v4-male",
+      "frames": 72,
+      "violations": 22,
+      "maxZoneP99": 1.8055923985029196,
+      "cases": [
+        {
+          "label": "Male summer",
+          "width": 844,
+          "height": 390,
+          "sha": "4b801e9d253d3c80d6e3a3da1aa8d243f32e28c26da6121da1c4b2a61d200fd9",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 22,
+          "worstZone": 1.8055923985029196,
+          "minimumClearance": 0.0001612739246896755,
+          "maximumClearance": 0.07322113713171864
+        }
+      ]
+    },
+    {
+      "name": "hare-v5-male",
+      "frames": 72,
+      "violations": 3,
+      "maxZoneP99": 1.6628814426848482,
+      "cases": [
+        {
+          "label": "Male summer",
+          "width": 844,
+          "height": 390,
+          "sha": "79a5c769b674d3f3f1caeded1d81c0d6e6e27401f83955dd75688613cb626a67",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 3,
+          "worstZone": 1.6628814426848482,
+          "minimumClearance": -0.0016036086463883659,
+          "maximumClearance": 0.07322113713171864
+        }
+      ]
+    },
+    {
+      "name": "hare-v6-browser",
+      "frames": 576,
+      "violations": 8,
+      "maxZoneP99": 1.6133171627572096,
+      "cases": [
+        {
+          "label": "Male summer",
+          "width": 844,
+          "height": 390,
+          "sha": "79a5c769b674d3f3f1caeded1d81c0d6e6e27401f83955dd75688613cb626a67",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 1,
+          "worstZone": 1.6024969479014157,
+          "minimumClearance": -0.0017810652914250907,
+          "maximumClearance": 0.07322113713171864
+        },
+        {
+          "label": "Same male winter",
+          "width": 844,
+          "height": 390,
+          "sha": "79a5c769b674d3f3f1caeded1d81c0d6e6e27401f83955dd75688613cb626a67",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 1,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 1,
+          "worstZone": 1.6024969479014157,
+          "minimumClearance": -0.0017810652914250907,
+          "maximumClearance": 0.07322113713171864
+        },
+        {
+          "label": "Female summer",
+          "width": 844,
+          "height": 390,
+          "sha": "79a5c769b674d3f3f1caeded1d81c0d6e6e27401f83955dd75688613cb626a67",
+          "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+          "age": 2.5,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.5,
+          "score": 84,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 24,
+          "frames": 19,
+          "violations": 1,
+          "worstZone": 1.6133171627572096,
+          "minimumClearance": -0.0017581870933220667,
+          "maximumClearance": 0.06014142521625196
+        },
+        {
+          "label": "Juvenile summer",
+          "width": 844,
+          "height": 390,
+          "sha": "79a5c769b674d3f3f1caeded1d81c0d6e6e27401f83955dd75688613cb626a67",
+          "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "age": 0.2,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 0.8,
+          "score": 52,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 30,
+          "frames": 19,
+          "violations": 1,
+          "worstZone": 1.6133133903563712,
+          "minimumClearance": -0.0011809452631769551,
+          "maximumClearance": 0.06369644664745563
+        },
+        {
+          "label": "Male summer",
+          "width": 568,
+          "height": 320,
+          "sha": "79a5c769b674d3f3f1caeded1d81c0d6e6e27401f83955dd75688613cb626a67",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 1,
+          "worstZone": 1.6024969479014157,
+          "minimumClearance": -0.0017810652914250907,
+          "maximumClearance": 0.07322113713171864
+        },
+        {
+          "label": "Same male winter",
+          "width": 568,
+          "height": 320,
+          "sha": "79a5c769b674d3f3f1caeded1d81c0d6e6e27401f83955dd75688613cb626a67",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 1,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 1,
+          "worstZone": 1.6024969479014157,
+          "minimumClearance": -0.0017810652914250907,
+          "maximumClearance": 0.07322113713171864
+        },
+        {
+          "label": "Female summer",
+          "width": 568,
+          "height": 320,
+          "sha": "79a5c769b674d3f3f1caeded1d81c0d6e6e27401f83955dd75688613cb626a67",
+          "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+          "age": 2.5,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.5,
+          "score": 84,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 24,
+          "frames": 19,
+          "violations": 1,
+          "worstZone": 1.6133171627572096,
+          "minimumClearance": -0.0017581870933220667,
+          "maximumClearance": 0.06014142521625196
+        },
+        {
+          "label": "Juvenile summer",
+          "width": 568,
+          "height": 320,
+          "sha": "79a5c769b674d3f3f1caeded1d81c0d6e6e27401f83955dd75688613cb626a67",
+          "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "age": 0.2,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 0.8,
+          "score": 52,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 30,
+          "frames": 19,
+          "violations": 1,
+          "worstZone": 1.6133133903563712,
+          "minimumClearance": -0.0011809452631769551,
+          "maximumClearance": 0.06369644664745563
+        }
+      ]
+    },
+    {
+      "name": "hare-v7-male",
+      "frames": 72,
+      "violations": 1,
+      "maxZoneP99": 1.6024969479014157,
+      "cases": [
+        {
+          "label": "Male summer",
+          "width": 844,
+          "height": 390,
+          "sha": "a355c81be1916e64c86924286781fbf7016ae5d51b9ac94e9312b7171d835015",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 1,
+          "worstZone": 1.6024969479014157,
+          "minimumClearance": -0.0017810652914250907,
+          "maximumClearance": 0.07322113713171864
+        }
+      ]
+    },
+    {
+      "name": "hare-v8-browser",
+      "frames": 576,
+      "violations": 0,
+      "maxZoneP99": 1.5836236629501397,
+      "cases": [
+        {
+          "label": "Male summer",
+          "width": 844,
+          "height": 390,
+          "sha": "978151309fb37115ed2de6fed155df3cd4db925b8aae9a98a478206a17e89c06",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 0,
+          "worstZone": 1.5816582428870978,
+          "minimumClearance": -0.0018396794184974002,
+          "maximumClearance": 0.07322113713171864
+        },
+        {
+          "label": "Same male winter",
+          "width": 844,
+          "height": 390,
+          "sha": "978151309fb37115ed2de6fed155df3cd4db925b8aae9a98a478206a17e89c06",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 1,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 0,
+          "worstZone": 1.5816582428870978,
+          "minimumClearance": -0.0018396794184974002,
+          "maximumClearance": 0.07322113713171864
+        },
+        {
+          "label": "Female summer",
+          "width": 844,
+          "height": 390,
+          "sha": "978151309fb37115ed2de6fed155df3cd4db925b8aae9a98a478206a17e89c06",
+          "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+          "age": 2.5,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.5,
+          "score": 84,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 24,
+          "frames": 19,
+          "violations": 0,
+          "worstZone": 1.5836214549204333,
+          "minimumClearance": -0.0018197365440410923,
+          "maximumClearance": 0.06014142521625196
+        },
+        {
+          "label": "Juvenile summer",
+          "width": 844,
+          "height": 390,
+          "sha": "978151309fb37115ed2de6fed155df3cd4db925b8aae9a98a478206a17e89c06",
+          "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "age": 0.2,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 0.8,
+          "score": 52,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 30,
+          "frames": 19,
+          "violations": 0,
+          "worstZone": 1.5836236629501397,
+          "minimumClearance": -0.001233936878446737,
+          "maximumClearance": 0.06369644664745563
+        },
+        {
+          "label": "Male summer",
+          "width": 568,
+          "height": 320,
+          "sha": "978151309fb37115ed2de6fed155df3cd4db925b8aae9a98a478206a17e89c06",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 0,
+          "worstZone": 1.5816582428870978,
+          "minimumClearance": -0.0018396794184974002,
+          "maximumClearance": 0.07322113713171864
+        },
+        {
+          "label": "Same male winter",
+          "width": 568,
+          "height": 320,
+          "sha": "978151309fb37115ed2de6fed155df3cd4db925b8aae9a98a478206a17e89c06",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 1,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "frames": 19,
+          "violations": 0,
+          "worstZone": 1.5816582428870978,
+          "minimumClearance": -0.0018396794184974002,
+          "maximumClearance": 0.07322113713171864
+        },
+        {
+          "label": "Female summer",
+          "width": 568,
+          "height": 320,
+          "sha": "978151309fb37115ed2de6fed155df3cd4db925b8aae9a98a478206a17e89c06",
+          "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+          "age": 2.5,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.5,
+          "score": 84,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 24,
+          "frames": 19,
+          "violations": 0,
+          "worstZone": 1.5836214549204333,
+          "minimumClearance": -0.0018197365440410923,
+          "maximumClearance": 0.06014142521625196
+        },
+        {
+          "label": "Juvenile summer",
+          "width": 568,
+          "height": 320,
+          "sha": "978151309fb37115ed2de6fed155df3cd4db925b8aae9a98a478206a17e89c06",
+          "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "age": 0.2,
+          "sex": "Female",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 0.8,
+          "score": 52,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 30,
+          "frames": 19,
+          "violations": 0,
+          "worstZone": 1.5836236629501397,
+          "minimumClearance": -0.001233936878446737,
+          "maximumClearance": 0.06369644664745563
+        }
+      ]
+    },
+    {
+      "name": "hare-v8-route",
+      "frames": 72,
+      "violations": 0,
+      "maxZoneP99": 1.5816580837368204,
+      "cases": [
+        {
+          "label": "Male summer",
+          "width": 844,
+          "height": 390,
+          "sha": "978151309fb37115ed2de6fed155df3cd4db925b8aae9a98a478206a17e89c06",
+          "identity": "abababababababababababababababab",
+          "age": 2.5,
+          "sex": "Male",
+          "month": 6,
+          "coat": "Natural",
+          "weightKg": 1.2,
+          "score": 69,
+          "actualTerrain": true,
+          "position": {
+            "x": 0,
+            "z": -10
+          },
+          "reviewOnly": true,
+          "steps": 26,
+          "physicalRoute": true,
+          "route": [
+            {
+              "x": 0,
+              "z": -10
+            },
+            {
+              "x": 6,
+              "z": -10
+            }
+          ],
+          "travel": 4.079999999999998,
+          "frames": 19,
+          "violations": 0,
+          "worstZone": 1.5816580837368204,
+          "minimumClearance": -0.0018378131316010154,
+          "maximumClearance": 0.07320800359643936
+        }
+      ]
+    }
+  ]
+}

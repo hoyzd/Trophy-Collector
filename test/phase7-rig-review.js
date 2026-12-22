@@ -2,7 +2,7 @@ import * as T from "../vendor/three.module.min.js";
 // Measure actual deformed browser vertex positions, not clip metadata.
 // Every topology edge is counted once. Small near-zero edges are ignored
 // only by the same absolute/relative scale rule as the CPU donor review.
-export function makeEdgeProbe(mesh){
+export function makeEdgeProbe(mesh,{diagnostics=false}={}){
  const geometry=mesh.geometry,pos=geometry.attributes.position,index=geometry.index;
  if(!pos||!index||index.count%3)throw Error("Missing indexed candidate surface");
  geometry.computeBoundingBox();
@@ -32,12 +32,14 @@ export function makeEdgeProbe(mesh){
  return ()=>{
   mesh.skeleton?.update();
   for(let i=0;i<pos.count;i++){mesh.getVertexPosition(i,a);positions.set([a.x,a.y,a.z],i*3);}
-  const all=[],zones={hindLimb:[],foreLimb:[],head:[],body:[]};
+  const all=[],zones={hindLimb:[],foreLimb:[],head:[],body:[]},zoneEdges=diagnostics?{hindLimb:[],foreLimb:[],head:[],body:[]}:null;
   for(const e of edges.values()){
    const d=Math.hypot(...[0,1,2].map(k=>positions[e.lo*3+k]-positions[e.hi*3+k]));
-   const r=Math.max(d/e.rest,e.rest/Math.max(1e-9,d));all.push(r);zones[e.zone].push(r);
+   const r=Math.max(d/e.rest,e.rest/Math.max(1e-9,d));all.push(r);zones[e.zone].push(r);if(zoneEdges)zoneEdges[e.zone].push({e,r});
   }
   const edgeStretchP99=percentile(all),zoneStretchP99=Object.fromEntries(Object.entries(zones).map(([name,values])=>[name,percentile(values)]));
-  return {edgeStretchP99,zoneStretchP99,edges:edges.size,requiresRepair:edgeStretchP99>1.6||Object.values(zoneStretchP99).some(v=>v>1.6)};
+  const requiresRepair=edgeStretchP99>1.6||Object.values(zoneStretchP99).some(v=>v>1.6);
+  const detail={};if(zoneEdges&&requiresRepair)for(const [zone,v] of Object.entries(zoneEdges)){if(zoneStretchP99[zone]<=1.6||!v.length)continue;v.sort((a,b)=>a.r-b.r);for(const [k,row] of v.slice(Math.max(0,Math.floor((v.length-1)*.99)-2),Math.floor((v.length-1)*.99)+3).entries()){restPos(row.e.lo,a);restPos(row.e.hi,b);(detail[zone]??=[]).push({ratio:row.r,edge:row.e.rest,midpoint:a.clone().add(b).multiplyScalar(.5).toArray(),vertices:[row.e.lo,row.e.hi]});}}
+  return {edgeStretchP99,zoneStretchP99,edges:edges.size,requiresRepair,...(diagnostics?{diagnosticEdges:detail}:{})};
  };
 }
