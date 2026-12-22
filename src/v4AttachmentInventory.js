@@ -22,7 +22,15 @@ export const gameAttachments=Object.freeze(Object.fromEntries([
  define("woodland-field-arrow","arrow","Woodland field arrow", [9],190,0,{focus:2,agility:-1}),
  define("woodland-trail-arrow","arrow","Woodland trail arrow", [9],240,100,{agility:2,focus:-1}),
  define("timber-field-bolt","bolt","Timber field bolt", [10],210,350,{focus:2,comfort:-1}),
- define("timber-trail-bolt","bolt","Timber trail bolt", [10],280,500,{comfort:2,focus:-1})
+ define("timber-trail-bolt","bolt","Timber trail bolt", [10],280,500,{comfort:2,focus:-1}),
+ define("willow-field-grip","grip","Willow field", [11],210,0,{comfort:2,focus:-1}),
+ define("willow-trail-grip","grip","Willow trail", [11],250,100,{agility:2,comfort:-1}),
+ define("heritage-field-grip","grip","Heritage field", [12],260,200,{focus:2,agility:-1}),
+ define("heritage-trail-grip","grip","Heritage trail", [12],300,300,{comfort:2,focus:-1}),
+ define("willow-string","string","Willow series", [11],220,0,{comfort:2,agility:-1}),
+ define("heritage-string","string","Heritage series", [12],260,200,{agility:2,comfort:-1}),
+ define("traditional-field-arrow","arrow","Traditional field arrow", [11,12],180,0,{focus:2,agility:-1}),
+ define("traditional-trail-arrow","arrow","Traditional trail arrow", [11,12],240,250,{agility:2,focus:-1})
 ].map(item=>[item.id,item])));
 const keys=Object.freeze(["focus","agility","comfort"]);
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
@@ -106,6 +114,10 @@ const art=Object.freeze({
  "timber-string":{color:0xa7bbc9},"timber-field-string":{color:0x8c6953},
  "woodland-field-arrow":{color:0x4f655b},"woodland-trail-arrow":{color:0xb68b5b},
  "timber-field-bolt":{color:0x657c83},"timber-trail-bolt":{color:0x976746},
+ "willow-field-grip":{color:0x765947,style:1},"willow-trail-grip":{color:0x56645a,style:2},
+ "heritage-field-grip":{color:0x6e4832,style:1},"heritage-trail-grip":{color:0x46423b,style:2},
+ "willow-string":{color:0x9dbaaf},"heritage-string":{color:0xb29b82},
+ "traditional-field-arrow":{color:0x7f6d4f},"traditional-trail-arrow":{color:0x536e62},
  "field-grip":{color:0x48514a},
  "scout-field-stock":{color:0x76523d},"scout-travel-stock":{color:0x4f5e5e},
  "meridian-field-stock":{color:0x68533c},"meridian-trail-stock":{color:0x536154}

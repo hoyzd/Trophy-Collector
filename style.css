@@ -2130,7 +2130,7 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 }
 
 /* The rendered virtual archery sight owns the aiming image at full draw. */
-#field[data-archery-sight] #reticle {display:none}
+#field[data-archery-sight="compound"] #reticle,#field[data-archery-sight="crossbow"] #reticle {display:none}
 
 /* Shared compact workshop carousel. Text signs accompany color differences. */
 .partWorkspace .opticCard{flex-basis:166px}

@@ -35,3 +35,13 @@ test("preview compares the complete loadout using the same bounded gameplay calc
  assert.equal(commitAttachment(a,9,"grip","woodland-soft-grip","equip"),true);
  assert.equal(handlingComparison(view)[2].candidate,Math.round(attachmentGameplay(a,9).recovery*100));
 });
+
+test("traditional bows participate in the same workshop without sharing model-exclusive grips",()=>{
+ const a=fresh().freeHunt;a.xp=4000;a.credits=20000;assert.ok(buy(a,11));assert.ok(buy(a,12));
+ assert.deepEqual(partCategories(a,11).map(c=>c.id),["part:grip","part:string","part:arrow"]);
+ assert.equal(commitAttachment(a,11,"grip","willow-field-grip","buy"),true);
+ assert.equal(commitAttachment(a,12,"grip","willow-field-grip","equip"),false);
+ assert.equal(commitAttachment(a,11,"arrow","traditional-field-arrow","buy"),true);
+ assert.equal(commitAttachment(a,12,"arrow","traditional-field-arrow","equip"),true);
+ assert.equal(partView(a,12,"part:arrow").current.id,"traditional-field-arrow");
+});
