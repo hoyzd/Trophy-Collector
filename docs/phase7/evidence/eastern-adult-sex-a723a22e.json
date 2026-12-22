@@ -1,0 +1,20 @@
+{
+  "report": {
+    "Male": {
+      "id": "abababababababababababababababab",
+      "lengthM": 1.1827455516448722,
+      "heightM": 0.9180455372615923,
+      "joints": 34,
+      "path": "dev/model-intake/phase7-eastern-turkey/candidates/eastern-wild-turkey.glb"
+    },
+    "Female": {
+      "id": "abababababababababababababababab",
+      "lengthM": 0.8566681707196743,
+      "heightM": 0.7154239063325465,
+      "joints": 31,
+      "path": "dev/model-intake/phase7-eastern-turkey/candidates/eastern-turkey-hen.glb"
+    }
+  },
+  "reviewOnly": true,
+  "releaseReady": false
+}

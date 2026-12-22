@@ -131,3 +131,51 @@ export function auditEasternAgeSequence({report,youngIdentity,oldIdentity,youngC
   young:{months:youngIdentity.months,measurement:young.measurement},old:{months:oldIdentity.months,measurement:old.measurement},
   vertexCounts:{...report.young.counts},attachmentMm,score:null,rarity:null,cohortEligibleForCalibration:false,reviewOnly:true,releaseAuthorized:false};
 }
+
+// Sex comparison uses the same fixture seed/DNA only as a controlled model
+// reference across two DISTINCT sex cohorts; it is not a persistent living
+// animal changing sex. Exact adult candidate source is verified separately.
+function pairedAdultCandidates({male,female,sourceCommit,assetShaBySex,measurementReportSha256,visualStatus}={}){
+ const validCandidate=(p,expected)=>p&&p.sex===expected&&p.reviewOnly===true&&p.releaseReady===false&&
+  p.months===36&&validDNA(p.dna)&&text(p.path)&&p.score==null&&p.trophyScore==null&&p.rarity===null;
+ if(!validCandidate(male,"Male")||!validCandidate(female,"Female")||male.dna!==female.dna||male.path===female.path||
+    !sha(sourceCommit)||!sha256(assetShaBySex?.Male)||!sha256(assetShaBySex?.Female)||assetShaBySex.Male===assetShaBySex.Female||
+    !sha256(measurementReportSha256)||!["unreviewed","rejected","partial-review"].includes(visualStatus))return false;
+ return true;
+}
+export function auditEasternSexGeometry(args={}){
+ const species="Eastern wild turkey",fail=r=>unsupported(species,r);
+ const {male,female,report,sourceCommit,assetShaBySex,measurementReportSha256,visualStatus}=args;
+ if(!pairedAdultCandidates(args)||!seed(male.id)||male.id!==female.id||report?.reviewOnly!==true||report.releaseReady!==false)return fail("missing-exact-adult-sex-cohort");
+ const a=report.report?.Male,b=report.report?.Female;
+ if(!a||!b||a.id!==male.id||b.id!==female.id||a.path!==male.path||b.path!==female.path||
+    ![a.lengthM,a.heightM,b.lengthM,b.heightM].every(positive)||!natural(a.joints)||!natural(b.joints)||a.joints<1||b.joints<1||
+    !(b.lengthM<a.lengthM&&b.heightM<a.heightM))return fail("male-female-model-geometry-mismatch");
+ const row=x=>({lengthExtentCm:Math.round(x.lengthM*1000)/10,heightExtentCm:Math.round(x.heightM*1000)/10,joints:x.joints});
+ // Browser comparison samples approximate skinned AABB extents in Idle
+ // pose. These include visible feathers/appendages, not exact animal body
+ // length, wingspan, anatomical measurement, weight or trophy points.
+ return {species,supported:true,sourceCommit,assetShaBySex,measurementReportSha256,visualStatus,
+  templateIdentity:male.id,cohortAgeMonths:36,method:"sampled-folded-skinned-model-bounds-v1",male:row(a),female:row(b),
+  score:null,rarity:null,cohortEligibleForCalibration:false,reviewOnly:true,releaseAuthorized:false};
+}
+export function auditDuskyGrouseDisplayGeometry(args={}){
+ const species="Dusky grouse",fail=r=>unsupported(species,r);
+ const {male,female,report,sourceCommit,assetShaBySex,measurementReportSha256,visualStatus}=args;
+ if(!pairedAdultCandidates(args)||!seed(male.identity)||male.identity!==female.identity||
+    male.id!=="dusky-grouse-male"||female.id!=="dusky-grouse-female"||!Array.isArray(report)||report.length!==2)
+  return fail("missing-exact-adult-sex-cohort");
+ const a=report.find(x=>x.id===male.id),b=report.find(x=>x.id===female.id);
+ if(!a||!b||a.identity!==male.identity||b.identity!==female.identity||a.reviewOnly!==true||b.reviewOnly!==true||
+    !positive(a.wingspan)||!positive(b.wingspan)||a.wingspan<.45||b.wingspan<.45||
+    !positive(a.hide)||!positive(a.reveal)||!(a.reveal>a.hide*40)||b.hide!==null||b.reveal!==null)
+  return fail("exact-skinned-flight-or-sex-display-check-failed");
+ // Technical thresholds match the independent actual model review. Wings
+ // are measured in the Glide pose; display-sac extents use skinned vertex
+ // bounds, not anatomical volume or a real trophy scoring convention.
+ return {species,supported:true,sourceCommit,assetShaBySex,measurementReportSha256,visualStatus,templateIdentity:male.identity,cohortAgeMonths:36,
+  method:"skinned-model-glide-and-display-extents-v1",male:{glideSpanCm:Math.round(a.wingspan*1000)/10,
+    foldedSacExtentMm:Math.round(a.hide*10000)/10,displaySacExtentMm:Math.round(a.reveal*10000)/10},
+  female:{glideSpanCm:Math.round(b.wingspan*1000)/10,foldedSacExtentMm:null,displaySacExtentMm:null},
+  score:null,rarity:null,cohortEligibleForCalibration:false,reviewOnly:true,releaseAuthorized:false};
+}

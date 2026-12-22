@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
-import {candidateMeasurementMethods,inspectCandidateDonorBounds,inspectIndividualMeasurement,inspectEasternAppendageMeasurement,auditCandidateRarityCalibration,auditEasternAgeSequence} from "../planning/v4SpeciesMeasurementReadiness.js";
+import {candidateMeasurementMethods,inspectCandidateDonorBounds,inspectIndividualMeasurement,inspectEasternAppendageMeasurement,auditCandidateRarityCalibration,auditEasternAgeSequence,auditEasternSexGeometry,auditDuskyGrouseDisplayGeometry} from "../planning/v4SpeciesMeasurementReadiness.js";
 import {genome} from "../src/dna.js";
 import {trophyRarities,trophyScoreCutoffs} from "../src/genetics.js";
 const id="1".repeat(32),commit="a".repeat(40),hex="a".repeat(64);
@@ -131,7 +131,7 @@ test("paired Eastern same-individual age report checks exact candidate/source ha
  const fixture=m=>({m:{identity:youngIdentity.seed,actualModelLengthsM:{Beard:m,SpurL:m/8,SpurR:m/9},reviewOnly:true,trophyScore:null,rarity:null},counts:{Beard:50,SpurL:24,SpurR:24}});
  const report=exact?JSON.parse(exact):{young:fixture(.18),old:fixture(.25)};
  const args={report,youngIdentity,oldIdentity,youngCandidate,oldCandidate,bodyVersion:"eastern-adult-male-review-v1",
-  sourceCommit:process.env.PHASE7_EASTERN_SOURCE_COMMIT??(pinned?"fc73da8ca2c6d7915429fa1c9079c9001956c416":commit),candidateSha256:process.env.PHASE7_EASTERN_CANDIDATE_SHA??(pinned?"73e2320aa25b212b74786e3d559b2f8bfbda69433f76fad620ded6dfcd781b27":hex),
+  sourceCommit:process.env.PHASE7_EASTERN_SOURCE_COMMIT??(pinned?"a93687bd01a96bae6ae4f428616f11f2fa878356":commit),candidateSha256:process.env.PHASE7_EASTERN_CANDIDATE_SHA??(pinned?"ebb45857100598a558189cb200c47fe92a0dc5ccb1c5ab25aed3a5ae502e0ce7":hex),
   measurementReportSha256:process.env.PHASE7_EASTERN_MEASUREMENT_SHA??(pinned?"baed2f9faca3f130270466a39e513e9a45b821b5284c74215417111133b78fd2":hex),visualStatus:process.env.PHASE7_EASTERN_VISUAL_STATUS??(exact?"partial-review":"unreviewed")};
  if(exact)assert.equal(createHash("sha256").update(exact).digest("hex"),args.measurementReportSha256);
  const r=auditEasternAgeSequence(args);assert.equal(r.supported,true,JSON.stringify(r));assert.equal(r.score,null);assert.equal(r.rarity,null);assert.equal(r.releaseAuthorized,false);assert.equal(r.visualStatus,args.visualStatus);
@@ -149,4 +149,41 @@ test("paired Eastern same-individual age report checks exact candidate/source ha
   assert.equal(auditEasternAgeSequence({...args,report:noAttachment}).supported,false);
  }
  if(exact)console.log("Exact Eastern paired measured geometry",JSON.stringify({young:r.young,old:r.old,vertexCounts:r.vertexCounts,attachmentMm:r.attachmentMm,visualStatus:r.visualStatus}));
+});
+
+test("actual Eastern male/hen folded sampled extents are separate adult sex cohorts, not the same living animal changing sex",async t=>{
+ let mod;
+ try{mod=await import("../dev/model-intake/phase7-eastern-turkey/hen_variant.mjs");}catch(err){if(err.code==="ERR_MODULE_NOT_FOUND"){t.skip("Independent hen review module absent");return;}throw err;}
+ const identity={seed:"ab".repeat(16),dna:"aa".repeat(46),months:36,condition:1};
+ const male=mod.reviewEasternAdult({...identity,sex:"Male"}),female=mod.reviewEasternAdult({...identity,sex:"Female"});
+ assert.ok(male&&female);assert.equal(mod.reviewEasternAdult({...identity,sex:"Female",months:3}),null);
+ let raw=process.env.PHASE7_EASTERN_SEX_REPORT;
+ if(!raw)try{raw=await readFile(new URL("../docs/phase7/evidence/eastern-adult-sex-a723a22e.json",import.meta.url),"utf8");}catch(err){if(err.code==="ENOENT"){t.skip("Exact adult sex browser report absent");return;}throw err;}
+ const reportSha=createHash("sha256").update(raw).digest("hex");assert.equal(reportSha,"49352dca9a58a22c24ae073ff886f6215247f401e2f9f267c52b84079e132246");
+ const args={male,female,report:JSON.parse(raw),sourceCommit:"a723a22ec9077dfb848a3ce2fef02fa0d361f06f",
+  assetShaBySex:{Male:"ebb45857100598a558189cb200c47fe92a0dc5ccb1c5ab25aed3a5ae502e0ce7",Female:"29578f875051768c781c2f6259466df907b25b5072deba79704d34d74538e643"},
+  measurementReportSha256:reportSha,visualStatus:"partial-review"};
+ const r=auditEasternSexGeometry(args);assert.equal(r.supported,true,JSON.stringify(r));assert.equal(r.score,null);assert.equal(r.rarity,null);
+ assert.deepEqual(r.male,{lengthExtentCm:118.3,heightExtentCm:91.8,joints:34});
+ assert.deepEqual(r.female,{lengthExtentCm:85.7,heightExtentCm:71.5,joints:31});
+ assert.equal(r.releaseAuthorized,false);assert.equal(r.method,"sampled-folded-skinned-model-bounds-v1");
+ assert.equal(auditEasternSexGeometry({...args,female:male}).supported,false);
+ assert.equal(auditEasternSexGeometry({...args,visualStatus:"approved"}).supported,false);
+});
+test("actual original Dusky sex-specific skinned glide spans and male display extent, no invented female display or score",async t=>{
+ let mod;
+ try{mod=await import("../dev/model-intake/phase7-dusky-grouse/adult_variant.mjs");}catch(err){if(err.code==="ERR_MODULE_NOT_FOUND"){t.skip("Independent Dusky review module absent");return;}throw err;}
+ const identity={seed:"ab".repeat(16),dna:"aa".repeat(46),months:36,condition:1};
+ const male=mod.reviewDuskyAdult({...identity,sex:"Male"}),female=mod.reviewDuskyAdult({...identity,sex:"Female"});
+ assert.ok(male&&female);assert.equal(mod.reviewDuskyAdult({...identity,sex:"Male",months:1}),null);
+ let raw=process.env.PHASE7_DUSKY_SEX_REPORT;
+ if(!raw)try{raw=await readFile(new URL("../docs/phase7/evidence/dusky-adult-sex-a723a22e.json",import.meta.url),"utf8");}catch(err){if(err.code==="ENOENT"){t.skip("Exact Dusky browser report absent");return;}throw err;}
+ const reportSha=createHash("sha256").update(raw).digest("hex");assert.equal(reportSha,"aeb9aca3b8ff6edcbace7ae6d249f90340fe37320c2467a247f92ac7f6000076");
+ const args={male,female,report:JSON.parse(raw),sourceCommit:"a723a22ec9077dfb848a3ce2fef02fa0d361f06f",
+  assetShaBySex:{Male:"eb08279463e3fb5387a01ede833c53881ce3b6e83aa5a6b0276ebf7148ff4645",Female:"e168f6e235d283d7b680856ccbb3be3bb51b4082fd9941465dae45941d5e3c32"},
+  measurementReportSha256:reportSha,visualStatus:"partial-review"};
+ const r=auditDuskyGrouseDisplayGeometry(args);assert.equal(r.supported,true,JSON.stringify(r));assert.equal(r.score,null);assert.equal(r.rarity,null);assert.equal(r.releaseAuthorized,false);
+ assert.equal(r.male.glideSpanCm,69.1);assert.equal(r.female.glideSpanCm,63.7);assert.ok(r.male.displaySacExtentMm>r.male.foldedSacExtentMm*40);assert.equal(r.female.displaySacExtentMm,null);
+ const wrong=structuredClone(args.report);wrong[1].reveal=.05;
+ assert.equal(auditDuskyGrouseDisplayGeometry({...args,report:wrong}).supported,false);
 });
