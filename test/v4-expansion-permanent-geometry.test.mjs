@@ -24,3 +24,14 @@ test("independent left and right geometry retains inherited asymmetry and exact 
  assert.deepEqual(expansionPermanentPair("Bighorn sheep",g,{"1":roots[1]}),[]);
  assert.equal(expansionPermanentPart("Wild boar",{side:1,root:[NaN,0,0],length:12}),null);
 });
+
+test("staged sheep crowns taper and flare outside measured temple roots before curling",()=>{
+ for(const name of ["Dall sheep","Bighorn sheep"]){
+  const p=expansionPermanentPart(name,{side:1,root:[-4,13,6],length:75});
+  assert.equal(measure([p]).length,75);
+  assert.ok(boneRadius(p,0)<5.1);
+  assert.ok(p.path[7][2]>p.path[0][2]+4);
+  assert.ok(p.path[7][1]>p.path[0][1]-2);
+  assert.ok(p.path.at(-1)[2]>p.path[0][2]+6);
+ }
+});

@@ -23,7 +23,7 @@ def torso_normal(normal, derivative):
     return (x/length,y/length,z/length) if length else normal
 
 
-def combined_warp(x, minimum, maximum, hip, shoulder, trunk_extra, neck_start=0.75, neck_end=0.9, neck_extra=0.):
+def combined_warp(x, minimum, maximum, hip, shoulder, trunk_extra, neck_start=0.75, neck_end=0.9, neck_extra=0.,tail_end=.17,tail_extra=0.):
     """Add independent, smooth source-space trunk and neck expansion.
 
     The skull beyond neck_end and hindquarters behind hip undergo rigid
@@ -31,4 +31,10 @@ def combined_warp(x, minimum, maximum, hip, shoulder, trunk_extra, neck_start=0.
     """
     body, d_body = torso_warp(x, minimum, maximum, hip, shoulder, trunk_extra)
     neck, d_neck = torso_warp(x, minimum, maximum, neck_start, neck_end, neck_extra)
-    return body + neck - x, d_body + d_neck - 1.
+    # Optionally lengthen a demonstrably distinct short donor tail. This
+    # interval ends before the measured hind feet; the hindquarters move
+    # only under the separate trunk warp.
+    if tail_extra==0:
+        return body+neck-x,d_body+d_neck-1.
+    tail,d_tail=torso_warp(x,minimum,maximum,0,tail_end,tail_extra)
+    return body + neck + tail - 2*x, d_body + d_neck + d_tail - 2.

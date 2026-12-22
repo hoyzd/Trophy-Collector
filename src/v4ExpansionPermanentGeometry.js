@@ -2,8 +2,8 @@
 // The rendered and measured paths must be identical; callers must supply
 // reviewed left/right skull attachment points, not inferred donor horns.
 const shapes=Object.freeze({
- "Bighorn sheep":{kind:"Horn",curl:1.06,radius:.087,flare:.18},
- "Dall sheep":{kind:"Horn",curl:.94,radius:.068,flare:.24},
+ "Bighorn sheep":{kind:"Horn",curl:1.06,radius:.044,flare:.72},
+ "Dall sheep":{kind:"Horn",curl:.94,radius:.037,flare:.91},
  "Mountain goat":{kind:"Horn",curl:0,radius:.054,flare:.10},
  "Wild boar":{kind:"Tusk",curl:0,radius:.080,flare:.27}
 });
@@ -19,7 +19,12 @@ export function expansionPermanentPart(name,{side,root,length,girth=1,curve=1,wi
    // A tapering spiral grows out from the temple, turns behind the skull,
    // drops beside the cheek and hooks forward. Dall is slimmer/flared.
    const a=t*Math.PI*2*s.curl*(.83+.17*curve),r=1-.38*t;
-   return [-r*Math.sin(a),r*Math.cos(a)-1,side*s.flare*width*Math.sin(t*Math.PI*.77)];
+   // Lift and flare out of the actual temple before curling. The
+   // previous nearly planar spiral clipped through the cheeks and its
+   // excessive base radius produced featureless donut-like crowns.
+   const lift=t<.36?.25*Math.sin(Math.PI*t/.36):0;
+   const seat=(1-Math.exp(-t*12))*(1-.16*t);
+   return [-r*Math.sin(a),r*Math.cos(a)-1+lift,side*s.flare*width*seat];
   }
   if(name==="Mountain goat")return [-.29*curve*t*t,t,side*s.flare*width*t];
   // Boar canine first exits outward from the jaw and then sweeps upward.

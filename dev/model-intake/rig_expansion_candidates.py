@@ -35,15 +35,16 @@ def factory(row,cfg):
         normals=[(z,y,-x) for x,y,z in normals]
         extra=cfg.get('torsoLengthExtra',0.)
         neck_extra=cfg.get('neckLengthExtra',0.)
+        tail_extra=cfg.get('tailLengthExtra',0.)
         neck_start,neck_end=cfg.get('neckWarpCells',[36,43])
         xmin,xmax=(lo[2]-mid)*scale,(hi[2]-mid)*scale
         if cfg.get("neutralForeleg"):
             points,normals=map(list,zip(*(neutral_foreleg(p,n,xmin,xmax,cfg['height'],half*scale,cfg['neutralForeleg']) for p,n in zip(points,normals))))
         def warp(x):
             return combined_warp(x,xmin,xmax,(cfg['hind'][0][0]+.5)/48,(cfg['fore'][0][0]+.5)/48,extra,
-                (neck_start+.5)/48,(neck_end+.5)/48,neck_extra)
+                (neck_start+.5)/48,(neck_end+.5)/48,neck_extra,cfg.get('tailWarpEndCell',8)/48,tail_extra)
         original_x={}
-        if extra or neck_extra:
+        if extra or neck_extra or tail_extra:
             adjusted=[]
             for (x,y,z),normal in zip(points,normals):
                 new_x,derivative=warp(x)
@@ -134,7 +135,7 @@ def factory(row,cfg):
         mat=src['materials'][primitive.get('material',0)]
         mat['pbrMetallicRoughness'].update(metallicFactor=0,roughnessFactor=.86)
         if 'normalTexture' in mat:mat['normalTexture']['scale']=.65
-        src['asset']['extras']={'source':row['source'],'creator':'Mint','license':'CC0-1.0','sourceSha256':row['sha256'],'review':'PROVISIONAL: NOT FOR LIVE GAME','style':cfg['style'],'torsoLengthExtra':extra,'neckLengthExtra':neck_extra,'neutralForeleg':bool(cfg.get('neutralForeleg'))}
+        src['asset']['extras']={'source':row['source'],'creator':'Mint','license':'CC0-1.0','sourceSha256':row['sha256'],'review':'PROVISIONAL: NOT FOR LIVE GAME','style':cfg['style'],'torsoLengthExtra':extra,'neckLengthExtra':neck_extra,'tailLengthExtra':tail_extra,'neutralForeleg':bool(cfg.get('neutralForeleg'))}
         return points,normals,uvs,tris,weights,[1024,512,512],mat
     return build
 results=[]

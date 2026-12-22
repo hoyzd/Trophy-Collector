@@ -1210,5 +1210,151 @@
       "Source shows crouched limbs; inspect separate hop motion rather than substitute snowshoe hare",
       "Publisher reports two zero-area triangles; remove only validated degenerate geometry"
     ]
+  },
+  "jaguar": {
+    "height": 0.8,
+    "spine": [
+      22,
+      10
+    ],
+    "neck": [
+      32,
+      7
+    ],
+    "head": [
+      40,
+      4
+    ],
+    "hind": [
+      [
+        12,
+        13
+      ],
+      [
+        11,
+        18
+      ],
+      [
+        13,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        32,
+        13
+      ],
+      [
+        33,
+        18
+      ],
+      [
+        34,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        8,
+        10
+      ],
+      [
+        4,
+        16
+      ],
+      [
+        1,
+        18
+      ]
+    ],
+    "headStart": 36,
+    "ear": [
+      40,
+      1
+    ],
+    "width": 0.62,
+    "style": "feline",
+    "gaitScale": 0.58,
+    "runGain": 0.76,
+    "blockers": [
+      "Review muscular jaguar head and rosettes rather than leopard substitution",
+      "Natural gallop, coat and juvenile shape require visual review"
+    ],
+    "torsoLengthExtra": 0.12
+  },
+  "dingo": {
+    "height": 0.69,
+    "spine": [
+      22,
+      11
+    ],
+    "neck": [
+      33,
+      7
+    ],
+    "head": [
+      40,
+      5
+    ],
+    "hind": [
+      [
+        13,
+        12
+      ],
+      [
+        10,
+        18
+      ],
+      [
+        11,
+        23
+      ]
+    ],
+    "fore": [
+      [
+        31,
+        12
+      ],
+      [
+        32,
+        18
+      ],
+      [
+        33,
+        23
+      ]
+    ],
+    "legStart": 15,
+    "tail": [
+      [
+        10,
+        8
+      ],
+      [
+        4,
+        9
+      ],
+      [
+        1,
+        9
+      ]
+    ],
+    "headStart": 36,
+    "ear": [
+      40,
+      2
+    ],
+    "width": 0.57,
+    "style": "canid",
+    "gaitScale": 0.6,
+    "runGain": 0.78,
+    "blockers": [
+      "Review distinct naturally erect ear/long tail silhouette and gait",
+      "No substitute wolf or domestic dog body"
+    ],
+    "torsoLengthExtra": 0.16,
+    "tailLengthExtra": 0.12,
+    "tailWarpEndCell": 7.7
   }
 }

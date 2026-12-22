@@ -253,5 +253,35 @@
     "groupMax": 1,
     "status": "unreviewed-source",
     "sha256": "039dadfc80652ddc8789448fe3093eb67927826b4ffdce66d335d72a2cb677da"
+  },
+  {
+    "species": "Jaguar",
+    "slug": "jaguar",
+    "source": "https://mint.gg/free-3d-models/jaguar",
+    "url": "https://cdn.mint.gg/owned-artifacts/bc51d8ed15dcd010f76042e84dad031a0c0334798d86a713e254075467f6bcf4",
+    "artifact": "bc51d8ed15dcd010f76042e84dad031a0c0334798d86a713e254075467f6bcf4",
+    "license": "CC0-1.0",
+    "rigFamily": "feline",
+    "massKg": 80,
+    "lifespanYears": 16,
+    "trophyCm": 0,
+    "groupMax": 1,
+    "status": "unreviewed-source",
+    "sha256": "e21007aad53f211114313d8bcf588f81ffa4d952cf3e8ec18be437a1ae7200e4"
+  },
+  {
+    "species": "Dingo",
+    "slug": "dingo",
+    "source": "https://mint.gg/free-3d-models/dingo",
+    "url": "https://cdn.mint.gg/owned-artifacts/0f222a04912219f1ff7b0bd6c2c9ee7a4cd67ced1226683f716c32e0e47a233b",
+    "artifact": "0f222a04912219f1ff7b0bd6c2c9ee7a4cd67ced1226683f716c32e0e47a233b",
+    "license": "CC0-1.0",
+    "rigFamily": "canid",
+    "massKg": 18,
+    "lifespanYears": 12,
+    "trophyCm": 0,
+    "groupMax": 5,
+    "status": "unreviewed-source",
+    "sha256": "42483c573e89e3af14de3a7cf824c7ce5c75429df95deb2b07f62dc8a4509a2b"
   }
 ]
