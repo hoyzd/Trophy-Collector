@@ -57,7 +57,7 @@ function fixture(){
    const trophy=region+".g"+gate;gates.push({contracts,trophy});
    chapters.push({trophy:{id:trophy}});
    // synthetic fixture for testing arithmetic only, not campaign/review evidence
-   trophyProfiles[trophy]={id:trophy,region:regionSlot(region),requiredClass:"rifle",reward:100,xp:50};
+   trophyProfiles[trophy]={id:trophy,region:regionSlot(region),requiredClass:"rifle",permittedModels:[0],reward:100,xp:50};
   }
   drafts.push({definition:{id:region,gates},jobs});catalog.push({id:region,chapters});
  }
@@ -77,6 +77,18 @@ test("900 assignments use strict chapter order; no own reward or later reward pa
  assert.deepEqual(blocked.rows[18].reasons,["xp-locked"]);
  assert.equal(blocked.rows[19].conditional,true);
  assert.equal(blocked.ready,false);
+});
+test("a trophy requires only its permitted model subset, never a cheaper same-class substitution",()=>{
+ const f=fixture(),id=f.drafts[0].definition.gates[0].trophy;
+ f.trophyProfiles[id].permittedModels=[1];
+ const blocked=auditCampaignEconomy(f);
+ assert.equal(blocked.economicallyReachablePrefix,8);
+ assert.deepEqual(blocked.rows[8].reasons,["xp-locked"]);
+ assert.equal(blocked.rows[8].model,null);
+ f.trophyProfiles[id].permittedModels=[marsh]; // not a model of the required class
+ const incompatible=auditCampaignEconomy(f);
+ assert.deepEqual(incompatible.rows[8].reasons,["unbound-trophy-profile"]);
+ assert.equal(incompatible.rows[8].reward,0);
 });
 test("unbound trophies contribute no invented rewards and malformed identities are rejected",()=>{
  const f=fixture();delete f.trophyProfiles[f.drafts[0].definition.gates[0].trophy];

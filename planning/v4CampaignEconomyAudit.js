@@ -81,7 +81,9 @@ function checkedDraft(draft,id,seen){
  return flat;
 }
 
-// Audit all authored milestones in canonical sequence. The prefix is an
+// Audit all authored milestones in canonical sequence. A trophy profile must also declare explicit permitted model IDs, a nonempty
+// subset of both the current class mapping and the canonical runtime class.
+// The prefix is an
 // equipment-and-economy witness ONLY, not proof of gameplay availability.
 // Beyond the first blocker, later rows report a conditional lower-bound
 // projection (regular rewards assuming preceding jobs were resolved; missing
@@ -95,20 +97,26 @@ export function auditCampaignEconomy({drafts,catalog,trophyProfiles={},modelsByC
  let wallet=fresh().freeHunt,reachablePrefix=0,spent=0,earned=0,earnedXP=0,open=true;
  const rows=[];
  for(const step of steps){
-  let requirement=step.requiredClass,reward=step.reward,xp=step.xp,profileMissing=false;
+  let requirement=step.requiredClass,reward=step.reward,xp=step.xp,profileMissing=false,stepModels=modelsByClass;
   if(step.kind==="trophy"){
    const authored=byCatalog.get(step.region)?.chapters?.[step.gate]?.trophy;
    if(authored?.id!==step.id)throw Error("Mismatched trophy: "+step.id);
    const p=own(trophyProfiles,step.id)?trophyProfiles[step.id]:null;
    // Do not infer a trophy class from the chapter series or invent payout.
    requirement=authored.requiredClass??p?.requiredClass??null;
+   const declared=own(modelsByClass,p?.requiredClass)?modelsByClass[p.requiredClass]:null;
+   const liveClasses=expansionWeaponModels(),canonical=own(liveClasses,p?.requiredClass)?liveClasses[p.requiredClass]:null;
+   const permitted=p?.permittedModels;
    const profileOk=p?.id===step.id&&p.region===regionSlot(step.region)&&validText(p.requiredClass)&&
-     (!authored.requiredClass||authored.requiredClass===p.requiredClass)&&natural(p.reward)&&natural(p.xp);
+     (!authored.requiredClass||authored.requiredClass===p.requiredClass)&&natural(p.reward)&&natural(p.xp)&&
+     Array.isArray(permitted)&&permitted.length>0&&new Set(permitted).size===permitted.length&&permitted.every(natural)&&
+     Array.isArray(declared)&&Array.isArray(canonical)&&permitted.every(id=>declared.includes(id)&&canonical.includes(id));
    profileMissing=!profileOk;
+   if(profileOk)stepModels={...modelsByClass,[p.requiredClass]:permitted.slice()};
    reward=profileOk?p.reward:0;xp=profileOk?p.xp:0;
   }
   const before={credits:wallet.credits,xp:wallet.xp};
-  const result=auditGearAtContract(wallet,requirement,{region:step.region,completedGates:step.gate,modelsByClass});
+  const result=auditGearAtContract(wallet,requirement,{region:step.region,completedGates:step.gate,modelsByClass:stepModels});
   const reasons=[...(profileMissing?["unbound-trophy-profile"]:[]),...(!result.ok?[result.reason]:[])];
   const conditional=!open;
   if(reasons.length)open=false;
