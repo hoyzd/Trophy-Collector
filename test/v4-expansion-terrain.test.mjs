@@ -74,3 +74,23 @@ test("staged channels, lakes and marshes use bounded physical shoreline geometry
  }
  assert.deepEqual([...kinds].sort(),["channel","lake","marsh"]);
 });
+
+
+test("Colorado atlas benchmark has real dry valley, enclosing relief and connected tarn",()=>{
+ const p=expansionSite("colorado",0);
+ assert.equal(p.name,"Aspen draw");
+ assert.equal(p.water.kind,"lake");
+ assert.equal(expansionHeight(p,0,0),0);
+ for(let d=0;d<=100;d+=2)assert.equal(expansionWater(p,0,-d),false);
+ assert.equal(expansionWater(p,p.water.x,p.water.z),true);
+ assert.equal(expansionHeight(p,p.water.x,p.water.z),0);
+ for(const d of [55,75,100]){
+  const floor=expansionHeight(p,0,-d);
+  assert.ok(expansionHeight(p,-60,-d)>floor+3);
+  assert.ok(expansionHeight(p,60,-d)>floor+3);
+ }
+ const b=expansionWaterBoundary(p);
+ assert.equal(b.length,96);
+ assert.ok(b.every(([x,z])=>x>0&&z<-10));
+ for(let i=1;i<=5;i++)assert.equal(expansionSite("colorado",i).water,null);
+});
