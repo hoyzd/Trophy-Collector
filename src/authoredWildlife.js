@@ -5,6 +5,7 @@ import {crown} from "./anatomy.js";
 import {formation} from "./trophy.js";
 import {randomStream} from "./dna.js";
 const {smoothstep,damp,lerp}=T.MathUtils;
+const supportCache=new WeakMap();
 const configs={
  Buffalo:{center:[-.06,.82,0],radii:[.64,.35,.31],stride:.67,lift:.08,rest:.13,graze:.97},
  Bushpig:{center:[-.12,.69,0],radii:[.55,.29,.24],stride:.57,lift:.08,rest:.16,graze:.76},
@@ -103,9 +104,18 @@ export function authoredWildlife(asset,scene,spec,boss,g){
  }
  // Only vertices influenced by feet or the terminal leg chain need to be
  // sampled during normal locomotion. Reuse indices per immutable geometry.
- const indices=mesh.geometry.attributes.skinIndex,weights=mesh.geometry.attributes.skinWeight,feet=new Set(names.map(n=>joint(n+"Foot"))),supports=[];
- for(let i=0;i<weights.count;i++){let k=0;for(let j=1;j<4;j++)if(weights.getComponent(i,j)>weights.getComponent(i,k))k=j;if(feet.has(mesh.skeleton.bones[indices.getComponent(i,k)]))supports.push(i);}
- if(!supports.length)throw Error("Missing planted foot surface");
+ let supports=supportCache.get(mesh.geometry);
+ if(!supports){
+  const indices=mesh.geometry.attributes.skinIndex,weights=mesh.geometry.attributes.skinWeight;
+  const feet=new Set(names.map(n=>mesh.skeleton.bones.indexOf(joint(n+"Foot"))));
+  supports=[];
+  for(let i=0;i<weights.count;i++){
+   let k=0;for(let j=1;j<4;j++)if(weights.getComponent(i,j)>weights.getComponent(i,k))k=j;
+   if(feet.has(indices.getComponent(i,k)))supports.push(i);
+  }
+  if(!supports.length)throw Error("Missing planted foot surface");
+  supportCache.set(mesh.geometry,supports);
+ }
  const rest=spine.position.y;
  let phase=0,movement=0,feeding=0,bedding=0,alert=0,disposed=false;
  function fieldPose(a,dt,trail,t,height){
@@ -117,11 +127,12 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   const prior=phase;phase+=speed*dt/Math.max(.22,stride*length);const wave=phase*Math.PI*2,clock=t+(a.phase||0);
   const dip=movement*.022*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+(bird?.09:.025)*feeding;
   spine.position.y=rest-dip;
+  const contacts=[];
   for(const [i,leg] of legs.entries()){
    const delay=bird?i*.5:lerp(i/4,[0,.32,.14,.46][i],run);
    if(movement>.0001||dip>.0001)leg.solve((phase+1-delay)%1,movement,dip,stride,stance,cfg.lift+run*(bird?.12:.06));
    else{for(const n of [names[i],names[i]+"Knee",names[i]+"Foot"])joint(n).rotation.set(0,0,0);}
-   if(movement>.05&&Math.floor(phase-delay)!==Math.floor(prior-delay)&&trail?.step)trail.step(a,leg.foot.getWorldPosition(point),t);
+   if(movement>.05&&Math.floor(phase-delay)!==Math.floor(prior-delay)&&trail?.step)contacts.push(leg);
   }
   neck.rotation.z=.014*Math.sin(clock*1.5)-cfg.graze*feeding-.07*bedding+.05*alert;
   head.rotation.z=(bird?.41:.54)*feeding+.016*Math.cos(clock*2)-.04*alert;
@@ -150,6 +161,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   else for(const i of supports){mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);min=Math.min(min,point.y-height(point.x,point.z));}
   if(!Number.isFinite(min))throw Error("Invalid skin grounding");
   root.position.y-=min;root.updateMatrixWorld(true);
+  for(const leg of contacts)trail.step(a,leg.foot.getWorldPosition(point),t);
  }
  root.updateMatrixWorld(true);
  return {root,head,neck,meshes:[mesh],torso,crownRoot,skinZone,fieldPose,collapse:rollRig,dispose(){if(disposed)return;disposed=true;for(const o of crownRoot?.children??[])o.geometry?.dispose();releaseSkin(mesh);root.removeFromParent();}};
