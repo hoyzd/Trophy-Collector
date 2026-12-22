@@ -5,7 +5,7 @@
 const define=(id,slot,label,models,price,xp,delta)=>Object.freeze({
  id,slot,label,models:Object.freeze(models),price,xp,delta:Object.freeze(delta)
 });
-export const gameAttachments=Object.freeze(Object.fromEntries([
+const attachmentRows=[
  define("scout-field-stock","stock","Frontier field", [0],320,0,{focus:3,agility:-2}),
  define("meridian-trail-stock","stock","Meridian trail", [1,5],380,250,{focus:-2,agility:3}),
  define("woodland-grip","grip","Woodland signature", [9],240,0,{comfort:3,agility:-2}),
@@ -52,7 +52,10 @@ export const gameAttachments=Object.freeze(Object.fromEntries([
  define("alder-trail-grip","grip","Alder trail",[6],190,270,{"agility":2,"comfort":-1}),
  define("bastion-field-stock","stock","Bastion field",[7],480,1800,{"focus":3,"agility":-2}),
  define("bastion-comfort-grip","grip","Bastion comfort",[7],340,1800,{"comfort":3,"focus":-2})
-].map(item=>[item.id,item])));
+];
+const attachmentIDs=attachmentRows.map(item=>item.id);
+if(new Set(attachmentIDs).size!==attachmentIDs.length)throw Error("Duplicate game attachment ID");
+export const gameAttachments=Object.freeze(Object.fromEntries(attachmentRows.map(item=>[item.id,item])));
 const keys=Object.freeze(["focus","agility","comfort"]);
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
 const known=id=>typeof id==="string"&&Object.hasOwn(gameAttachments,id);
