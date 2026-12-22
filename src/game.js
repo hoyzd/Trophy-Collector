@@ -137,8 +137,10 @@ export const tiers = ["Starter", "Intermediate", "Advanced", "Endgame"];
 export const rifleTiers = [0, 1, 2, 2, 3];
 export const prices = [0, 1500, 3400, 5800, 10000];
 export const rifleXP = [0, 400, 1200, 2200, 3600];
-export const unlocked = (s, g) => !!s.gear[g] ||
-  ((specialists[g]||archeryWeapon(g)) ? Array.isArray(s.harvests) && s.xp>=(specialists[g]||archeryWeapon(g)).xp : s.xp>=rifleXP[g]);
+const modelID=g=>Number.isSafeInteger(g)&&g>=0&&g<rifles.length;
+const upgradeID=k=>k===undefined||Number.isSafeInteger(k)&&k>=0&&k<4;
+export const unlocked = (s, g) => modelID(g)&&Array.isArray(s?.gear)&&Number.isSafeInteger(s.xp)&&s.xp>=0&& (!!s.gear[g] ||
+  ((specialists[g]||archeryWeapon(g)) ? Array.isArray(s.harvests) && s.xp>=(specialists[g]||archeryWeapon(g)).xp : s.xp>=rifleXP[g]));
 const bonuses = [0, 15, 40, 85, 150];
 export const trophyXP = genes => bonuses[genes?.tier ?? 0];
 export const upgradeStep = [32, 13, 1, 1];
@@ -180,6 +182,7 @@ export function stats(s, g = s.gun, shell=s.shell??"slug") {
   };
 }
 export function cost(s, g, k) {
+  if(!modelID(g)||!upgradeID(k)||!Array.isArray(s?.gear))return Infinity;
   const bow=archeryWeapon(g);
   if (!s.gear[g]) return bow?.price??specialists[g]?.price??prices[g]??Infinity;
   if(bow&&(k===2||k===3))return Infinity;
@@ -191,7 +194,7 @@ export function cost(s, g, k) {
 }
 export function buy(s, g, k) {
   const price = cost(s, g, k);
-  if (!unlocked(s, g) || s.credits < price) return false;
+  if (!unlocked(s, g) || !Number.isSafeInteger(s.credits)||s.credits<0||!Number.isFinite(price)||price<0||s.credits < price) return false;
   s.credits -= price;
   if (!s.gear[g]) {
     // Explicit unowned slots survive JSON round trips and later TC redemption.

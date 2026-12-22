@@ -17,3 +17,11 @@ test("Phantom workshop",()=>exercise(3,"phantom-trail-stock","stock",2));
 test("Sovereign workshop",()=>exercise(4,"sovereign-grip","grip",3));
 test("Credit lever exclusive and shared workshop",()=>{exercise(13,"ranch-field-stock","stock",5);const s=wallet(13),a=s.freeHunt;assert.ok(commitAttachment(a,13,"stock","heritage-trail-stock","buy"));assert.ok(compatibleAttachment(5,"heritage-trail-stock"));assert.ok(!compatibleAttachment(1,"heritage-trail-stock"));});
 test("Specialist workshops are distinct",()=>{exercise(6,"alder-field-stock","stock",7);exercise(7,"bastion-comfort-grip","grip",6);});
+import {cost,unlocked} from "../src/game.js";
+test("invalid catalog and upgrade IDs cannot debit credits or corrupt the wallet",()=>{
+ const a=fresh().freeHunt;a.xp=10000;a.credits=10000;const before=JSON.stringify(a);
+ for(const id of ["0",-1,99,NaN,Infinity,"constructor"]) {assert.equal(unlocked(a,id),false);assert.equal(buy(a,id),false);}
+ for(const k of [-1,4,.5,"0",null,NaN]){assert.equal(cost(a,0,k),Infinity);assert.equal(buy(a,0,k),false);}
+ assert.equal(JSON.stringify(a),before);
+ a.credits=NaN;assert.equal(buy(a,0),false);assert.ok(Number.isNaN(a.credits));
+});
