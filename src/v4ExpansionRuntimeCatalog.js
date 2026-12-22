@@ -7,8 +7,8 @@ import {species,rifles} from "./game.js";
 import {traits} from "./genetics.js";
 import {supported} from "./wildlife.js";
 import {repeater} from "./series.js";
-import {alder,bastion,marsh} from "./specialists.js";
-const classes=Object.freeze({rifle:[0,1,2,3,4,repeater,bastion],"lever-action":[repeater],"small-game":[alder],"heavy-rifle":[bastion],shotgun:[marsh]});
+import {alder,bastion,marsh,ranchLever} from "./specialists.js";
+const classes=Object.freeze({rifle:[0,1,2,3,4,repeater,bastion],"lever-action":[repeater,ranchLever],"small-game":[alder],"heavy-rifle":[bastion],shotgun:[marsh]});
 export function expansionRoster(slot){
  const region=expansionCatalog.find(r=>r.id===regionId(slot));if(!region)return null;
  const mapping={},missing=[],unrigged=[];

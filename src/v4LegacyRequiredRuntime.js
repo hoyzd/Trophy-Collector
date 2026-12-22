@@ -9,7 +9,7 @@ import {evaluateObjective} from "./v4Objectives.js";
 import {validStory} from "./story.js";
 import {archeryWeapon} from "./v4Archery.js";
 import {repeater} from "./series.js";
-import {alder,bastion,marsh} from "./specialists.js";
+import {alder,bastion,marsh,ranchLever} from "./specialists.js";
 import {validContact} from "./impact.js";
 import {validGenes} from "./genetics.js";
 import {sameArchivedData,validEncounterVersion} from "./v4ExpansionTrophyIdentity.js";
@@ -22,7 +22,7 @@ const nat=n=>Number.isSafeInteger(n)&&n>=0;
 export function requiredLegacyWeaponClass(state,gun){
  if(!nat(gun)||!state?.freeHunt?.gear?.[gun])return null;
  if(gun<=4)return "rifle";
- if(gun===repeater)return "lever-action";
+ if(gun===repeater||gun===ranchLever)return "lever-action";
  if(gun===alder)return "small-game";
  if(gun===bastion)return "heavy-rifle";
  if(gun===marsh)return "shotgun";

@@ -137,8 +137,7 @@ export const rifles = [
   "Phantom Elite",
   "Congo Sovereign",
   "Timber Repeater",
-  ...Object.values(specialists).map(r=>r.name),
-  ...Object.values(archeryCatalog).map(r=>r.name),
+  ...Object.values({...specialists,...archeryCatalog}).map(r=>r.name),
 ];
 export const tiers = ["Starter", "Intermediate", "Advanced", "Endgame"];
 export const rifleTiers = [0, 1, 2, 2, 3];

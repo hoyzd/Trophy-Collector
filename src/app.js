@@ -1272,7 +1272,7 @@ async function handleAction(a,e) {
     if(entry)return dialogue(entry,"intro",()=>start(trialHunt(entry,regions)));
     return;
   }
-  if(a.startsWith("specialist") && freeMode && (tab===10||tab===2||tab===12) && specialists[n]){
+  if(a.startsWith("specialist") && freeMode && (tab===10||tab===2||tab===12) && specialists[n]?.contract){
     g=n;
     if(!s.freeHunt.gear[n])return render(2);
     region=specialists[n].region;
