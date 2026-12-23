@@ -7,12 +7,12 @@ export function candidateYouth(genes){
 }
 export function candidateMammalShape(name,genes){
  const young=candidateYouth(genes),adult=1-young,male=genes?.sex==="Male"?adult:0;
- const heavy=name==="Black bear"||name==="Mountain lion";
+ const heavy=name==="Black bear"||name==="Mountain lion"||name==="Musk ox";
  return {
   unit:clamp(finite(genes?.unit,1),.35,2.4),
   frame:clamp(finite(genes?.frame,1),.7,1.3),
   chest:clamp(finite(genes?.chest,1),.65,1.4),
-  head:[1+.045*young+(heavy?.06:.025)*male,1+.18*young+.025*male,1+.21*young+(heavy?.08:.035)*male],
+  head:name==="Musk ox"?[1,1,1]:[1+.045*young+(heavy?.06:.025)*male,1+.18*young+.025*male,1+.21*young+(heavy?.08:.035)*male],
   ear:1+.1*young,
   ...(name==="Bighorn sheep"?{neckWidth:1+.07*male-.17*(genes?.sex==="Female"?adult:0)-.09*young}:{})
  };

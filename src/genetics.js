@@ -1,3 +1,4 @@
+import {muskoxReviewScore,muskoxScoreCutoffs} from "./v4MuskoxReview.js";
 import {caribouAntlerStage,caribouReviewScore,caribouSourceCutoffs} from "./v4CaribouReview.js";
 import {mountainGoatReviewScore} from "./v4MountainGoatReviewHorn.js";
 import {bighornReviewScore} from "./v4BighornReviewHorn.js";
@@ -420,6 +421,7 @@ const cervids=new Set(["Whitetail","Mule","Elk","Moose","Caribou"]);
 export function trophyScoreCutoffs(spec,g){
  const name=spec?.name;
  if(!g||!["Male","Female"].includes(g.sex))return null;
+ if(name==="Musk ox"&&g.muskoxHornRevision===1)return g.sex==="Female"?null:muskoxScoreCutoffs[g.generatorVersion===wildlifeRevision||g.mutationVersion===1?"revision":"legacy"];
  if(name==="Caribou"&&g.caribouAntlerRevision===2)return g.sex==="Female"?null:caribouSourceCutoffs[g.generatorVersion===wildlifeRevision||g.mutationVersion===1?"revision":"legacy"];
  const limits=g.generatorVersion===wildlifeRevision||g.mutationVersion===1?mammalRevisionLimits:mammalLegacyLimits;
  const mammal=Object.hasOwn(limits,name)?limits[name]:null;
@@ -432,7 +434,7 @@ export function trophyTier(entry){
  const g=entry?.g;
  if(!g||!Number.isInteger(g.tier)||g.tier<0||g.tier>4)return -1;
  const name=entry.spec?.name;
- if(g.sex==="Female"&&(cervids.has(name)||name==="Pronghorn"||g.farmRack))return Math.min(3,g.tier);
+ if(g.sex==="Female"&&(cervids.has(name)||name==="Pronghorn"||name==="Musk ox"||g.farmRack))return Math.min(3,g.tier);
  if(entry.boss||entry.r?.legend||entry.r?.side||entry.mode==="Field trial"||!Number.isFinite(g.score))return g.tier;
  // Legacy records without known sex or maturity retain their historical tier;
  // old Ohio records with a measured crown still use their existing inch rules.
@@ -488,12 +490,13 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   const variation=!boss&&axes&&life.mutationVersion===1&&validVariationDNA(life.variationDNA)?life.variationDNA:null;
   const intents=variation?variationIntent(variation,wildlifeFamily(spec,traits[spec.name],sex)):[];
   const frameBoost=intents.includes("Exceptional body frame")?1.08:1;
-  const size=(life.size||1)*frameBoost*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?(spec.name==="Snowshoe hare"?1.04:spec.name==="Caribou"?.84:.89):1);
-  const g={unit:(spec.physicalModel===true?1:spec.size)*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
+  const size=(life.size||1)*frameBoost*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?(spec.name==="Snowshoe hare"?1.04:spec.name==="Caribou"?.84:spec.name==="Musk ox"?.875:.89):1);
+  const g={unit:(spec.physicalModel===true?(spec.name==="Musk ox"?1.10:1):spec.size)*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
     maturity,vigor,health,nutrition,month:life.month??9,year:(life.year??0)-((life.month??9)<3?1:0),
     kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
   if(spec.name==="Pronghorn")g.year=life.year??0;
+  if(spec.name==="Musk ox"&&g.age<1)g.kg=Math.max(8,Math.round(g.kg*(.35+.65*g.age)));
   if(spec.name==="Caribou")g.year=(life.year??0)-(g.month<(female?6:3)?1:0);
   if(spec.name==="Marmot"||spec.name==="Snowshoe hare"){
     // This small adult weighs only a few kg; preserve real individual
@@ -577,12 +580,19 @@ export function validGenes(g) {
     !Number.isInteger(g.potential)||!rarities[g.potential])return false;
   if(g.caribouAntlerRevision!==undefined){
     const stage=caribouAntlerStage(g.month,g.sex,g.age);
-    if(![1,2].includes(g.caribouAntlerRevision)||g.bighornHornRevision!==undefined||g.mountainGoatHornRevision!==undefined||g.sheathRevision!==undefined||
+    if(![1,2].includes(g.caribouAntlerRevision)||g.muskoxHornRevision!==undefined||g.bighornHornRevision!==undefined||g.mountainGoatHornRevision!==undefined||g.sheathRevision!==undefined||
        !stage||g.stage!==stage.stage||g.feature!=="Antler"||!["Typical","Non-typical"].includes(g.form)||
        ![g.development,g.girth,g.curve,g.symmetry,g.branching].every(nonnegative)||g.development>(g.sex==="Female"?70:150)||g.girth>1.6||g.curve>1.3||g.symmetry>1||g.branching>1)return false;
     if(!g.development)return stage.growth===0&&g.metrics===undefined&&g.length===undefined;
     if(!stage.growth||!validMetrics(g.metrics)||g.metrics.length!==g.length)return false;
     const m=measure(formation({name:"Caribou"},g));return g.score===caribouReviewScore(m,g.sex)&&Object.keys(m).every(k=>k==="segments"?JSON.stringify(m[k])===JSON.stringify(g.metrics[k]):m[k]===g.metrics[k]);
+  }
+  if(g.muskoxHornRevision!==undefined){
+    if(g.muskoxHornRevision!==1||g.caribouAntlerRevision!==undefined||g.bighornHornRevision!==undefined||g.mountainGoatHornRevision!==undefined||g.sheathRevision!==undefined||g.feature!=="Horn"||g.stage!=="Permanent"||g.form!=="Permanent"||g.branching!==0||
+       ![g.development,g.girth,g.curve,g.symmetry].every(nonnegative)||g.development>(g.sex==="Female"?60:100)||g.girth>1.6||g.curve>1.3||g.symmetry>1)return false;
+    if(!g.development)return g.age<.40&&g.metrics===undefined&&g.length===undefined;
+    if(!validMetrics(g.metrics)||g.metrics.length!==g.length)return false;
+    const m=measure(formation({name:"Musk ox"},g));return g.score===muskoxReviewScore(m)&&Object.keys(m).every(k=>k==="segments"?JSON.stringify(m[k])===JSON.stringify(g.metrics[k]):m[k]===g.metrics[k]);
   }
   if(g.mountainGoatHornRevision!==undefined){
     if(g.mountainGoatHornRevision!==1||g.bighornHornRevision!==undefined||g.feature!=="Horn"||g.stage!=="Permanent"||g.form!=="Permanent"||g.branching!==0||

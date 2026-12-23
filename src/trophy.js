@@ -1,3 +1,4 @@
+import {muskoxHornParts,muskoxReviewScore} from "./v4MuskoxReview.js";
 import {caribouAntlerStage,caribouReviewParts,caribouReviewScore} from "./v4CaribouReview.js";
 import {mountainGoatReviewParts,mountainGoatReviewScore} from "./v4MountainGoatReviewHorn.js";
 import {bighornReviewParts,bighornReviewScore,bighornReviewRadius} from "./v4BighornReviewHorn.js";
@@ -328,6 +329,7 @@ function secondBeam(parts,g,side){
 }
 export function formation(spec,g,onlySide){
   if(!g.development)return [];
+  if(spec.name==="Musk ox"&&g.muskoxHornRevision===1)return muskoxHornParts(g,onlySide,curve);
   if(spec.name==="Caribou"&&[1,2].includes(g.caribouAntlerRevision))return caribouReviewParts(g,onlySide,curve);
   if(spec.name==="Mountain goat"&&g.mountainGoatHornRevision===1)return mountainGoatReviewParts(g,onlySide);
   if(spec.name==="Bighorn sheep"&&g.bighornHornRevision===1)return bighornReviewParts(g,onlySide);
@@ -354,6 +356,14 @@ export function measure(parts){
     segments:parts.map((p,i)=>[p.side,p.kind,round(lengths[i]),!!p.broken])};
 }
 export function develop(spec,g,d,reference,quality,condition){
+  if(spec.name==="Musk ox"&&spec.reviewOnly===true){
+    const female=g.sex==="Female",age=Math.max(0,g.age),growth=age<.40?0:Math.min(1.04,(1-Math.exp(-(age-.40)/(female?1.65:2.35)))/(1-Math.exp(-(5.6)/(female?1.65:2.35))));
+    g.muskoxHornRevision=1;g.feature="Horn";g.stage="Permanent";g.form="Permanent";g.branching=0;
+    g.symmetry=.91+.09*d.balance;g.girth=(.83+.30*d.mass+.15*quality)*(female?.85:1);g.curve=.80+.40*d.curl;
+    g.development=reference*(.76+.32*d.beam+.16*quality)*(female?.57:1)*growth;
+    if(g.development){const m=measure(formation(spec,g));g.metrics=m;g.length=m.length;g.scale=m.length/(female?39:reference);g.score=muskoxReviewScore(m);}
+    return;
+  }
   if(spec.name==="Caribou"&&spec.reviewOnly===true){
     const female=g.sex==="Female",stage=caribouAntlerStage(g.month,g.sex,g.age);
     g.caribouAntlerRevision=spec.caribouReviewRevision===2?2:1;g.feature="Antler";g.stage=stage.stage;

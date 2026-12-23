@@ -1,3 +1,4 @@
+import {muskoxHornSection} from "./v4MuskoxReview.js";
 import {profiles} from "./profiles.js";
 import * as T from "../vendor/three.module.min.js";
 import {formation,boneRadius} from "./trophy.js";
@@ -46,10 +47,10 @@ export function loft(parent,mat,rows,zone="Body",n=12,finish="",mark=null){
       const a=2*Math.PI*j/n,t=i/last, c=-Math.cos(a),s=-Math.sin(a);
       const bark=finish==="beam"||finish==="branch";
       const groove=bark&&(1-t)*Math.sin(7*a+.31*Math.cos(3*a+t*5)+t*2);
-      const ridge=bark?1+.036*groove:finish==="bone"?1+.05*Math.sin(7*a+t)+.035*Math.cos(i*2.9):1;
+      const ridge=bark?1+.036*groove:finish==="bone"?1+.05*Math.sin(7*a+t)+.035*Math.cos(i*2.9):finish==="muskoxHorn"?1+(1-t)*.028*Math.sin(11*a+.25*Math.sin(t*9))+ .014*Math.cos(i*2.1):1;
       const p=points[i].clone().addScaledVector(up,row[3]*c*ridge).addScaledVector(lateral,(row[4]??row[3])*s*ridge);
       vertices.push(...p.toArray());uv.push(t,j/n);
-      const tone=finish==="bone"?.55+.42*t+.09*Math.sin(i*2.9):finish==="mane"?1+.34*Math.cos(11*a):.96-.21*c+.24*Math.max(0,-c)**4;
+      const tone=finish==="muskoxHorn"?(.75+.19*Math.sin(Math.PI*t)-.35*t**5+.03*Math.sin(11*a+t*11)):finish==="bone"?.55+.42*t+.09*Math.sin(i*2.9):finish==="mane"?1+.34*Math.cos(11*a):.96-.21*c+.24*Math.max(0,-c)**4;
       if(bark){
         const weather=(finish==="beam"?.24:.54)+.47*t+.29*t**4+.062*groove;
         colors.push(weather,weather*(.8+.2*t),weather*(.67+.33*t));
@@ -85,9 +86,10 @@ export function crown(head,s,g,boss=false,side){
     const beam=p.kind==="Beam",antler=g.feature==="Antler";
     const ivory=p.kind==="Tusk"||s.type==="rhino";
     const color=ivory?"#efdfbb":g.stage==="Velvet"?"#87715a":g.stage==="Polishing"?"#a47950":
-      antler?"#d2b78d":s.type==="tall"?"#755237":"#534739";
+      antler?"#d2b78d":s.name==="Musk ox"?"#b5a28b":s.type==="tall"?"#755237":"#534739";
     const rows=p.path.map((v,i)=>{
       const t=i/(p.path.length-1);
+      if(s.name==="Musk ox"&&g.muskoxHornRevision===1)return [...v,...muskoxHornSection(p,t,g)];
       const radius=g.rack===3?boneRadius(p,t):p.radius*((1-t)**(beam?.57:.76)*(1-(p.tip??.025))+(p.tip??.025));
       const palm=p.palm?Math.sin(Math.PI*t)**2*p.radius*(s.name==="Caribou"?2.0:3.1):0;
       const burr=g.rack===3?1:beam&&i===1?1.34:!beam&&i===0?1.19:1;
@@ -95,7 +97,7 @@ export function crown(head,s,g,boss=false,side){
     });
     if(p.broken || p.tip>.3)rows.push([...p.path.at(-1).map((x,k)=>x+(x-p.path.at(-2)[k])*.08),.01]);
     const mesh=loft(root,color,rows,"Head",beam||!antler?16:9,
-      g.rack===3?(beam?"beam":"branch"):"bone");
+      s.name==="Musk ox"&&g.muskoxHornRevision===1?"muskoxHorn":g.rack===3?(beam?"beam":"branch"):"bone");
     mesh.userData.part=p.kind;
   }
   stampRenderedCrown(root,s,g,parts,{source:"loft",sideOnly:side});
