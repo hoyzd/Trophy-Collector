@@ -5,6 +5,7 @@ import {rigInstance,releaseSkin,groundRig,groundSkinnedSupport,rollRig} from "./
 import {crocodileMotion,applyCrocodilePose} from "./crocodileMotion.js";
 import {crocodilianCoat} from "./crocodilianCoat.js";
 import {alligatorReviewSourceSha,alligatorNeutralSha} from "./v4AlligatorReview.js";
+import {amphibiousSupport} from "./v4AquaticNavigation.js";
 export function alligatorSourceReview(asset,scene,genes){
  const extra=asset?.parser?.json?.asset?.extras;
  if(extra?.sourceSha256!==alligatorReviewSourceSha||extra.neutralSha256!==alligatorNeutralSha||extra.reviewOnly!==true||!["alligator-rig-3","alligator-rig-4"].includes(extra.candidateRevision))throw Error("Invalid alligator source");
@@ -18,12 +19,21 @@ export function alligatorSourceReview(asset,scene,genes){
  if(legs.some(x=>!x?.isBone))throw Error("Missing source limbs");mesh.castShadow=true;mesh.receiveShadow=true;
  crocodilianCoat(mesh.material,genes,"American alligator");
  const contacts=[Array.from({length:mesh.geometry.attributes.position.count},(_,i)=>i).filter(i=>mesh.geometry.attributes.position.getY(i)<.055)];
+ const shoreContacts=[Array.from({length:mesh.geometry.attributes.position.count},(_,i)=>i)];
  const pose=crocodileMotion({closedDonor:true,aquatic:true}),p=new T.Vector3();let disposed=false,clock=0,prior=-1;
  const torso={position:new T.Vector3(-.10,.27,0),scale:new T.Vector3(.65,.22,.27)};
  function fieldPose(a,dt,trail,t,height){
   if(disposed)return;const speed=Math.max(0,a.velocity??0)/genes.unit,steps=Math.max(1,Math.ceil(dt/.125));
-  for(let i=0;i<steps;i++)applyCrocodilePose(body,pose(dt/steps,speed,a.mode));
-  if(a.mode==="swim"&&Number.isFinite(a.waterHeight)){root.position.y=a.waterHeight-.34*genes.unit;root.updateMatrixWorld(true);}
+  const fluid=a.aquaticFrame,physical=fluid?{waterSurfaceY:fluid.waterSurfaceY,depthM:fluid.depthM,immersionM:.34*genes.unit,transitionM:.18*genes.unit}:null;
+  const frame=physical?amphibiousSupport({...physical,groundRootY:height(root.position.x,root.position.z)}):null;
+  const footprint=frame&&Number.isFinite(fluid.footprintMinDepthM)?Math.max(0,Math.min(1,(fluid.footprintMinDepthM-physical.immersionM)/physical.transitionM)):null;
+  const bodyBlend=frame?(footprint===null?frame.swimBlend:footprint*footprint*(3-2*footprint)):undefined;
+  for(let i=0;i<steps;i++)applyCrocodilePose(body,pose(dt/steps,speed,a.mode,bodyBlend));
+  if(frame){
+   groundRig(a,height);root.rotation.x*=1-bodyBlend;root.rotation.z*=1-bodyBlend;root.updateMatrixWorld(true);
+   groundSkinnedSupport(a,height,fluid.medium==="shore"?shoreContacts:contacts);const supported=amphibiousSupport({...physical,groundRootY:root.position.y});
+   root.position.y=supported.rootY;a.aquaticBlend=bodyBlend;root.updateMatrixWorld(true);
+  }else if(a.mode==="swim"&&Number.isFinite(a.waterHeight)){root.position.y=a.waterHeight-.34*genes.unit;root.updateMatrixWorld(true);}
   else {groundRig(a,height);groundSkinnedSupport(a,height,contacts);}
   if(speed>.05&&["walk","trot","charge","flee"].includes(a.mode)){clock+=dt*speed/.62;const k=Math.floor(clock*4);if(k!==prior&&trail?.step)trail.step(a,legs[k%4].getWorldPosition(p),t);prior=k;}else prior=-1;
  }

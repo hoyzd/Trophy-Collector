@@ -4,14 +4,14 @@ export function crocodileMotion(profile={}){
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),smooth=(v)=>v*v*(3-2*v);
  let phase=0,move=0,alert=0,rest=0,feed=0,bask=0,swim=0;
  const approach=(a,b,rate,dt)=>b+(a-b)*Math.exp(-rate*dt);
- return (dt,speed,mode)=>{
+ return (dt,speed,mode,aquaticBlend)=>{
    if(!Number.isFinite(dt)||dt<0||dt>.25||!Number.isFinite(speed)||speed<0)throw Error("Invalid motion input");
    const stationary=["watch","rest","bask","drink","feed","graze","down"].includes(mode);
    const s=stationary?0:Math.min(speed,3),run=smooth(clamp((s-.35)/1.6));
    move=approach(move,clamp(s/.24),8,dt);alert=approach(alert,["alert","charge","flee"].includes(mode)?1:0,5,dt);
    rest=approach(rest,["rest","bask"].includes(mode)?1:0,3,dt);feed=approach(feed,["drink","feed"].includes(mode)?1:0,4,dt);
    bask=approach(bask,mode==="bask"?1:0,2.5,dt);
-   swim=approach(swim,profile.aquatic===true&&mode==="swim"?1:0,5,dt);
+   swim=approach(swim,profile.aquatic===true?(Number.isFinite(aquaticBlend)?clamp(aquaticBlend):mode==="swim"?1:0):0,5,dt);
    phase=(phase+s*dt/(.42+.35*run))%1;
    const wave=phase*Math.PI*2,amp=move*(1-.4*rest),pose={};
    const set=(n,x=0,y=0,z=0)=>pose[n]=[x,y,z];
