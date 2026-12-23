@@ -1,4 +1,4 @@
-import {caribouAntlerStage,caribouReviewScore} from "./v4CaribouReview.js";
+import {caribouAntlerStage,caribouReviewScore,caribouSourceCutoffs} from "./v4CaribouReview.js";
 import {mountainGoatReviewScore} from "./v4MountainGoatReviewHorn.js";
 import {bighornReviewScore} from "./v4BighornReviewHorn.js";
 import {candidateYouth} from "./v4ExpansionMammalShape.js";
@@ -420,6 +420,7 @@ const cervids=new Set(["Whitetail","Mule","Elk","Moose","Caribou"]);
 export function trophyScoreCutoffs(spec,g){
  const name=spec?.name;
  if(!g||!["Male","Female"].includes(g.sex))return null;
+ if(name==="Caribou"&&g.caribouAntlerRevision===2)return g.sex==="Female"?null:caribouSourceCutoffs[g.generatorVersion===wildlifeRevision||g.mutationVersion===1?"revision":"legacy"];
  const limits=g.generatorVersion===wildlifeRevision||g.mutationVersion===1?mammalRevisionLimits:mammalLegacyLimits;
  const mammal=Object.hasOwn(limits,name)?limits[name]:null;
  if(mammal&&!g.farmRack)return mammal[g.sex==="Female"?1:0];
@@ -576,7 +577,7 @@ export function validGenes(g) {
     !Number.isInteger(g.potential)||!rarities[g.potential])return false;
   if(g.caribouAntlerRevision!==undefined){
     const stage=caribouAntlerStage(g.month,g.sex,g.age);
-    if(g.caribouAntlerRevision!==1||g.bighornHornRevision!==undefined||g.mountainGoatHornRevision!==undefined||g.sheathRevision!==undefined||
+    if(![1,2].includes(g.caribouAntlerRevision)||g.bighornHornRevision!==undefined||g.mountainGoatHornRevision!==undefined||g.sheathRevision!==undefined||
        !stage||g.stage!==stage.stage||g.feature!=="Antler"||!["Typical","Non-typical"].includes(g.form)||
        ![g.development,g.girth,g.curve,g.symmetry,g.branching].every(nonnegative)||g.development>(g.sex==="Female"?70:150)||g.girth>1.6||g.curve>1.3||g.symmetry>1||g.branching>1)return false;
     if(!g.development)return stage.growth===0&&g.metrics===undefined&&g.length===undefined;

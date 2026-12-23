@@ -1,0 +1,1236 @@
+{
+  "rows": [
+    {
+      "name": "Adult male",
+      "frame": 0,
+      "file": "adult-male-0.jpg"
+    },
+    {
+      "name": "Adult male",
+      "frame": 12,
+      "file": "adult-male-12.jpg"
+    },
+    {
+      "name": "Adult male",
+      "frame": 24,
+      "file": "adult-male-24.jpg"
+    },
+    {
+      "name": "Adult male",
+      "frame": "angle",
+      "file": "adult-male-angle.jpg"
+    },
+    {
+      "name": "Adult male",
+      "frame": "side",
+      "file": "adult-male-side.jpg"
+    },
+    {
+      "name": "Adult male",
+      "frame": "front",
+      "file": "adult-male-front.jpg"
+    },
+    {
+      "name": "Adult male",
+      "identity": "abababababababababababababababab",
+      "sex": "Male",
+      "months": 96,
+      "month": 9,
+      "stage": "Hard",
+      "originalScore": 126,
+      "originalMetrics": {
+        "length": 104.5,
+        "spread": 74.6,
+        "mass": 42.8,
+        "points": 16,
+        "longest": 34.6,
+        "total": 525.9,
+        "difference": 7.6,
+        "segments": [
+          [
+            -1,
+            "Beam",
+            104.5,
+            false
+          ],
+          [
+            -1,
+            "Brow",
+            34.6,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            33.9,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            29.5,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            27.2,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            20.4,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            16.7,
+            false
+          ],
+          [
+            1,
+            "Beam",
+            96.3,
+            false
+          ],
+          [
+            1,
+            "Brow",
+            31.9,
+            false
+          ],
+          [
+            1,
+            "Split",
+            9.5,
+            false
+          ],
+          [
+            1,
+            "Split",
+            6.9,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            31.2,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            26.9,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            22.2,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            19.1,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            15.1,
+            false
+          ]
+        ]
+      },
+      "derivedMetrics": {
+        "length": 104.5,
+        "spread": 74.6,
+        "mass": 42.8,
+        "points": 16,
+        "longest": 34.6,
+        "total": 525.9,
+        "difference": 7.6,
+        "segments": [
+          [
+            -1,
+            "Beam",
+            104.5,
+            false
+          ],
+          [
+            -1,
+            "Brow",
+            34.6,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            33.9,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            29.5,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            27.2,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            20.4,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            16.7,
+            false
+          ],
+          [
+            1,
+            "Beam",
+            96.3,
+            false
+          ],
+          [
+            1,
+            "Brow",
+            31.9,
+            false
+          ],
+          [
+            1,
+            "Split",
+            9.5,
+            false
+          ],
+          [
+            1,
+            "Split",
+            6.9,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            31.2,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            26.9,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            22.2,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            19.1,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            15.1,
+            false
+          ]
+        ]
+      },
+      "derivedScore": 126,
+      "assetHash": "ba8299ef299cf4d49260aa6c65d2149102a66419f23aa4374b626c9dd24d31c0",
+      "sourceReviewOnly": true,
+      "results": [
+        {
+          "frame": 0,
+          "rootErrorsM": [
+            2.8582896657056176e-05,
+            2.8582896657271322e-05
+          ]
+        },
+        {
+          "frame": 1,
+          "rootErrorsM": [
+            3.28942207672822e-05,
+            3.2894220767671275e-05
+          ]
+        },
+        {
+          "frame": 2,
+          "rootErrorsM": [
+            3.4963432359598946e-05,
+            3.496343235958521e-05
+          ]
+        },
+        {
+          "frame": 3,
+          "rootErrorsM": [
+            3.464934639362721e-05,
+            3.464934639407122e-05
+          ]
+        },
+        {
+          "frame": 4,
+          "rootErrorsM": [
+            3.197339063522682e-05,
+            3.197339063518562e-05
+          ]
+        },
+        {
+          "frame": 5,
+          "rootErrorsM": [
+            2.7118158957635144e-05,
+            2.7118158957502384e-05
+          ]
+        },
+        {
+          "frame": 6,
+          "rootErrorsM": [
+            2.0414951845112845e-05,
+            2.0414951844792335e-05
+          ]
+        },
+        {
+          "frame": 7,
+          "rootErrorsM": [
+            1.2321125049524173e-05,
+            1.2321125049483026e-05
+          ]
+        },
+        {
+          "frame": 8,
+          "rootErrorsM": [
+            3.3888441376779478e-06,
+            3.3888441374764844e-06
+          ]
+        },
+        {
+          "frame": 9,
+          "rootErrorsM": [
+            5.772750655016139e-06,
+            5.7727506554738915e-06
+          ]
+        },
+        {
+          "frame": 10,
+          "rootErrorsM": [
+            1.4539172667483667e-05,
+            1.4539172667025915e-05
+          ]
+        },
+        {
+          "frame": 11,
+          "rootErrorsM": [
+            2.2313276341002108e-05,
+            2.2313276340612754e-05
+          ]
+        },
+        {
+          "frame": 12,
+          "rootErrorsM": [
+            2.8565878666121963e-05,
+            2.856587866590676e-05
+          ]
+        },
+        {
+          "frame": 13,
+          "rootErrorsM": [
+            3.287168625192975e-05,
+            3.2871686252158626e-05
+          ]
+        },
+        {
+          "frame": 14,
+          "rootErrorsM": [
+            3.493797390349096e-05,
+            3.493797390319375e-05
+          ]
+        },
+        {
+          "frame": 15,
+          "rootErrorsM": [
+            3.4624341512827016e-05,
+            3.4624341513202774e-05
+          ]
+        },
+        {
+          "frame": 16,
+          "rootErrorsM": [
+            3.1952095866072244e-05,
+            3.1952095866031234e-05
+          ]
+        },
+        {
+          "frame": 17,
+          "rootErrorsM": [
+            2.710284067642372e-05,
+            2.7102840677028302e-05
+          ]
+        },
+        {
+          "frame": 18,
+          "rootErrorsM": [
+            2.0406265208441522e-05,
+            2.040626520884455e-05
+          ]
+        },
+        {
+          "frame": 19,
+          "rootErrorsM": [
+            1.2317970961293795e-05,
+            1.2317970961898281e-05
+          ]
+        },
+        {
+          "frame": 20,
+          "rootErrorsM": [
+            3.388619604823067e-06,
+            3.3886196045804903e-06
+          ]
+        },
+        {
+          "frame": 21,
+          "rootErrorsM": [
+            5.773436205844963e-06,
+            5.773436206206751e-06
+          ]
+        },
+        {
+          "frame": 22,
+          "rootErrorsM": [
+            1.454356747996124e-05,
+            1.4543567479746082e-05
+          ]
+        },
+        {
+          "frame": 23,
+          "rootErrorsM": [
+            2.2323661643473123e-05,
+            2.2323661643756896e-05
+          ]
+        },
+        {
+          "frame": 24,
+          "rootErrorsM": [
+            2.8582896657056176e-05,
+            2.8582896657271322e-05
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Adult female",
+      "frame": 0,
+      "file": "adult-female-0.jpg"
+    },
+    {
+      "name": "Adult female",
+      "frame": 12,
+      "file": "adult-female-12.jpg"
+    },
+    {
+      "name": "Adult female",
+      "frame": 24,
+      "file": "adult-female-24.jpg"
+    },
+    {
+      "name": "Adult female",
+      "frame": "angle",
+      "file": "adult-female-angle.jpg"
+    },
+    {
+      "name": "Adult female",
+      "frame": "side",
+      "file": "adult-female-side.jpg"
+    },
+    {
+      "name": "Adult female",
+      "frame": "front",
+      "file": "adult-female-front.jpg"
+    },
+    {
+      "name": "Adult female",
+      "identity": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+      "sex": "Female",
+      "months": 72,
+      "month": 1,
+      "stage": "Hard",
+      "originalScore": 103,
+      "originalMetrics": {
+        "length": 43,
+        "spread": 33.8,
+        "mass": 9.4,
+        "points": 12,
+        "longest": 15.5,
+        "total": 192.7,
+        "difference": 4.6,
+        "segments": [
+          [
+            -1,
+            "Beam",
+            43,
+            false
+          ],
+          [
+            -1,
+            "Brow",
+            10.3,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            11.7,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            14.5,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            10.5,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            8.7,
+            false
+          ],
+          [
+            1,
+            "Beam",
+            40.3,
+            false
+          ],
+          [
+            1,
+            "Brow",
+            9.6,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            10.9,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            15.5,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            10.1,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            7.7,
+            false
+          ]
+        ]
+      },
+      "derivedMetrics": {
+        "length": 43,
+        "spread": 33.8,
+        "mass": 9.4,
+        "points": 12,
+        "longest": 15.5,
+        "total": 192.7,
+        "difference": 4.6,
+        "segments": [
+          [
+            -1,
+            "Beam",
+            43,
+            false
+          ],
+          [
+            -1,
+            "Brow",
+            10.3,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            11.7,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            14.5,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            10.5,
+            false
+          ],
+          [
+            -1,
+            "Tine",
+            8.7,
+            false
+          ],
+          [
+            1,
+            "Beam",
+            40.3,
+            false
+          ],
+          [
+            1,
+            "Brow",
+            9.6,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            10.9,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            15.5,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            10.1,
+            false
+          ],
+          [
+            1,
+            "Tine",
+            7.7,
+            false
+          ]
+        ]
+      },
+      "derivedScore": 103,
+      "assetHash": "ba8299ef299cf4d49260aa6c65d2149102a66419f23aa4374b626c9dd24d31c0",
+      "sourceReviewOnly": true,
+      "results": [
+        {
+          "frame": 0,
+          "rootErrorsM": [
+            2.4718032293691683e-05,
+            2.471803229390792e-05
+          ]
+        },
+        {
+          "frame": 1,
+          "rootErrorsM": [
+            2.8443443353177645e-05,
+            2.8443443353285767e-05
+          ]
+        },
+        {
+          "frame": 2,
+          "rootErrorsM": [
+            3.0231146217231122e-05,
+            3.0231146217142875e-05
+          ]
+        },
+        {
+          "frame": 3,
+          "rootErrorsM": [
+            2.9959803309571547e-05,
+            2.995980330966706e-05
+          ]
+        },
+        {
+          "frame": 4,
+          "rootErrorsM": [
+            2.764782546381837e-05,
+            2.7647825463926493e-05
+          ]
+        },
+        {
+          "frame": 5,
+          "rootErrorsM": [
+            2.3452164820304003e-05,
+            2.345216482044455e-05
+          ]
+        },
+        {
+          "frame": 6,
+          "rootErrorsM": [
+            1.7657879031542052e-05,
+            1.765787903175828e-05
+          ]
+        },
+        {
+          "frame": 7,
+          "rootErrorsM": [
+            1.065905366887004e-05,
+            1.0659053669073631e-05
+          ]
+        },
+        {
+          "frame": 8,
+          "rootErrorsM": [
+            2.9322645997354007e-06,
+            2.932264599926336e-06
+          ]
+        },
+        {
+          "frame": 9,
+          "rootErrorsM": [
+            4.995843081851376e-06,
+            4.9958430817685685e-06
+          ]
+        },
+        {
+          "frame": 10,
+          "rootErrorsM": [
+            1.258453235277649e-05,
+            1.2584532353055972e-05
+          ]
+        },
+        {
+          "frame": 11,
+          "rootErrorsM": [
+            1.93161045250437e-05,
+            1.931610452481485e-05
+          ]
+        },
+        {
+          "frame": 12,
+          "rootErrorsM": [
+            2.4731379247523787e-05,
+            2.473137924775264e-05
+          ]
+        },
+        {
+          "frame": 13,
+          "rootErrorsM": [
+            2.8461120702597915e-05,
+            2.8461120702419767e-05
+          ]
+        },
+        {
+          "frame": 14,
+          "rootErrorsM": [
+            3.0251113440856205e-05,
+            3.0251113441072378e-05
+          ]
+        },
+        {
+          "frame": 15,
+          "rootErrorsM": [
+            2.9979412496760963e-05,
+            2.9979412496233208e-05
+          ]
+        },
+        {
+          "frame": 16,
+          "rootErrorsM": [
+            2.7664524672793962e-05,
+            2.766452467280664e-05
+          ]
+        },
+        {
+          "frame": 17,
+          "rootErrorsM": [
+            2.3464178570291174e-05,
+            2.3464178570055594e-05
+          ]
+        },
+        {
+          "frame": 18,
+          "rootErrorsM": [
+            1.766467536511999e-05,
+            1.76646753649038e-05
+          ]
+        },
+        {
+          "frame": 19,
+          "rootErrorsM": [
+            1.0661517858860434e-05,
+            1.066151785870751e-05
+          ]
+        },
+        {
+          "frame": 20,
+          "rootErrorsM": [
+            2.932430936524683e-06,
+            2.932430936607497e-06
+          ]
+        },
+        {
+          "frame": 21,
+          "rootErrorsM": [
+            4.995323418669699e-06,
+            4.995323418008418e-06
+          ]
+        },
+        {
+          "frame": 22,
+          "rootErrorsM": [
+            1.2581086277389794e-05,
+            1.2581086277606018e-05
+          ]
+        },
+        {
+          "frame": 23,
+          "rootErrorsM": [
+            1.9307972265358325e-05,
+            1.9307972265695288e-05
+          ]
+        },
+        {
+          "frame": 24,
+          "rootErrorsM": [
+            2.4718032293691683e-05,
+            2.471803229390792e-05
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Young",
+      "frame": 0,
+      "file": "young-0.jpg"
+    },
+    {
+      "name": "Young",
+      "frame": 12,
+      "file": "young-12.jpg"
+    },
+    {
+      "name": "Young",
+      "frame": 24,
+      "file": "young-24.jpg"
+    },
+    {
+      "name": "Young",
+      "frame": "angle",
+      "file": "young-angle.jpg"
+    },
+    {
+      "name": "Young",
+      "frame": "side",
+      "file": "young-side.jpg"
+    },
+    {
+      "name": "Young",
+      "frame": "front",
+      "file": "young-front.jpg"
+    },
+    {
+      "name": "Young",
+      "identity": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "sex": "Female",
+      "months": 9,
+      "month": 7,
+      "stage": "Velvet",
+      "originalScore": 22,
+      "originalMetrics": {
+        "length": 4.9,
+        "spread": 11.1,
+        "mass": 1,
+        "points": 2,
+        "longest": 0,
+        "total": 9.4,
+        "difference": 0.3,
+        "segments": [
+          [
+            -1,
+            "Beam",
+            4.9,
+            false
+          ],
+          [
+            1,
+            "Beam",
+            4.5,
+            false
+          ]
+        ]
+      },
+      "derivedMetrics": {
+        "length": 4.9,
+        "spread": 11.1,
+        "mass": 1,
+        "points": 2,
+        "longest": 0,
+        "total": 9.4,
+        "difference": 0.3,
+        "segments": [
+          [
+            -1,
+            "Beam",
+            4.9,
+            false
+          ],
+          [
+            1,
+            "Beam",
+            4.5,
+            false
+          ]
+        ]
+      },
+      "derivedScore": 22,
+      "assetHash": "ba8299ef299cf4d49260aa6c65d2149102a66419f23aa4374b626c9dd24d31c0",
+      "sourceReviewOnly": true,
+      "results": [
+        {
+          "frame": 0,
+          "rootErrorsM": [
+            4.51250875087787e-05,
+            4.512508750861503e-05
+          ]
+        },
+        {
+          "frame": 1,
+          "rootErrorsM": [
+            5.193742604548922e-05,
+            5.1937426045701554e-05
+          ]
+        },
+        {
+          "frame": 2,
+          "rootErrorsM": [
+            5.5207578790542676e-05,
+            5.520757879064884e-05
+          ]
+        },
+        {
+          "frame": 3,
+          "rootErrorsM": [
+            5.4711177135619295e-05,
+            5.471117713593778e-05
+          ]
+        },
+        {
+          "frame": 4,
+          "rootErrorsM": [
+            5.04822816629476e-05,
+            5.048228166315994e-05
+          ]
+        },
+        {
+          "frame": 5,
+          "rootErrorsM": [
+            4.281101921307133e-05,
+            4.281101921298137e-05
+          ]
+        },
+        {
+          "frame": 6,
+          "rootErrorsM": [
+            3.2223276793233366e-05,
+            3.222327679312719e-05
+          ]
+        },
+        {
+          "frame": 7,
+          "rootErrorsM": [
+            1.944398080941317e-05,
+            1.944398080951937e-05
+          ]
+        },
+        {
+          "frame": 8,
+          "rootErrorsM": [
+            5.346814896201974e-06,
+            5.34681489652061e-06
+          ]
+        },
+        {
+          "frame": 9,
+          "rootErrorsM": [
+            9.106139678634658e-06,
+            9.106139678830973e-06
+          ]
+        },
+        {
+          "frame": 10,
+          "rootErrorsM": [
+            2.29302569345583e-05,
+            2.2930256934754667e-05
+          ]
+        },
+        {
+          "frame": 11,
+          "rootErrorsM": [
+            3.518540436009831e-05,
+            3.5185404359975966e-05
+          ]
+        },
+        {
+          "frame": 12,
+          "rootErrorsM": [
+            4.5039404191451996e-05,
+            4.5039404191451996e-05
+          ]
+        },
+        {
+          "frame": 13,
+          "rootErrorsM": [
+            5.1823994488973466e-05,
+            5.182399448853232e-05
+          ]
+        },
+        {
+          "frame": 14,
+          "rootErrorsM": [
+            5.507945122666157e-05,
+            5.507945122653924e-05
+          ]
+        },
+        {
+          "frame": 15,
+          "rootErrorsM": [
+            5.458533491709128e-05,
+            5.458533491691085e-05
+          ]
+        },
+        {
+          "frame": 16,
+          "rootErrorsM": [
+            5.037509678857082e-05,
+            5.0375096788857505e-05
+          ]
+        },
+        {
+          "frame": 17,
+          "rootErrorsM": [
+            4.273388302202937e-05,
+            4.27338830216945e-05
+          ]
+        },
+        {
+          "frame": 18,
+          "rootErrorsM": [
+            3.217952533675402e-05,
+            3.217952533673792e-05
+          ]
+        },
+        {
+          "frame": 19,
+          "rootErrorsM": [
+            1.9428037954446438e-05,
+            1.9428037954536555e-05
+          ]
+        },
+        {
+          "frame": 20,
+          "rootErrorsM": [
+            5.34560709344e-06,
+            5.345607093301487e-06
+          ]
+        },
+        {
+          "frame": 21,
+          "rootErrorsM": [
+            9.10965006617233e-06,
+            9.109650066384745e-06
+          ]
+        },
+        {
+          "frame": 22,
+          "rootErrorsM": [
+            2.2952458373197007e-05,
+            2.2952458372820806e-05
+          ]
+        },
+        {
+          "frame": 23,
+          "rootErrorsM": [
+            3.523770676994231e-05,
+            3.5237706769836126e-05
+          ]
+        },
+        {
+          "frame": 24,
+          "rootErrorsM": [
+            4.51250875087787e-05,
+            4.512508750861503e-05
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Same male shed",
+      "frame": 0,
+      "file": "same-male-shed-0.jpg"
+    },
+    {
+      "name": "Same male shed",
+      "frame": 12,
+      "file": "same-male-shed-12.jpg"
+    },
+    {
+      "name": "Same male shed",
+      "frame": 24,
+      "file": "same-male-shed-24.jpg"
+    },
+    {
+      "name": "Same male shed",
+      "frame": "angle",
+      "file": "same-male-shed-angle.jpg"
+    },
+    {
+      "name": "Same male shed",
+      "frame": "side",
+      "file": "same-male-shed-side.jpg"
+    },
+    {
+      "name": "Same male shed",
+      "frame": "front",
+      "file": "same-male-shed-front.jpg"
+    },
+    {
+      "name": "Same male shed",
+      "identity": "abababababababababababababababab",
+      "sex": "Male",
+      "months": 96,
+      "month": 1,
+      "stage": "Shed",
+      "originalScore": 71,
+      "originalMetrics": null,
+      "derivedMetrics": null,
+      "derivedScore": null,
+      "assetHash": "ba8299ef299cf4d49260aa6c65d2149102a66419f23aa4374b626c9dd24d31c0",
+      "sourceReviewOnly": true,
+      "results": [
+        {
+          "frame": 0,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 1,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 2,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 3,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 4,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 5,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 6,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 7,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 8,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 9,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 10,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 11,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 12,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 13,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 14,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 15,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 16,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 17,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 18,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 19,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 20,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 21,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 22,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 23,
+          "rootErrorsM": []
+        },
+        {
+          "frame": 24,
+          "rootErrorsM": []
+        }
+      ]
+    }
+  ],
+  "pageErrors": [],
+  "canonicalArchiveClaim": false,
+  "canonicalPathAndMeasurementMatch": true
+}

@@ -328,7 +328,7 @@ function secondBeam(parts,g,side){
 }
 export function formation(spec,g,onlySide){
   if(!g.development)return [];
-  if(spec.name==="Caribou"&&g.caribouAntlerRevision===1)return caribouReviewParts(g,onlySide,curve);
+  if(spec.name==="Caribou"&&[1,2].includes(g.caribouAntlerRevision))return caribouReviewParts(g,onlySide,curve);
   if(spec.name==="Mountain goat"&&g.mountainGoatHornRevision===1)return mountainGoatReviewParts(g,onlySide);
   if(spec.name==="Bighorn sheep"&&g.bighornHornRevision===1)return bighornReviewParts(g,onlySide);
   if(spec.name==="Pronghorn"&&g.sheathRevision===1){
@@ -356,7 +356,7 @@ export function measure(parts){
 export function develop(spec,g,d,reference,quality,condition){
   if(spec.name==="Caribou"&&spec.reviewOnly===true){
     const female=g.sex==="Female",stage=caribouAntlerStage(g.month,g.sex,g.age);
-    g.caribouAntlerRevision=1;g.feature="Antler";g.stage=stage.stage;
+    g.caribouAntlerRevision=spec.caribouReviewRevision===2?2:1;g.feature="Antler";g.stage=stage.stage;
     const abnormal=!female&&g.age>=2&&randomStream(g.seed+"/rangifer-form")()<odds.abnormal*(.2+1.6*d.abnormal);
     g.form=abnormal?"Non-typical":"Typical";
     g.branching=Math.min(1,g.maturity**1.1*stage.growth**1.3);
