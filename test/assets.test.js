@@ -6,7 +6,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
   const dir = new URL("../src/assets/", import.meta.url);
   const manifest = readFileSync(new URL("README.md", dir), "utf8");
   const worker = readFileSync(new URL("../../sw.js", dir), "utf8");
-  let total = 0;
+  let total = 0, expansionScenery=0;
   for (const file of readdirSync(dir).filter(name => /\.(glb|jpg|webp)$/.test(name))) {
     assert.ok(manifest.includes(file) && worker.includes(file), file);
     const bytes = readFileSync(new URL(file, dir));
@@ -28,6 +28,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     else if(file==="crocodile-v2.glb")assert.ok(bytes.length<3700000,"on-demand crocodile regional budget");
     else if(file==="leopard-v2.glb")assert.ok(bytes.length<1000000,"on-demand leopard budget");
     else if(file==="elephant.glb")assert.ok(bytes.length<850000,"on-demand elephant budget");
+    else if(/^(?:pine-card-[123]|mature-pine-[12]|sabal-palm-card|red-mangrove-card|bald-cypress-card|amazon-kapok-card|cypress-bark|kapok-bark)\.webp$/.test(file))expansionScenery+=bytes.length; // expansion-only loader, not original shared scenery
     else total += bytes.length;
     if (!file.endsWith(".glb")) continue;
     assert.equal(bytes.toString("ascii",0,4), "glTF");
@@ -164,6 +165,7 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     assert.ok(triangles > 0 && triangles <= limit, file);
   }
   assert.ok(total > 0 && total <= 1.5 * 1024 * 1024);
+  assert.ok(expansionScenery>0&&expansionScenery<=320*1024,"staged regional scenery aggregate budget");
 });
 
 test("Scragg's optional rig keeps its license, budget, animations and saved triangle indices",()=>{

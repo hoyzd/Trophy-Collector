@@ -1,0 +1,39 @@
+{
+  "species": "Coyote",
+  "status": "animated-candidate-unreviewed",
+  "clips": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Alert"
+  ],
+  "bones": 20,
+  "bytes": 1108280,
+  "blockers": [
+    "Tail and paw clearance review"
+  ],
+  "tailChainM": 0.3068747464026053,
+  "noseToTailRootXM": 0.8107990267094377,
+  "shoulderHeightM": 0.65,
+  "sourceTailTip": [
+    -0.5253563980267939,
+    0.12969744534919414,
+    0.001438708640050012
+  ],
+  "sourceTailRoot": [
+    -0.2842863563199248,
+    0.31145833333333334,
+    0.0
+  ],
+  "adjustedTailVertices": 771,
+  "revision": "coyote-review-2",
+  "source": "https://mint.gg/free-3d-models/wild-coyote",
+  "sourceSha256": "4c96c5613136683ef0a9cd3c34468795d544c3fab7ccd4cf924b0dc07fb17614",
+  "license": "CC0-1.0",
+  "sha256": "6488b2c841bc11586261bf4e33c6409a4a108999cada33f0854c5880d07cfd17",
+  "reviewOnly": true,
+  "liveRegistration": false,
+  "visualAcceptance": false,
+  "trunkExtra": 0.24,
+  "tailExtra": 0.17
+}

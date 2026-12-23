@@ -1,3 +1,4 @@
+import {pronghornSheathPair,pronghornSheathStage} from "./v4ExpansionPronghorn.js";
 import {profiles} from "./profiles.js";
 import {decode,randomStream,odds} from "./dna.js";
 import {variationIntent} from "./v4WildlifeFoundation.js";
@@ -323,6 +324,10 @@ function secondBeam(parts,g,side){
 }
 export function formation(spec,g,onlySide){
   if(!g.development)return [];
+  if(spec.name==="Pronghorn"&&g.sheathRevision===1){
+    const roots={[-1]:[-2*g.unit,8*g.unit,-4.8*g.unit*g.chest],[1]:[-2*g.unit,8*g.unit,4.8*g.unit*g.chest]};
+    return pronghornSheathPair({...g,development:g.sheathLength},roots).filter(p=>!onlySide||p.side===onlySide);
+  }
   return (onlySide?[onlySide]:[-1,1]).flatMap(side=>{
     const d=decode(g.dna);
     if(spec.name==="Whitetail" && g.rack===3)return secondBeam(whitetail(g,d,side),g,side);
@@ -342,6 +347,25 @@ export function measure(parts){
     segments:parts.map((p,i)=>[p.side,p.kind,round(lengths[i]),!!p.broken])};
 }
 export function develop(spec,g,d,reference,quality,condition){
+  if(spec.name==="Pronghorn"){
+    // Annual keratin sheath is a species-specific extension of the
+    // canonical physical phenotype → measured geometry → score path.
+    const stage=pronghornSheathStage(g.month,g.sex),female=g.sex==="Female";
+    g.sheathRevision=1;g.feature="Horn";g.form="Annual sheath";g.stage=stage.stage;
+    g.hasSheaths=!female||d.width<.61;
+    g.girth=.82+.34*d.mass+.20*quality;g.curve=.72+.62*d.curl;
+    g.symmetry=1-(1-d.balance)*.13;g.branching=female?0:Math.min(1,g.maturity**1.2);
+    const annual=.95+.10*randomStream(g.seed+"/sheath/"+g.year)();
+    g.sheathLength=female?Math.min(5,(1.4+3.1*d.beam)*g.maturity):
+      Math.min(100,reference*(.60+.44*d.beam+.48*quality)*condition*g.maturity**.80*g.vigor*annual);
+    g.development=g.age>=.5&&g.hasSheaths?g.sheathLength*stage.growth:0;
+    if(g.development){
+      const parts=formation(spec,g);if(!parts.length){g.development=0;return;}
+      const m=measure(parts);g.metrics=m;g.length=m.length;g.scale=m.length/reference;
+      if(!female)g.score=Math.round(16+90*(m.total+.74*m.mass+.12*m.spread-.24*m.difference)/(reference*2.8));
+    }
+    return;
+  }
   const deer=spec.type==="deer",female=g.sex==="Female";
   if(!reference || (female && (deer||["Impala","Kudu","Waterbuck","Lechwe","Sitatunga"].includes(spec.name))))return;
   const tusk=["elephant","pig","hippo"].includes(spec.type);

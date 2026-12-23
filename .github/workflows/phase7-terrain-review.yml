@@ -1,0 +1,48 @@
+name: Phase 7 staged terrain review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/v4ExpansionTerrain.js'
+      - 'src/v4FieldScale.js'
+      - 'src/v4TerrainSightline.js'
+      - 'src/v4ExpansionWaterSurface.js'
+      - 'src/v4Habitat.js'
+      - 'src/world.js'
+      - 'test/phase7-terrain-review.py'
+      - 'test/phase7-water-review.py'
+      - '.github/workflows/phase7-terrain-review.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/chromium ]; then
+            browser="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            sudo ln -s "$browser" /usr/bin/chromium
+          fi
+      - run: |
+          python -m http.server 3000 > /tmp/trophy-phase7-terrain.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python test/phase7-terrain-review.py
+          GAME_URL=http://127.0.0.1:3000/ python test/phase7-water-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7-terrain-review
+          path: |
+            phase7-terrain-review/
+            phase7-water-review/
+          if-no-files-found: error

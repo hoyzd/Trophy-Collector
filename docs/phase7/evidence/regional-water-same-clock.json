@@ -1,0 +1,40 @@
+{
+  "sameClockWeatherComparison": true,
+  "browser": "Chrome for Testing 159.0.8154.112 headless software renderer",
+  "scope": "QA close camera, real water render and pixel change, not physical mobile performance",
+  "results": [
+    {
+      "id": "florida",
+      "motion": {
+        "changed": 908,
+        "mean": 4.354241552839683
+      },
+      "rain": {
+        "changed": 1503,
+        "mean": 4.214294272705487
+      }
+    },
+    {
+      "id": "louisiana",
+      "motion": {
+        "changed": 244,
+        "mean": 3.118260244428469
+      },
+      "rain": {
+        "changed": 361,
+        "mean": 1.0675772825305536
+      }
+    },
+    {
+      "id": "alaska",
+      "motion": {
+        "changed": 232,
+        "mean": 4.650611071171819
+      },
+      "rain": {
+        "changed": 197,
+        "mean": 0.6298825784807093
+      }
+    }
+  ]
+}

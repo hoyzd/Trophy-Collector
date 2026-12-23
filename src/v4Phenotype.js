@@ -4,7 +4,7 @@ import {measureCrownV1} from "./v4CrownMeasure.js";
 export const PHENOTYPE_VERSION=1;
 const finite=x=>typeof x==="number"&&Number.isFinite(x);
 const text=x=>typeof x==="string"&&x.length>0;
-const kinds=new Set(["Beam","Horn","Tusk","Ossicone","Tine","Fused","Brow","Drop","Split","Extra","Kicker","Sticker"]);
+const kinds=new Set(["Beam","Horn","Tusk","Ossicone","Tine","Fused","Brow","Drop","Split","Extra","Kicker","Sticker","Prong"]);
 const primary=new Set(["Beam","Horn","Tusk","Ossicone"]);
 function copyPart(p){
  if(!p||![-1,1].includes(p.side)||!kinds.has(p.kind)||!finite(p.radius)||p.radius<=0||
