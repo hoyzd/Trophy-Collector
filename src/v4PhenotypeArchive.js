@@ -23,7 +23,7 @@ export function archivePhenotype(report,spec,rendered){
  // annuli, measured roots, or path between encounter and restored archive.
  // Future recorded damage will require its own validated additive revision.
  if(report.genes.bighornHornRevision!==undefined||report.genes.mountainGoatHornRevision!==undefined||report.genes.caribouAntlerRevision!==undefined){
-  const expectedSpecies=report.genes.bighornHornRevision===1?"Bighorn sheep":report.genes.mountainGoatHornRevision===1?"Mountain goat":report.genes.caribouAntlerRevision===1?"Caribou":null;
+  const expectedSpecies=report.genes.bighornHornRevision===1?"Bighorn sheep":report.genes.mountainGoatHornRevision===1?"Mountain goat":[1,2].includes(report.genes.caribouAntlerRevision)?"Caribou":null;
   if(spec?.name!==expectedSpecies)return null;
   const expected=capturePhenotype(spec,report.genes,{bodyVersion:rendered.bodyVersion,parts:formation(spec,report.genes)});
   if(!expected||!same(phenotype.parts,expected.parts))return null;
@@ -44,7 +44,7 @@ export function validArchivedPhenotype(report,spec){
     (report.bodyVersion!==undefined&&p.bodyVersion!==report.bodyVersion))return false;
  let expected=capturePhenotype(spec,g,{bodyVersion:p.bodyVersion,parts:p.parts,coat:p.surface?.coat,marks:p.marks});
  if(g.bighornHornRevision!==undefined||g.mountainGoatHornRevision!==undefined||g.caribouAntlerRevision!==undefined){
-  const expectedSpecies=g.bighornHornRevision===1?"Bighorn sheep":g.mountainGoatHornRevision===1?"Mountain goat":g.caribouAntlerRevision===1?"Caribou":null;
+  const expectedSpecies=g.bighornHornRevision===1?"Bighorn sheep":g.mountainGoatHornRevision===1?"Mountain goat":[1,2].includes(g.caribouAntlerRevision)?"Caribou":null;
   if(spec.name!==expectedSpecies)return false;
   const canonical=capturePhenotype(spec,g,{bodyVersion:p.bodyVersion,parts:formation(spec,g)});
   if(!canonical||!same(canonical.parts,p.parts))return false;

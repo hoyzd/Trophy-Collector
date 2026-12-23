@@ -1,4 +1,5 @@
 import {crown} from "./anatomy.js";
+import {isAlternateRangiferReview,mountAlternateRangiferCrown} from "./v4CaribouSourceReview.js";
 import {candidateMammalShape,candidateYouth} from "./v4ExpansionMammalShape.js";
 import {bindShotFrame} from "./v4ShotPose.js";
 import {expansionMammalModels} from "./v4ExpansionMammalModels.js";
@@ -38,10 +39,11 @@ export function expansionCandidateModel(asset,scene,name,genes={},reviewRevision
  const c=config[name];
  if(!c||!asset?.scene||!Array.isArray(asset.animations))throw Error("Missing candidate");
  const names=new Set(asset.animations.map(a=>a.name));
- if(c.nativeRangifer? !["idle","walk","trot","graze"].every(n=>names.has(n)):!names.has("Idle")||!names.has("Alert")||(!c.resting&&(c.hop?!names.has("Hop"):!names.has("Walk")||!names.has("Run"))))throw Error("Missing required motion");
+ const alternate=c.nativeRangifer&&isAlternateRangiferReview(asset);
+ if(c.nativeRangifer&&!alternate? !["idle","walk","trot","graze"].every(n=>names.has(n)):!names.has("Idle")||!names.has("Alert")||(!c.resting&&(c.hop?!names.has("Hop"):!names.has("Walk")||!names.has("Run"))))throw Error("Missing required motion");
  const root=new T.Group(),body=rigInstance(asset.scene,new T.Sphere(new T.Vector3(0,.55,0),2),scene);
  root.add(body);scene.add(root);
- const native=c.nativeRangifer,annotations={Head:"head",Neck:"neck",Coat:"reindeer",Spine:"spine",EarL:"ear_L",EarR:"ear_R",ForeLFoot:"front_hoof_L",ForeRFoot:"front_hoof_R",HindLFoot:"hind_hoof_L",HindRFoot:"hind_hoof_R"};
+ const native=c.nativeRangifer&&!alternate,annotations={Head:"head",Neck:"neck",Coat:"reindeer",Spine:"spine",EarL:"ear_L",EarR:"ear_R",ForeLFoot:"front_hoof_L",ForeRFoot:"front_hoof_R",HindLFoot:"hind_hoof_L",HindRFoot:"hind_hoof_R"};
  const bone=n=>body.getObjectByName(native?(annotations[n]??n):n),head=bone("Head"),neck=bone("Neck"),mesh=bone("Coat");
  if(!head||!neck||!mesh?.isSkinnedMesh||!bone("Spine"))throw Error("Invalid candidate skeleton");
  const shape=candidateMammalShape(name,genes),{unit,frame,chest}=shape;
@@ -61,7 +63,11 @@ export function expansionCandidateModel(asset,scene,name,genes={},reviewRevision
  // visual approval of the palette before permitting rare live phenotypes.
  mesh.geometry.computeBoundingBox();
  candidateCoatShader(mesh.material,genes,native?2:mesh.geometry.boundingBox.max.y,name,{nativeCentered:!!native});
- let crownRoot,updateNativeCrown=()=>{};
+ let crownRoot,updateNativeCrown=()=>{},crownSeatProof;
+ if(alternate){
+  if(genes.caribouAntlerRevision!==2)throw Error("Alternate source requires its own review phenotype");
+  root.updateMatrixWorld(true);const mount=mountAlternateRangiferCrown(head,mesh,genes);crownRoot=mount.root;crownSeatProof=mount.update;updateNativeCrown=mount.update;
+ }
  if(native){
   if(genes?.caribouAntlerRevision!==1||asset.parser?.json?.extras?.sourceSha256!=="790273bb5c7b9204bf9537013c201c2b233e90db2be15e337f2821f083338ce3"||asset.parser.json.extras.reviewOnly!==true)throw Error("Unapproved original Rangifer phenotype");
   root.updateMatrixWorld(true);
@@ -75,7 +81,7 @@ export function expansionCandidateModel(asset,scene,name,genes={},reviewRevision
    crownRoot.updateMatrixWorld(true);
   };updateNativeCrown();
  }
- const groundContacts=native?[Array.from({length:mesh.geometry.attributes.position.count},(_,i)=>i).filter(i=>mesh.geometry.attributes.position.getY(i)<-.41)]:null;
+ const groundContacts=native||alternate?[Array.from({length:mesh.geometry.attributes.position.count},(_,i)=>i).filter(i=>mesh.geometry.attributes.position.getY(i)<(native?-.41:.075))]:null;
  const [x,y,rx,ry,rz]=c.torso;
  const torso={position:new T.Vector3(x*frame,y,0),scale:new T.Vector3(rx*frame,ry,rz*chest)};
  const mixer=new T.AnimationMixer(body),actions=new Map(asset.animations.map(clip=>[clip.name,mixer.clipAction(clip)]));
@@ -113,9 +119,9 @@ export function expansionCandidateModel(asset,scene,name,genes={},reviewRevision
   return "Body";
  }
  root.updateMatrixWorld(true);updateNativeCrown();
- const bodyVersion=reviewRevision===expansionMammalModels[name]?.revision?reviewRevision:undefined;
+ const bodyVersion=!alternate&&reviewRevision===expansionMammalModels[name]?.revision?reviewRevision:undefined;
  const shotFrame=bodyVersion?bindShotFrame(root,bone("Spine"),torso):undefined;
- return {root,head,neck,bone,meshes:[mesh],torso,crownRoot,fieldPose,skinZone,collapse:rollRig,bodyVersion,shotFrame,
+ return {root,head,neck,bone,meshes:[mesh],torso,crownRoot,crownSeatProof,fieldPose,skinZone,collapse:rollRig,bodyVersion,shotFrame,
   restOnly:!!c.resting,reviewOnly:true,genes,
   dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(body);root.removeFromParent();for(const o of crownRoot?.children??[]){o.geometry?.dispose();o.material?.dispose();}releaseSkin(mesh);}};
 }

@@ -1,0 +1,51 @@
+{
+  "sourceRevision": "grab3d-rangifer-rig-2",
+  "candidateRevision": "grab3d-rangifer-rig-3",
+  "seats": [
+    {
+      "face": 22514,
+      "weights": [
+        0.4353295287990368,
+        0.28936498178536624,
+        0.2753054894155969
+      ],
+      "worldBindMeters": [
+        0.5656530000377399,
+        1.198174525293258,
+        0.03358799928096798
+      ],
+      "innerRadiusM": 0.053046612596657404,
+      "outerRadiusM": 0.08504661259665741,
+      "headInfluenceAtCorners": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "face": 19300,
+      "weights": [
+        0.13532548041661363,
+        0.16795526498679086,
+        0.6967192545965956
+      ],
+      "worldBindMeters": [
+        0.49446000028573917,
+        1.1808054030885318,
+        0.165433999313618
+      ],
+      "innerRadiusM": 0.02268076002174981,
+      "outerRadiusM": 0.05468076002174981,
+      "headInfluenceAtCorners": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  ],
+  "modifiedVertices": 487,
+  "headJoint": 2,
+  "visualAcceptance": false,
+  "registration": false,
+  "sha256": "ba8299ef299cf4d49260aa6c65d2149102a66419f23aa4374b626c9dd24d31c0"
+}
