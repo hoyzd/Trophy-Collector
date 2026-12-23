@@ -1,0 +1,41 @@
+name: Pronghorn image reconstruction review
+on:
+  push:
+    branches: [review/pronghorn-image-reconstruction]
+    paths:
+      - '.github/workflows/pronghorn-reconstruction-review.yml'
+      - 'dev/model-intake/pronghorn-reconstruction/**'
+permissions:
+  contents: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      PYOPENGL_PLATFORM: egl
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only open-source reconstruction dependencies
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 pillow==10.4.0 omegaconf==2.3.0 einops==0.7.0 transformers==4.35.0 huggingface-hub==0.17.3 trimesh==4.4.9 scikit-image==0.24.0 imageio==2.35.1 'rembg[cpu]==2.0.57' onnxruntime==1.18.1 pyrender==0.1.45 'pyglet<2'
+          git clone https://github.com/VAST-AI-Research/TripoSR.git "$RUNNER_TEMP/TripoSR"
+          git -C "$RUNNER_TEMP/TripoSR" checkout --detach 107cefdc244c39106fa830359024f6a2f1c78871
+      - name: Reconstruct actual geometry
+        run: |
+          mkdir -p "$RUNNER_TEMP/pronghorn-output"
+          python -u dev/model-intake/pronghorn-reconstruction/reconstruct.py "$RUNNER_TEMP/TripoSR" dev/model-intake/pronghorn-reconstruction/reference.jpg "$RUNNER_TEMP/pronghorn-output"
+      - name: Upload review asset and renders (never deploy)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pronghorn-reconstruction-review
+          path: ${{ runner.temp }}/pronghorn-output/
+          if-no-files-found: warn
+          retention-days: 3
