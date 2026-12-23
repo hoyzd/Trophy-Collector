@@ -1,0 +1,13 @@
+{
+  "juvenileShortSkirt": {
+    "vertices": 5575,
+    "maxDisplacementM": 0.1470668762922287,
+    "measuredRootsUnchanged": true
+  },
+  "femaleShoulder": {
+    "vertices": 3479,
+    "maxDisplacementM": 0.06486308574676514,
+    "measuredRootsUnchanged": true
+  },
+  "sha256": "bd880ff71c27d7adcb640f0da4a7bb213e4e16764f36c8bfdc4eac2d825a2bce"
+}
