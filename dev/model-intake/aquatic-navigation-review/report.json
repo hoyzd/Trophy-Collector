@@ -1,0 +1,873 @@
+{
+  "rows": [
+    {
+      "name": "florida",
+      "site": 0,
+      "route": {
+        "path": [
+          {
+            "x": 10,
+            "z": -12
+          },
+          {
+            "x": 10,
+            "z": -36
+          }
+        ],
+        "length": 24,
+        "padding": 0.6,
+        "minimumDepth": 0.34,
+        "amphibious": true
+      },
+      "samples": [
+        {
+          "x": 10,
+          "z": -12,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "land",
+          "waterSurfaceY": null,
+          "depthM": 0,
+          "actualBedY": 0.0006845674943205537
+        },
+        {
+          "x": 10,
+          "z": -12.615384615384615,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "land",
+          "waterSurfaceY": null,
+          "depthM": 0,
+          "actualBedY": 0.0005271238489818176
+        },
+        {
+          "x": 10,
+          "z": -13.23076923076923,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "land",
+          "waterSurfaceY": null,
+          "depthM": 0,
+          "actualBedY": 0.00032978582357339874
+        },
+        {
+          "x": 10,
+          "z": -13.846153846153847,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": null,
+          "depthM": 0,
+          "actualBedY": 6.595716471787719e-05
+        },
+        {
+          "x": 10,
+          "z": -14.461538461538462,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.03465528704111394,
+          "actualBedY": -0.022655287041111534
+        },
+        {
+          "x": 10,
+          "z": -15.076923076923077,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.07040891943528098,
+          "actualBedY": -0.05840891943527658
+        },
+        {
+          "x": 10,
+          "z": -15.692307692307693,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.14498863287155458,
+          "actualBedY": -0.13298863287155177
+        },
+        {
+          "x": 10,
+          "z": -16.307692307692307,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.2315292848807113,
+          "actualBedY": -0.21952928488070705
+        },
+        {
+          "x": 10,
+          "z": -16.923076923076923,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.33003087546275217,
+          "actualBedY": -0.31803087546274944
+        },
+        {
+          "x": 10,
+          "z": -17.53846153846154,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.4354113784936761,
+          "actualBedY": -0.4234113784936714
+        },
+        {
+          "x": 10,
+          "z": -18.153846153846153,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.5406953220000633,
+          "actualBedY": -0.5286953220000608
+        },
+        {
+          "x": 10,
+          "z": -18.76923076923077,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.6427414815976071,
+          "actualBedY": -0.6307414815976025
+        },
+        {
+          "x": 10,
+          "z": -19.384615384615387,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.7366021353281464,
+          "actualBedY": -0.7246021353281434
+        },
+        {
+          "x": 10,
+          "z": -20,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.8255514855384827,
+          "actualBedY": -0.8135514855384782
+        },
+        {
+          "x": 10,
+          "z": -20.615384615384613,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.895566109033731,
+          "actualBedY": -0.8835661090337287
+        },
+        {
+          "x": 10,
+          "z": -21.23076923076923,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.9572328040049626,
+          "actualBedY": -0.9452328040049582
+        },
+        {
+          "x": 10,
+          "z": -21.846153846153847,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0049862847694984,
+          "actualBedY": -0.9929862847694921
+        },
+        {
+          "x": 10,
+          "z": -22.46153846153846,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.035129233947167,
+          "actualBedY": -1.0231292339471616
+        },
+        {
+          "x": 10,
+          "z": -23.076923076923077,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.056801143499521,
+          "actualBedY": -1.0448011434995144
+        },
+        {
+          "x": 10,
+          "z": -23.692307692307693,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0602670160440297,
+          "actualBedY": -1.048267016044024
+        },
+        {
+          "x": 10,
+          "z": -24.30769230769231,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162789
+        },
+        {
+          "x": 10,
+          "z": -24.923076923076923,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162786
+        },
+        {
+          "x": 10,
+          "z": -25.53846153846154,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162784
+        },
+        {
+          "x": 10,
+          "z": -26.153846153846153,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162784
+        },
+        {
+          "x": 10,
+          "z": -26.76923076923077,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162782
+        },
+        {
+          "x": 10,
+          "z": -27.384615384615387,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162782
+        },
+        {
+          "x": 10,
+          "z": -28,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.049999952316278
+        },
+        {
+          "x": 10,
+          "z": -28.615384615384617,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162777
+        },
+        {
+          "x": 10,
+          "z": -29.23076923076923,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162777
+        },
+        {
+          "x": 10,
+          "z": -29.846153846153847,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162775
+        },
+        {
+          "x": 10,
+          "z": -30.46153846153846,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162775
+        },
+        {
+          "x": 10,
+          "z": -31.076923076923077,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162773
+        },
+        {
+          "x": 10,
+          "z": -31.692307692307693,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.049999952316277
+        },
+        {
+          "x": 10,
+          "z": -32.30769230769231,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.049999952316277
+        },
+        {
+          "x": 10,
+          "z": -32.92307692307692,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162769
+        },
+        {
+          "x": 10,
+          "z": -33.53846153846154,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162766
+        },
+        {
+          "x": 10,
+          "z": -34.15384615384615,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162766
+        },
+        {
+          "x": 10,
+          "z": -34.769230769230774,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162764
+        },
+        {
+          "x": 10,
+          "z": -35.38461538461539,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162764
+        },
+        {
+          "x": 10,
+          "z": -36,
+          "yaw": 1.5707963267948966,
+          "done": true,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162762
+        }
+      ],
+      "phases": [
+        "land",
+        "shore",
+        "swim"
+      ],
+      "qaMarkersOnly": true,
+      "reviewOnly": true,
+      "file": "florida.jpg"
+    },
+    {
+      "name": "louisiana",
+      "site": 0,
+      "route": {
+        "path": [
+          {
+            "x": -11,
+            "z": -12
+          },
+          {
+            "x": -6,
+            "z": -20
+          },
+          {
+            "x": -6,
+            "z": -26
+          },
+          {
+            "x": -11,
+            "z": -34
+          }
+        ],
+        "length": 24.867962264113206,
+        "padding": 0.6,
+        "minimumDepth": 0.34,
+        "amphibious": true
+      },
+      "samples": [
+        {
+          "x": -11,
+          "z": -12,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "land",
+          "waterSurfaceY": null,
+          "depthM": 0,
+          "actualBedY": 0.0008200752781730714
+        },
+        {
+          "x": -10.662051445127716,
+          "z": -12.540717687795654,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "land",
+          "waterSurfaceY": null,
+          "depthM": 0,
+          "actualBedY": 0.0006389601200701512
+        },
+        {
+          "x": -10.324102890255432,
+          "z": -13.081435375591308,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "land",
+          "waterSurfaceY": null,
+          "depthM": 0,
+          "actualBedY": 0.0004523359765429461
+        },
+        {
+          "x": -9.986154335383148,
+          "z": -13.622153063386964,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": null,
+          "depthM": 0,
+          "actualBedY": 0.00023458628799791152
+        },
+        {
+          "x": -9.648205780510864,
+          "z": -14.162870751182618,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": null,
+          "depthM": 0,
+          "actualBedY": -0.00924902464854723
+        },
+        {
+          "x": -9.31025722563858,
+          "z": -14.703588438978272,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.05211951622439183,
+          "actualBedY": -0.040119516224390424
+        },
+        {
+          "x": -8.972308670766296,
+          "z": -15.244306126773928,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.09226964570706905,
+          "actualBedY": -0.08026964570706613
+        },
+        {
+          "x": -8.634360115894012,
+          "z": -15.785023814569582,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.15702688288586125,
+          "actualBedY": -0.14502688288585835
+        },
+        {
+          "x": -8.296411561021728,
+          "z": -16.325741502365236,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.21036044134882928,
+          "actualBedY": -0.19836044134882505
+        },
+        {
+          "x": -7.958463006149443,
+          "z": -16.866459190160892,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.25818739068518365,
+          "actualBedY": -0.24618739068517906
+        },
+        {
+          "x": -7.62051445127716,
+          "z": -17.407176877956545,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.2988239429618285,
+          "actualBedY": -0.2868239429618239
+        },
+        {
+          "x": -7.282565896404874,
+          "z": -17.9478945657522,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.3177996731726234,
+          "actualBedY": -0.305799673172618
+        },
+        {
+          "x": -6.944617341532591,
+          "z": -18.488612253547856,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.3264116148423728,
+          "actualBedY": -0.31441161484237
+        },
+        {
+          "x": -6.606668786660307,
+          "z": -19.02932994134351,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.344640495801379,
+          "actualBedY": -0.332640495801374
+        },
+        {
+          "x": -6.268720231788023,
+          "z": -19.570047629139165,
+          "yaw": 1.0121970114513341,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.3657776609003341,
+          "actualBedY": -0.35377766090033014
+        },
+        {
+          "x": -6,
+          "z": -20.130619738756167,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.36725494494537614,
+          "actualBedY": -0.3552549449453712
+        },
+        {
+          "x": -6,
+          "z": -20.768259796810355,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.2924194200364532,
+          "actualBedY": -0.28041942003644743
+        },
+        {
+          "x": -6,
+          "z": -21.405899854864536,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.23181489058017993,
+          "actualBedY": -0.21981489058017326
+        },
+        {
+          "x": -6,
+          "z": -22.043539912918725,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.18188668584703377,
+          "actualBedY": -0.1698866858470276
+        },
+        {
+          "x": -6,
+          "z": -22.681179970972906,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.16677262186964018,
+          "actualBedY": -0.15477262186963467
+        },
+        {
+          "x": -6,
+          "z": -23.318820029027094,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.17459994997825792,
+          "actualBedY": -0.1625999499782528
+        },
+        {
+          "x": -6,
+          "z": -23.95646008708128,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.20536867017288699,
+          "actualBedY": -0.19336867017288206
+        },
+        {
+          "x": -6,
+          "z": -24.594100145135464,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.2953300212772533,
+          "actualBedY": -0.2833300212772495
+        },
+        {
+          "x": -6,
+          "z": -25.231740203189645,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.41559620444667517,
+          "actualBedY": -0.4035962044466694
+        },
+        {
+          "x": -6,
+          "z": -25.869380261243833,
+          "yaw": 1.5707963267948966,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.5813439610433442,
+          "actualBedY": -0.5693439610433386
+        },
+        {
+          "x": -6.268720231788023,
+          "z": -26.429952370860835,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "shore",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.6326869163254438,
+          "actualBedY": -0.6206869163254408
+        },
+        {
+          "x": -6.606668786660307,
+          "z": -26.97067005865649,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.6898641746703204,
+          "actualBedY": -0.6778641746703162
+        },
+        {
+          "x": -6.944617341532591,
+          "z": -27.511387746452144,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.762620535594086,
+          "actualBedY": -0.7506205355940817
+        },
+        {
+          "x": -7.282565896404875,
+          "z": -28.0521054342478,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.8490145043956643,
+          "actualBedY": -0.8370145043956585
+        },
+        {
+          "x": -7.620514451277159,
+          "z": -28.592823122043455,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.8600142430387212,
+          "actualBedY": -0.8480142430387162
+        },
+        {
+          "x": -7.958463006149443,
+          "z": -29.133540809839108,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0095303961282371,
+          "actualBedY": -0.9975303961282307
+        },
+        {
+          "x": -8.296411561021728,
+          "z": -29.674258497634764,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 0.9558007357981777,
+          "actualBedY": -0.9438007357981709
+        },
+        {
+          "x": -8.634360115894012,
+          "z": -30.214976185430416,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0578204210704152,
+          "actualBedY": -1.04582042107041
+        },
+        {
+          "x": -8.972308670766296,
+          "z": -30.755693873226072,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0603903222893871,
+          "actualBedY": -1.048390322289379
+        },
+        {
+          "x": -9.31025722563858,
+          "z": -31.296411561021728,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162773
+        },
+        {
+          "x": -9.648205780510864,
+          "z": -31.837129248817384,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.049999952316277
+        },
+        {
+          "x": -9.986154335383148,
+          "z": -32.37784693661304,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.049999952316277
+        },
+        {
+          "x": -10.324102890255432,
+          "z": -32.91856462440869,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162769
+        },
+        {
+          "x": -10.662051445127716,
+          "z": -33.459282312204344,
+          "yaw": 2.129395642138459,
+          "done": false,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162769
+        },
+        {
+          "x": -11,
+          "z": -34,
+          "yaw": 2.129395642138459,
+          "done": true,
+          "medium": "swim",
+          "waterSurfaceY": 0.012,
+          "depthM": 1.0619999523162842,
+          "actualBedY": -1.0499999523162766
+        }
+      ],
+      "phases": [
+        "land",
+        "shore",
+        "swim"
+      ],
+      "qaMarkersOnly": true,
+      "reviewOnly": true,
+      "file": "louisiana.jpg"
+    }
+  ],
+  "pageErrors": []
+}
