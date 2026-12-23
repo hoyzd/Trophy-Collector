@@ -1,12 +1,9 @@
-# Trophy Collector agent instructions
+# Trophy Collector — mandatory vault-first instructions
 
-Start with [Knowledge Vault](Knowledge-Vault/README.md) on every development task. Read the relevant decision and system pages, then inspect current source, branch history, existing tests, and open work. The vault records owner intent and evidence, not an automatic claim of implementation.
+**Owner directive, 2026-12-23: the GitHub Knowledge-Vault is the authoritative source of project ideas, approved requirements and development roadmap. Do not implement ideas solely from chats, old prompts, memory or uncommitted notes.**
 
-- Respect the user's latest explicit decisions. Do not treat legacy roadmaps as current progress or silently resolve conflicting requirements.
-- Preserve independent work: inspect active branches, never force-push or overwrite another agent, use isolated integration branches, and reconcile before release.
-- Maintain actual functionality, visual quality, mobile controls, licensing, offline operation and additive save compatibility. Follow repository build/test/release requirements.
-- Before changing a system, check its existing implementation and avoid duplicating already completed work.
-- Update the relevant vault note only with verified evidence: commit, branch, test commands/results, limitations and next action. Distinguish planned, in progress, implemented, tested, visually reviewed and deployed.
-- Never mark a milestone complete on the basis of a concept, placeholder, registration alone, or an unverified device/deployment claim.
-- Avoid secrets, personal data and unreleased story spoilers in this public repository. Keep summaries spoiler-free.
-- Existing source-specific instructions still apply; conflicts or uncertain status must be surfaced instead of guessed.
+At the beginning of every task fetch the current main and read [Knowledge-Vault/README.md](Knowledge-Vault/README.md), [Master roadmap](Knowledge-Vault/Master-Roadmap.md), [Current progress](Knowledge-Vault/Current-Progress.md), [Idea intake](Knowledge-Vault/Idea-Intake.md) and applicable category notes. If working on an older branch, read the canonical main vault directly or safely sync docs; never overwrite active code. Before the initial merge, use the committed docs/knowledge-vault branch. If the vault is unreachable, report the blocker; do not invent requirements or start undocumented feature work.
+
+New ideas from the owner or agents: record in the appropriate vault category and commit first; mark proposed or approved with date and scope. Only implement approved entries, except ordinary verified bug fixes within existing requirements (record those in the vault as well). Record superseded decisions explicitly. Do not treat a suggestion as approval. A fresh owner direction can be recorded immediately and then acted on from the vault, not directly from chat.
+
+Inspect live source, tests, current branches and concurrent work before implementation. Preserve independent changes, no force push, no wholesale replacement of divergent branches. Keep identity, additive save migrations, offline operation, licenses, mobile quality and verified release discipline. Only report implementation/test/visual/deployment stages with corresponding evidence. Update relevant vault notes and logs after each checkpoint. Protect private information, credentials and unreleased story details in this public repository. Existing legacy docs are evidence and context, not competing authoritative roadmaps. See [development rules](Knowledge-Vault/Development-Rules.md).

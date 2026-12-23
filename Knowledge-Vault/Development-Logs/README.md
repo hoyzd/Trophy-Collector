@@ -10,3 +10,6 @@ Add dated, factual checkpoints here or as separate dated Markdown notes linked f
 
 ## Checkpoint format
 Date, work item, branch, commit/PR, actual changes, tests run and results, visual/device evidence, deployment evidence if applicable, remaining limitations, next step.
+
+## 2026-12-23 · Canonical roadmap migration
+Owner directed every new idea to be recorded in its category and all development to follow committed vault requirements. Recovered 12-phase roadmap, 20-region milestone, original full 50-map concept table and candidate species, detailed approved customization and ecology/career backlog. Linked existing branch-specific source documents. Exact missing historical numbered ideas and eighth rarity tier definition remain recovery gaps; no runtime progress asserted.

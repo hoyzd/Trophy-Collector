@@ -8,3 +8,5 @@
 - Backlog: trail cameras, family trees, habitat/property improvements, annual reports, records, collection books, trophy hall of fame and age-by-age same-individual rack viewing.
 
 See [X-ray pilot](../../V4_XRAY_PILOT.md), [Ohio evolution](../../OHIO_EVOLUTION.md), and source/test evidence before claiming any system complete.
+
+See [property, ecology and career](Property-and-Career.md) for the detailed approved backlog.

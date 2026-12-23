@@ -17,3 +17,6 @@ A Git-backed project knowledge base, readable as ordinary Markdown or in Obsidia
 
 ## Status discipline
 Owner-approved requirements and implementation status are separate. This initial vault records summarized decisions as of 2026-12-23; it is not a full repository audit. The repository is public; do not put credentials, private user data, or unreleased story details here.
+
+## Canonical operating rule (2026-12-23)
+All new ideas go through [Idea intake](Idea-Intake.md) before implementation. The committed vault is the source of truth, not chat. [Complete phase roadmap](Master-Roadmap.md) · [categorized backlog](Backlog-Index.md) · [source register](Source-Register.md) · [all 50 map concepts](Regions/Approved-50-Map-Concepts.md) · [12/20/50 milestones](Regions/Expansion-Milestones.md).

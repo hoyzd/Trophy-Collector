@@ -11,3 +11,5 @@ Before release: follow current repository commands, including npm run build for 
 After a verified checkpoint: append evidence to [development logs](Development-Logs/README.md), update [current progress](Current-Progress.md) and relevant system notes, and record limitations or next actions. Prefer small non-conflicting edits, not wholesale replacements. Vault edits never substitute for implementing gameplay.
 
 Treat owner-approved decisions as durable requirements. If a newer explicit decision changes an older one, record the date and supersession. Separate proposals from approvals. Never commit private data, tokens, secrets or undisclosed story spoilers.
+
+**Mandatory:** follow [Idea Intake](Idea-Intake.md) and current canonical vault before implementing. Do not use chat as a competing roadmap. If documentation cannot be accessed or updated, report the blocker. 

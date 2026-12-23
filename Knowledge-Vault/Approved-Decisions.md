@@ -15,3 +15,5 @@ Owner direction consolidated 2026-12-23. Specific story content is intentionally
 - Keep ordinary development summaries spoiler-free.
 
 See the system pages for implementation detail. Any ambiguity (including tier count/naming and older region batch counts) must be reconciled with the latest explicit owner decision.
+
+- From 2026-12-23, every idea must be categorized and committed through [Idea Intake](Idea-Intake.md); no chat-only implementation. Preserve the 20-region intermediate milestone and earlier 12-map checkpoint; the 50-region concept catalog remains the long-term scope.
