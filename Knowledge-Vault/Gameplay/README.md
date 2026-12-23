@@ -10,3 +10,5 @@
 See [X-ray pilot](../../V4_XRAY_PILOT.md), [Ohio evolution](../../OHIO_EVOLUTION.md), and source/test evidence before claiming any system complete.
 
 See [property, ecology and career](Property-and-Career.md) for the detailed approved backlog.
+
+See [detailed playtest and field requirements](Field-Playtest-Requirements.md).

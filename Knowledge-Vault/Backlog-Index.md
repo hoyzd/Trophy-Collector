@@ -12,3 +12,5 @@ All entries below reflect recovered owner-approved direction; implementation sta
 - UI/design: tactile atlas, illustrated series, progress bars, five-slot trophy board, persistent hunter emblem and currency, compact navigation/controls/armory, later full overhaul; keep lodge lower priority.
 
 Unresolved recovery items: previous numbered idea selections 6, 8, 11, 26, 27, 30, 40, 43, 44, 46 and 50 are not reliably identifiable from available history. Do not invent their text or assume that the above list exhausts them. Preserve this recovery gap and add exact ideas when recovered.
+
+Recovery update: active milestone instructions identify Unicorn as the eighth tier and a below-Legendary doe cap; exact color/threshold definition still needs verification. The unspecified numbered ideas remain unresolved. See [genetics](Genetics/README.md) and [agent coordination](Agent-Coordination.md).
