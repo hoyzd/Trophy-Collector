@@ -1,0 +1,3 @@
+# Actual settled recovery fixtures — spoiler-sensitive
+
+Seeded private field proof for exact runtime tree ee2978802c8cae123530fda25bb33134bd7782d3, local 30e16b5, remote review 1d38a7f. 765 pass, zero fail, one explicit unavailable Eastern source skip. All three actual software WebGL touch/reload/manual recovery cases exit 0; identical root position, 23 retained joints within 5.13e-6 max component difference and exact contact evidence. No public launch or production proof, no physical iPhone claim. Test fixtures and screenshots contain authored encounter details; no need to open them for spoiler-free status.

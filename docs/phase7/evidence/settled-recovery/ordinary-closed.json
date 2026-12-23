@@ -1,0 +1,391 @@
+{
+  "count": 1,
+  "legacyShedSites": {
+    "6": 1
+  },
+  "report": {
+    "site": 0,
+    "id": 26,
+    "c": 6,
+    "genes": {
+      "unit": 0.8729926237190433,
+      "version": 2,
+      "seed": "848e4170c8000e6ac7edf91ad474e96f",
+      "dna": "cd466e001f4645292c3eafefba2aec37557d22b336dd28f05f668de8c008f9604a3e544186dcbcf043aa2e7753a6",
+      "sex": "Female",
+      "tier": 0,
+      "potential": 0,
+      "coat": "Natural",
+      "size": 0.8729926237190433,
+      "age": 4.9,
+      "maturity": 1,
+      "vigor": 1,
+      "health": 1,
+      "nutrition": 0.95,
+      "month": 9,
+      "year": 0,
+      "kg": 54,
+      "frame": 0.9374509803921569,
+      "chest": 0.9182541176470589,
+      "shade": 2,
+      "generatorVersion": 2,
+      "mutationVersion": 1,
+      "variationDNA": "f82ea22a6691dd67",
+      "score": 60,
+      "rack": 3
+    },
+    "zones": [
+      "Lungs"
+    ],
+    "impacts": [
+      {
+        "zone": "Lungs",
+        "inside": [
+          0.0492800299590499,
+          0.04947517447740424,
+          0.022601497598728315
+        ],
+        "path": [
+          0,
+          2
+        ],
+        "point": [
+          0.43233073372447706,
+          0.09643003237095638,
+          0.13915394872343256
+        ],
+        "direction": [
+          -0.9501819300737593,
+          -0.11647454778455463,
+          -0.2891158582293423
+        ],
+        "contact": [
+          0.43233073372447706,
+          0.8130602014335917,
+          0.13915394872343256
+        ],
+        "shotPose": {
+          "version": 1,
+          "rig": "buck-1",
+          "range": 46.71914,
+          "bones": [
+            [
+              "Spine",
+              0,
+              0.71663,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              "Neck",
+              0.346,
+              0.118,
+              0,
+              -0.00098,
+              0.00844,
+              -0.1155,
+              0.99327
+            ],
+            [
+              "Skull",
+              0.251,
+              0.374,
+              0,
+              0.00127,
+              0.01573,
+              0.08078,
+              0.99661
+            ],
+            [
+              "Pedicles",
+              0.033,
+              0.119,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              "EarLeft",
+              0.015,
+              0.084,
+              -0.067,
+              -0.15297,
+              6e-05,
+              -1e-05,
+              0.98823
+            ],
+            [
+              "EarRight",
+              0.015,
+              0.084,
+              0.067,
+              0.12946,
+              0,
+              0,
+              0.99158
+            ],
+            [
+              "Tail",
+              -0.49,
+              0.232,
+              0,
+              -0.02619,
+              -0.04391,
+              0.51158,
+              0.85771
+            ],
+            [
+              "FrontUpperLeft",
+              0.365,
+              0.041,
+              -0.09,
+              0,
+              0,
+              -0.10725,
+              0.99423
+            ],
+            [
+              "FrontElbowLeft",
+              -0.064,
+              -0.244,
+              0,
+              0,
+              0,
+              0.15481,
+              0.98794
+            ],
+            [
+              "FrontLowerLeft",
+              0.002,
+              -0.207,
+              0,
+              0,
+              0,
+              -0.30001,
+              0.95393
+            ],
+            [
+              "FrontFootLeft",
+              0.017,
+              -0.244,
+              0,
+              0,
+              0,
+              0.20789,
+              0.97815
+            ],
+            [
+              "RearUpperLeft",
+              -0.354,
+              0.051,
+              -0.09,
+              0,
+              0,
+              0.09209,
+              0.99575
+            ],
+            [
+              "RearStifleLeft",
+              0.035,
+              -0.233,
+              0,
+              0,
+              0,
+              -0.02446,
+              0.9997
+            ],
+            [
+              "RearLowerLeft",
+              -0.143,
+              -0.158,
+              0,
+              0,
+              0,
+              0.09408,
+              0.99556
+            ],
+            [
+              "RearFootLeft",
+              0.073,
+              -0.31,
+              0,
+              0,
+              0,
+              -0.18811,
+              0.98215
+            ],
+            [
+              "FrontUpperRight",
+              0.365,
+              0.041,
+              0.09,
+              0,
+              0,
+              -0.06519,
+              0.99787
+            ],
+            [
+              "FrontElbowRight",
+              -0.064,
+              -0.244,
+              0,
+              0,
+              0,
+              0.21159,
+              0.97736
+            ],
+            [
+              "FrontLowerRight",
+              0.002,
+              -0.207,
+              0,
+              0,
+              0,
+              -0.08159,
+              0.99667
+            ],
+            [
+              "FrontFootRight",
+              0.017,
+              -0.244,
+              0,
+              0,
+              0,
+              -0.06624,
+              0.9978
+            ],
+            [
+              "RearUpperRight",
+              -0.354,
+              0.051,
+              0.09,
+              0,
+              0,
+              -0.0328,
+              0.99946
+            ],
+            [
+              "RearStifleRight",
+              0.035,
+              -0.233,
+              0,
+              0,
+              0,
+              -0.05889,
+              0.99826
+            ],
+            [
+              "RearLowerRight",
+              -0.143,
+              -0.158,
+              0,
+              0,
+              0,
+              0.04923,
+              0.99879
+            ],
+            [
+              "RearFootRight",
+              0.073,
+              -0.31,
+              0,
+              0,
+              0,
+              0.04247,
+              0.9991
+            ]
+          ],
+          "interior": [
+            0.04928,
+            0.76611,
+            0.0226
+          ],
+          "damage": 196
+        }
+      }
+    ],
+    "distance": 47,
+    "gun": 0,
+    "date": 1798057152037,
+    "reward": 134,
+    "xp": 90,
+    "bodyVersion": "buck-1",
+    "requiredFieldEvidence": {
+      "version": 1,
+      "region": 6,
+      "site": 0,
+      "animalId": "848e4170c8000e6ac7edf91ad474e96f",
+      "born": -50,
+      "ageMonths": 59,
+      "distanceM": 46.71914366081758,
+      "observedAtTick": 9,
+      "jobId": "reserve.stand-return"
+    },
+    "requiredFieldConditions": {
+      "hour": 8.367999999999927,
+      "weather": "Mist"
+    }
+  },
+  "member": false,
+  "proof": {
+    "id": "private-reserve-recovery-browser",
+    "region": 6,
+    "events": [
+      {
+        "id": "private-reserve-recovery-browser/0",
+        "sessionId": "private-reserve-recovery-browser",
+        "region": 6,
+        "kind": "harvest",
+        "site": 0,
+        "species": "Whitetail",
+        "weather": "Mist",
+        "hour": 8.367999999999927,
+        "animalId": "848e4170c8000e6ac7edf91ad474e96f",
+        "sex": "Female",
+        "age": 4.916666666666667,
+        "score": 60,
+        "weightKg": 54,
+        "coat": "Natural",
+        "distanceM": 46.71914366081758,
+        "weapon": 0,
+        "hits": 1,
+        "recovered": true,
+        "protected": false,
+        "cameraSites": [],
+        "source": {
+          "version": 1,
+          "kind": "harvest",
+          "region": 6,
+          "species": "Whitetail",
+          "observation": {
+            "site": 0,
+            "at": 281.5199999999977,
+            "tick": 9,
+            "hour": 8.367999999999927,
+            "weather": "Mist"
+          },
+          "born": -50,
+          "sex": "Female",
+          "distanceM": 46.71914366081758,
+          "weapon": 0,
+          "protected": false,
+          "archive": {
+            "animalId": "848e4170c8000e6ac7edf91ad474e96f",
+            "region": 6,
+            "site": 0,
+            "date": 1798057152037,
+            "speciesId": 26
+          }
+        }
+      }
+    ]
+  },
+  "verified": true,
+  "error": "",
+  "saveError": null
+}
