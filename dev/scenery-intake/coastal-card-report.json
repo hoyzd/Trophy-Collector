@@ -1,0 +1,20 @@
+[
+  {
+    "asset": "sabal-palm-card.webp",
+    "source": "original generated vegetation art; species-specific isolated card",
+    "sourceSha256": "bf84cda12a0164c05c0fb5e05609746e740d243a8d773ddbb2b46c404e9f7921",
+    "sha256": "2d35187330d6df185170d0c0533ce596c91ce30e74050230facb7083d6357a4d",
+    "width": 220,
+    "height": 294,
+    "bytes": 27930
+  },
+  {
+    "asset": "red-mangrove-card.webp",
+    "source": "original generated vegetation art; species-specific isolated card",
+    "sourceSha256": "bf84cda12a0164c05c0fb5e05609746e740d243a8d773ddbb2b46c404e9f7921",
+    "sha256": "366a4050a176d989811bef0c325040920f39e86ec03ea99db2d8888ff16542f7",
+    "width": 255,
+    "height": 212,
+    "bytes": 29730
+  }
+]

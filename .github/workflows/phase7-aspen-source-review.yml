@@ -1,0 +1,38 @@
+name: Phase 7 autumn aspen source review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase7-aspen-source-review.yml'
+      - 'test/phase7-aspen-source-review.py'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch public CC0 donor for review only
+        run: |
+          mkdir -p aspen-source-review
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 90 --max-filesize 12000000 --retry 1 'https://cdn.mint.gg/owned-artifacts/2a38cbd5c235a1114c2bc345d9c8f5ff655cc999c68f83d66f2f8244afefab59' -o aspen-source-review/autumn-aspen.glb
+      - name: Inspect actual source and render four views
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3000 --bind 127.0.0.1 > /tmp/aspen-review-server.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python test/phase7-aspen-source-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: autumn-aspen-source-review
+          path: aspen-source-review/
+          if-no-files-found: warn

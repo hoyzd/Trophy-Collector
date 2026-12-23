@@ -1,0 +1,47 @@
+[
+  {
+    "asset": "pine-card-1.webp",
+    "sourceKind": "source mesh raster",
+    "sourceSha256": "f86c20b356c580e73c15eb6284876447fa63107ff379a3efe16bb157f823f38c",
+    "sha256": "4c6439666bba938b82e60b52df5281823cfe35923bd58a223fa2384522004f0e",
+    "width": 152,
+    "height": 300,
+    "bytes": 30466
+  },
+  {
+    "asset": "pine-card-2.webp",
+    "sourceKind": "source mesh raster",
+    "sourceSha256": "d52f02b634c61fa0faac3c6b6b8b427354ff7f6e879c2e44c56b7653366cc846",
+    "sha256": "6e498e55030f45144ac03dbb0fbe35d0c8418fae0091ec5fbfab5b16e47cfbee",
+    "width": 182,
+    "height": 300,
+    "bytes": 32084
+  },
+  {
+    "asset": "pine-card-3.webp",
+    "sourceKind": "source mesh raster",
+    "sourceSha256": "1b7225d2255d043f684c33a96d300f95770b40e69c768b4b01c23112e915e04c",
+    "sha256": "1c05b328d7d3c61e5ce87f69c61f87224d57daa5773839f48db89d4bc28819f2",
+    "width": 181,
+    "height": 300,
+    "bytes": 29532
+  },
+  {
+    "asset": "mature-pine-1.webp",
+    "sourceKind": "original mature branch structure with source needle fragments",
+    "sourceSha256": "455f0e049caf37239d890cdb0c8d0bc6f5c5271c7362737409379faab5be8cd9",
+    "sha256": "761fbba9c78dc5d8f99177fccf139413d40a12385d83c28be826512376bd16d2",
+    "width": 290,
+    "height": 443,
+    "bytes": 45756
+  },
+  {
+    "asset": "mature-pine-2.webp",
+    "sourceKind": "original mature branch structure with source needle fragments",
+    "sourceSha256": "522c339964447daf17862fbed734689df14a6a60b86d9b01a3e2c7c8a2c66fc0",
+    "sha256": "cbb130cf256f3a126dd49c930a95718e4c6108e37bd63bb597dec8247f75bb8f",
+    "width": 290,
+    "height": 410,
+    "bytes": 44588
+  }
+]

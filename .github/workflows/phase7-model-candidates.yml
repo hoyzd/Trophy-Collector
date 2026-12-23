@@ -1,0 +1,77 @@
+name: Phase 7 model candidate intake and pose review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dev/model-intake/expansion*'
+      - 'dev/model-intake/neutral_foreleg.py'
+      - 'dev/model-intake/mountain_goat_hornless.py'
+      - 'dev/model-intake/build_pronghorn.mjs'
+      - 'dev/model-intake/build_marmot.mjs'
+      - 'dev/authoredWildlife.mjs'
+      - 'dev/model-intake/authored-textures/**'
+      - 'dev/model-intake/pack_original_fur.py'
+      - 'src/authoredWildlife.js'
+      - 'src/rig.js'
+      - 'dev/model-intake/*expansion*'
+      - '.github/workflows/phase7-model-candidates.yml'
+      - 'test/phase7-candidate-browser.py'
+      - 'test/phase7-rig-review.js'
+      - 'test/phase7-original-phenotype-review.py'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          python -m pip install numpy pillow
+      - run: |
+          python dev/model-intake/inspect_expansion_sources.py candidate-output
+          python dev/model-intake/inspect_expansion_landmarks.py candidate-output > candidate-output/landmarks.txt
+          python dev/model-intake/test_expansion_gait.py
+          PYTHONPATH=dev python dev/model-intake/test_neutral_foreleg.py
+          python dev/model-intake/rig_expansion_candidates.py candidate-output
+          python dev/model-intake/animate_expansion_candidates.py candidate-output
+          python dev/model-intake/validate_expansion_candidates.py candidate-output
+          python dev/model-intake/test_expansion_proportions.py
+          python dev/model-intake/render_expansion_pose_review.py candidate-output
+          python dev/model-intake/audit_trophy_reconstruction.py candidate-output
+          python dev/model-intake/mountain_goat_hornless.py candidate-output
+          python dev/model-intake/test_mountain_goat_hornless.py
+          python dev/model-intake/render_expansion_pose_review.py candidate-output --hornless-goat
+          python dev/model-intake/render_expansion_pose_review.py candidate-output --hornless-goat --socket-closeup
+          node dev/model-intake/build_pronghorn.mjs candidate-output/pronghorn-review
+          node dev/model-intake/build_marmot.mjs candidate-output/marmot-review
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3092 > /tmp/phase7-candidate-browser.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3092/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python test/phase7-candidate-browser.py
+          python test/phase7-original-phenotype-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7-candidate-artifacts-review-only
+          path: |
+            candidate-output/report.json
+            candidate-output/landmarks.txt
+            candidate-output/rigged-candidates/rig-report.json
+            candidate-output/animated-candidates/
+            candidate-output/pose-review/
+            candidate-output/trophy-reconstruction/
+            candidate-output/browser-review/
+            candidate-output/pronghorn-review/
+            candidate-output/marmot-review/
+            candidate-output/original-phenotypes/
+          retention-days: 14

@@ -1,0 +1,40 @@
+[
+  {
+    "asset": "bald-cypress-card.webp",
+    "source": "original generated forest vegetation art",
+    "sourceSha256": "ca55d00e8fe060950883f03eb0ae4d6f8a3876bb764a2cb014561965a308275d",
+    "sha256": "b308517290c68284f5a8bfa325bb8d2b86862fc7473e838671b8cc9b2ee3db37",
+    "width": 209,
+    "height": 360,
+    "bytes": 38860
+  },
+  {
+    "asset": "amazon-kapok-card.webp",
+    "source": "original generated forest vegetation art",
+    "sourceSha256": "ca55d00e8fe060950883f03eb0ae4d6f8a3876bb764a2cb014561965a308275d",
+    "sha256": "770a2779c935d948ee8f6e252ddc3d450e7484cedd1b3c88a31adf0108f8ab21",
+    "width": 290,
+    "height": 304,
+    "bytes": 39338
+  },
+  {
+    "asset": "cypress-bark.webp",
+    "source": "original generated tree trunk bark crop",
+    "sourceSha256": "ca55d00e8fe060950883f03eb0ae4d6f8a3876bb764a2cb014561965a308275d",
+    "sha256": "3b705344a352e1a6f8085b231520aa9a2980f7009d1f97426d0daeefbfdf6649",
+    "width": 48,
+    "height": 128,
+    "bytes": 1578,
+    "alpha": false
+  },
+  {
+    "asset": "kapok-bark.webp",
+    "source": "original generated tree trunk bark crop",
+    "sourceSha256": "ca55d00e8fe060950883f03eb0ae4d6f8a3876bb764a2cb014561965a308275d",
+    "sha256": "56d8ba02802dbf703d8e5a3638df0903cd54896210a82a1b0ce64e0b28672169",
+    "width": 48,
+    "height": 128,
+    "bytes": 2262,
+    "alpha": false
+  }
+]

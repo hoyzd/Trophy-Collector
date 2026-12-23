@@ -1,0 +1,37 @@
+{
+  "species": "Pronghorn",
+  "vertices": 14136,
+  "triangles": 28272,
+  "joints": 19,
+  "feathers": 0,
+  "bytes": 994692,
+  "bounds": [
+    [
+      -0.6266001816285711,
+      0.7778771528130661
+    ],
+    [
+      0.010615360484817038,
+      1.2393398157373559
+    ],
+    [
+      -0.2027443614359084,
+      0.20274436143590846
+    ]
+  ],
+  "sha256": "5f2ed19871ffad67dcdef398772337a14bae4f7b6a6c7248c902e9bf4167eb56",
+  "reviewOnly": true,
+  "liveRegistration": false,
+  "provenance": "Original Trophy Collector anatomically authored geometry and pigment; no external donor",
+  "generator": "dev/model-intake/build_pronghorn.mjs",
+  "sourcePath": "dev/authoredWildlife.mjs",
+  "sourceCommit": "ff4b9a4e32746aca08702a5aec38d9d33ac08861",
+  "licensing": "Original game asset",
+  "visualAcceptance": false,
+  "previousReviewSha256": "9ab05e6b16e8000d8385c4e9d1bda8412890d82c88682fa59312fc978e5a2a85",
+  "previousSourceCommit": "b6506fd9776874356ebe296217fcefc516ba507b",
+  "sourceRevision": "pronghorn-original-review-2",
+  "reviewMaterialSourceCommit": "92d52d090a926377c33b555d06049031da4465cb",
+  "reviewMaterialPath": "dev/model-intake/authored-textures/pronghorn-fur.webp",
+  "reviewMaterialSha256": "42e407e94dace4a5a350d5e45ae30b571da6d1822593a9871ab5c3e84502c704"
+}

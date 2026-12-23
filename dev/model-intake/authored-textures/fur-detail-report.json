@@ -1,0 +1,26 @@
+[
+  {
+    "species": "Pronghorn",
+    "asset": "pronghorn-fur.webp",
+    "sourceSha256": "57c353a6ecce4de8abdf9ef16ecce4b5bb6fd54f0db790f450b967b49c892e9f",
+    "sha256": "42e407e94dace4a5a350d5e45ae30b571da6d1822593a9871ab5c3e84502c704",
+    "width": 384,
+    "height": 384,
+    "bytes": 52130,
+    "reviewOnly": true,
+    "liveRegistration": false,
+    "provenance": "original generated monochrome species hair microtexture, no external donor"
+  },
+  {
+    "species": "Marmot",
+    "asset": "marmot-fur.webp",
+    "sourceSha256": "57c353a6ecce4de8abdf9ef16ecce4b5bb6fd54f0db790f450b967b49c892e9f",
+    "sha256": "cc9d719dc1ca84c2f3e3b469b226f28aeb801978ec652653c2e5dcdedf17f22b",
+    "width": 384,
+    "height": 384,
+    "bytes": 57300,
+    "reviewOnly": true,
+    "liveRegistration": false,
+    "provenance": "original generated monochrome species hair microtexture, no external donor"
+  }
+]

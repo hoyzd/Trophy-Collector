@@ -43,7 +43,7 @@ export function decode(dna) {
   return result;
 }
 export function pigment(spec,d) {
-  const patterned=["deer","lyre","horse","twist","spike","bull","pig","spear"].includes(spec.type);
+  const patterned=spec.physicalModel===true||["deer","lyre","horse","twist","spike","bull","pig","spear"].includes(spec.type);
   return d.Albino?"Albino":d.Leucistic?"Leucistic":
     d.Melanistic && (patterned || spec.type==="cat")?"Melanistic":
     d.Piebald && patterned?"Piebald":d.tone>.92?"Pale":"Natural";
