@@ -1,0 +1,48 @@
+{
+  "sourceSha256": "1dcfa3ce6dc6de3c0645460821a5c512b0c4a9094a6057db1c4c50a0438854f9",
+  "meshes": 1,
+  "vertices": 9801,
+  "triangles": 14628,
+  "bounds": [
+    1.1743017150329096,
+    0.9794402017444372,
+    0.40397154998779294
+  ],
+  "softwareBrowser": true,
+  "staticSourceOnly": true,
+  "views": [
+    {
+      "angle": 0,
+      "file": "view-000.jpg"
+    },
+    {
+      "angle": 45,
+      "file": "view-045.jpg"
+    },
+    {
+      "angle": 90,
+      "file": "view-090.jpg"
+    },
+    {
+      "angle": 135,
+      "file": "view-135.jpg"
+    },
+    {
+      "angle": 180,
+      "file": "view-180.jpg"
+    },
+    {
+      "angle": 225,
+      "file": "view-225.jpg"
+    },
+    {
+      "angle": 270,
+      "file": "view-270.jpg"
+    },
+    {
+      "angle": 315,
+      "file": "view-315.jpg"
+    }
+  ],
+  "pageErrors": []
+}

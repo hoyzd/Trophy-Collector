@@ -1,0 +1,30 @@
+{
+  "vertices": 14476,
+  "triangles": 28944,
+  "components": 3,
+  "watertight": true,
+  "bounds": [
+    [
+      -0.17831957340240479,
+      -0.464788019657135,
+      -0.4514588713645935
+    ],
+    [
+      0.28826189041137695,
+      0.45379316806793213,
+      0.48556458950042725
+    ]
+  ],
+  "input_sha256": "e73da7215da6e4b48e1e0d259d139c895d899706809e2782031d53a2e5343a21",
+  "stage": "unrigged reconstruction; visual approval pending",
+  "source": "TripoSR 107cefdc244c39106fa830359024f6a2f1c78871",
+  "weights_revision": "5b521936b01fbe1890f6f9baed0254ab6351c04a",
+  "nominal_height_m": 1.25,
+  "source_crop": [
+    170,
+    80,
+    780,
+    690
+  ],
+  "glb_sha256": "cb14f7b21a39ac922a482e3b7a313116793948cae0453bac755d52465da6a4e2"
+}
