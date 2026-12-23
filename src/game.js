@@ -1,4 +1,5 @@
 import {validRequiredLegacySave} from "./v4LegacyRequiredRuntime.js";
+import {validDedicatedTrophySave} from "./v4DedicatedTrophySave.js";
 import {archeryCatalog,archeryWeapon} from "./v4Archery.js";
 import {validFinishes} from "./v4ImmersionKit.js";
 import {validAttachments} from "./v4AttachmentInventory.js";
@@ -277,8 +278,8 @@ function validAccount(s,free=false) {
 }
 
 function validReport(r){
-  if(r?.requiredFieldEvidence!==undefined&&!validRequiredFieldEvidence(r)||
-    r?.requiredFieldConditions!==undefined&&(!r.requiredFieldEvidence||!validRequiredFieldConditions(r.requiredFieldConditions)))return false;
+  if((r?.requiredFieldEvidence!==undefined||r?.requiredFieldConditions!==undefined)&&
+    (!validRequiredFieldEvidence(r)||!validRequiredFieldConditions(r.requiredFieldConditions)))return false;
   if(r?.gun===marsh ? !validShell(r.shell) : r?.shell!==undefined)return false;
   if(!r || (r.xp!==undefined&&!nat(r.xp)) || (r.gun!==undefined&&(!nat(r.gun)||!rifles[r.gun])) || r.side!==undefined || (r.nickname!==undefined&&typeof r.nickname!=="string")||
     (r.date!==undefined&&!nat(r.date)))return false;
@@ -310,13 +311,15 @@ export function restore(raw) {
     ((Object.hasOwn(s,"v4RequiredLegacy")||s.freeHunt.harvests?.some?.(r=>r?.requiredLegacyTrophy!==undefined))&&!validRequiredLegacySave(s,species)) ||
     !readExpansionProgress(s.freeHunt.expansionProgress) ||
     !validateExpansionArchive(s.freeHunt.expansionProgress,s.freeHunt.harvests,species,expansionBuildRegistry()) ||
+    !validDedicatedTrophySave(s,species,expansionBuildRegistry()) ||
     !validTrials(s.freeHunt,species,validReport,ratings) ||
     ("wildlife" in s.freeHunt && (!validWildlife(s.freeHunt.wildlife,regions)||
       Object.values(s.freeHunt.wildlife.regions).some(r=>Object.values(r).some(g=>g.some(a=>a.regionalWound&&
         (!rifles[a.regionalWound.gun]||!s.freeHunt.gear[a.regionalWound.gun])))))) ||
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
       validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && (r.c<8?chapters[r.c]:validHarvestRegion(r,regions,species)) && validGenes(r.genes) &&
-      (r.c!==7||species[r.id]===deer[0]&&r.genes.version===2&&r.genes.rack===3&&Number.isInteger(r.site)&&Object.hasOwn(locations,r.site)) &&
+      (r.c!==7||Number.isInteger(r.site)&&Object.hasOwn(locations,r.site)&&
+        (r.requiredLegacyTrophy!==undefined||species[r.id]===deer[0]&&r.genes.version===2&&r.genes.rack===3)) &&
       nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] && (!(specialists[r.gun]||archeryWeapon(r.gun)) || s.freeHunt.gear[r.gun]) &&
       Array.isArray(r.zones) && r.zones.every(z=>typeof z==="string"&&Object.hasOwn(ratings,z))) ||
     !validFieldTags(s.freeHunt) ||

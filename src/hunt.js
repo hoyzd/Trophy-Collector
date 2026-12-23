@@ -25,12 +25,15 @@ import {ohioWorld} from "./ohioWorld.js";
 import {locations,conditions,updateFarm,fleeing,flush,provision,crossing,position,disturb,remember,perception,alertDeer} from "./farm.js";
 import {property,weatherLabel} from "./property.js";
 import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
+import {restoreSettledPose} from "./v4SettledPose.js";
 import {captureShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
 import {expansionPhysicalClueField} from "./v4ExpansionPhysicalClue.js";
 import {expansionSceneField} from "./v4ExpansionSceneEvents.js";
 import {createLegacyAuthoredField} from "./v4LegacySiteField.js";
-import {legacySurveyField} from "./v4LegacySurveyField.js";
+import {legacySurveyField,legacyHarvestField} from "./v4LegacySurveyField.js";
+import {legacyTrophyField} from "./v4LegacyTrophyField.js";
+import {dedicatedTrophyMarker,storeDedicatedTrophyAttempt,validDedicatedTrophyAttempt} from "./v4DedicatedTrophyAttempt.js";
 import {expansionSurveyField} from "./v4ExpansionSurveyField.js";
 import {expansionHuntField,expansionFreeField} from "./v4ExpansionHuntField.js";
 import {createFieldRecovery} from "./v4FieldRecovery.js";
@@ -38,6 +41,7 @@ import {expansionEvidenceField} from "./v4ExpansionEvidenceField.js";
 import {selectOutstandingRule,qualifiesResident,entryRangeAllowed} from "./v4ExpansionEncounters.js";
 import {expansionEncounterOrder} from "./v4ExpansionEcology.js";
 import {acceptsRegionalShed} from "./v4ExpansionShedLocation.js";
+import {legacyReserveShedDry} from "./v4LegacyShedLocation.js";
 import {fieldView} from "./v4FieldScale.js";
 import {lateralLimit,lateralStep} from "./v4FieldReposition.js";
 import {expansionGearMatches} from "./v4ExpansionGear.js";
@@ -48,7 +52,7 @@ import {decode} from "./dna.js";
 import {habitat,visitor,advance,calendar,observe,express,monthSeconds,biology,ohioRate} from "./population.js";
 import {shedField} from "./sheds.js";
 import {species} from "./game.js";
-import { tuning, encounter, effectiveness, deploy, deployVerified, fieldValue, harvest, harvestExpansionVerified, waitTime } from "./free.js";
+import { tuning, encounter, effectiveness, deploy, deployVerified, deployLegacyFieldVerified, fieldValue, harvest, harvestExpansionVerified, harvestLegacyVerified, waitTime } from "./free.js";
 import { genetics, inspect, trophyRarity } from "./genetics.js";
 import { reloadTime } from "./inventory.js";
 import * as T from "../vendor/three.module.min.js";
@@ -180,16 +184,18 @@ import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRig
 import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,retireUnrecovered,pendingRegionalRecovery,socialLeader} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLaunch=null) {
-  const surveyField=h.expansionField?expansionSurveyField(h,expansionLaunch):null,legacySurvey=legacySurveyField(h,legacyLaunch);
-  if((h.legacyRequired||legacyLaunch)&&!legacySurvey)throw Error("Unsupported required legacy survey session");
+  const surveyField=h.expansionField?expansionSurveyField(h,expansionLaunch):null,legacySurvey=legacySurveyField(h,legacyLaunch),legacyHarvest=legacyHarvestField(h,legacyLaunch),legacyTrophy=legacyTrophyField(h,legacyLaunch);
+  const legacyField=legacySurvey??legacyHarvest??legacyTrophy;
+  if((h.legacyRequired||h.requiredLegacyJob||h.requiredLegacyTrophy||legacyLaunch)&&!legacyField)throw Error("Unsupported required legacy field session");
   const huntField=h.expansionField?expansionHuntField(h,expansionLaunch):null;
   const freeField=h.expansionField?expansionFreeField(h,expansionLaunch):null;
-  const fieldSession=surveyField??huntField??freeField,recovery=huntField||freeField?createFieldRecovery():null;
-  const trophy=huntField?.trophy;
+  const fieldSession=surveyField??huntField??freeField,recovery=huntField||freeField||legacyHarvest||legacyTrophy?createFieldRecovery():null;
+  const trophyField=legacyTrophy??huntField,trophy=trophyField?.trophy;
   // Do not open an appended region without an exact, reviewed field launch.
   if((h.c>=8||h.expansionField||expansionLaunch)&&!fieldSession)
     throw Error("Unsupported expansion field session");
   const expansionSite=fieldSession?h.expansionField.site:undefined;
+  const recoverySite=legacyHarvest||legacyTrophy?h.legacyRequired.site:expansionSite;
   let objectiveAttempt=0,trophyEntered=false;
   const account = h.free || h.regional ? s.freeHunt : s;
   const wildlife=h.hide??h.ghost??(h.free?habitat(account,h.c,h.species,undefined,true,true):null);
@@ -199,6 +205,11 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   const equipment = slot => h.kit?.find(item=>item.slot===slot);
   const cover = equipment("cover")?.base;
   const equipped = h.free || h.trial ? h.gun : account.gun;
+  const dedicatedKind=trophy?(legacyTrophy?"legacy":"expansion"):null,dedicatedMarker=dedicatedTrophyMarker(dedicatedKind),dedicatedView=legacyTrophy?.view;
+  const pendingDedicated=trophy?account.requiredTrophyAttempt:undefined;
+  if(pendingDedicated!==undefined&&!validDedicatedTrophyAttempt(pendingDedicated,trophy,{kind:dedicatedKind,now:wildlife.seconds,gun:equipped,view:dedicatedView}))
+    throw Error("Pending named trophy requires its exact original profile, authored view and equipment");
+
   // Illustrated and single-contact stakeouts always use one slug.
   if(equipped===marsh)h.shell=h.hide?"slug":h.trial?h.entry.shell:account.shell??"slug";
   const bow=archeryWeapon(equipped);
@@ -219,19 +230,31 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   let pan=0, lastYaw=0, lastPitch=0, nextFarm=0, nextSense=0;
   const cats=h.free&&!farm&&h.species.some(s=>s.type==="cat"||s.type==="mane");
   let nextStalk=0;
-  let nextVisit = h.leads?.length||fieldSession||legacySurvey ? 2 : h.free ? waitTime(h) : Infinity;
-  let { scene, camera, resize } = setup(el,!!farm||!!fieldSession),
+  let nextVisit = h.leads?.length||fieldSession||legacyField ? 2 : h.free ? waitTime(h) : Infinity;
+  let { scene, camera, resize } = setup(el,!!farm||!!fieldSession||!!legacyField),
     animate = farm?ohioWorld(scene,wildlife,h.scenery):world(scene, h.c, h.i,h.entry?.channel,h.scenery,h.free&&!h.regional&&!h.ghost&&!h.trial&&!h.hide&&!h.survey,h.expansionField??null),
     gun = stats(h.trial?{gear:[]}:account,equipped,h.shell);
-  const legacyLandmark=legacySurvey&&h.c!==7?createLegacyAuthoredField(scene,animate,legacySurvey.view,cover):null;
-  if(legacySurvey&&h.c!==7&&!legacyLandmark)throw Error("Unreviewed authored site or physical camera pose");
+  const legacyLandmark=legacyField&&h.c!==7?createLegacyAuthoredField(scene,animate,legacyField.view,cover):null;
+  if(legacyField&&h.c!==7&&!legacyLandmark)throw Error("Unreviewed authored site or physical camera pose");
   if(legacyLandmark)animate=legacyLandmark.world;
+  const namedActor=actor=>!!dedicatedMarker&&actor?.[dedicatedMarker]===trophy?.id;
+  function syncDedicatedAttempt(actor,shot=false){
+    if(!namedActor(actor)||!actor.impacts?.length)return false;
+    const prior=account.requiredTrophyAttempt,shell=shot?h.shell:prior?.shell??h.shell;
+    if(!storeDedicatedTrophyAttempt(account,actor,trophy,{kind:dedicatedKind,gun:equipped,now:wildlife.seconds,view:dedicatedView,shell}))return false;
+    let ok=false;try{ok=save()===true;}catch{}
+    if(!ok){if(prior===undefined)delete account.requiredTrophyAttempt;else account.requiredTrophyAttempt=prior;}
+    return ok;
+  }
+  function syncNamedBeforeExit(){const actor=herd.find(a=>namedActor(a)&&a.impacts?.length);return !actor||syncDedicatedAttempt(actor);}
   function syncWound(actor,shot=false){
-    if(!recovery||!actor.record||actor.paid||!actor.impacts?.length)return false;
+    if(!recovery||!actor.record||actor.record.injury||actor.paid||!actor.impacts?.length)return false;
     const prior=actor.record.regionalWound;
-    return storeRegionalWound(actor,{region:h.c,site:expansionSite,now:wildlife.seconds,
+    const sky=farm?conditions(wildlife):visitorSky;
+    return storeRegionalWound(actor,{region:h.c,site:recoverySite,now:wildlife.seconds,
       ageMonths:calendar(wildlife).tick-actor.record.born,gun:shot?equipped:prior?.gun??equipped,
-      shell:shot?h.shell:prior?.shell,hour:shot?visitorSky?.hour:prior?.hour,weather:shot?visitorSky?.weather:prior?.weather,originJob:expansionLaunch?.contract?.id??null});
+      shell:shot?h.shell:prior?.shell,hour:shot?sky?.hour:prior?.hour,weather:shot?sky?.weather:prior?.weather,originJob:legacyHarvest?h.requiredLegacyJob:expansionLaunch?.contract?.id??null,
+      ...(legacyHarvest&&!farm?{siteRevision:h.legacyRequired.siteRevision,viewpointId:h.legacyRequired.viewpointId}:{})});
   }
   function discardRecovery(){
     let changed=false;
@@ -250,7 +273,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     return changed;
   }
   if(fieldSession){camera.far=fieldView.cameraFar;camera.near=.12;camera.updateProjectionMatrix();
-    abandonField=()=>{fieldSession.abandon();const synced=syncFieldWounds();if(discardRecovery()||synced)save();};
+    abandonField=()=>{if(trophy)syncNamedBeforeExit();fieldSession.abandon();const synced=syncFieldWounds();if(discardRecovery()||synced)save();};
   }
   const expansionEvidence=surveyField&&h.expansionArtifacts?.length?expansionEvidenceField(scene,animate,h.expansionArtifacts,h.expansionEvidenceTextures):null;
   const physicalClue=surveyField&&h.expansionPhysicalClues?.length?expansionPhysicalClueField(scene,animate,expansionLaunch.contract,h.expansionPhysicalClues):null;
@@ -259,6 +282,8 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   if(expansionEvidence||sceneEvents||physicalClue){const prior=abandonField;abandonField=()=>{expansionEvidence?.dispose();sceneEvents?.dispose();physicalClue?.dispose();prior?.();};}
   const legacyClue=legacySurvey?.requirements.some(r=>r.kind==="evidence")?legacySurvey.clueField(scene,animate):null;
   if(legacySurvey?.requirements.some(r=>r.kind==="evidence")&&!legacyClue)throw Error("Unreviewed legacy physical clue");
+  if(legacyHarvest){abandonField=()=>{legacyLaunch.abandon();legacyLandmark?.dispose();const synced=syncFieldWounds();if(discardRecovery()||synced)save();};}
+  if(legacyTrophy){abandonField=()=>{syncNamedBeforeExit();legacyTrophy.abandon();legacyLandmark?.dispose();if(discardRecovery())save();};}
   if(legacySurvey){const prior=abandonField;abandonField=()=>{legacyClue?.dispose();legacyLandmark?.dispose();legacyLaunch.abandon();prior?.();};}
   const terrainIndex=animate.habitat?visitorObstacleIndex(animate.obstacles):null;
   if(animate.habitat&&expandVisitorCensus(wildlife,h.c,h.species))save();
@@ -397,11 +422,11 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     }
   }
   const active=new Set();
-  const shedSurvey=surveyField?.requirements.some(r=>r.kind==="shed"),legacyShed=legacySurvey?.requirements.some(r=>r.kind==="shed"),regionalSheds=shedSurvey||!!freeField;
-  const sheds=h.free&&(farm||h.c===6||regionalSheds)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
-    farm?item=>item.c===h.c&&item.site===farm.site:regionalSheds?item=>acceptsRegionalShed(item,h.c,expansionSite):undefined,
+  const shedSurvey=surveyField?.requirements.some(r=>r.kind==="shed"),legacyShed=(legacySurvey??legacyHarvest)?.requirements.some(r=>r.kind==="shed"),regionalSheds=shedSurvey||!!freeField;
+  const sheds=h.free&&!legacyTrophy&&(farm||h.c===6||regionalSheds)?shedField(scene,wildlife,$("collect"),save,notify,animate.height,
+    farm?item=>item.c===h.c&&item.site===farm.site:legacyShed&&h.c===6?item=>legacyReserveShedDry(item,h.legacyRequired.site,animate):regionalSheds?item=>acceptsRegionalShed(item,h.c,expansionSite):undefined,
     regionalSheds||legacyShed?{species:h.species,blocked:animate.blocked,verified:true,canCollect:()=>glass&&!paused&&!ended&&!finish,
-      onCollected:(item,report)=>{const proof=surveyField??legacySurvey;if(proof?.shed(item,report)&&proof.progress()?.complete){notify("Survey objective complete");finish=1.42;}}}:undefined):null;
+      onCollected:(item,report)=>{const proof=surveyField??legacySurvey??legacyHarvest;if(proof?.shed(item,report)&&proof.progress()?.complete){notify("Survey objective complete");finish=1.42;}}}:undefined):null;
   const visible=a=>!farm||a.root.visible;
   function optics(){
     breathHud();
@@ -473,7 +498,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     $("scope").setAttribute("aria-pressed","false");
   }
   function openMap(){
-    if(h.ghost||h.regional||paused||ended||travelling||projectile)return;
+    if(h.ghost||h.regional||legacyHarvest||paused||ended||travelling||projectile)return;
     mapping=paused=true;cancelArcheryView();releaseBreath();keys={};reset();drag=null;
     const map=$("farmMap");
     map.hidden=false;
@@ -506,7 +531,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     if(h.free&&!h.ghost&&!h.regional)racks=fieldRacks(wildlife);
     el.classList.add("ohio");
     viewpoint();
-    $("farmButton").hidden=!!(h.ghost||h.regional);
+    $("farmButton").hidden=!!(h.ghost||h.regional||legacyHarvest);
     $("farmButton").onclick=openMap;
   }
   $("scopeSlider").oninput=()=>{
@@ -534,20 +559,22 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   function spawn(spec, index, target,record,entry,trophyActor=false,resumed=null) {
     if(fieldSession)target=freeField?true:huntField?!!(trophy?trophyActor:huntField.target(spec)):false;
     if(legacySurvey)target=false;
+    if(legacyHarvest)target=legacyHarvest.target(spec);
+    if(legacyTrophy)target=!!trophyActor;
     const job=record && racks?.take(record);
-    let genes = resumed?JSON.parse(JSON.stringify(resumed.wound.genes)):trophyActor?JSON.parse(JSON.stringify(trophy.genes)):job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record,fieldSession?h.c:undefined):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec,expansionSite) : 0,target && h.boss));
+    let genes = resumed?JSON.parse(JSON.stringify(resumed.wound.genes)):trophyActor?JSON.parse(JSON.stringify(trophy.genes)):job?.genes ?? (h.guestProfile && !target?h.guestProfile:h.profile && target?h.profile:h.ghost && target?whiteBuck():record?express(wildlife,spec,record,(fieldSession||legacyHarvest)?h.c:undefined):genetics(spec,undefined,h.free ? effectiveness(h.kit,h.c,spec,expansionSite) : 0,target && h.boss));
     if(farm && record?.injury?.genes && (record.injury.pendingTag || wildlife.seconds-record.injury.at<recoverySeconds))
       genes=record.injury.genes;
     if (target && index === 0 && h.minimum)
       while (genes.score < h.minimum) genes = genetics(spec);
-    const saved=resumed?h.woundBuilders?.get(record.seed):null;
+    const saved=resumed?h.woundBuilders?.get(record.seed):trophyActor&&h.dedicatedTrophyBuilder?.version===trophy.bodyVersion?h.dedicatedTrophyBuilder:null;
     let a = (saved?.build??h.build??animal)(scene, spec, target && (h.boss||!!h.profile&&!h.trial), genes, job?.surfaces);
     if(saved)a.bodyVersion=saved.version;
-    if(resumed&&a.bodyVersion!==resumed.wound.bodyVersion)throw Error("Saved wound model unavailable");
     if(farm && h.free && !h.ghost && a.crownRoot)a.bodyVersion="buck-1";
+    if(resumed&&a.bodyVersion!==resumed.wound.bodyVersion)throw Error("Saved wound model unavailable");
     a.genes = genes;
     a.record=record;
-    if(trophyActor)a.expansionTrophy=trophy.id;
+    if(trophyActor){if(legacyTrophy)a.requiredLegacyTrophy=trophy.id;else a.expansionTrophy=trophy.id;}
     if(record)active.add(record.seed);
     let offset = [
       0.82, -2.5, 3.2, -1.9, 0.92, 3.8, 1.82, -3.8, 0.65, 2.22, -1.46,
@@ -611,6 +638,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
       a.root.updateMatrixWorld(true);
       for(const hit of a.impacts){const part=hit.path.reduce((node,i)=>node?.children[i],a.root);if(part?.isBone)markContact(part,new T.Vector3(...hit.point));}
       if(state.status==="down"){
+        if(wound.settledPose&&!restoreSettledPose(a,wound.settledPose,wound.position))throw Error("Saved settled wound pose unavailable");
         record.regionalWound={...wound,at:wildlife.seconds,hp:0,bleed:0,downAt:state.downAt};
         a.expires=Infinity;recovery.mark(a,{distance:wound.distance,ageMonths:wound.ageMonths,shell:wound.shell,hour:wound.hour,weather:wound.weather});
       }
@@ -723,7 +751,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     for(const record of group){
       // A resumed fatal flight can finish on its original plot even if
       // the player re-enters from another camera before recovery.
-      if(!annual && record.injury?.pendingTag)continue;
+      if((!annual&&record.injury?.pendingTag)||record.regionalWound||(legacyHarvest&&record.injury))continue;
       if(active.has(record.seed) || (record.trip.fade===undefined &&
           !crossing(record.trip,farm.site,wildlife.seconds+2)))continue;
       racks?.request(record,()=>express(wildlife,h.species[0],record));
@@ -734,6 +762,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     }
   }
   function buildFarmVisitor(){
+    if(legacyHarvest&&recoverPreviousField())return;
     // One new or replacement rig per frame. Keep the previous rig, genes
     // and contact volumes together until the replacement is ready.
     const i=arrivals.findIndex(record=>!racks||racks.ready(record));
@@ -754,10 +783,10 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   function refreshVisitor(a){
     // Preserve the pose, transform and behavioral state through season changes.
     // Injured animals finish their encounter with their original contact mesh.
-    if(a.mode==="down"||a.record?.injury||(!farm&&a.impacts.length)||fieldSession&&!a.record)return;
+    if(a.mode==="down"||a.record?.injury||a.record?.regionalWound||(!farm&&a.impacts.length)||fieldSession&&!a.record)return;
     if(farm && a.impacts.length){a.impacts=[];a.zones=[];a.limp=0;a.hp=78;}
     const job=racks?.take(a.record);
-    const genes=job?.genes??express(wildlife,a.spec,a.record,fieldSession?h.c:undefined);
+    const genes=job?.genes??express(wildlife,a.spec,a.record,(fieldSession||legacyHarvest)?h.c:undefined);
     const model=(h.build??animal)(scene,a.spec,false,genes,job?.surfaces);
     // A newly built rig must pose before the distance throttle can skip it.
     model.root.position.copy(a.root.position);
@@ -795,13 +824,23 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   }
   function recoverPreviousField(){
     if(!recovery||trophy)return false;
-    const prior=pendingRegionalRecovery(wildlife,h.c,expansionSite,h.species,active,
-      freeField?{}:{originJob:expansionLaunch?.contract?.id,gun:equipped});
+    const prior=pendingRegionalRecovery(wildlife,h.c,recoverySite,h.species,active,
+      freeField?{}:{originJob:legacyHarvest?h.requiredLegacyJob:expansionLaunch?.contract?.id,gun:equipped});
     if(!prior)return false;
     const wound=prior.wound;
     const actor=spawn(prior.spec,0,true,prior.resident,{x:wound.position.x,z:wound.position.z},false,prior);
     if(prior.condition.status==="down")notify("Previous recovery · Locate the downed animal");
     else notify("Previous wounded resident · Follow sign");
+    return true;
+  }
+  function restoreDedicatedActor(a,attempt){
+    a.root.position.set(attempt.position.x,animate.height(attempt.position.x,attempt.position.z),attempt.position.z);
+    a.root.rotation.y=attempt.position.yaw;a.hp=attempt.hp;a.maxHP=attempt.maxHP;a.bleed=attempt.bleed;a.limp=attempt.limp;
+    a.impacts=JSON.parse(JSON.stringify(attempt.impacts));a.zones=attempt.zones.slice();a.lastDistance=attempt.distance;
+    a.mode=attempt.hp===0?"down":"flee";a.dir=Math.cos(attempt.position.yaw)>0?1:-1;
+    a.root.updateMatrixWorld(true);
+    for(const hit of a.impacts){const part=hit.path.reduce((node,i)=>node?.children[i],a.root);if(part?.isBone)markContact(part,new T.Vector3(...hit.point));}
+    if(attempt.hp===0){if(attempt.settledPose&&!restoreSettledPose(a,attempt.settledPose,attempt.position))return false;a.expires=Infinity;return recovery.mark(a,{distance:attempt.distance,shell:attempt.shell});}
     return true;
   }
   function visit() {
@@ -819,9 +858,16 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     }
     if (t < nextVisit || herd.length >= rigBudget()) return;
     if(recoverPreviousField()){nextVisit=t+5;return;}
+    if(trophy&&!trophyEntered&&pendingDedicated){
+      const spec=h.species.find(s=>s.name===trophy.species);
+      if(!spec)return end("Saved named trophy model unavailable");
+      const actor=spawn(spec,0,true,null,pendingDedicated.position,true);
+      if(actor.bodyVersion!==trophy.bodyVersion||!restoreDedicatedActor(actor,pendingDedicated))return end("Saved named trophy model unavailable");
+      trophyEntered=true;nextVisit=t+10;notify(pendingDedicated.hp===0?"Previous recovery · Locate the downed named animal":"Previous wounded named animal · Follow sign");return;
+    }
     // Resolve physical availability before marking a resident seen.
-    const activeObjective=fieldSession??legacySurvey;
-    const legacyProgress=legacySurvey?{progress:(legacySurvey.progress()?.requirements??[]).map(r=>({count:r.completed,required:r.target}))}:null;
+    const activeObjective=fieldSession??legacyField;
+    const legacyProgress=legacySurvey||legacyHarvest?{progress:((legacySurvey??legacyHarvest).progress()?.requirements??[]).map(r=>({count:r.completed,required:r.target}))}:null;
     const rule=activeObjective&&!trophy&&objectiveAttempt++%3!==2?selectOutstandingRule(activeObjective.requirements,legacyProgress??activeObjective.progress(),objectiveAttempt):null;
     const rangeClear=(x,z)=>clearVisitorEntry(x,z)&&(!rule||entryRangeAllowed(x,z,camera.position,rule.where));
     const entry=animate.habitat?concealedVisitorEntry(animate.habitat,Math.random,rangeClear,visitorHidden):null;
@@ -848,7 +894,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
         save();break;
       }
     }
-    nextVisit = t + (h.leads?.length||fieldSession||legacySurvey ? 10 : waitTime(h)*(animate.habitat?1+visitorPressure(wildlife,h.c)/75:1));
+    nextVisit = t + (h.leads?.length||fieldSession||legacyField ? 10 : waitTime(h)*(animate.habitat?1+visitorPressure(wildlife,h.c)/75:1));
   }
   function notify(msg) {
     $("notice").textContent = msg;
@@ -856,6 +902,9 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   }
   function end(reason) {
     if (ended) return;
+    if(trophy&&!syncNamedBeforeExit())reason||="Named trophy save unavailable";
+    if(legacyHarvest){if(!reason&&legacyHarvest.progress()?.complete!==true)reason="Regional objective incomplete";if(reason)legacyLaunch.abandon();syncFieldWounds();discardRecovery();legacyLandmark?.dispose();abandonField=null;}
+    if(legacyTrophy){if(!reason&&legacyTrophy.finish()?.complete!==true)reason="Regional trophy incomplete";else if(reason)legacyTrophy.abandon();discardRecovery();legacyLandmark?.dispose();abandonField=null;}
     if(legacySurvey){if(!reason&&legacySurvey.progress()?.complete!==true)reason="Regional objective incomplete";legacyClue?.dispose();legacyLandmark?.dispose();if(reason)legacyLaunch.abandon();abandonField=null;}
     if(fieldSession){
       if(!reason&&fieldSession.finish()?.complete!==true)reason="Regional objective incomplete";
@@ -987,7 +1036,7 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
       if(bow.style==="crossbow"&&phase!=="ready")return;
     }
     if(h.survey)return notify("Survey · Use binoculars");
-    if(annual&&!mayFire(farm,farm.site)){cancelArcheryView();return notify("Wildlife refuge · Observation and recovery only");}
+    if(farm&&(annual||legacyHarvest)&&!mayFire(farm,farm.site)){cancelArcheryView();return notify("Wildlife refuge · Observation and recovery only");}
     if(channel&&!channel.ashore)return notify("Wait for dry ground");
     if(h.crossing)return notify(h.clearLane?"Hold · Doe crossing":"Hold · Oryx crossing");
     if(h.regional&&!h.confirmed)return notify(h.trial&&!h.scouted?h.entry.cue:"Confirm with binoculars first");
@@ -1124,11 +1173,11 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     if(a.record){
       a.record.health=Math.max(.22,a.record.health-severity*.29);
       if(a.hp>0){
-        if(farm)recordInjury(a,wildlife.seconds,account.gun);
-        else if(recovery)syncWound(a,true);
+        if(recovery)syncWound(a,true);
+        else if(farm)recordInjury(a,wildlife.seconds,account.gun);
         save();
       }else if(recovery)syncWound(a,true);
-    }
+    }else if(namedActor(a)&&!syncDedicatedAttempt(a,true))return end("Named trophy save unavailable");
     notify((pellets>1?contacts.length+"/"+pellets+" · ":"")+(z==="Horns"?"Head":z)+" · "+ratings[z]+"% / "+
       (a.hp<=0?"Down":a.bleed>4?"Severe hit":"Wounded"));
     if(a.hp<=0)down(a,distance);
@@ -1137,8 +1186,9 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
     a.mode="down";
     if(recovery){
       if(a.record){syncWound(a);save();}
+      else if(namedActor(a)&&!syncDedicatedAttempt(a))return end("Named trophy save unavailable");
       if(!recovery.mark(a,{distance,hour:a.record?.regionalWound?.hour??visitorSky?.hour,weather:a.record?.regionalWound?.weather??visitorSky?.weather,
-        ageMonths:a.record?.regionalWound?.ageMonths??(a.record&&Number.isSafeInteger(a.record.born)?calendar(wildlife).tick-a.record.born:undefined),shell:a.record?.regionalWound?.shell??h.shell}))
+        ageMonths:a.record?.regionalWound?.ageMonths??(a.record&&Number.isSafeInteger(a.record.born)?calendar(wildlife).tick-a.record.born:undefined),shell:a.record?.regionalWound?.shell??(namedActor(a)?account.requiredTrophyAttempt?.shell:undefined)??h.shell}))
         return end("Recovery unavailable");
       a.expires=Infinity;notify("Animal down · Locate with binoculars");return;
     }
@@ -1146,20 +1196,26 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   }
   function settleDown(a,distance,recoveryFacts=null){
     if(trophy){
-      const recovered=huntField.recoverTrophy(a,{distance,shell:recoveryFacts?.shell??h.shell});
+      const recovered=trophyField.recoverTrophy(a,{distance,shell:recoveryFacts?.shell??h.shell});
       recovery.resolve(a,recovered===true);
       if(!recovered){notify("Trophy recovery proof unavailable");return;}
       finish=3;notify("Trophy recovered");return;
     }
     if(h.free){
       a.expires=t+14;
-      const report=recovery?harvestExpansionVerified(account,h,a,distance,save):harvest(account,h,a,distance);
+      const report=legacyHarvest?harvestLegacyVerified(account,h,a,distance,save):recovery?harvestExpansionVerified(account,h,a,distance,save):harvest(account,h,a,distance);
       if(!report){
         if(recovery){recovery.resolve(a,false);a.expires=Infinity;notify("Harvest could not be saved · Retry recovery");}
         return;
       }
       if(recovery){
         recovery.resolve(a,true);
+        if(legacyHarvest){
+          if(!legacyHarvest.harvest(a,report,{distanceM:distance}))return end("Harvest proof unavailable");
+          const status=legacyHarvest.progress();
+          if(status?.failed)return end("Contract requirements not met");
+          if(status?.complete)finish=3;
+        }
         if(huntField){
           const facts={speciesId:species.indexOf(a.spec),distanceM:distance,ageMonths:recoveryFacts?.ageMonths,
             weather:recoveryFacts?.weather,hour:recoveryFacts?.hour};
@@ -2053,13 +2109,20 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
           if(a.mode!=="flee")a.mode="walk";
         }else a.mode="flee";
       }
+      const wasSettled=a.settled;
       let reason = move(a, dt);
+      // Persist the actual final skeletal pose once the fall settles, not a replay pose.
+      if(recovery&&!wasSettled&&a.settled&&a.record?.regionalWound&&!a.paid){if(syncWound(a))save();}
+      if(namedActor(a)&&!wasSettled&&a.settled)a.namedSyncAt=0;
       if(ended)return;
+      if(namedActor(a)&&a.impacts.length&&(reason||t>=(a.namedSyncAt??0))){
+        a.namedSyncAt=t+2;if(!syncDedicatedAttempt(a))return end("Named trophy save unavailable");
+      }
       if(recovery&&a.record?.regionalWound&&!a.paid&&a.mode!=="down"&&(reason||t>=(a.woundSyncAt??0))){
         a.woundSyncAt=t+1;if(syncWound(a)&&reason)save();
       }
       if (h.free && reason) {
-        if(a.expansionTrophy)return end(reason);
+        if(a.expansionTrophy||a.requiredLegacyTrophy)return end(reason);
         removeAnimal(a);
         if (reason==="Overrun by wildlife") notify("Forced back into cover");
         continue;
@@ -2222,8 +2285,8 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
       if(!already&&h.confirmed)say(["That’s Ruth’s bird. Both beards.","I’d know that scar anywhere.","Look at that brush.","That’s him. Let him turn."][h.slot]);
       if(ended)return;
     }else if(h.trial)$("clock").textContent=(h.confirmed?"Confirmed":h.crossing?"Hold":h.entry.ready&&!h.scouted?h.entry.guest:h.entry.animal)+" · "+Math.ceil(left)+"s";
-    else if(legacySurvey){const p=legacySurvey.progress()?.requirements??[];$("clock").textContent=p.reduce((n,r)=>n+r.completed,0)+"/"+p.reduce((n,r)=>n+r.target,0)+" evidence • "+Math.ceil(left)+"s";}
-    else if(fieldSession&&!freeField){const p=fieldSession.progress()?.progress??[];$("clock").textContent=p.reduce((n,r)=>n+r.count,0)+"/"+p.reduce((n,r)=>n+r.required,0)+" evidence • "+Math.ceil(left)+"s";}
+    else if(legacySurvey||legacyHarvest){const p=(legacySurvey??legacyHarvest).progress()?.requirements??[];$("clock").textContent=p.reduce((n,r)=>n+r.completed,0)+"/"+p.reduce((n,r)=>n+r.target,0)+" evidence • "+Math.ceil(left)+"s";}
+    else if(legacyTrophy||fieldSession&&!freeField){const p=(legacyTrophy??fieldSession).progress()?.progress??[];$("clock").textContent=p.reduce((n,r)=>n+r.count,0)+"/"+p.reduce((n,r)=>n+r.required,0)+" evidence • "+Math.ceil(left)+"s";}
     else if(h.regional)$("clock").textContent=h.survey?"Survey":h.crossing?"Hold · Crossing":channel&&!channel.ashore?"Approach":h.confirmed?"Confirmed":"Scan first";
     if(archery){const a=archery.snapshot();$("ammo").textContent=(a.phase==="drawing"?"Draw "+Math.round(a.progress*100)+"%":a.phase==="held"?"Release":a.phase==="reloading"?"Reloading":a.phase==="spent"?"Reload":a.phase==="empty"?"Empty":"Ready")+" · "+a.rounds;}
     else $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
@@ -2300,9 +2363,9 @@ export function play(el, h, s, done, save, review, expansionLaunch=null,legacyLa
   if(recovery)recoverPreviousField();
   loop(last);
   if (h.free) {
-    if (!(fieldSession||legacySurvey?deployVerified(account,h,save):deploy(account,h)))return end("Invalid setup");
+    if (!(legacyField?deployLegacyFieldVerified(account,h,save):fieldSession?deployVerified(account,h,save):deploy(account,h)))return end("Invalid setup");
     if(farm&&!h.regional&&!h.ghost)provision(wildlife,h.kit);
     if(!fieldSession)save();
-    notify(surveyField||legacySurvey||h.survey?"Survey · Binoculars":huntField?"Regional contract · Locate and recover targets":hide?(h.slot===2?"Glass the creek bank":"Call once · Then glass the clearing"):h.ghost?"Scan the white buck · Protect the doe":annual?"Glass deer first · Map to travel":farm?"Big Buck Farm · Map to change location":h.leads?.length?model.contract+" · "+h.leads[0]:"Watch the tree line");
+    notify(surveyField||legacySurvey||h.survey?"Survey · Binoculars":legacyTrophy?"Regional trophy · Locate and recover target":huntField||legacyHarvest?"Regional contract · Locate and recover targets":hide?(h.slot===2?"Glass the creek bank":"Call once · Then glass the clearing"):h.ghost?"Scan the white buck · Protect the doe":annual?"Glass deer first · Map to travel":farm?"Big Buck Farm · Map to change location":h.leads?.length?model.contract+" · "+h.leads[0]:"Watch the tree line");
   }
 }

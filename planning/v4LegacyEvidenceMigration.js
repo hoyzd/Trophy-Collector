@@ -22,12 +22,12 @@ const empty=()=>({version:2,receipts:[],completed:{}});
 // story validator accepts the account. No old report is turned into a new
 // contract session. Count-only v1 receipts and permissions remain untouched.
 export function exactLegacyBoardRecord(state,trophyId,validateLegacyArchive){
- if(!stateShape(state)||typeof validateLegacyArchive!=="function"||validateLegacyArchive(state)!==true)return null;
+ if(!stateShape(state)||typeof validateLegacyArchive!=="function")return null;
  const binding=legacyArchiveBinding(trophyId);
  if(!binding)return null;
  const record=state.freeHunt.story?.[binding.region]?.trophies?.[binding.regionalBoardIndex];
  if(!plain(record))return null;
- try{return clone(record)}catch{return null}
+ try{return validateLegacyArchive(state,binding,record)===true?clone(record):null}catch{return null}
 }
 
 export function createLegacyRequiredCampaignVerifier({compileDraft,evaluateObjective,validateLegacyArchive,validateRequiredTrophy,validateContractEvent,weaponClass}={}){

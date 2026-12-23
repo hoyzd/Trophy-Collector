@@ -2,10 +2,12 @@ import {archeryAllowed} from "./v4Archery.js";
 import {expansionHarvestSite,validHarvestRegion} from "./v4ExpansionHarvestRegion.js";
 import {validContact} from "./impact.js";
 import {validGenes} from "./genetics.js";
-import {currentBodyVersion} from "./wildlife.js";
+import {currentBodyVersion,knownBodyVersion} from "./wildlife.js";
 import {expansionGearMatches} from "./v4ExpansionGear.js";
-import {requiredFieldEvidence,validRequiredFieldConditions} from "./v4RequiredFieldEvidence.js";
+import {requiredFieldEvidence,validRequiredFieldConditions,validRequiredArchiveUniqueness} from "./v4RequiredFieldEvidence.js";
 import {validRegionalWound} from "./v4RegionalWound.js";
+import {legacyAuthoredSiteIdentity} from "./v4LegacyAuthoredSites.js";
+import {enableLegacyReserveSheds,validLegacyShedSettings} from "./v4LegacyShedLocation.js";
 import {recordQuality} from "./v4PropertyManagement.js";
 import {annualHunt,settleTag} from "./ohioTags.js";
 import {archiveRecoveredCrown} from "./v4PhenotypeArchive.js";
@@ -68,6 +70,22 @@ export function deployVerified(account,h,persist){
  if(had)h.started=started;else delete h.started;
  return false;
 }
+// The exact authored legacy launch adapter has already bound the actual
+// campaign job/view before play() calls this. Initial Reserve campaign field
+// deployment opts into new natural sheds atomically with owned kit debit.
+// Ordinary Free Hunt, old archive content and failed saves are unchanged.
+export function deployLegacyFieldVerified(account,h,persist){
+ if(!h?.legacyRequired||h.legacyRequired.region!==h.c||typeof persist!=="function")return false;
+ if(h.c!==6)return deployVerified(account,h,persist);
+ const w=account?.wildlife,route=h.legacyRequired,site=legacyAuthoredSiteIdentity(6,route.site);
+ if(route.routeKind!=="legacy-authored"||!site||route.label!==site.label||route.viewpointId!==site.viewpointId||route.siteRevision!==site.revision||
+  typeof route.id!=="string"||!/^reserve\.[a-z0-9.-]+$/.test(route.id)||typeof route.viewRevision!=="string"||!route.viewRevision||!w?.regions?.[6]||!validLegacyShedSettings(w))return false;
+ return deployVerified(account,h,()=>{
+  const changed=enableLegacyReserveSheds(w);let ok=false;
+  try{ok=persist()===true;return ok;}
+  finally{if(changed&&!ok)delete w.legacyShedSites;}
+ });
+}
 export function encounter(h,random=Math.random) {
   const weights=h.species.map(s=>1+effectiveness(h.kit,h.c,s)*tuning.attraction);
   let roll=random()*weights.reduce((a,b)=>a+b,0);
@@ -95,7 +113,7 @@ export function loadoutBrief(account,c,ids){
 }
 export function harvest(account,h,a,distance){
  // Appended regions must use the verified atomic recovery path only.
- if(h?.c>=8||h?.legacyRequired)return;
+ if(h?.c>=8||h?.legacyRequired||h?.requiredLegacyJob)return;
  return settleHarvest(account,h,a,distance);
 }
 function settleHarvest(account,h,a,distance) {
@@ -117,8 +135,8 @@ function settleHarvest(account,h,a,distance) {
   account.credits+=reward;
   const xp=h.ghost?300:Math.round((tuning.xp+trophyXP(a.genes))*premium.xp);
   account.xp+=xp;
-  const gun=h.c>=8&&a.record.regionalWound?a.record.regionalWound.gun:tag && a.record.injury?.pendingTag ? a.record.injury.gun??account.gun : account.gun;
-  const report={...expansionHarvestSite(h),...(h.ohio?{site:a.record.trip.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
+  const gun=(h.c>=8||h.requiredLegacyJob)&&a.record.regionalWound?a.record.regionalWound.gun:tag && a.record.injury?.pendingTag ? a.record.injury.gun??account.gun : account.gun;
+  const report={...expansionHarvestSite(h),...(h.ohio?{site:a.record.trip.site}:h.requiredLegacyJob?{site:h.legacyRequired.site}:{}),id:species.indexOf(a.spec),c:h.c,genes:a.genes,zones:a.zones,
     ...(a.impacts?{impacts:a.impacts}:{}),distance:Math.round(distance),gun,date:Date.now(),reward,xp};
   if(h.ohio&&!h.ghost&&account.wildlife.farm.names?.[a.genes.seed])report.nickname=account.wildlife.farm.names[a.genes.seed];
   if(tag)report.tag=tag;
@@ -173,7 +191,7 @@ export function harvestExpansionVerified(account,h,a,distance,persist){
   if(result){
    report=JSON.parse(JSON.stringify(evidence?{...result,requiredFieldEvidence:evidence,requiredFieldConditions:conditions}:result));
    account.harvests[length]=report;
-   ok=persist(report)===true;
+   ok=validRequiredArchiveUniqueness(account.harvests)&&persist(report)===true;
   }
  }catch{}
  if(ok)return report;
@@ -182,6 +200,51 @@ export function harvestExpansionVerified(account,h,a,distance,persist){
   if(lineage&&lineageEntries){for(const key of Object.keys(lineage))delete lineage[key];for(const [key,entry] of lineageEntries)lineage[key]=entry;}
   w.lineage=lineage;
  }else delete w.lineage;
+ if(hadPaid)a.paid=paid;else delete a.paid;
+ return null;
+}
+
+// Staged required legacy assignment recovery: same retirement, wallet and
+// captured phenotype path as normal gameplay. Failed persistence restores
+// exact resident membership, lineage, farm pedigree/report and watch state.
+// Ordinary Free Hunt and historical archive entries need no new evidence.
+export function harvestLegacyVerified(account,h,a,distance,persist){
+ const region=h?.c,w=account?.wildlife,group=w?.regions?.[region]?.[a?.spec?.name],site=h?.legacyRequired?.site,ohio=region===7;
+ const view=ohio?null:legacyAuthoredSiteIdentity(region,site);
+ if(!account||!h||!Number.isSafeInteger(region)||region<0||region>=8||!h.free||h.ohio!==ohio||!h.contract||h.ghost||typeof persist!=="function"||
+    h.legacyRequired?.region!==region||h.requiredLegacyJob!==h.legacyRequired.id||
+    (ohio?(h.legacyRequired.routeKind!=="ohio-property"||site!==w?.farm?.site||site!==a?.record?.trip?.site):
+      (!view||h.legacyRequired.routeKind!=="legacy-authored"||h.legacyRequired.viewpointId!==view.viewpointId||h.legacyRequired.siteRevision!==view.revision))||
+    !regions[region]?.includes(a?.spec)||!Array.isArray(group)||!group.includes(a?.record)||
+    !Array.isArray(account.harvests)||!Array.isArray(h.species)||!h.species.includes(a.spec)||!h.started||account.gun!==h.gun||!account.gear?.[h.gun]||
+    a.mode!=="down"||a.settled!==true||a.naturalLoss||a.paid||a.record.injury!==undefined||a.record.seed!==a.genes?.seed||!validGenes(a.genes)||
+    !knownBodyVersion(a.spec,a.bodyVersion)||!Number.isFinite(distance)||distance<=0||
+    !Array.isArray(a.impacts)||!a.impacts.length||a.impacts.length>32||!Array.isArray(a.zones)||
+    a.zones.length!==a.impacts.length||!a.impacts.every((hit,i)=>validContact(hit)&&hit.zone===a.zones[i]&&Object.hasOwn(ratings,hit.zone)))return null;
+ const wound=a.record.regionalWound;
+ if(!wound||wound.originJob!==h.requiredLegacyJob||wound.gun!==h.gun||wound.site!==site||
+    !validRegionalWound(wound,a.record,region,w.seconds,calendar(w).tick)||wound.bodyVersion!==a.bodyVersion||
+    JSON.stringify(wound.genes)!==JSON.stringify(a.genes)||JSON.stringify(wound.impacts)!==JSON.stringify(a.impacts)||wound.distance!==distance||wound.hp!==0)return null;
+ const evidence=requiredFieldEvidence(a,{region,site,jobId:h.requiredLegacyJob,distanceM:distance,observedAtTick:a.record.born+wound.ageMonths});
+ const conditions={hour:wound.hour,weather:wound.weather};
+ if(!evidence||!validRequiredFieldConditions(conditions))return null;
+ const members=group.slice(),credits=account.credits,xp=account.xp,length=account.harvests.length;
+ const snapshots=["lineage","farmPedigree","farmReports"].map(k=>[k,Object.hasOwn(w,k),JSON.parse(JSON.stringify(w[k]??null))]);
+ const watch=ohio?["watch","trail"].map(k=>[k,Object.hasOwn(w.farm,k),w.farm[k]]):[];
+ const hadPaid=Object.hasOwn(a,"paid"),paid=a.paid;
+ let report=null,ok=false;
+ try{
+  const result=settleHarvest(account,h,a,distance);
+  if(result){
+   report=JSON.parse(JSON.stringify({...result,requiredFieldEvidence:evidence,requiredFieldConditions:conditions}));
+   account.harvests[length]=report;
+   ok=validRequiredArchiveUniqueness(account.harvests)&&persist(report)===true;
+  }
+ }catch{}
+ if(ok)return report;
+ group.splice(0,group.length,...members);account.credits=credits;account.xp=xp;account.harvests.splice(length);
+ for(const [k,had,old] of snapshots){if(had)w[k]=old;else delete w[k];}
+ for(const [k,had,old] of watch){if(had)w.farm[k]=old;else delete w.farm[k];}
  if(hadPaid)a.paid=paid;else delete a.paid;
  return null;
 }

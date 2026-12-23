@@ -54,6 +54,7 @@ const builders={
 
 export const supported=spec=>!!current(spec);
 export const currentBodyVersion=spec=>current(spec)??null;
+export const knownBodyVersion=(spec,version)=>revisions[spec?.name]?.includes(version)===true;
 export async function fieldBuilder(species,{strict=false}={}){
   if(strict&&species.some(spec=>!supported(spec)))throw Error("Unreviewed wildlife roster");
   const ready=new Map();
@@ -69,6 +70,29 @@ export async function fieldBuilder(species,{strict=false}={}){
   };
 }
 export function savedBuilder(spec,version,high){
-  if(!revisions[spec.name]?.includes(version))throw Error("Unknown model revision");
+  if(!knownBodyVersion(spec,version))throw Error("Unknown model revision");
   return builders[version](high);
+}
+
+// Resolve only exact historical models from the original site and job. A
+// healthy resident or another assignment's pending wound never changes the
+// field's model set. An unavailable revision remains a launch blocker, not
+// a permission to substitute another animal or rewrite the save.
+export function historicalWoundModelPlan(account,region,site,roster,{originJob,gun}={}){
+ if(!Number.isSafeInteger(region)||!Number.isSafeInteger(site)||!Array.isArray(roster))throw Error("Invalid historical recovery route");
+ const result=[],bySpecies=account?.wildlife?.regions?.[region]??{};
+ for(const spec of roster)for(const record of bySpecies[spec.name]??[]){
+  const wound=record.regionalWound;if(wound?.site!==site||wound.region!==region||wound.seed!==record.seed)continue;
+  if(originJob!==undefined&&(wound.originJob!==originJob||wound.gun!==gun))continue;
+  if(!knownBodyVersion(spec,wound.bodyVersion))throw Error("Saved wound model unavailable");
+  if(wound.bodyVersion!==currentBodyVersion(spec))result.push({seed:record.seed,spec,version:wound.bodyVersion});
+ }
+ return result;
+}
+export async function loadHistoricalWoundBuilders(account,region,site,roster,route={}){
+ const result=new Map();
+ for(const {seed,spec,version} of historicalWoundModelPlan(account,region,site,roster,route)){
+  result.set(seed,{version,build:await savedBuilder(spec,version,false)});
+ }
+ return result;
 }

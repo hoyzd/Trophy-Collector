@@ -27,7 +27,7 @@ import {hydrateAtlasAnimals} from "./atlasWildlife.js";
 import {ammoOptions,selectAmmoProfile} from "./v4AmmoProfiles.js";
 import {sightStyle,setSightStyle,sightOptions} from "./v4SightStyle.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
-import {supported,fieldBuilder,savedBuilder,currentBodyVersion} from "./wildlife.js";
+import {supported,fieldBuilder,savedBuilder,loadHistoricalWoundBuilders} from "./wildlife.js";
 import {canid,loadCanid} from "./canid.js";
 import {board,boardLink,dialogue} from "./board.js";
 import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order,names} from "./story.js";
@@ -765,7 +765,7 @@ function finishTrial(h,error,hit){
 async function start(h,expansion=null,legacy=null) {
   const fieldLaunch=expansion?.kind==="free"?{free:true,region:h?.c,site:h?.expansionField?.site,equipped:h?.gun}:expansion?.launch;
   if (!h || (h.free||h.regional) && !freeMode&&!legacy || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length))return;
-  if(h.legacyRequired||legacy){
+  if(h.legacyRequired||h.requiredLegacyJob||legacy){
     if(expansion||!legacy||legacy.hunt!==h||!campaignLegacy()?.owns(legacy)||!legacySurveyField(h,legacy)){legacy?.abandon();return;}
   }
   if(h.expansionField||expansion){
@@ -812,16 +812,15 @@ async function start(h,expansion=null,legacy=null) {
       h.build=build;
       h.scenery=props;
       if(expansion){
+        if(fieldLaunch?.trophy){
+          const target=cast.find(spec=>spec.name===fieldLaunch.trophy.species),{currentBodyVersion,savedBuilder}=await import("./wildlife.js");
+          if(!target)throw Error("Saved named trophy model unavailable");
+          if(fieldLaunch.trophy.bodyVersion!==currentBodyVersion(target))h.dedicatedTrophyBuilder={version:fieldLaunch.trophy.bodyVersion,build:await savedBuilder(target,fieldLaunch.trophy.bodyVersion,false)};
+        }
         // Preload the exact saved body revision for a persistent regional
         // wound. Never re-render historical contact against a replacement.
-        h.woundBuilders=new Map();
-        const bySpecies=s.freeHunt.wildlife?.regions?.[h.c]??{};
-        for(const spec of cast)for(const record of bySpecies[spec.name]??[]){
-          const wound=record.regionalWound;
-          if(wound?.site!==h.expansionField.site||wound.bodyVersion===currentBodyVersion(spec))continue;
-          if(expansion.kind!=="free"&&(wound.originJob!==fieldLaunch?.contract?.id||wound.gun!==h.gun))continue;
-          h.woundBuilders.set(record.seed,{version:wound.bodyVersion,build:await savedBuilder(spec,wound.bodyVersion,false)});
-        }
+        h.woundBuilders=await loadHistoricalWoundBuilders(s.freeHunt,h.c,h.expansionField.site,cast,
+          expansion.kind==="free"?{}:{originJob:fieldLaunch?.contract?.id,gun:h.gun});
       }
       if(!host.isConnected){expansion?.abandon();activeExpansion=null;return;}
       if(expansion&&h.expansionArtifacts?.length){h.expansionEvidenceTextures=await loadExpansionEvidence(h.expansionArtifacts);

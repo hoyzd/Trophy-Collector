@@ -1,3 +1,4 @@
+import {legacyReserveShedLocation,acceptsLegacyReserveShed,validLegacyShedSettings} from "./v4LegacyShedLocation.js";
 import {expansionShedLocation,acceptsRegionalShed,retainGroundSheds,validGroundShedCapacity} from "./v4ExpansionShedLocation.js";
 import {validRegionalWound,regionalWoundState} from "./v4RegionalWound.js";
 import {isVisitorSlot,regionKey} from "./v4RegionSlots.js";
@@ -199,8 +200,8 @@ function shed(w,spec,a,tick,c){
   if(g.stage!=="Hard"||!g.length)return;
   for(const side of [-1,1]){
     const metrics=measure(formation(spec,g,side));
-    const season=localCalendar(tick,+c).rackYear,location=+c>=8?expansionShedLocation(+c,spec,a,season,side):null;
-    if(+c>=8&&!location)continue;
+    const season=localCalendar(tick,+c).rackYear,legacy=+c===6&&w.legacyShedSites?.[6]===1,location=+c>=8?expansionShedLocation(+c,spec,a,season,side):legacy?legacyReserveShedLocation(spec,a,season,side):null;
+    if((+c>=8||legacy)&&!location)continue;
     w.ground.push({...(a.trip?{c:ohio,site:a.trip.site}:{}),species:spec.name,side,season,
       tick,x:a.home+side*(1+(a.herd*.8)),z:-6-a.herd*3,...location,genes:g,
       score:Math.round(metrics.total+metrics.mass),metrics});
@@ -250,6 +251,7 @@ export function advance(w,seconds,species,active=new Set(),effort=()=>0,rate=1){
           if(active.has(a.seed))continue;
           const recovery=regionalWoundState(a.regionalWound,at);
           if(recovery?.status==="expired"){
+            if(ohioHerd){recordFarmEvent(w,tick,group,"departures");archiveRelative(w,a,"departed",tick,group);if(w.farm.watch===a.seed)watch(w,null);}
             if(w.geneticsRevision===wildlifeRevision)archiveLineage(w,name,a,"departed",tick);
             group.splice(i,1);continue;
           }
@@ -320,7 +322,7 @@ export function validWildlife(w,regions){
   if((w.geneticsRevision!==undefined&&w.geneticsRevision!==wildlifeRevision)||
     (w.ohioGeneticsRevision!==undefined&&w.ohioGeneticsRevision!==wildlifeRevision)||!validFarm(w))return false;
   if(w.visitorCensus!==undefined&&(!w.visitorCensus||typeof w.visitorCensus!=="object"||Array.isArray(w.visitorCensus)||Object.entries(w.visitorCensus).some(([c,v])=>!isVisitorSlot(regionKey(c))||v!==1||!Object.hasOwn(w.regions,c)||!Object.hasOwn(regions,c))))return false;
-  if(!visitorPressureValid(w))return false;
+  if(!visitorPressureValid(w)||!validLegacyShedSettings(w))return false;
   const ids=new Set(),tick=calendar(w).tick;
   for(const [c,region] of Object.entries(w.regions)){
     if(regionKey(c)===null||!Object.hasOwn(regions,c)||!Array.isArray(regions[c])||(+c>=8&&!regions[c].length)||!region||Object.keys(region).length!==regions[c].length)return false;
@@ -329,7 +331,7 @@ export function validWildlife(w,regions){
       if(!Array.isArray(group)||group.length>populationLimit(c,spec,w))return false;
       for(const a of group){
         if(a?.visitorAlarm!==undefined&&(+c===ohio||!Number.isFinite(a.visitorAlarm)||a.visitorAlarm<0||a.visitorAlarm>w.seconds+1e-6))return false;
-        if(a?.regionalWound!==undefined&&(+c<8||a.injury!==undefined||!validRegionalWound(a.regionalWound,a,+c,w.seconds,tick)))return false;
+        if(a?.regionalWound!==undefined&&(a.injury!==undefined||!validRegionalWound(a.regionalWound,a,+c,w.seconds,tick)))return false;
         if(a?.injury!==undefined){
           if(+c!==ohio || !validInjury(a.injury,w.seconds))return false;
           const g=a.injury.genes;
@@ -351,7 +353,7 @@ export function validWildlife(w,regions){
   if(!validLineage(w,regions.flat(),tick,ids))return false;
   if(!validFarmPedigree(w.farmPedigree,w.regions[ohio]?.Whitetail??[],tick)||!validFarmReports(w.farmReports,tick))return false;
   if((w.farmPedigree!==undefined||w.farmReports!==undefined)&&!w.regions[ohio]?.Whitetail)return false;
-  return w.sheds.every(x=>nat(x.date)) && [...w.ground,...w.sheds].every(x=>x&&(x.c===undefined||x.c===ohio&&Object.hasOwn(locations,x.site)&&Number.isInteger(x.site)||acceptsRegionalShed(x,x.c,x.site))&&
+  return w.sheds.every(x=>nat(x.date)) && [...w.ground,...w.sheds].every(x=>x&&(x.c===undefined||x.c===ohio&&Object.hasOwn(locations,x.site)&&Number.isInteger(x.site)||w.legacyShedSites?.[6]===1&&acceptsLegacyReserveShed(x,x.site)||acceptsRegionalShed(x,x.c,x.site))&&
     (x.c>=8?(regions[x.c]?.some(s=>s.name===x.species)??false):regions[reserve].some(s=>s.name===x.species))&&
     [-1,1].includes(x.side)&&nat(x.season)&&nat(x.tick)&&nat(x.score)&&[x.x,x.z].every(Number.isFinite)&&
     validGenes(x.genes)&&x.genes.version===2&&x.genes.feature==="Antler"&&x.genes.length>0&&
@@ -414,12 +416,12 @@ export function socialLeader(actor,herd,tick,month){
 // A wounded/downed resident returns only to its exact previous viewpoint.
 // Normal visitor rolls and companion selection never recreate it elsewhere.
 export function pendingRegionalRecovery(w,region,site,roster,active,{originJob,gun}={}){
- if(!w||region<8||!Array.isArray(roster)||!(active instanceof Set))return null;
+ if(!w||!Number.isSafeInteger(region)||region<0||region<8&&(typeof originJob!=="string"||!Number.isSafeInteger(gun))||region===7&&w.farm?.site!==site||!Array.isArray(roster)||!(active instanceof Set))return null;
  const tick=calendar(w).tick;
  for(const spec of roster)for(const resident of w.regions?.[region]?.[spec.name]??[]){
   const wound=resident.regionalWound;
   if(active.has(resident.seed)||wound?.site!==site||!validRegionalWound(wound,resident,region,w.seconds,tick)||
-    !expansionResidentAvailable(region,spec,resident,site)||
+    (region>=8&&!expansionResidentAvailable(region,spec,resident,site))||
     (originJob!==undefined&&(wound.originJob!==originJob||wound.gun!==gun)))continue;
   const condition=regionalWoundState(wound,w.seconds);
   if(condition?.status==="wounded"||condition?.status==="down")return {spec,resident,wound,condition};

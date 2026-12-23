@@ -8,6 +8,7 @@ import {marsh} from "./specialists.js";
 import {sceneEventDriver} from "./v4ExpansionSceneEvents.js";
 import {supported,currentBodyVersion} from "./wildlife.js";
 import {regions} from "./game.js";
+import {validDedicatedTrophyAttempt} from "./v4DedicatedTrophyAttempt.js";
 export function expansionFieldKit(account,region,roster,ids,gun,site){
  if(!account||!Array.isArray(ids)||!Array.isArray(roster)||!roster.length)return null;
  const kit=ids.map(id=>fieldSupplies.find(item=>item.id===id));
@@ -32,6 +33,7 @@ export function prepareExpansionHunt(state,launch,ids=[]){
  if(job.objective.requirements.some(r=>r.where.site!==job.site||
  !(job.survey?["sighting","track","shed","evidence"].includes(r.kind):r.kind==="harvest")))return null;
  const trophy=launch.trophy;
+ if(account.requiredTrophyAttempt!==undefined&&(!trophy||!validDedicatedTrophyAttempt(account.requiredTrophyAttempt,trophy,{kind:"expansion",now:account.wildlife?.seconds,gun:launch.equipped})))return null;
  if(trophy&&(!roster.some(spec=>spec.name===trophy.species&&expansionSiteWildlifeWeight(job.region,spec,job.site)>0)||trophy.region!==job.region||trophy.site!==job.site||trophy.id!==job.id||!trophy.models.includes(launch.equipped)))return null;
  const artifacts=job.artifacts??[],sceneEvents=job.sceneEvents??[],physicalClues=job.physicalClues??[];
  if(sceneEvents.some(e=>!sceneEventDriver(e.driver)||e.region!==job.region||e.site!==job.site||e.actors.some(a=>!roster.some(s=>s.name===a.species&&currentBodyVersion(s)===a.bodyVersion))))return null;

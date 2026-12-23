@@ -26,16 +26,18 @@ export function validTrophyIdentity(profile,authored,region){
   Array.isArray(profile.permittedModels)&&profile.permittedModels.length>0&&new Set(profile.permittedModels).size===profile.permittedModels.length&&profile.permittedModels.every(nat)&&
   typeof profile.bodyVersion==="string"&&profile.bodyVersion.length>0&&validGenes(profile.genes)&&profile.genes.version===2&&nat(profile.reward)&&nat(profile.xp);
 }
+export function matchingExpansionTrophyRevision(runtime,region,id,revision){
+ if(!runtime||runtime.region!==region||!validEncounterVersion(revision))return null;
+ const current=runtime.trophyProfiles?.[id],historic=runtime.trophyHistory?.[id];
+ const candidates=[...(current?[current]:[]),...(Array.isArray(historic)?historic:[])].filter(p=>p?.revision===revision);
+ return candidates.length===1?candidates[0]:null;
+}
 export function matchingTrophyIdentity(report,species,registry){
  if(!(registry instanceof Map)||!Array.isArray(species)||!report)return null;
  const runtime=registry.get(report.c),authored=expansionCatalog[report.c-8]?.chapters.find(ch=>ch.trophy.id===report.expansionTrophy)?.trophy;
  if(!runtime||!authored||runtime.region!==report.c||runtime.regionId!==expansionCatalog[report.c-8].id||
    !validEncounterVersion(report.encounterVersion))return null;
- const current=runtime.trophyProfiles?.[report.expansionTrophy];
- const historic=runtime.trophyHistory?.[report.expansionTrophy];
- const candidates=[...(current?[current]:[]),...(Array.isArray(historic)?historic:[])].filter(p=>p.revision===report.encounterVersion);
- if(candidates.length!==1)return null;
- const profile=candidates[0];
+ const profile=matchingExpansionTrophyRevision(runtime,report.c,report.expansionTrophy,report.encounterVersion);
  if(!validTrophyIdentity(profile,authored,report.c)||profile.site!==report.site||
    species[report.id]?.name!==profile.species||profile.requiredClass!==report.requiredClass||
    !profile.permittedModels.includes(report.gun)||profile.bodyVersion!==report.bodyVersion||

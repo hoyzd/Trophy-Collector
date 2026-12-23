@@ -941,7 +941,7 @@ export function updateFarm(w, now = w.seconds) {
       if(now>=r.until)ready.push(a);
       continue;
     }
-    if(a.injury?.pendingTag)continue;
+    if(a.injury?.pendingTag||a.regionalWound)continue;
     if(r.listen && pressure(farm.plots[r.site],now)>.55 &&
         now>=r.start+r.listen.distance/r.speed && now<r.start+r.listen.distance/r.speed+r.listen.duration){
       remember(a,now);
@@ -1038,7 +1038,7 @@ export function updateFarm(w, now = w.seconds) {
     }
   }
   for(const a of group){
-    if(a.trip.until!==undefined)continue;
+    if(a.trip.until!==undefined||a.regionalWound)continue;
     feed(w,a,now);
     const p = farm.plots[a.trip.site];
     if(p.camera && now>=a.trip.start){

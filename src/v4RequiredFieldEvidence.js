@@ -39,3 +39,30 @@ export function matchingRequiredHarvestEvent(report,job,event,species){
   report.impacts.every((hit,i)=>validContact(hit)&&hit.zone===report.zones[i])&&event.hits===report.impacts.length&&event.recovered===true&&
   event.hour===c.hour&&event.weather===c.weather;
 }
+
+// A real recovered individual can only back one required receipt, across the
+// legacy chain and appended regions. Preserve unrelated ordinary old records;
+// even an ordinary archive cannot be reused as a second required harvest.
+export function validRequiredArchiveUniqueness(reports){
+ if(!Array.isArray(reports))return false;
+ const all=new Set(),required=new Set();
+ for(const report of reports){
+  const id=report?.genes?.seed,marked=report?.requiredFieldEvidence!==undefined||report?.requiredLegacyTrophy!==undefined||report?.expansionTrophy!==undefined;
+  if(typeof id!=="string"||!id){if(marked)return false;continue;}
+  if(required.has(id)||marked&&all.has(id))return false;
+  all.add(id);if(marked)required.add(id);
+ }
+ return true;
+}
+
+// Mission session IDs must survive app/controller recreation. A process-local
+// counter previously restarted at 1 on reload; persisted proof IDs do not.
+export function nextRequiredSessionId(prefix,receipts=[],entropy=()=>globalThis.crypto?.randomUUID?.()??(Date.now()+"-"+Math.random())){
+ if(!["legacy","expansion"].includes(prefix)||!Array.isArray(receipts)||typeof entropy!=="function")return null;
+ const used=new Set(receipts.map(r=>r?.proof?.id).filter(id=>typeof id==="string"));
+ for(let i=0;i<8;i++){
+  const value=entropy(),id=typeof value==="string"&&value?prefix+"-"+value:null;
+  if(id&&id.length<=256&&!used.has(id))return id;
+ }
+ return null;
+}

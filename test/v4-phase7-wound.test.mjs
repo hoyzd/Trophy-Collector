@@ -94,3 +94,24 @@ test("required expansion recovery records exact original individual, job, age, f
   assert.equal(harvestExpansionVerified(account,h,actor,81.51,()=>true),null);
  }finally{regions.pop();}
 });
+
+test("optional settled field pose survives legacy save schema without altering the actual contact or paying harvest", async()=>{
+ const T=await import("../vendor/three.module.min.js");
+ const {captureSettledPose,restoreSettledPose}=await import("../src/v4SettledPose.js");
+ const {s,w,r,actor,facts}=fixture(0,0);
+ actor.root=new T.Group();actor.root.position.set(3,1.8,-28);actor.root.rotation.set(-1.53,1.2,.01,"YXZ");
+ const spine=new T.Bone();spine.name="Spine";actor.root.add(spine);
+ const replay=structuredClone(actor.impacts);
+ assert.ok(storeRegionalWound(actor,facts));const wound=r.regionalWound;
+ assert.deepEqual(wound.settledPose,captureSettledPose(actor));assert.deepEqual(wound.impacts,replay);
+ assert.equal(validRegionalWound({...wound,hp:1,downAt:undefined},r,8,w.seconds),false);
+ regions.push([spec]);try{
+  const loaded=restore(JSON.stringify(s));assert.deepEqual(loaded.freeHunt.wildlife.regions[8].Mule[0].regionalWound,wound);
+  assert.equal(loaded.freeHunt.harvests.length,0);
+  const saved=loaded.freeHunt.wildlife.regions[8].Mule[0].regionalWound;
+  actor.root.rotation.set(0,0,0);actor.root.position.y=0;actor.settled=false;
+  assert.ok(restoreSettledPose(actor,saved.settledPose,saved.position));assert.deepEqual(captureSettledPose(actor),wound.settledPose);
+  assert.ok(storeRegionalWound(actor,facts));
+  delete r.regionalWound.settledPose;assert.ok(restore(JSON.stringify(s))); // old saves remain valid
+ }finally{regions.pop();}
+});

@@ -5,6 +5,7 @@ import {createExpansionCampaignBridge} from "./v4ExpansionCampaign.js";
 import {createExpansionProgression,expansionProgressAt,expansionRegionAccess} from "./v4ExpansionProgression.js";
 import {expansionObjectiveEngine} from "./v4ExpansionObjectives.js";
 import {commitExpansionReward} from "./v4ExpansionReward.js";
+import {nextRequiredSessionId} from "./v4RequiredFieldEvidence.js";
 import {prepareExpansionHunt,prepareExpansionFreeHunt} from "./v4ExpansionLaunch.js";
 // Settlement reads the final proof of the exact runtime-owned session.
 export function createExpansionController({state,registry,legacyComplete,persist}={}){
@@ -15,7 +16,7 @@ export function createExpansionController({state,registry,legacyComplete,persist
  if(!account||typeof legacyComplete!=="function"||typeof persist!=="function")return null;
  let bridge;
  const access=()=>({legacyComplete:legacyComplete()===true,readySlots:bridge?.readySlots()??[],harvests:account.harvests,species,registry:reviewed});
- let active=null,reward=null,serial=0;
+ let active=null,reward=null;
  const progression=createExpansionProgression({read:()=>account.expansionProgress,access,
   commit:(next,before)=>!!reward&&commitExpansionReward(account,next,before,reward.credits,reward.xp,persist,reward.report??null,species,reviewed)});
  bridge=createExpansionCampaignBridge({engine:expansionObjectiveEngine,registry:reviewed,canLaunch:progression.canLaunch});
@@ -25,7 +26,8 @@ export function createExpansionController({state,registry,legacyComplete,persist
    const authored=kind==="trophy"?expansionCatalog.find(r=>r.id===regionId(slot))?.chapters.find(ch=>ch.trophy.id===id)?.trophy:null;
    const runtime=reviewed.get(slot);
    const speciesId=authored?species.findIndex(s=>s.name===runtime?.species?.[authored.species]):-1;
-   const launch=kind==="trophy"?bridge.trophy(slot,id,gun,owned,speciesId):bridge.openSession(slot,id,gun,owned,"expansion-"+(++serial));
+   const sessionId=kind==="trophy"?null:nextRequiredSessionId("expansion",account.expansionProgress?.receipts??[]);
+   const launch=kind==="trophy"?bridge.trophy(slot,id,gun,owned,speciesId,account.requiredTrophyAttempt):sessionId?bridge.openSession(slot,id,gun,owned,sessionId):null;
    if(!launch)return null;
    const hunt=prepareExpansionHunt(state,launch,kit);
    if(!hunt){launch.session.abandon();return null;}
@@ -47,7 +49,7 @@ export function createExpansionController({state,registry,legacyComplete,persist
  function status(slot){
   const p=expansionProgressAt(account.expansionProgress,slot),gate=expansionRegionAccess(account.expansionProgress,slot,access());
   if(!p)return null;
-  const mission=gate.available&&p.next?bridge.briefing(slot,p.next.kind,p.next.id):null;
+  const mission=gate.available&&p.next?bridge.briefing(slot,p.next.kind,p.next.id,p.next.kind==="trophy"?account.requiredTrophyAttempt:undefined):null;
   return {contracts:p.contracts,trophies:p.trophies,complete:p.complete,available:gate.available,reason:gate.reason,
    mission:mission?{...mission,id:p.next.id}:null};
  }

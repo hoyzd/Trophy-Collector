@@ -55,6 +55,13 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
    if(review.ready&&trophies.every(p=>p&&expansionSiteWildlifeWeight(slot,p.species,p.site)>0)&&new Set(trophies.map(p=>p.genes.seed)).size===5)ready.set(slot,{draft,runtime,trophies});
   }
  }
+ function trophyProfile(entry,slot,id,attempt){
+  if(attempt===undefined)return entry.trophies.find(p=>p.id===id);
+  if(attempt?.kind!=="expansion"||attempt.region!==slot||attempt.id!==id)return null;
+  const authored=expansionCatalog.find(r=>r.id===regionId(slot))?.chapters.find(c=>c.trophy.id===id)?.trophy;
+  const profile=bindExpansionTrophy(authored,entry.runtime,attempt.encounterVersion);
+  return profile&&profile.site===attempt.site&&profile.bodyVersion===attempt.bodyVersion&&profile.genes.seed===attempt.genes?.seed?profile:null;
+ }
  function contract(slot,id,equipped,owned){
    const entry=ready.get(slot);if(!entry||canLaunch(slot,"contract",id)!==true)return null;
    const job=entry.draft.jobs.find(j=>j.id===id);if(!job)return null;
@@ -67,11 +74,11 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
  }
  return Object.freeze({
   readySlots:()=>[...ready.keys()],
-  briefing(slot,kind,id){
+  briefing(slot,kind,id,attempt){
    const entry=ready.get(slot);if(!entry||canLaunch(slot,kind,id)!==true)return null;
    if(kind==="trophy"){
-    const p=entry.trophies.find(t=>t.id===id);if(!p)return null;
-    return {kind,title:p.title,site:p.site,requiredClass:p.requiredClass,models:p.models.slice(),reward:p.reward,xp:p.xp};
+    const p=trophyProfile(entry,slot,id,attempt);if(!p)return null;
+    return {kind,title:p.title,site:p.site,requiredClass:p.requiredClass,models:attempt===undefined?p.models.slice():p.models.filter(g=>g===attempt.gun),reward:p.reward,xp:p.xp};
    }
    const job=entry.draft.jobs.find(j=>j.id===id);if(!job)return null;
    const bound=bindReviewedContract(job,entry.runtime,engine);if(!bound)return null;
@@ -80,9 +87,9 @@ export function createExpansionCampaignBridge({engine,registry,canLaunch}={}){
     models:j.requiredClass?(entry.runtime.modelsByClass[j.requiredClass]??[]).slice():[],reward:j.reward,xp:j.xp};
   },
   contract,
-  trophy(slot,id,equipped,owned,speciesId){
+  trophy(slot,id,equipped,owned,speciesId,attempt){
    const entry=ready.get(slot);if(!entry||canLaunch(slot,"trophy",id)!==true||!Array.isArray(owned)||!owned.includes(equipped))return null;
-   const profile=entry.trophies.find(p=>p.id===id);if(!profile)return null;
+   const profile=trophyProfile(entry,slot,id,attempt);if(!profile||attempt!==undefined&&attempt.gun!==equipped)return null;
    const session=createTrophySession(profile,equipped,speciesId);if(!session)return null;
    const site=expansionSiteForSlot(slot,profile.site);
    return {trophy:copy(profile),equipped,session,field:{id:site.id,site:site.site},roster:[...new Set(Object.values(entry.runtime.species))],

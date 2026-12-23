@@ -1,3 +1,4 @@
+import {acceptsLegacyReserveShed} from "../src/v4LegacyShedLocation.js";
 // Staged legacy field callback adapter. It maps the SAME real resident,
 // visible track, saved harvest and collected shed used by the current game.
 // No UI event, old progress counter or historical report creates a session.
@@ -11,6 +12,7 @@ import {validContact} from "../src/impact.js";
 import {calendar} from "../src/population.js";
 import {validCameraHistory} from "../src/v4CameraHistory.js";
 import {conditions} from "../src/farm.js";
+import {matchingRequiredHarvestEvent,validRequiredFieldEvidence,validRequiredFieldConditions} from "../src/v4RequiredFieldEvidence.js";
 
 const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
@@ -116,7 +118,7 @@ function eventFromSource(state,source,sessionId,eventId){
  }
  if(source.kind==="shed"){
   const r=resolveArchive(state,source),o=source.observation;
-  if(!plain(r)||r.c!==source.region||r.site!==o.site||r.species!==source.species||![-1,1].includes(r.side)||
+  if(!plain(r)||r.c!==source.region||r.site!==o.site||r.species!==source.species||source.region===6&&!acceptsLegacyReserveShed(r,o.site)||![-1,1].includes(r.side)||
      !nat(r.date)||!nat(r.season)||!nat(r.tick)||r.tick>o.tick||!validGenes(r.genes)||r.genes.feature!=="Antler")return null;
   return {...e,animalId:r.genes.seed};
  }
@@ -144,7 +146,11 @@ export function createLegacyContractEventValidator({species,validateArtifact}={}
   const {source,...payload}=event;
   if(!same(expected,payload))return false;
   if(!species.some(s=>s?.name===source.species))return false;
-  if(source.kind==="harvest")return species[source.archive.speciesId]?.name===source.species;
+  if(source.kind==="harvest"){
+   const archived=resolveArchive(state,source);
+   const protectedHit=!!(job.objective.protect?.includes(source.species)||!job.objective.requirements.some(r=>r.kind==="harvest"&&r.where.species===source.species));
+   return !!archived&&event.protected===protectedHit&&species[source.archive.speciesId]?.name===source.species&&matchingRequiredHarvestEvent(archived,job,event,species);
+  }
   if(source.kind==="shed")return true;
   if(source.kind==="evidence")return validateArtifact(state,job,source.artifact)===true;
   return true;
@@ -238,19 +244,22 @@ export function createLegacyFieldProofSession({state,job,id:sessionId,species,re
   // stable physical viewpoint or recorded impacts counts as a new contract.
   harvest(actor,report,facts={}){
    if(closed)return false;
-   const c=context(facts),g=actor?.genes,individual=actor?.record,spec=actor?.spec;
+   const c=context(facts),g=actor?.genes,individual=actor?.record,spec=actor?.spec,exact=report?.requiredFieldEvidence,conditions=report?.requiredFieldConditions;
    const paid=actor?.mode==="down"&&actor.paid===true&&!actor.naturalLoss;
    if(!c||!paid||!individual||!species.includes(spec)||!seed(individual.seed)||g?.seed!==individual.seed||
       !report||!account.harvests?.includes(report)||report.genes?.seed!==individual.seed||report.id!==species.indexOf(spec)||
       report.site!==c.observation.site||report.c!==region||harvests.has(individual.seed)||
+      !validRequiredFieldEvidence(report,job.id)||!validRequiredFieldConditions(conditions)||
+      exact.born!==individual.born||exact.distanceM!==facts.distanceM||exact.observedAtTick>c.observation.tick||
       c.w.regions?.[region]?.[spec.name]?.some(a=>a.seed===individual.seed)){
     invalidHarvest=true;return false;
    }
    const protectedHit=job.objective.protect?.includes(spec.name)||
     !job.objective.requirements.some(r=>r.kind==="harvest"&&r.where.species===spec.name);
    if(protectedHit)invalidHarvest=true;
-   const ok=record({version:1,kind:"harvest",region,species:spec.name,observation:c.observation,
-    born:individual.born,sex:individual.sex,distanceM:facts.distanceM,weapon:report.gun,
+   const observation={...c.observation,tick:exact.observedAtTick,...conditions};
+   const ok=record({version:1,kind:"harvest",region,species:spec.name,observation,
+    born:individual.born,sex:individual.sex,distanceM:exact.distanceM,weapon:report.gun,
     protected:!!protectedHit,archive:archiveKey(report,"harvest")});
    if(!ok)invalidHarvest=true;else harvests.add(individual.seed);
    return ok;

@@ -1,4 +1,4 @@
-import {matchingRequiredHarvestEvent} from "./v4RequiredFieldEvidence.js";
+import {matchingRequiredHarvestEvent,validRequiredArchiveUniqueness} from "./v4RequiredFieldEvidence.js";
 import {isExpansionPhysicalClue,validExpansionPhysicalClueArchive} from "./v4ExpansionPhysicalClue.js";
 // Append-only campaign ordering derives completion from receipt evidence,
 // never from editable aggregate counts. This is an offline game; a fully
@@ -8,7 +8,7 @@ import {expansionDraft} from "./v4ExpansionDrafts.js";
 import {expansionCatalog} from "./v4ExpansionCampaignData.js";
 import {canonicalExpansionSpecies} from "./v4ExpansionRoster.js";
 import {evaluateObjective,validExpansionTrackWitness} from "./v4ExpansionObjectives.js";
-import {validContact} from "./impact.js";
+import {validRequiredTrophyContacts} from "./v4ExpansionTrophy.js";
 import {validGenes} from "./genetics.js";
 import {bindSceneEvent} from "./v4ExpansionSceneEvents.js";
 import {validEncounterVersion,validTrophyClass,matchingTrophyIdentity,sameArchivedData} from "./v4ExpansionTrophyIdentity.js";
@@ -30,7 +30,7 @@ const empty=()=>({version:2,receipts:[],completed:{}});
 // Objective evidence is stored exactly as witnessed, not as UI progress or a
 // count. Only the known label alias is mapped into the runtime schema.
 function contractProof(job,proof){
- if(!plain(proof)||!text(proof.id)||proof.region!==job.region||
+ if(!plain(proof)||Object.keys(proof).some(k=>!["id","region","events"].includes(k))||!text(proof.id)||proof.region!==job.region||
     !Array.isArray(proof.events)||!proof.events.length||proof.events.length>128||
     proof.events.some(e=>!plain(e)||e.sessionId!==proof.id||e.region!==job.region||e.site!==job.site))return false;
  if(proof.events.some(e=>e.kind==="track"&&!validExpansionTrackWitness(e.trackWitness,e)))return false;
@@ -45,8 +45,7 @@ function trophyProof(slot,id,report){
  return plain(report)&&report.expansionTrophy===id&&validEncounterVersion(report.encounterVersion)&&validTrophyClass(report.requiredClass)&&report.c===slot&&nat(report.site)&&report.site<6&&
   nat(report.id)&&nat(report.gun)&&nat(report.reward)&&nat(report.xp)&&nat(report.date)&&nat(report.distance)&&
   text(report.bodyVersion)&&validGenes(report.genes)&&report.genes.version===2&&
-  Array.isArray(report.zones)&&Array.isArray(report.impacts)&&report.impacts.length>0&&report.impacts.length<=32&&
-  report.impacts.length===report.zones.length&&report.impacts.every((hit,i)=>validContact(hit)&&hit.zone===report.zones[i]);
+  validRequiredTrophyContacts(report);
 }
 function receiptValid(receipt,slot,step){
  if(!plain(receipt)||receipt.region!==slot||receipt.id!==step.id||receipt.kind!==step.kind)return false;
@@ -64,10 +63,16 @@ export function readExpansionProgress(raw){
    !plain(raw.completed)||Object.keys(raw).some(k=>!["version","receipts","completed"].includes(k)))return null;
  let receipts;
  try{receipts=copy(raw.receipts);}catch{return null;}
- const completed={};
+ const completed={},sessions=new Set(),animals=new Set();
  for(let i=0;i<receipts.length;i++){
   const slot=slots[Math.floor(i/45)],step=ordered.get(slot)?.[i%45];
-  if(!step||!receiptValid(receipts[i],slot,step))return null;
+  const receipt=receipts[i];if(!step||!receiptValid(receipt,slot,step))return null;
+  if(step.kind==="contract"){
+   if(sessions.has(receipt.proof.id))return null;sessions.add(receipt.proof.id);
+   for(const event of receipt.proof.events.filter(e=>e.kind==="harvest")){
+    if(!text(event.animalId)||animals.has(event.animalId))return null;animals.add(event.animalId);
+   }
+  }else{const id=receipt.proof.genes.seed;if(!text(id)||animals.has(id))return null;animals.add(id);}
   completed[slot]=(completed[slot]??0)+1;
  }
  if(Object.keys(raw.completed).length!==Object.keys(completed).length||
@@ -101,7 +106,7 @@ export function canLaunchExpansion(raw,slot,kind,id,access){
 // must also correspond to the exact archived recovered animal.
 export function validateExpansionArchive(raw,harvests,species,registry){
  const state=readExpansionProgress(raw);
- if(!state||!Array.isArray(harvests)||!Array.isArray(species))return false;
+ if(!state||!validRequiredArchiveUniqueness(harvests)||!Array.isArray(species))return false;
  for(const receipt of state.receipts){
   const job=ordered.get(receipt.region)?.find(s=>s.id===receipt.id)?.job;
   const runtime=registry?.get(receipt.region);

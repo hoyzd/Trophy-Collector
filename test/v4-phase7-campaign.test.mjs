@@ -10,6 +10,9 @@ import {canonicalExpansionSpecies} from "../src/v4ExpansionRoster.js";
 import {createExpansionSessionBook,evaluateObjective} from "../src/v4ExpansionObjectives.js";
 import {readExpansionProgress,expansionProgressAt,expansionRegionAccess,canLaunchExpansion,createExpansionProgression,validateExpansionArchive} from "../src/v4ExpansionProgression.js";
 import {genetics} from "../src/genetics.js";
+import {commitExpansionReward} from "../src/v4ExpansionReward.js";
+import {storeDedicatedTrophyAttempt} from "../src/v4DedicatedTrophyAttempt.js";
+import {validRequiredArchiveUniqueness} from "../src/v4RequiredFieldEvidence.js";
 import {species,regions,fresh,restore} from "../src/game.js";
 
 import * as T from "../vendor/three.module.min.js";
@@ -124,6 +127,12 @@ test("seven contracts do not grant a trophy, eight do; wrong region and missing 
   state=appendContract(state,draft.jobs[i]);access.harvests=gateHarvests(state);
  }
  assert.equal(expansionProgressAt(state,8).contracts,8);
+ const duplicateSession=structuredClone(state),same=duplicateSession.receipts[0].proof.id;
+ duplicateSession.receipts[1].proof.id=same;for(const e of duplicateSession.receipts[1].proof.events)e.sessionId=same;
+ assert.equal(readExpansionProgress(duplicateSession),null);
+ const duplicateAnimal=structuredClone(state),harvests=duplicateAnimal.receipts.map(r=>r.proof.events.find(e=>e.kind==="harvest")).filter(Boolean);
+ assert.ok(harvests.length>=2);harvests[1].animalId=harvests[0].animalId;assert.equal(readExpansionProgress(duplicateAnimal),null);
+
  const wrongTrack=structuredClone(state);wrongTrack.receipts[2].proof.events[0].trackWitness.site=5;assert.equal(readExpansionProgress(wrongTrack),null);
  const staticSubstitute=structuredClone(state);delete staticSubstitute.receipts[7].proof.events[0].artifact;
  assert.equal(readExpansionProgress(staticSubstitute),null);
@@ -166,6 +175,8 @@ test("a trophy receipt without the exact matching archived recovery cannot unloc
   genes:genetics(spec,"ab".repeat(16)),zones:["Lungs"],impacts:[{zone:"Lungs",path:[0],point:[0,0,0],direction:[1,0,0],contact:[0,0,0]}]};
  state={version:2,receipts:[...state.receipts,{region:8,id:trophy,kind:"trophy",proof:report}],completed:{8:9}};
  assert.ok(readExpansionProgress(state));
+ const existing=state.receipts.filter(r=>r.kind==="contract").flatMap(r=>r.proof.events).find(e=>e.kind==="harvest"),duplicated=structuredClone(state);
+ duplicated.receipts.at(-1).proof.genes=genetics(spec,existing.animalId);assert.equal(readExpansionProgress(duplicated),null);
  const profile={id:trophy,region:8,site:0,species:spec.name,revision:report.encounterVersion,requiredClass:null,permittedModels:[0],bodyVersion:report.bodyVersion,genes:report.genes,reward:report.reward,xp:report.xp};
  const runtime={region:8,regionId:"colorado",clueViews,trophyProfiles:{[trophy]:profile}};
  const registry=new Map([[8,runtime]]),previous=gateHarvests(state);
@@ -174,6 +185,11 @@ test("a trophy receipt without the exact matching archived recovery cannot unloc
  assert.equal(validateExpansionArchive(state,[...previous,report,report],gateSpecies,registry),false);
  assert.equal(validateExpansionArchive(state,[...previous,{...report,site:1}],gateSpecies,registry),false);
  assert.equal(validateExpansionArchive(state,[...previous,report],gateSpecies,registry),true);
+ const before={version:2,receipts:state.receipts.slice(0,-1),completed:{8:8}},account={credits:100,xp:10,harvests:structuredClone(previous),expansionProgress:before};
+ assert.ok(storeDedicatedTrophyAttempt(account,{expansionTrophy:trophy,genes:report.genes,bodyVersion:report.bodyVersion,hp:0,maxHP:80,bleed:0,limp:0,lastDistance:report.distance,root:{position:{x:0,z:-40},rotation:{y:0}},zones:report.zones,impacts:report.impacts},{...profile,hp:80,time:300},{kind:"expansion",gun:0,now:10}));
+ const prior=structuredClone(account);assert.equal(commitExpansionReward(account,state,before,report.reward,report.xp,()=>false,report,gateSpecies,registry),false);assert.deepEqual(account,prior);
+ assert.equal(commitExpansionReward(account,state,before,report.reward,report.xp,()=>{assert.equal(account.requiredTrophyAttempt,undefined);return true;},report,gateSpecies,registry),true);assert.equal(account.requiredTrophyAttempt,undefined);
+
  assert.equal(expansionRegionAccess(state,8,{legacyComplete:true,readySlots,harvests:[],species:gateSpecies,registry}).reason,"archive");
  assert.equal(canLaunchExpansion(state,8,"contract",draft.jobs[8].id,{legacyComplete:true,readySlots,harvests:[...previous,report],species:gateSpecies,registry}),true);
  // A forged mirrored report and receipt cannot substitute a site, model,
@@ -190,4 +206,14 @@ test("a trophy receipt without the exact matching archived recovery cannot unloc
  assert.equal(validateExpansionArchive(state,[...previous,report],gateSpecies,historic),true);
  const noHistory=new Map([[8,{...runtime,trophyProfiles:{[trophy]:upgraded}}]]);
  assert.equal(validateExpansionArchive(state,[...previous,report],gateSpecies,noHistory),false);
+});
+
+
+test("required archives cannot duplicate one harvested identity across old/new chains while unrelated old ordinary reports stay intact",()=>{
+ const legacy={genes:{seed:"11".repeat(16)},requiredFieldEvidence:{jobId:"ohio.fixture"}},ordinary={genes:{seed:legacy.genes.seed}},expansion={genes:{seed:legacy.genes.seed},expansionTrophy:"colorado.fixture"},trophy={genes:{seed:legacy.genes.seed},requiredLegacyTrophy:"ohio.fixture"};
+ assert.equal(validRequiredArchiveUniqueness([ordinary,ordinary]),true);
+ for(const duplicate of [legacy,ordinary,expansion,trophy]){assert.equal(validRequiredArchiveUniqueness([legacy,duplicate]),false);assert.equal(validRequiredArchiveUniqueness([duplicate,legacy]),false);}
+ assert.equal(validRequiredArchiveUniqueness([legacy,{...expansion,genes:{seed:"22".repeat(16)}}]),true);
+ assert.equal(validateExpansionArchive(undefined,[legacy,{...legacy,requiredFieldEvidence:{jobId:"reserve.fixture"}}],species,new Map()),false);
+ assert.equal(validateExpansionArchive(undefined,[ordinary,ordinary],species,new Map()),true);
 });

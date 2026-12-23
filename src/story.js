@@ -164,6 +164,11 @@ export function champion(spec,c,i){
   g.coat=["Pale","Natural","Melanistic","Leucistic","Natural"][i];
   return g;
 }
+// The historical story payout has been stable across archived board formats.
+// Migration can verify the exact old entitlement without inventing or paying it.
+export function legacyCaseReward(slot){
+ return Number.isInteger(slot)&&slot>=0&&slot<5?{reward:[320,440,570,760,1200][slot],xp:[80,100,120,160,220][slot]}:null;
+}
 // Called only by the dedicated encounter after identification and a hit.
 // Keep a compact record, distinct from natural records and the legacy buck.
 export function collectCase(a,h,hit,now=Date.now()){
@@ -172,7 +177,7 @@ export function collectCase(a,h,hit,now=Date.now()){
     (c===ohio&&slot===4)||!hit||!a.gear[h.gun]||!Number.isFinite(hit.distance)||hit.distance<0)return;
   if(c!==ohio && hit.genes?.seed!==identity(c,slot))return;
   const r={date:now,gun:h.gun,distance:Math.round(hit.distance),zones:hit.zones,
-    reward:[320,440,570,760,1200][slot],xp:[80,100,120,160,220][slot]};
+    ...legacyCaseReward(slot)};
   if(r.gun===marsh)r.shell=hit.impacts?.at(-1)?.shell??h.shell??"slug";
   if(hit.rig){
     if(hit.rig!==p.entry.rig||!validPatch(hit.contact))return;

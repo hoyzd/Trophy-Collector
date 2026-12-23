@@ -1,4 +1,4 @@
-import {prepareOhioRequiredSurvey,prepareRegionalRequiredSurvey} from "./v4LegacySurveyField.js";
+import {prepareOhioRequiredSurvey,prepareRegionalRequiredSurvey,legacySurveySiteAllowed} from "./v4LegacySurveyField.js";
 import {createLegacyRequiredCampaignVerifier} from "../planning/v4LegacyEvidenceMigration.js";
 import {legacyCampaignDraft,legacyCampaignCatalog,legacySlots} from "../planning/v4LegacyCampaignData.js";
 import {createLegacyClueValidator,consumeLegacyClueWitness,legacyClueField} from "../planning/v4LegacyClueField.js";
@@ -6,16 +6,20 @@ import {commitLegacyReceipt} from "./v4LegacyRequiredReceipt.js";
 import {createLegacyFieldProofSession,createLegacyContractEventValidator} from "../planning/v4LegacyFieldProof.js";
 import {compileDraft} from "./v4ExpansionDraftCompiler.js";
 import {evaluateObjective} from "./v4Objectives.js";
-import {validStory} from "./story.js";
+import {validStory,legacyCaseReward} from "./story.js";
 import {archeryWeapon} from "./v4Archery.js";
 import {repeater} from "./series.js";
 import {alder,bastion,marsh,ranchLever,twinSporting} from "./specialists.js";
 import {validContact} from "./impact.js";
+import {nextRequiredSessionId} from "./v4RequiredFieldEvidence.js";
+import {validRequiredTrophyContacts} from "./v4ExpansionTrophy.js";
+import {validShell} from "./shells.js";
 import {validGenes} from "./genetics.js";
-import {sameArchivedData,validEncounterVersion} from "./v4ExpansionTrophyIdentity.js";
+import {sameArchivedData,validEncounterVersion,validTrophyClass} from "./v4ExpansionTrophyIdentity.js";
 // Canonical build-reviewed legacy region contracts, field artifacts and new
 // required trophy profiles only. Existing classic and old board records are
 // untouched; no unreviewed 40+5 assignment is available for launch.
+import {canonicalExpansionSpecies} from "./v4ExpansionRoster.js";
 const reviewedLegacyRegions=new Map();
 const cache=new WeakMap();
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
@@ -58,17 +62,47 @@ function validatedArtifact(state,job,artifact){
  return reviewedContract(job)&&clueValidator(state,{...job,readiness:"reviewed"},artifact)===true;
 }
 
+// Exact staged report validation independent of the approval registry. This
+// does not approve a profile or launch: only the canonical wrapper can do so.
+export function validLegacyRequiredTrophyReport(state,step,report,species,profile,authored){
+ const weapon=requiredLegacyWeaponClass(state,report?.gun);
+ return !!step&&step.kind==="trophy"&&!!report&&!!profile&&!!authored&&Array.isArray(species)&&
+  authored.id===step.id&&profile.id===step.id&&profile.region===step.region&&report.requiredLegacyTrophy===step.id&&
+  validEncounterVersion(profile.revision)&&report.encounterVersion===profile.revision&&validTrophyClass(profile.requiredClass)&&
+  profile.requiredClass===(authored.requiredClass??null)&&report.requiredClass===profile.requiredClass&&
+  profile.species===canonicalExpansionSpecies(authored.species)&&report.c===step.region&&nat(profile.site)&&profile.site<6&&report.site===profile.site&&
+  nat(report.id)&&species[report.id]?.name===profile.species&&validGenes(profile.genes)&&profile.genes.version===2&&validGenes(report.genes)&&sameArchivedData(profile.genes,report.genes)&&
+  typeof profile.bodyVersion==="string"&&profile.bodyVersion.length>0&&report.bodyVersion===profile.bodyVersion&&
+  Array.isArray(profile.permittedModels)&&profile.permittedModels.length>0&&new Set(profile.permittedModels).size===profile.permittedModels.length&&profile.permittedModels.every(nat)&&
+  profile.permittedModels.includes(report.gun)&&!!weapon&&(profile.requiredClass===null||weapon===profile.requiredClass)&&
+  nat(profile.reward)&&nat(profile.xp)&&report.reward===profile.reward&&report.xp===profile.xp&&nat(report.distance)&&nat(report.date)&&
+  report.legend===undefined&&report.expansionTrophy===undefined&&report.requiredFieldEvidence===undefined&&report.requiredFieldConditions===undefined&&report.tag===undefined&&
+  (report.gun===marsh?validShell(report.shell):report.shell===undefined)&&validRequiredTrophyContacts(report);
+}
+// Retain immutable previously reviewed encounter revisions across later model
+// releases. Never resolve an older report to the newest body or genetics.
+export function matchingLegacyTrophyRevision(region,step,report){
+ if(!region||region.region!==step?.region||!validEncounterVersion(report?.encounterVersion))return null;
+ const current=region.trophyProfiles?.[step.id],history=region.trophyHistory?.[step.id];
+ const candidates=[...(current?[current]:[]),...(Array.isArray(history)?history:[])].filter(p=>p?.revision===report.encounterVersion&&p.id===step.id&&p.region===step.region);
+ return candidates.length===1?candidates[0]:null;
+}
 function requiredTrophy(state,step,report,species){
- const region=reviewedLegacyRegions.get(step.region),profile=region?.trophyProfiles?.[step.id];
- const review=region?.trophyEvidence?.[step.id];
- if(!profile||review?.buildId!==region.buildId||review?.passed!==true||!review.testRef||
-  !validEncounterVersion(profile.revision)||report.encounterVersion!==profile.revision||profile.id!==step.id||report.requiredLegacyTrophy!==profile.id||
-  report.c!==step.region||profile.region!==step.region||!nat(profile.site)||profile.site>=6||report.site!==profile.site||
-  species[report.id]?.name!==profile.species||!validGenes(report.genes)||!sameArchivedData(profile.genes,report.genes)||
-  report.bodyVersion!==profile.bodyVersion||!profile.permittedModels?.includes(report.gun)||requiredLegacyWeaponClass(state,report.gun)!==profile.requiredClass||
-  report.reward!==profile.reward||report.xp!==profile.xp||!Array.isArray(report.impacts)||!report.impacts.length||
-  !Array.isArray(report.zones)||report.impacts.length!==report.zones.length||report.impacts.some((hit,i)=>!validContact(hit)||hit.zone!==report.zones[i]))return false;
- return true;
+ const region=reviewedLegacyRegions.get(step.region),review=region?.trophyEvidence?.[step.id];
+ if(!region||review?.buildId!==region.buildId||review?.passed!==true||!review.testRef)return false;
+ const profile=matchingLegacyTrophyRevision(region,step,report),authored=legacyCampaignCatalog().find(r=>legacySlots[r.id]===step.region)?.chapters.find(ch=>ch.trophy.id===step.id)?.trophy;
+ return validLegacyRequiredTrophyReport(state,step,report,species,profile,authored);
+}
+// Leave ordinary historical saves/board display alone. Only migration into a
+// new required receipt requires an exact authentic-format old payout and
+// existing optional contact/body fields, never a fabricated new archive.
+export function validLegacyArchiveForAdoption(state,binding,record){
+ const expected=legacyCaseReward(binding?.regionalBoardIndex);
+ return !!expected&&!!record&&state?.freeHunt?.story?.[binding.region]?.trophies?.[binding.regionalBoardIndex]===record&&validStory(state.freeHunt)&&record.reward===expected.reward&&record.xp===expected.xp&&
+  record.requiredLegacyTrophy===undefined&&record.expansionTrophy===undefined&&record.legend===undefined&&record.tag===undefined&&
+  record.requiredFieldEvidence===undefined&&record.requiredFieldConditions===undefined&&
+  (record.bodyVersion===undefined||typeof record.bodyVersion==="string"&&record.bodyVersion.length>0)&&
+  (record.impacts===undefined||Array.isArray(record.impacts)&&record.impacts.length===record.zones?.length&&record.impacts.every((h,i)=>validContact(h)&&h.zone===record.zones[i]));
 }
 // Both attach and restore use canonical, immutable build registry rather than
 // callbacks supplied by a save or UI. Exact old archive adoption remains
@@ -78,10 +112,22 @@ export function canonicalLegacyVerifier(species){
  if(!cache.has(species)){
   const eventValidator=createLegacyContractEventValidator({species,validateArtifact:validatedArtifact});
   cache.set(species,createLegacyRequiredCampaignVerifier({compileDraft,evaluateObjective,
-   validateLegacyArchive:s=>validStory(s.freeHunt),validateRequiredTrophy:(s,step,r)=>requiredTrophy(s,step,r,species),
+   validateLegacyArchive:validLegacyArchiveForAdoption,validateRequiredTrophy:(s,step,r)=>requiredTrophy(s,step,r,species),
    validateContractEvent:(s,job,event)=>reviewedContract(job)&&eventValidator(s,job,event),weaponClass:requiredLegacyWeaponClass}));
  }
  return cache.get(species);
+}
+// Only an exact next reviewed legacy named encounter may own a persisted
+// dedicated attempt. Historical reviewed revisions remain addressable; an
+// unknown replacement never rewrites its saved body or genes.
+export function canonicalLegacyTrophyAttemptProfile(state,attempt,species){
+ const step=canonicalLegacyVerifier(species)?.next(state);
+ if(step?.kind!=="trophy"||step.id!==attempt?.id||step.region!==attempt.region||!reviewedRegion(step.region))return null;
+ const region=reviewedLegacyRegions.get(step.region),profile=matchingLegacyTrophyRevision(region,step,attempt),authored=legacyCampaignCatalog().find(r=>legacySlots[r.id]===step.region)?.chapters.find(ch=>ch.trophy.id===step.id)?.trophy;
+ const view=reviewedSite(step.region,attempt.site,step.region<7?attempt.viewRevision:undefined),weapon=requiredLegacyWeaponClass(state,attempt.gun);
+ if(!profile||!authored||!view||!weapon||profile.species!==canonicalExpansionSpecies(authored.species)||profile.requiredClass!==(authored.requiredClass??null)||
+  (profile.requiredClass!==null&&profile.requiredClass!==weapon)||!profile.permittedModels?.includes(attempt.gun))return null;
+ return {profile,view};
 }
 export function validRequiredLegacySave(state,species){
  const verifier=canonicalLegacyVerifier(species),checked=verifier?.inspect(state);
@@ -98,12 +144,13 @@ export function validRequiredLegacySave(state,species){
 export function createLegacyRequiredController(state,species,persist,regionRosters=[]){
  const verifier=canonicalLegacyVerifier(species);if(!verifier||typeof persist!=="function"||!state?.freeHunt)return null;
  let active=null;
- function openContract(slot,id,gun,readSite,hunt=null){
-   const step=verifier.next(state),source=legacyCampaignDraft(slot,compileDraft)?.jobs.find(j=>j.id===id),view=reviewedSite(slot,source?.site);
-   if(active||!source||!view||!reviewedRegion(slot)||!reviewedContract(source)||step?.region!==slot||step.kind!=="contract"||step.id!==id||
-      typeof readSite!=="function"||readSite()!==source.site||!requiredLegacyWeaponClass(state,gun)||
+ function openContract(slot,id,gun,readSite,hunt=null,chosenSite){
+   const step=verifier.next(state),source=legacyCampaignDraft(slot,compileDraft)?.jobs.find(j=>j.id===id),site=chosenSite??source?.site,view=reviewedSite(slot,site);
+   if(active||!source||!legacySurveySiteAllowed(source,site)||!view||!reviewedRegion(slot)||!reviewedContract(source)||step?.region!==slot||step.kind!=="contract"||step.id!==id||
+      typeof readSite!=="function"||readSite()!==site||!requiredLegacyWeaponClass(state,gun)||
       (source.requiredClass&&requiredLegacyWeaponClass(state,gun)!==source.requiredClass))return null;
-   const job={...source,readiness:"reviewed"},sessionId="legacy-"+(globalThis.crypto?.randomUUID?.()??Date.now()+"-"+Math.random());
+   const job={...source,readiness:"reviewed"},sessionId=nextRequiredSessionId("legacy",state.v4RequiredLegacy?.receipts??[]);
+   if(!sessionId)return null;
    const session=createLegacyFieldProofSession({state,job,id:sessionId,species,readSite,evaluateObjective,validateArtifact:validatedArtifact,consumeArtifactWitness:consumeLegacyClueWitness});
    if(!session)return null;
    const close=(settle)=>{
@@ -120,12 +167,15 @@ export function createLegacyRequiredController(state,species,persist,regionRoste
  return Object.freeze({
   next:()=>verifier.next(state),owns:handle=>active===handle,
   openContract:(slot,id,gun,readSite)=>openContract(slot,id,gun,readSite),
-  openSurvey(slot,id,gun,ids=[]){
-   const source=legacyCampaignDraft(slot,compileDraft)?.jobs.find(j=>j.id===id),view=reviewedSite(slot,source?.site);
-   if(!source||!view||!reviewedRegion(slot)||!reviewedContract(source))return null;
-   const job={...source,readiness:"reviewed"},label=legacyCampaignCatalog().find(r=>legacySlots[r.id]===slot)?.sites[source.site];
+  // An unconstrained pure shed survey may use another reviewed physical
+  // viewpoint in the same region. No other objective gets an alternate
+  // launch, and the exact next receipt and reviewed-region checks remain.
+  openSurvey(slot,id,gun,ids=[],chosenSite){
+   const source=legacyCampaignDraft(slot,compileDraft)?.jobs.find(j=>j.id===id),site=chosenSite??source?.site,view=reviewedSite(slot,site);
+   if(!source||!legacySurveySiteAllowed(source,site)||!view||!reviewedRegion(slot)||!reviewedContract(source))return null;
+   const job={...source,readiness:"reviewed"},label=legacyCampaignCatalog().find(r=>legacySlots[r.id]===slot)?.sites[site];
    const setup=slot===7?prepareOhioRequiredSurvey(state,job,view,gun,ids,regionRosters[slot]):prepareRegionalRequiredSurvey(state,job,view,gun,ids,regionRosters[slot],label);
-   return setup?openContract(slot,id,gun,setup.readSite,setup.hunt):null;
+   return setup?openContract(slot,id,gun,setup.readSite,setup.hunt,site):null;
   },
   adoptArchivedTrophy(){
    if(active)return false;const candidate=verifier.proposeArchivedTrophy(state);if(!candidate||!reviewedRegion(candidate.region))return false;

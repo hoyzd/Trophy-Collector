@@ -102,6 +102,13 @@ export function congoAuthoredSite(region,site,label){
  const list=congoSites[region-4],value=Number.isInteger(site)&&site>=0&&site<6?list?.[site]:null;
  return value?.label===label?value:null;
 }
+// Exact authored geometry identity for a persisted field recovery. Labels
+// remain in the authored catalog; no alternate generic viewpoint index.
+export function legacyAuthoredSiteIdentity(region,site){
+ if(!Number.isSafeInteger(site)||site<0||site>=6)return null;
+ const rows=[serengetiSites,riftSites,okavangoSites,kalahariSites,congoSites[0],congoSites[1],reserveSites];
+ const row=rows[region]?.[site];return row&&legacyViewpoint(region,row.viewpointId)?row:null;
+}
 export function legacyAuthoredSiteCandidate(region,site,label){
  const row=region===6?reserveAuthoredSite(site,label):region===0?serengetiAuthoredSite(site,label):region===1?riftAuthoredSite(site,label):region===2?okavangoAuthoredSite(site,label):region===3?kalahariAuthoredSite(site,label):region===4||region===5?congoAuthoredSite(region,site,label):null;
  return row&&legacyViewpoint(region,row.viewpointId)?row:null;
