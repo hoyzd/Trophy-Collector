@@ -1,0 +1,31 @@
+{
+  "source": "reindeer-light.glb",
+  "sha256": "4e541feca1f2337741d8c84c52e10594704a8bc3cba9fd858fc4f6e6ae88892e",
+  "license": "CC0-1.0",
+  "orig": {
+    "vertices": 205439,
+    "faces": 399999,
+    "boundary": 19351
+  },
+  "afterCut": {
+    "vertices": 163738,
+    "faces": 318820,
+    "capFaces": 85,
+    "boundary": 14870
+  },
+  "bodySourceVertices": 13349,
+  "bodyFaces": 22490,
+  "crownSeatsBlenderCoordinates": [
+    [
+      -0.005587609289856122,
+      -0.5548533865993113,
+      1.2062216771999836
+    ],
+    [
+      -0.13743357174098492,
+      -0.48366030511157265,
+      1.2065460204050458
+    ]
+  ],
+  "reviewOnly": true
+}

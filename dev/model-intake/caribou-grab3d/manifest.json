@@ -1,0 +1,51 @@
+{
+ "slug": "reindeer",
+ "triangles": 800000,
+ "texture_px": 4096,
+ "triangles_light": 399999,
+ "texture_px_light": 1024,
+ "files": {
+  "glb": {
+   "name": "reindeer.glb",
+   "bytes": 30018700
+  },
+  "blend": {
+   "name": "reindeer.blend",
+   "bytes": 36297932
+  },
+  "fbx": {
+   "name": "reindeer.fbx",
+   "bytes": 50721180
+  },
+  "obj": {
+   "name": "reindeer-obj.zip",
+   "bytes": 22741614
+  },
+  "usdz": {
+   "name": "reindeer.usdz",
+   "bytes": 45972280
+  },
+  "glb_light": {
+   "name": "reindeer-light.glb",
+   "bytes": 12426520
+  },
+  "fbx_light": {
+   "name": "reindeer-light.fbx",
+   "bytes": 24404860
+  }
+ },
+ "extras": {
+  "license": "CC0-1.0",
+  "source": "grab3d.com",
+  "dimensions_m": "0.824 x 1.645 x 1.700",
+  "triangles": 800000,
+  "variant": "download",
+  "generator": "Created by grab3d",
+  "created": "2026-11-16"
+ },
+ "origin": {
+  "method": "ai-assisted",
+  "detail": "Base mesh and textures generated with an AI image-to-3D tool (Meshy), then cleaned up, scaled, textured and checked in Blender.",
+  "ai_content": true
+ }
+}
