@@ -42,3 +42,14 @@ test('malformed saved aquatic route points fail closed without throwing during r
   assert.equal(sampleAquaticNavigation({...route,path},2,space,s,d),null);
  }
 });
+test('physical route exposes minimum footprint depth, not only deep center water',()=>{
+ const p=expansionSite('florida',0),w=p.water,space={bounds:{minX:-p.half,maxX:p.half,minZ:-p.far,maxZ:-2},obstacles:[],water:(x,z)=>expansionWater(p,x,z)};
+ const surface=(x,z)=>space.water(x,z)?expansionWaterSurfaceY:null,depth=(x,z)=>space.water(x,z)?surface(x,z)-expansionBedHeight(p,x,z):0;
+ const route=planAquaticNavigation({x:w.x-w.rx-2,z:w.z},{x:w.x,z:w.z},space,surface,depth,{amphibious:true,padding:1.5,minimumDepth:.45});
+ assert.ok(route);
+ const samples=Array.from({length:100},(_,i)=>sampleAquaticNavigation(route,route.length*i/99,space,surface,depth));
+ assert.ok(samples.every(s=>Number.isFinite(s.footprintMinDepthM)&&s.footprintMinDepthM>=0&&s.footprintMinDepthM<=s.depthM+1e-8));
+ assert.equal(samples[0].footprintMinDepthM,0);
+ assert.ok(samples.some(s=>s.medium==='shore'&&s.depthM>.45&&s.footprintMinDepthM<.45));
+ assert.ok(samples.at(-1).footprintMinDepthM>=.45);
+});
