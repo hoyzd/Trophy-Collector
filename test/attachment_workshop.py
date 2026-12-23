@@ -43,8 +43,16 @@ with sync_playwright() as pw:
     page.tap("[data-action=next]")
     page.tap('[data-action="armoryCategory:part:stock"]') if page.locator('[data-action="armoryCategory:part:stock"]').count() else None
     assert page.locator('[data-action="partPreview:scout-field-stock"]').count()==0
-    for _ in range(8):page.tap("[data-action=next]")
+    before_browse=page.evaluate("localStorage['trophy.v2']")
+    assert page.locator("#armoryBrowse optgroup").count()>=4
+    assert "Locked" in page.locator('#armoryBrowse option[value="12"]').inner_text() or "Available" in page.locator('#armoryBrowse option[value="12"]').inner_text()
+    page.select_option("#armoryBrowse","12")
+    page.wait_for_selector('#preview[data-rifle="12"]')
+    assert page.input_value("#armoryBrowse")=="12"
+    page.screenshot(path=out/"catalog-traditional.png")
+    page.select_option("#armoryBrowse","9")
     page.wait_for_selector('#preview[data-rifle="9"]')
+    assert page.evaluate("localStorage['trophy.v2']")==before_browse
     page.tap('[data-action="armoryCategory:part:arrow"]')
     before=page.evaluate("localStorage['trophy.v2']")
     page.tap('[data-action="partPreview:woodland-field-arrow"]')

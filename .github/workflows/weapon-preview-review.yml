@@ -4,6 +4,14 @@ on:
     branches: [main]
     paths:
       - 'src/v4WeaponPreview.js'
+      - 'src/v4CatalogProp.js'
+      - 'src/specialists.js'
+      - 'src/v4WeaponArt.js'
+      - 'src/v4AttachmentInventory.js'
+      - 'test/catalog_props.py'
+      - 'src/v4ArmoryBrowse.js'
+      - 'src/app.js'
+      - 'style.css'
       - 'src/hunt.js'
       - 'src/firearm.js'
       - 'src/v4ArcheryModel.js'

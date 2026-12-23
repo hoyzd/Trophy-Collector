@@ -1,10 +1,11 @@
 import * as T from "../vendor/three.module.min.js";
 import {specialists,marsh,ranchLever,twinSporting} from "./specialists.js";
 import {twinProp} from "./v4TwinProp.js";
+import {catalogProp} from "./v4CatalogProp.js";
 import {repeater} from "./series.js";
 import { loadAsset } from "./assets.js";
 import { rod } from "./models.js";
-import {opticArt} from "./v4WeaponArt.js";
+import {opticArt,workshopPalette} from "./v4WeaponArt.js";
 
 // Presentation only. Profiles index the existing rifle roster, never save data.
 // Stock tint, wrap, optic length, hardware and kick.
@@ -49,6 +50,12 @@ export function rimLight(scene) {
 }
 
 export async function firearm(index, silent, preview=false, frost=false, custom=null) {
+  if(specialists[index]?.prop){
+    const rig=catalogProp(specialists[index].prop,preview,custom,frost);
+    const flash=preview?null:muzzleFlash();
+    if(flash){flash.scale.setScalar(.13);flash.visible=false;rig.fx.add(flash);}
+    return {...rig,flash};
+  }
   if(index===twinSporting){
     const rig=twinProp(preview,custom,frost);
     const flash=preview?null:muzzleFlash();
@@ -104,13 +111,16 @@ export async function firearm(index, silent, preview=false, frost=false, custom=
     });
   }
   frost=frost&&!custom;
+  const stainColor=new T.Color(stock);
+  let maskedStain=false;
   finish(receiver,custom?.stock??stock);
   if(specialists[index]&&!special&&!frost&&!custom){
     // One mesh contains both the stock and barrel. Use the embedded metal
     // channel so wood stain never bleeds onto the blued steel.
+    maskedStain=true;
     receiver.material.color.setHex(0xffffff);
     receiver.material.onBeforeCompile=shader=>{
-      shader.uniforms.stain={value:new T.Color(stock)};
+      shader.uniforms.stain={value:stainColor};
       shader.fragmentShader="uniform vec3 stain;\n"+shader.fragmentShader.replace(
         "#include <metalnessmap_fragment>",`
           #include <metalnessmap_fragment>
@@ -188,14 +198,31 @@ export async function firearm(index, silent, preview=false, frost=false, custom=
     scope.scale.copy(initialScale);
     for(const [mat,color] of scopeColors){mat.color.copy(color);if(opt)mat.color.setHex(opt.color);}
     if(opt)scope.scale.y*=opt.shape;
-    const palette=look.stock?.color??look.grip?.color;
-    for(const [mat,color] of bodyColors){mat.color.copy(color);if(Number.isInteger(palette))mat.color.setHex(palette);}
+    const palette=workshopPalette(look);
+    if(maskedStain)stainColor.setHex(Number.isInteger(palette)?palette:stock);
+    for(const [mat,color] of bodyColors){mat.color.copy(color);if(!maskedStain&&Number.isInteger(palette))mat.color.setHex(palette);}
     root.updateMatrixWorld(true);
     return {optic:opt?look.optic:"",palette:Number.isInteger(palette)};
   }
   return {root,flash,cycle,scope,handle,slide,trigger,setWorkshopLook};
 }
 
+// Original arcade presentation profiles: screen-space animation only.
+// No effect on game accuracy, hit resolution, inventory, or equipment timing.
+const catalogMotion=Object.freeze({
+ "muzzleloader":Object.freeze([.78,1.16,.85]),
+ "pistol":Object.freeze([.68,.82,.67]),
+ "revolver":Object.freeze([.87,.90,.70]),
+ "air-rifle":Object.freeze([.42,.76,.62]),
+ "straight-pull":Object.freeze([.86,.94,.85]),
+ "falling-block":Object.freeze([.94,1.10,.96]),
+ "ar":Object.freeze([.63,.79,.78]),
+ "shotgun":Object.freeze([1.02,1.03,.91])
+});
+export function catalogPresentation(index){
+ const key=specialists[index]?.classId;
+ return Object.hasOwn(catalogMotion,key)?catalogMotion[key]:null;
+}
 const smooth = (x,a,b) => T.MathUtils.smoothstep(x,a,b);
 export function poseGun(rig,index,time,shot,reload,aim,aspect,reduced=false) {
   const {root,cycle}=rig;
@@ -204,9 +231,11 @@ export function poseGun(rig,index,time,shot,reload,aim,aspect,reduced=false) {
   const open=smooth(progress,.09,.26)-smooth(progress,.81,.98);
   const pull=smooth(progress,.23,.45)-smooth(progress,.6,.84);
   cycle(open,pull,1-smooth(shot,0,.18),reload);
-  const lift=Math.sin(Math.PI*reload);
-  const kick=profiles[index][4]*(1-smooth(shot,0,.48));
-  const breath=Math.sin(time*2.1)*.003;
+  const motion=catalogPresentation(index);
+  const amplitude=motion&&reduced?.25:1;
+  const lift=Math.sin(Math.PI*reload)*(motion?.[1]??1)*amplitude;
+  const kick=(motion?.[0]??(specialists[index]?.prop?1:profiles[index][4]))*(1-smooth(shot,0,.48))*amplitude;
+  const breath=Math.sin(time*2.1)*.003*(motion?.[2]??1)*amplitude;
   const side=Math.min(1,aspect*.94);
   root.position.set((.118+Math.sin(time*1.26)*.003-.104*aim-.056*lift)*side,
     -.114+breath+.073*aim+.015*kick+.016*lift,-.325+.044*kick-.082*lift);
