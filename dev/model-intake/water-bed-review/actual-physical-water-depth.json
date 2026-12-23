@@ -1,0 +1,341 @@
+{
+  "rows": [
+    {
+      "name": "florida",
+      "site": 0,
+      "kind": "channel",
+      "checks": [
+        {
+          "x": 10,
+          "z": -36,
+          "wet": true,
+          "bedY": -1.0499999523162762,
+          "height": -1.0499999523162842,
+          "surfaceY": 0.012000000000007994,
+          "depth": 1.0619999523162842
+        },
+        {
+          "x": 11.8,
+          "z": -36,
+          "wet": true,
+          "bedY": -1.0499999523162762,
+          "height": -1.0499999523162842,
+          "surfaceY": 0.012000000000007994,
+          "depth": 1.0619999523162842
+        },
+        {
+          "x": 8.2,
+          "z": -36,
+          "wet": true,
+          "bedY": -1.0499999523162762,
+          "height": -1.0499999523162842,
+          "surfaceY": 0.012000000000007994,
+          "depth": 1.0619999523162842
+        },
+        {
+          "x": 10,
+          "z": -29.4,
+          "wet": true,
+          "bedY": -1.0499999523162777,
+          "height": -1.0499999523162842,
+          "surfaceY": 0.012000000000006528,
+          "depth": 1.0619999523162842
+        },
+        {
+          "x": 0,
+          "z": -4,
+          "wet": false,
+          "bedY": 8.881784197001252e-16,
+          "height": 0,
+          "surfaceY": null,
+          "depth": 0
+        }
+      ],
+      "privateReview": true,
+      "actualWaterMesh": true,
+      "normalFile": "florida-normal.jpg",
+      "exposedFile": "florida-exposed.jpg"
+    },
+    {
+      "name": "louisiana",
+      "site": 0,
+      "kind": "channel",
+      "checks": [
+        {
+          "x": -11,
+          "z": -34,
+          "wet": true,
+          "bedY": -1.0499999523162766,
+          "height": -1.0499999523162842,
+          "surfaceY": 0.01200000000000755,
+          "depth": 1.0619999523162842
+        },
+        {
+          "x": -8.6,
+          "z": -34,
+          "wet": true,
+          "bedY": -1.0499999523162766,
+          "height": -1.0499999523162842,
+          "surfaceY": 0.01200000000000755,
+          "depth": 1.0619999523162842
+        },
+        {
+          "x": -13.4,
+          "z": -34,
+          "wet": true,
+          "bedY": -1.0499999523162766,
+          "height": -1.0499999523162842,
+          "surfaceY": 0.01200000000000755,
+          "depth": 1.0619999523162842
+        },
+        {
+          "x": -11,
+          "z": -28,
+          "wet": false,
+          "bedY": 0.008391893468803424,
+          "height": 0.008391893468797207,
+          "surfaceY": null,
+          "depth": 0
+        },
+        {
+          "x": 0,
+          "z": -4,
+          "wet": false,
+          "bedY": 8.881784197001252e-16,
+          "height": 0,
+          "surfaceY": null,
+          "depth": 0
+        }
+      ],
+      "privateReview": true,
+      "actualWaterMesh": true,
+      "normalFile": "louisiana-normal.jpg",
+      "exposedFile": "louisiana-exposed.jpg"
+    },
+    {
+      "name": "brazil",
+      "site": 1,
+      "kind": "marsh",
+      "checks": [
+        {
+          "x": -12,
+          "z": -34,
+          "wet": true,
+          "bedY": -0.7200000286102219,
+          "height": -0.7200000286102295,
+          "surfaceY": 0.01200000000000755,
+          "depth": 0.7320000286102295
+        },
+        {
+          "x": -5.4,
+          "z": -34,
+          "wet": true,
+          "bedY": -0.7200000286102219,
+          "height": -0.7200000286102295,
+          "surfaceY": 0.01200000000000755,
+          "depth": 0.7320000286102295
+        },
+        {
+          "x": -18.6,
+          "z": -34,
+          "wet": true,
+          "bedY": -0.7200000286102219,
+          "height": -0.7200000286102295,
+          "surfaceY": 0.012000000000005773,
+          "depth": 0.7320000286102295
+        },
+        {
+          "x": -12,
+          "z": -30.1,
+          "wet": true,
+          "bedY": -0.7200000286102228,
+          "height": -0.7200000286102295,
+          "surfaceY": 0.012000000000006684,
+          "depth": 0.7320000286102295
+        },
+        {
+          "x": 0,
+          "z": -4,
+          "wet": false,
+          "bedY": 8.881784197001252e-16,
+          "height": 0,
+          "surfaceY": null,
+          "depth": 0
+        }
+      ],
+      "privateReview": true,
+      "actualWaterMesh": true,
+      "normalFile": "brazil-normal.jpg",
+      "exposedFile": "brazil-exposed.jpg"
+    },
+    {
+      "name": "canada",
+      "site": 0,
+      "kind": "lake",
+      "checks": [
+        {
+          "x": -12,
+          "z": -45,
+          "wet": true,
+          "bedY": -1.24999999999999,
+          "height": -1.25,
+          "surfaceY": 0.012000000000009992,
+          "depth": 1.262
+        },
+        {
+          "x": -8.4,
+          "z": -45,
+          "wet": true,
+          "bedY": -1.24999999999999,
+          "height": -1.25,
+          "surfaceY": 0.012000000000009992,
+          "depth": 1.262
+        },
+        {
+          "x": -15.6,
+          "z": -45,
+          "wet": true,
+          "bedY": -1.24999999999999,
+          "height": -1.25,
+          "surfaceY": 0.012000000000009992,
+          "depth": 1.262
+        },
+        {
+          "x": -12,
+          "z": -42,
+          "wet": true,
+          "bedY": -1.2499999999999907,
+          "height": -1.25,
+          "surfaceY": 0.012000000000009326,
+          "depth": 1.262
+        },
+        {
+          "x": 0,
+          "z": -4,
+          "wet": false,
+          "bedY": 8.881784197001252e-16,
+          "height": 0,
+          "surfaceY": null,
+          "depth": 0
+        }
+      ],
+      "privateReview": true,
+      "actualWaterMesh": true,
+      "normalFile": "canada-normal.jpg",
+      "exposedFile": "canada-exposed.jpg"
+    },
+    {
+      "name": "alaska",
+      "site": 0,
+      "kind": "channel",
+      "checks": [
+        {
+          "x": -13,
+          "z": -49,
+          "wet": true,
+          "bedY": -1.0499999523162733,
+          "height": -1.0499999523162842,
+          "surfaceY": 0.012000000000012657,
+          "depth": 1.0619999523162842
+        },
+        {
+          "x": -11.2,
+          "z": -49,
+          "wet": true,
+          "bedY": -1.0499999523162733,
+          "height": -1.0499999523162842,
+          "surfaceY": 0.01200000000001088,
+          "depth": 1.0619999523162842
+        },
+        {
+          "x": -14.8,
+          "z": -49,
+          "wet": true,
+          "bedY": -1.0499999523162733,
+          "height": -1.0499999523162842,
+          "surfaceY": 0.012000000000012657,
+          "depth": 1.0619999523162842
+        },
+        {
+          "x": -13,
+          "z": -39.4,
+          "wet": false,
+          "bedY": 0.4045226454734897,
+          "height": 0.4045226454734802,
+          "surfaceY": null,
+          "depth": 0
+        },
+        {
+          "x": 0,
+          "z": -4,
+          "wet": false,
+          "bedY": 8.881784197001252e-16,
+          "height": 0,
+          "surfaceY": null,
+          "depth": 0
+        }
+      ],
+      "privateReview": true,
+      "actualWaterMesh": true,
+      "normalFile": "alaska-normal.jpg",
+      "exposedFile": "alaska-exposed.jpg"
+    },
+    {
+      "name": "siberia",
+      "site": 1,
+      "kind": "marsh",
+      "checks": [
+        {
+          "x": -13,
+          "z": -38,
+          "wet": true,
+          "bedY": -0.720000028610221,
+          "height": -0.7200000286102295,
+          "surfaceY": 0.012000000000008438,
+          "depth": 0.7320000286102295
+        },
+        {
+          "x": -7,
+          "z": -38,
+          "wet": true,
+          "bedY": -0.720000028610221,
+          "height": -0.7200000286102295,
+          "surfaceY": 0.012000000000008438,
+          "depth": 0.7320000286102295
+        },
+        {
+          "x": -19,
+          "z": -38,
+          "wet": true,
+          "bedY": -0.720000028610221,
+          "height": -0.7200000286102295,
+          "surfaceY": 0.012000000000008438,
+          "depth": 0.7320000286102295
+        },
+        {
+          "x": -13,
+          "z": -35.9,
+          "wet": true,
+          "bedY": -0.7200000286102215,
+          "height": -0.7200000286102295,
+          "surfaceY": 0.012000000000007971,
+          "depth": 0.7320000286102295
+        },
+        {
+          "x": 0,
+          "z": -4,
+          "wet": false,
+          "bedY": 8.881784197001252e-16,
+          "height": 0,
+          "surfaceY": null,
+          "depth": 0
+        }
+      ],
+      "privateReview": true,
+      "actualWaterMesh": true,
+      "normalFile": "siberia-normal.jpg",
+      "exposedFile": "siberia-exposed.jpg"
+    }
+  ],
+  "pageErrors": []
+}

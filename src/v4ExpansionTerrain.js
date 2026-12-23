@@ -918,5 +918,19 @@ export function expansionHeight(p,x,z){
  return Math.max(0,y);
 }
 
+// Physical water bottom is separate from the established authoring dry
+// height. Keep the actual pool outline and every authored dry elevation
+// unchanged; submerged terrain now provides room for genuine swimmers.
+export const expansionWaterSurfaceY=.012;
+const waterDepthByKind=Object.freeze({lake:1.25,channel:1.05,marsh:.72});
+export function expansionBedHeight(p,x,z){
+ const original=expansionHeight(p,x,z),w=p.water;
+ if(!w)return original;
+ const metric=waterMetric(w,x,z);
+ if(metric>=1)return original;
+ const t=clamp((1-metric)/.68,0,1),depth=(waterDepthByKind[w.kind]??1.0)*t*t*(3-2*t);
+ return -depth;
+}
+
 // Only called after a higher-level campaign/field gate has approved entry.
 export function expansionSiteForSlot(slot,site){return expansionSite(regionId(slot),site);}
