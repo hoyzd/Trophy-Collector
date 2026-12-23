@@ -11,3 +11,9 @@ These are historical user-reported concerns, not verified current defects. Repro
 - Harvest X-ray alignment with actual recorded hits and body pose.
 
 For each issue: record reproduction, affected build, expected behavior, evidence, fix commit, regression tests, and current deployment status. Do not treat this list as proof these defects remain open.
+
+## wildlife-20261223-pronghorn-model
+- Status: approved / open; owner request 2026-12-23.
+- Scope: correct the pronghorn model only; identify current model and branch, compare with real pronghorn anatomy (slender legs and torso, distinctive white rump/throat, dark hooked forked horns for males), preserve existing identity, animation, phenotype, genetics and recovery compatibility. Exact visual defect not specified; inspect rendered asset before selecting changes.
+- Acceptance: believable species-specific proportions and markings, actual in-game visual/animation review, relevant regression tests and release evidence; do not mark completed without evidence. Coordinate with Phase 7 model owner; no overlapping edits.
+- Category: [Animals](Animals/README.md).
