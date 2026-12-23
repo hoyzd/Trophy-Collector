@@ -1,0 +1,49 @@
+name: Phase 7 Dall sheep photo reconstruction review
+on:
+  push:
+    branches: [review/phase7-dall-photo-reconstruction]
+    paths:
+      - '.github/workflows/phase7-dall-photo-reconstruction-review.yml'
+      - 'dev/model-intake/phase7-photo-reconstruction/**'
+permissions:
+  contents: read
+concurrency:
+  group: phase7-dall-photo-reconstruction
+  cancel-in-progress: false
+jobs:
+  reconstruct:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      TORCH_FORCE_WEIGHTS_ONLY_LOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only dependencies and software renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libglu1-mesa libgl1-mesa-dri
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 pillow==10.4.0 omegaconf==2.3.0 einops==0.7.0 transformers==4.35.0 huggingface-hub==0.17.3 trimesh==4.4.9 scikit-image==0.24.0 imageio==2.35.1 'rembg[cpu]==2.0.57' onnxruntime==1.18.1 pyrender==0.1.45 'pyglet<2'
+          git clone https://github.com/VAST-AI-Research/TripoSR.git "$RUNNER_TEMP/TripoSR"
+          git -C "$RUNNER_TEMP/TripoSR" checkout --detach 107cefdc244c39106fa830359024f6a2f1c78871
+      - name: Reconstruct actual static source
+        run: |
+          mkdir -p "$RUNNER_TEMP/dall-output"
+          xvfb-run -a python -u dev/model-intake/phase7-photo-reconstruction/reconstruct.py "$RUNNER_TEMP/TripoSR" dev/model-intake/phase7-photo-reconstruction/dall-reference.jpg "$RUNNER_TEMP/dall-output" --height 1.25 --crop 170 80 780 690
+      - name: Upload only review asset and small evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase7-dall-photo-reconstruction
+          path: ${{ runner.temp }}/dall-output/
+          if-no-files-found: warn
+          retention-days: 1
+
