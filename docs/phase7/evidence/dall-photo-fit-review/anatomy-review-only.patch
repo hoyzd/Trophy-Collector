@@ -1,0 +1,80 @@
+--- a/src/anatomy.js
++++ b/src/anatomy.js
+@@ -3,6 +3,7 @@
+ import {formation,boneRadius} from "./trophy.js";
+ import {pronghornDonorSection} from "./v4ExpansionPronghorn.js";
+ import {stampRenderedCrown} from "./v4RenderedCrown.js";
++import {reviewKeratinSurface,reviewDallSection} from "./v4ReviewKeratinSurface.js";
+ import {decode,randomStream} from "./dna.js";
+ import {facialMark,facialPigment} from "./v4WildlifeFoundation.js";
+ 
+@@ -13,6 +14,24 @@
+     color,roughness:color==="#130e09"?.19:.85,vertexColors:true}));
+   return materials.get(color);
+ }
++// Age cohorts reuse the same small physical microdetail maps; no material
++// mutation affects the shared legacy surface cache or existing species.
++const reviewKeratinMaterials=new Map();
++function keratinMaterial(part,base){
++ if(part.dallHornRevision!==1)return base;
++ const key=JSON.stringify(part.annuli);
++ if(reviewKeratinMaterials.has(key))return reviewKeratinMaterials.get(key);
++ const data=reviewKeratinSurface(part);if(!data)return base;
++ const bump=new T.DataTexture(data.bump,data.width,data.height,T.RedFormat,T.UnsignedByteType),
++   colour=new T.DataTexture(data.color,data.width,data.height,T.RGBAFormat,T.UnsignedByteType);
++ for(const tex of [bump,colour]){
++  tex.wrapT=T.RepeatWrapping;tex.wrapS=T.ClampToEdgeWrapping;
++  tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true;
++ }
++ colour.colorSpace=T.SRGBColorSpace;
++ const mat=base.clone();mat.map=colour;mat.bumpMap=bump;mat.bumpScale=.006;mat.needsUpdate=true;
++ reviewKeratinMaterials.set(key,mat);return mat;
++}
+ function attach(parent,x=0,y=0,z=0){
+   const g=new T.Group();
+   parent.add(g);g.position.set(x,y,z);
+@@ -43,12 +62,13 @@
+     if(Math.abs(tangent.dot(lateral))>.999)lateral.set(1,0,0);
+     const up=lateral.clone().cross(tangent).normalize();
+     lateral=tangent.clone().cross(up).normalize();
++    const dallSection=finish==="dallKeratin"?reviewDallSection(i/last,n):null;
+     for(let j=0;j<=n;j++){
+       const a=2*Math.PI*j/n+(finish==="markhorKeratin"?(row[5]??0):0),t=i/last, c=-Math.cos(a),s=-Math.sin(a);
+       const bark=finish==="beam"||finish==="branch";
+       const groove=bark&&(1-t)*Math.sin(7*a+.31*Math.cos(3*a+t*5)+t*2);
+       const ridge=bark?1+.036*groove:finish==="bone"?1+.05*Math.sin(7*a+t)+.035*Math.cos(i*2.9):finish==="sheath"?1+.026*(1-t)*Math.sin(9*a+.28*Math.cos(t*7))+.009*Math.cos(i*.73):finish==="permanentKeratin"?1+.018*Math.sin(9*a+t*3):finish==="markhorKeratin"?1+.085*(1-t)*Math.cos(2*a+t*9):1;
+-      const p=points[i].clone().addScaledVector(up,row[3]*c*ridge).addScaledVector(lateral,(row[4]??row[3])*s*ridge);
++      const p=points[i].clone().addScaledVector(up,row[3]*(dallSection?dallSection[j][0]:c*ridge)).addScaledVector(lateral,(row[4]??row[3])*(dallSection?dallSection[j][1]:s*ridge));
+       vertices.push(...p.toArray());uv.push(t,j/n);
+       const tone=finish==="bone"?.55+.42*t+.09*Math.sin(i*2.9):finish==="sheath"?.70+.23*t+.055*(1-t)*Math.sin(11*a+t*.6)+.035*(1-t)*Math.sin(19*a+t*4):finish==="mane"?1+.34*Math.cos(11*a):.96-.21*c+.24*Math.max(0,-c)**4;
+       if(bark){
+@@ -101,7 +121,7 @@
+     });
+     if(p.broken || p.tip>.3)rows.push([...p.path.at(-1).map((x,k)=>x+(x-p.path.at(-2)[k])*.08),.01]);
+     const donor=p.pronghornSheathProfile===2;
+-    const argali=p.argaliHornRevision===1,markhor=p.markhorHornRevision===1;
++    const argali=p.argaliHornRevision===1,markhor=p.markhorHornRevision===1,dall=p.dallHornRevision===1;
+     // The short attachment skirt sits beneath the cap center and is not
+     // part of the exposed measured sheath. The original first centerline
+     // sample is unchanged. Smooth true compressed keratin sections.
+@@ -109,9 +129,9 @@
+       const r=rows[0],d=new V(...p.path[1]).sub(new V(...p.path[0])).normalize().multiplyScalar(p.radius*.30);
+       rows.unshift([r[0]-d.x,r[1]-d.y,r[2]-d.z,r[3]*.84,r[4]*.84]);
+     }
+-    const mesh=loft(root,color,rows,"Head",donor||argali||markhor?24:beam||!antler?16:9,
+-      g.rack===3?(beam?"beam":"branch"):p.pronghornSheathProfile===2?"sheath":markhor?"markhorKeratin":p.dallHornRevision===1||p.chamoisHornRevision===1||p.argaliHornRevision===1?"permanentKeratin":"bone");
+-    if(donor||argali||markhor){
++    const mesh=loft(root,color,rows,"Head",donor||argali||markhor||dall?24:beam||!antler?16:9,
++      g.rack===3?(beam?"beam":"branch"):p.pronghornSheathProfile===2?"sheath":markhor?"markhorKeratin":dall?"dallKeratin":p.chamoisHornRevision===1||p.argaliHornRevision===1?"permanentKeratin":"bone");
++    if(donor||argali||markhor||dall){
+       // The shared loft is open ended; close original ring skirts and
+       // tapered tips without shifting any measured surface vertices.
+       const n=mesh.userData.rings[0],last=mesh.userData.rings[1],indices=Array.from(mesh.geometry.index.array),end=last*(n+1);
+@@ -130,6 +150,7 @@
+         }
+       }
+       colors.needsUpdate=true;
++      mesh.material=keratinMaterial(p,mesh.material);
+     }
+     mesh.userData.part=p.kind;
+   }

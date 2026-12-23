@@ -1,0 +1,128 @@
+[
+  {
+    "label": "Adult male",
+    "width": 844,
+    "height": 390,
+    "sha": "67b4838e3ed57a8679114728d0d8d7e217094a05dc226b074e3618f659fa7477",
+    "actualTerrain": true,
+    "registered": false,
+    "violations": 0,
+    "worstZone": 1.5725609036894652,
+    "maxRigid": 1.0000163758725094,
+    "turns": 1.0089050679738563,
+    "rootSeatErrorM": [
+      0,
+      0
+    ],
+    "renderedLengths": [
+      75.26863153111965,
+      68.58005431349177
+    ],
+    "contacts": 17
+  },
+  {
+    "label": "Adult female",
+    "width": 844,
+    "height": 390,
+    "sha": "67b4838e3ed57a8679114728d0d8d7e217094a05dc226b074e3618f659fa7477",
+    "actualTerrain": true,
+    "registered": false,
+    "violations": 0,
+    "worstZone": 1.5733802436376554,
+    "maxRigid": 1.0000212961215005,
+    "turns": 0.15180898692810457,
+    "rootSeatErrorM": [
+      0,
+      0
+    ],
+    "renderedLengths": [
+      25.09188171468837,
+      23.78218388871774
+    ],
+    "contacts": 19
+  },
+  {
+    "label": "Juvenile",
+    "width": 844,
+    "height": 390,
+    "sha": "67b4838e3ed57a8679114728d0d8d7e217094a05dc226b074e3618f659fa7477",
+    "actualTerrain": true,
+    "registered": false,
+    "violations": 0,
+    "worstZone": 1.5745703549922843,
+    "maxRigid": 1.0000159740063799,
+    "turns": 0.2321771529411765,
+    "rootSeatErrorM": [
+      0,
+      0
+    ],
+    "renderedLengths": [
+      20.767081702799356,
+      18.92166181501308
+    ],
+    "contacts": 23
+  },
+  {
+    "label": "Adult male",
+    "width": 568,
+    "height": 320,
+    "sha": "67b4838e3ed57a8679114728d0d8d7e217094a05dc226b074e3618f659fa7477",
+    "actualTerrain": true,
+    "registered": false,
+    "violations": 0,
+    "worstZone": 1.5725609036894652,
+    "maxRigid": 1.0000163758725094,
+    "turns": 1.0089050679738563,
+    "rootSeatErrorM": [
+      0,
+      0
+    ],
+    "renderedLengths": [
+      75.26863153111965,
+      68.58005431349177
+    ],
+    "contacts": 17
+  },
+  {
+    "label": "Adult female",
+    "width": 568,
+    "height": 320,
+    "sha": "67b4838e3ed57a8679114728d0d8d7e217094a05dc226b074e3618f659fa7477",
+    "actualTerrain": true,
+    "registered": false,
+    "violations": 0,
+    "worstZone": 1.5733802436376554,
+    "maxRigid": 1.0000212961215005,
+    "turns": 0.15180898692810457,
+    "rootSeatErrorM": [
+      0,
+      0
+    ],
+    "renderedLengths": [
+      25.09188171468837,
+      23.78218388871774
+    ],
+    "contacts": 19
+  },
+  {
+    "label": "Juvenile",
+    "width": 568,
+    "height": 320,
+    "sha": "67b4838e3ed57a8679114728d0d8d7e217094a05dc226b074e3618f659fa7477",
+    "actualTerrain": true,
+    "registered": false,
+    "violations": 0,
+    "worstZone": 1.5745703549922843,
+    "maxRigid": 1.0000159740063799,
+    "turns": 0.2321771529411765,
+    "rootSeatErrorM": [
+      0,
+      0
+    ],
+    "renderedLengths": [
+      20.767081702799356,
+      18.92166181501308
+    ],
+    "contacts": 23
+  }
+]

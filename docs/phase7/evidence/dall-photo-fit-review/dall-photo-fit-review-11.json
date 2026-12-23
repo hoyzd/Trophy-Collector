@@ -1,0 +1,268 @@
+{
+  "source": "https://mint.gg/free-3d-models/dall-sheep",
+  "creator": "Mint",
+  "license": "CC0-1.0",
+  "sourceSha256": "8ae1807833c31be98d27fdd9229dbc36a36065dbee28d68000f888517bea031f",
+  "review": "DALL-SHEEP RECONSTRUCTED TROPHY SOCKET / NOT FOR LIVE GAME",
+  "style": "hoofed",
+  "torsoLengthExtra": 0.22,
+  "neckLengthExtra": 0.0,
+  "tailLengthExtra": 0.0,
+  "neutralForeleg": false,
+  "changes": "Trophy Collector: normalized axes and size, rigged and weighted, simplified UVs and indices, compressed maps and adjusted material",
+  "reviewOnly": true,
+  "reviewRootsMeters": [
+    [
+      0.3941555619239807,
+      0.9386110305786133,
+      -0.0717412531375885
+    ],
+    [
+      0.3946487009525299,
+      0.9402337670326233,
+      0.064156673848629
+    ]
+  ],
+  "reviewRootsHeadCm": [
+    [
+      -4.259806595780158,
+      13.694436391194653,
+      -7.17412531375885
+    ],
+    [
+      -4.210492692925238,
+      13.856710036595654,
+      6.4156673848629
+    ]
+  ],
+  "candidateRevision": "dall-sheep-review-9",
+  "liveRegistration": false,
+  "visualAcceptance": false,
+  "species": "Dall sheep",
+  "revision": "dall-photo-fit-review-11",
+  "baselineSha256": "1dcfa3ce6dc6de3c0645460821a5c512b0c4a9094a6057db1c4c50a0438854f9",
+  "closedScalp": {
+    "originalCapTriangles": 81,
+    "refinedCapTriangles": 401,
+    "newVertices": 160,
+    "closedWeldedScalp": true,
+    "originalBoundaryUnchanged": true
+  },
+  "skinDiffusion": {
+    "modifiedVertices": 1444,
+    "weldedRegionVertices": 1114,
+    "rounds": 5,
+    "strength": 0.55
+  },
+  "socketTexelsRefined": 961,
+  "socketUVProtected": true,
+  "ears": [
+    {
+      "joint": "EarR",
+      "rootM": [
+        0.381,
+        0.904,
+        -0.111
+      ],
+      "vertices": 59,
+      "originalConnectedEarVertices": 120,
+      "actualExtentM": [
+        0.0696529746055603,
+        0.06637054681777954,
+        0.09311465173959732
+      ],
+      "rigidInterior": true,
+      "connectedToOriginalScalp": true
+    },
+    {
+      "joint": "EarL",
+      "rootM": [
+        0.381,
+        0.904,
+        0.111
+      ],
+      "vertices": 54,
+      "originalConnectedEarVertices": 115,
+      "actualExtentM": [
+        0.06615009903907776,
+        0.0641971230506897,
+        0.09055141359567642
+      ],
+      "rigidInterior": true,
+      "connectedToOriginalScalp": true
+    }
+  ],
+  "runHindGain": 0.79,
+  "throatWeightRepair": {
+    "modifiedVertices": 1294,
+    "sourceRegionX": [
+      0.305,
+      0.56
+    ],
+    "sourceRegionY": [
+      0.395,
+      0.77
+    ],
+    "rigidEarWeightsUntouched": true,
+    "weldedRegionVertices": 855,
+    "rounds": 8,
+    "strength": 0.55
+  },
+  "originalGeometryAndMotionUnchanged": false,
+  "removedRedundantPinnaVertices": 220,
+  "removedRedundantPinnaTriangles": 432,
+  "originalEarWarpVertices": 253,
+  "rigidDetailStart": 9688,
+  "allWeldedEdgesManifold": true,
+  "measuredCrownRootsFrozen": true,
+  "sourceClipAndAllNonEarGeometryUnchanged": false,
+  "scalpRelaxedVertices": 269,
+  "maximumScalpRelaxationM": 0.011000022292137146,
+  "scalpRootsAndEarVerticesFrozen": true,
+  "weldedScalpNormalContinuity": true,
+  "originalTextureSkinAndClipsUnchanged": false,
+  "skinWeightsAndAnimationUnchanged": true,
+  "existingHornRootsFrozen": true,
+  "referencePhotoSha256": "e73da7215da6e4b48e1e0d259d139c895d899706809e2782031d53a2e5343a21",
+  "inferredShapeSha256": "cb14f7b21a39ac922a482e3b7a313116793948cae0453bac755d52465da6a4e2",
+  "photoLicense": "Public domain worldwide; M&MAinAK; https://commons.wikimedia.org/wiki/File:Ovis_dalli_in_Alaska.jpg",
+  "photoFitSections": {
+    "oldX": [
+      -0.36,
+      -0.27999999999999997,
+      -0.19999999999999998,
+      -0.12,
+      -0.03999999999999998,
+      0.040000000000000036,
+      0.12
+    ],
+    "photoX": [
+      -0.4,
+      -0.33083333333333337,
+      -0.2616666666666667,
+      -0.1925,
+      -0.12333333333333335,
+      -0.054166666666666696,
+      0.015
+    ],
+    "scale": 0.7628781810721189,
+    "beforeSections": [
+      [
+        0.3580330014228821,
+        0.7229690551757812,
+        0.32559235394001007
+      ],
+      [
+        0.3716491490602493,
+        0.7222486317157745,
+        0.3025236837565899
+      ],
+      [
+        0.36154305934906006,
+        0.7277764678001404,
+        0.3286888599395752
+      ],
+      [
+        0.37306667268276217,
+        0.7304236412048339,
+        0.346030692756176
+      ],
+      [
+        0.38281273245811465,
+        0.7314678072929383,
+        0.3556065738201141
+      ],
+      [
+        0.37085688263177874,
+        0.7377397447824479,
+        0.3444739483296871
+      ],
+      [
+        0.3556208610534668,
+        0.7625816196203231,
+        0.3517989709973335
+      ]
+    ],
+    "photoSectionsScaled": [
+      [
+        0.42011512039124405,
+        0.7255773149913586,
+        0.26367101019270717
+      ],
+      [
+        0.34327135690852106,
+        0.729820578693129,
+        0.3118350828323826
+      ],
+      [
+        0.38792312601003337,
+        0.7291041249417725,
+        0.3118350828323826
+      ],
+      [
+        0.4161568171459077,
+        0.7304236412048339,
+        0.2925352135963103
+      ],
+      [
+        0.4098271014333842,
+        0.7322889014059378,
+        0.2777325219997542
+      ],
+      [
+        0.41458239453871426,
+        0.7394559216406337,
+        0.2672872617633618
+      ],
+      [
+        0.3759171276888733,
+        0.7420599277915297,
+        0.2648195301746318
+      ]
+    ],
+    "widthScale": [
+      0.9231844745777316,
+      0.9816637411138259,
+      0.9592278147254678,
+      0.9098999773186316,
+      0.8956475701984421,
+      0.8950038944137494,
+      0.895
+    ],
+    "depthScale": [
+      0.936812898289635,
+      1.001818898101636,
+      0.9630226132376504,
+      0.9260958269924566,
+      0.9304595451453673,
+      0.922437196322224,
+      0.9226666181772867
+    ],
+    "riseM": [
+      0.002747249381284253,
+      0.00386164343004517,
+      0.0017588061807594676,
+      0.00039734533954971876,
+      0.0004945640539729617,
+      -0.0020426608276775384,
+      -0.010183096378622039
+    ]
+  },
+  "modifiedPositionVertices": 2063,
+  "maxDisplacementM": 0.026439277455210686,
+  "minimumJacobian": 0.8239493315820888,
+  "texture": {
+    "texels": 352206,
+    "photoPatch": [
+      420,
+      255,
+      630,
+      350
+    ],
+    "highPassRms": 6.691158771514893
+  },
+  "changedDiffuseTexels": 288786,
+  "changedNormalTexels": 87409,
+  "sha256": "67b4838e3ed57a8679114728d0d8d7e217094a05dc226b074e3618f659fa7477",
+  "bytes": 1705532
+}

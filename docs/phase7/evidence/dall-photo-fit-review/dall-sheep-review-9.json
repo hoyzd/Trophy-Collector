@@ -1,0 +1,126 @@
+{
+  "source": "https://mint.gg/free-3d-models/dall-sheep",
+  "creator": "Mint",
+  "license": "CC0-1.0",
+  "sourceSha256": "8ae1807833c31be98d27fdd9229dbc36a36065dbee28d68000f888517bea031f",
+  "review": "DALL-SHEEP RECONSTRUCTED TROPHY SOCKET / NOT FOR LIVE GAME",
+  "style": "hoofed",
+  "torsoLengthExtra": 0.22,
+  "neckLengthExtra": 0.0,
+  "tailLengthExtra": 0.0,
+  "neutralForeleg": false,
+  "changes": "Trophy Collector: normalized axes and size, rigged and weighted, simplified UVs and indices, compressed maps and adjusted material",
+  "reviewOnly": true,
+  "reviewRootsMeters": [
+    [
+      0.3941555619239807,
+      0.9386110305786133,
+      -0.0717412531375885
+    ],
+    [
+      0.3946487009525299,
+      0.9402337670326233,
+      0.064156673848629
+    ]
+  ],
+  "reviewRootsHeadCm": [
+    [
+      -4.259806595780158,
+      13.694436391194653,
+      -7.17412531375885
+    ],
+    [
+      -4.210492692925238,
+      13.856710036595654,
+      6.4156673848629
+    ]
+  ],
+  "candidateRevision": "dall-sheep-review-9",
+  "liveRegistration": false,
+  "visualAcceptance": false,
+  "species": "Dall sheep",
+  "revision": "dall-sheep-review-9",
+  "baselineSha256": "e5fa9440ff57b3db44d13e10d137de55049dcd2cf4fe58266182e56ded89c45a",
+  "closedScalp": {
+    "originalCapTriangles": 81,
+    "refinedCapTriangles": 401,
+    "newVertices": 160,
+    "closedWeldedScalp": true,
+    "originalBoundaryUnchanged": true
+  },
+  "skinDiffusion": {
+    "modifiedVertices": 1444,
+    "weldedRegionVertices": 1114,
+    "rounds": 5,
+    "strength": 0.55
+  },
+  "socketTexelsRefined": 961,
+  "socketUVProtected": true,
+  "ears": [
+    {
+      "joint": "EarR",
+      "rootM": [
+        0.381,
+        0.904,
+        -0.111
+      ],
+      "vertices": 59,
+      "originalConnectedEarVertices": 120,
+      "actualExtentM": [
+        0.0696529746055603,
+        0.06637054681777954,
+        0.09311465173959732
+      ],
+      "rigidInterior": true,
+      "connectedToOriginalScalp": true
+    },
+    {
+      "joint": "EarL",
+      "rootM": [
+        0.381,
+        0.904,
+        0.111
+      ],
+      "vertices": 54,
+      "originalConnectedEarVertices": 115,
+      "actualExtentM": [
+        0.06615009903907776,
+        0.0641971230506897,
+        0.09055141359567642
+      ],
+      "rigidInterior": true,
+      "connectedToOriginalScalp": true
+    }
+  ],
+  "runHindGain": 0.79,
+  "throatWeightRepair": {
+    "modifiedVertices": 1294,
+    "sourceRegionX": [
+      0.305,
+      0.56
+    ],
+    "sourceRegionY": [
+      0.395,
+      0.77
+    ],
+    "rigidEarWeightsUntouched": true,
+    "weldedRegionVertices": 855,
+    "rounds": 8,
+    "strength": 0.55
+  },
+  "originalGeometryAndMotionUnchanged": true,
+  "removedRedundantPinnaVertices": 220,
+  "removedRedundantPinnaTriangles": 432,
+  "originalEarWarpVertices": 253,
+  "rigidDetailStart": 9688,
+  "allWeldedEdgesManifold": true,
+  "measuredCrownRootsFrozen": true,
+  "sourceClipAndAllNonEarGeometryUnchanged": true,
+  "scalpRelaxedVertices": 269,
+  "maximumScalpRelaxationM": 0.011000022292137146,
+  "scalpRootsAndEarVerticesFrozen": true,
+  "weldedScalpNormalContinuity": true,
+  "originalTextureSkinAndClipsUnchanged": true,
+  "sha256": "1dcfa3ce6dc6de3c0645460821a5c512b0c4a9094a6057db1c4c50a0438854f9",
+  "bytes": 1479908
+}
