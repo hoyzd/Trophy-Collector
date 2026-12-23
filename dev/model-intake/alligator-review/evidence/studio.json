@@ -1,0 +1,2247 @@
+{
+  "sha": "01cd7030527c4bebc76dfccf1d269a0afe0dab55f5ff8cf5b9d3b1205c0668bf",
+  "frames": [
+    {
+      "stage": "Rest",
+      "k": 0,
+      "min": 1.0628213982637747e-16,
+      "rootY": 3.7503687432746715e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 1,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368636992532e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 2,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368641732698e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 3,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.7503686464728635e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 4,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.7503686512130295e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 5,
+      "min": 5.0770986940758414e-17,
+      "rootY": 3.7503686559531954e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 6,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.7503686051822085e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 7,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.7503686099223744e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 8,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.75036861466254e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 9,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368619402706e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 10,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368624142872e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 11,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368628883038e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 12,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368633623204e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 13,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.75036863836337e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 14,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368643103536e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 15,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368647843702e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 16,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368652583868e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 17,
+      "min": 5.0770986940758414e-17,
+      "rootY": 3.750368657324034e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 18,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368606553047e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 19,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368611293213e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 20,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368616033379e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 21,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368620773545e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 22,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368625513711e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 23,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368630253877e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 24,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368634994043e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 25,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.7503686397342086e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 26,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.7503686444743745e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 27,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.7503686492145404e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 28,
+      "min": -4.740165944860638e-18,
+      "rootY": 3.750368653954706e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Rest",
+      "k": 29,
+      "min": 5.0770986940758414e-17,
+      "rootY": 3.750368658694872e-09,
+      "jaw": 0,
+      "edgeStretchP99": 1.0000041798806634,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000042953004005,
+        "foreLimb": 1.0000024762118709,
+        "head": 1.0000019813464316,
+        "body": 1.0000061107042457
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 0,
+      "min": 0.0008082818281170889,
+      "rootY": 0.004809666558040653,
+      "jaw": 0,
+      "edgeStretchP99": 1.095809508582593,
+      "zoneStretchP99": {
+        "hindLimb": 1.0930183668401032,
+        "foreLimb": 1.068246667462384,
+        "head": 1.0083181956679814,
+        "body": 1.1342049542865404
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 1,
+      "min": 0.0007226254927335815,
+      "rootY": 0.003475482419926859,
+      "jaw": 0,
+      "edgeStretchP99": 1.1854948630338977,
+      "zoneStretchP99": {
+        "hindLimb": 1.2152473692123669,
+        "foreLimb": 1.1088614078608268,
+        "head": 1.0251821726461312,
+        "body": 1.226826069005774
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 2,
+      "min": 0.00025396763768791714,
+      "rootY": 0.007175488733564263,
+      "jaw": 0,
+      "edgeStretchP99": 1.225385634965265,
+      "zoneStretchP99": {
+        "hindLimb": 1.3039414314799795,
+        "foreLimb": 1.1315054231924113,
+        "head": 1.0399413218173703,
+        "body": 1.261795364028396
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 3,
+      "min": 0.00049776721251398,
+      "rootY": 0.013369261528013744,
+      "jaw": 0,
+      "edgeStretchP99": 1.212159534208086,
+      "zoneStretchP99": {
+        "hindLimb": 1.2841004918902252,
+        "foreLimb": 1.153770462864441,
+        "head": 1.0456719332960946,
+        "body": 1.2345008504682313
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 4,
+      "min": 5.286987203531081e-05,
+      "rootY": 0.01467659922513731,
+      "jaw": 0,
+      "edgeStretchP99": 1.1903979345981577,
+      "zoneStretchP99": {
+        "hindLimb": 1.211652147215767,
+        "foreLimb": 1.1842175062148808,
+        "head": 1.039137886415062,
+        "body": 1.209750733371327
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 5,
+      "min": 0.000719709433451416,
+      "rootY": 0.016726439381879895,
+      "jaw": 0,
+      "edgeStretchP99": 1.1703487169621352,
+      "zoneStretchP99": {
+        "hindLimb": 1.1152943041201708,
+        "foreLimb": 1.2078169034371733,
+        "head": 1.0222138444566493,
+        "body": 1.2107094097398285
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 6,
+      "min": 0.000943747332485971,
+      "rootY": 0.020285244714642783,
+      "jaw": 0,
+      "edgeStretchP99": 1.2091817043493394,
+      "zoneStretchP99": {
+        "hindLimb": 1.1725973580831859,
+        "foreLimb": 1.213605346548123,
+        "head": 1.001011781906824,
+        "body": 1.2585548390385293
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 7,
+      "min": 0.0002901450575219372,
+      "rootY": 0.01692185886493233,
+      "jaw": 0,
+      "edgeStretchP99": 1.2996605767739082,
+      "zoneStretchP99": {
+        "hindLimb": 1.3195538078761069,
+        "foreLimb": 1.2085675506163478,
+        "head": 1.0250018792788471,
+        "body": 1.3693475445604815
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 8,
+      "min": 1.5649551186186494e-10,
+      "rootY": 0.006419626379364024,
+      "jaw": 0,
+      "edgeStretchP99": 1.3367416077171657,
+      "zoneStretchP99": {
+        "hindLimb": 1.406285780222303,
+        "foreLimb": 1.2040870659987901,
+        "head": 1.0449601698061408,
+        "body": 1.3958846246546548
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 9,
+      "min": 0.0016920575081518716,
+      "rootY": 0.01080662715891494,
+      "jaw": 0,
+      "edgeStretchP99": 1.3186420175903493,
+      "zoneStretchP99": {
+        "hindLimb": 1.450346932876682,
+        "foreLimb": 1.170763441101418,
+        "head": 1.0557750177747856,
+        "body": 1.3651975114324248
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 10,
+      "min": 0.0018563478350882862,
+      "rootY": 0.01742146107353202,
+      "jaw": 0,
+      "edgeStretchP99": 1.2773739367594237,
+      "zoneStretchP99": {
+        "hindLimb": 1.3916195086022904,
+        "foreLimb": 1.186268203739506,
+        "head": 1.0553998887914993,
+        "body": 1.2944513345118407
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 11,
+      "min": 0.0020177131690945448,
+      "rootY": 0.017942279791006512,
+      "jaw": 0,
+      "edgeStretchP99": 1.233471330903465,
+      "zoneStretchP99": {
+        "hindLimb": 1.2839652156966068,
+        "foreLimb": 1.2119688243887479,
+        "head": 1.043819498206318,
+        "body": 1.2509805522106612
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 12,
+      "min": 0.000460433877720174,
+      "rootY": 0.01807916257640231,
+      "jaw": 0,
+      "edgeStretchP99": 1.221659256494526,
+      "zoneStretchP99": {
+        "hindLimb": 1.1762291271689969,
+        "foreLimb": 1.2598856885973388,
+        "head": 1.0230107993183832,
+        "body": 1.2741095767158925
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 13,
+      "min": 0.0009309454397900645,
+      "rootY": 0.021099059189028924,
+      "jaw": 0,
+      "edgeStretchP99": 1.2398457915250467,
+      "zoneStretchP99": {
+        "hindLimb": 1.1883618266070322,
+        "foreLimb": 1.2471376216291357,
+        "head": 1.0021491226506503,
+        "body": 1.3070151318158263
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 14,
+      "min": 0.0015286026841567768,
+      "rootY": 0.017826041298335562,
+      "jaw": 0,
+      "edgeStretchP99": 1.3092218297683467,
+      "zoneStretchP99": {
+        "hindLimb": 1.3165406165970486,
+        "foreLimb": 1.2237099475156836,
+        "head": 1.027284621759817,
+        "body": 1.426721902095078
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 15,
+      "min": 0.000960037045786369,
+      "rootY": 0.00628023864234375,
+      "jaw": 0,
+      "edgeStretchP99": 1.3397229923250737,
+      "zoneStretchP99": {
+        "hindLimb": 1.4093698491296263,
+        "foreLimb": 1.204822119857413,
+        "head": 1.0475483532357786,
+        "body": 1.4185367702142362
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 16,
+      "min": 0.0013103483595833174,
+      "rootY": 0.011569850573262336,
+      "jaw": 0,
+      "edgeStretchP99": 1.3222208787228498,
+      "zoneStretchP99": {
+        "hindLimb": 1.4487041552742348,
+        "foreLimb": 1.1757382074590568,
+        "head": 1.058599095119984,
+        "body": 1.3712027178673392
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 17,
+      "min": 0.0011731989453632637,
+      "rootY": 0.018215853253832265,
+      "jaw": 0,
+      "edgeStretchP99": 1.2654704021426262,
+      "zoneStretchP99": {
+        "hindLimb": 1.3605751299589262,
+        "foreLimb": 1.1976855630128682,
+        "head": 1.057295768937687,
+        "body": 1.2963033400673698
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 18,
+      "min": 0.00035593439092729273,
+      "rootY": 0.017609983568752464,
+      "jaw": 0,
+      "edgeStretchP99": 1.220587196705329,
+      "zoneStretchP99": {
+        "hindLimb": 1.235883957823451,
+        "foreLimb": 1.2202950810251179,
+        "head": 1.0439826366297769,
+        "body": 1.2519282405843632
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 19,
+      "min": 0.0009594556674163771,
+      "rootY": 0.019102783457742488,
+      "jaw": 0,
+      "edgeStretchP99": 1.191003413227318,
+      "zoneStretchP99": {
+        "hindLimb": 1.12176910215983,
+        "foreLimb": 1.23295127594531,
+        "head": 1.0224213121606247,
+        "body": 1.2390219733262018
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 20,
+      "min": 0.0010960525709930793,
+      "rootY": 0.02194738942225488,
+      "jaw": 0,
+      "edgeStretchP99": 1.2285855862419903,
+      "zoneStretchP99": {
+        "hindLimb": 1.1989451669891424,
+        "foreLimb": 1.230772360250552,
+        "head": 1.003229971399026,
+        "body": 1.2872500228939292
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 21,
+      "min": 0.00027718839747503665,
+      "rootY": 0.017110810902941476,
+      "jaw": 0,
+      "edgeStretchP99": 1.3186337008011855,
+      "zoneStretchP99": {
+        "hindLimb": 1.3398995116409715,
+        "foreLimb": 1.2166227905414828,
+        "head": 1.028030518366368,
+        "body": 1.391858458936968
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 22,
+      "min": 1.669456430736238e-10,
+      "rootY": 0.0059072777361548045,
+      "jaw": 0,
+      "edgeStretchP99": 1.3479066178322894,
+      "zoneStretchP99": {
+        "hindLimb": 1.4222300996956176,
+        "foreLimb": 1.209947423173484,
+        "head": 1.0474864023384685,
+        "body": 1.4031713289913597
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 23,
+      "min": 0.0016539153482030937,
+      "rootY": 0.011730248005943406,
+      "jaw": 0,
+      "edgeStretchP99": 1.322014043347119,
+      "zoneStretchP99": {
+        "hindLimb": 1.4508701731194584,
+        "foreLimb": 1.1712779654931884,
+        "head": 1.0571878927805523,
+        "body": 1.3647485251397273
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 24,
+      "min": 0.0018996350182253624,
+      "rootY": 0.01802636650960235,
+      "jaw": 0,
+      "edgeStretchP99": 1.2773698663813555,
+      "zoneStretchP99": {
+        "hindLimb": 1.3953527763726319,
+        "foreLimb": 1.190261166229007,
+        "head": 1.0554993434470454,
+        "body": 1.2930328732934528
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 25,
+      "min": 0.0019164059692526117,
+      "rootY": 0.017782355906131444,
+      "jaw": 0,
+      "edgeStretchP99": 1.235121333655988,
+      "zoneStretchP99": {
+        "hindLimb": 1.280902624414037,
+        "foreLimb": 1.2197596413139546,
+        "head": 1.0427468931601516,
+        "body": 1.2564263590016935
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 26,
+      "min": 0.0005987453069628071,
+      "rootY": 0.018617662881011708,
+      "jaw": 0,
+      "edgeStretchP99": 1.219749814845494,
+      "zoneStretchP99": {
+        "hindLimb": 1.1681691164898567,
+        "foreLimb": 1.2599877878999712,
+        "head": 1.02114580514139,
+        "body": 1.2804147307011968
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 27,
+      "min": 0.000940703690163372,
+      "rootY": 0.02117077010687518,
+      "jaw": 0,
+      "edgeStretchP99": 1.245055603592105,
+      "zoneStretchP99": {
+        "hindLimb": 1.1981100192433514,
+        "foreLimb": 1.247234043871545,
+        "head": 1.0043196007625568,
+        "body": 1.3188001735609034
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 28,
+      "min": 0.0015369016501453926,
+      "rootY": 0.017255441580654483,
+      "jaw": 0,
+      "edgeStretchP99": 1.314786068265813,
+      "zoneStretchP99": {
+        "hindLimb": 1.3227368485450672,
+        "foreLimb": 1.2211845588328132,
+        "head": 1.0292662596308921,
+        "body": 1.4289942184176918
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Walk",
+      "k": 29,
+      "min": 0.0004343296513019913,
+      "rootY": 0.006027713375419311,
+      "jaw": 0,
+      "edgeStretchP99": 1.3398744282332746,
+      "zoneStretchP99": {
+        "hindLimb": 1.4146497594217844,
+        "foreLimb": 1.2105454635488062,
+        "head": 1.0489665268258106,
+        "body": 1.4115992973801068
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 0,
+      "min": 0.0013268231920582595,
+      "rootY": 0.016000552634378162,
+      "jaw": 0,
+      "edgeStretchP99": 1.2919680841992096,
+      "zoneStretchP99": {
+        "hindLimb": 1.3988479755554353,
+        "foreLimb": 1.1915304235599744,
+        "head": 1.0594858327292531,
+        "body": 1.3364878416152643
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 1,
+      "min": 0.00029678897196367196,
+      "rootY": 0.017330012433388,
+      "jaw": 0,
+      "edgeStretchP99": 1.2181413794262648,
+      "zoneStretchP99": {
+        "hindLimb": 1.229653263791866,
+        "foreLimb": 1.221170466185204,
+        "head": 1.042988648955143,
+        "body": 1.2499461633155668
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 2,
+      "min": 0.0011268087903777563,
+      "rootY": 0.021348457244965893,
+      "jaw": 0,
+      "edgeStretchP99": 1.2056763759239033,
+      "zoneStretchP99": {
+        "hindLimb": 1.1284983189727467,
+        "foreLimb": 1.2293546721533375,
+        "head": 1.0087175403289637,
+        "body": 1.2547167670795978
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 3,
+      "min": 0.00024504461875688235,
+      "rootY": 0.01685999658426309,
+      "jaw": 0,
+      "edgeStretchP99": 1.3213039327049323,
+      "zoneStretchP99": {
+        "hindLimb": 1.3390005375712413,
+        "foreLimb": 1.2175086279584106,
+        "head": 1.0286456700472442,
+        "body": 1.398155076941322
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 4,
+      "min": 0.0008120711761104233,
+      "rootY": 0.008291884354353247,
+      "jaw": 0,
+      "edgeStretchP99": 1.3355115561938478,
+      "zoneStretchP99": {
+        "hindLimb": 1.4521682598922194,
+        "foreLimb": 1.1850931411539811,
+        "head": 1.053812101135459,
+        "body": 1.3893093030355894
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 5,
+      "min": 0.00189758943348153,
+      "rootY": 0.01801882136720644,
+      "jaw": 0,
+      "edgeStretchP99": 1.2769633323645146,
+      "zoneStretchP99": {
+        "hindLimb": 1.3955299132830834,
+        "foreLimb": 1.1903504524955901,
+        "head": 1.0555194889619968,
+        "body": 1.292964530727722
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 6,
+      "min": 0.00028268139706794093,
+      "rootY": 0.016426915363983163,
+      "jaw": 0,
+      "edgeStretchP99": 1.2245227441962454,
+      "zoneStretchP99": {
+        "hindLimb": 1.2227172285661105,
+        "foreLimb": 1.2431429485085603,
+        "head": 1.033205370967713,
+        "body": 1.2644829613022561
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 7,
+      "min": 0.000936440116794373,
+      "rootY": 0.021188014366048717,
+      "jaw": 0,
+      "edgeStretchP99": 1.244960889203603,
+      "zoneStretchP99": {
+        "hindLimb": 1.1937097167810498,
+        "foreLimb": 1.2466186020701386,
+        "head": 1.0035159006787577,
+        "body": 1.313848106282976
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 8,
+      "min": 0.0014985839219078048,
+      "rootY": 0.01272381562037103,
+      "jaw": 0,
+      "edgeStretchP99": 1.3375528505321244,
+      "zoneStretchP99": {
+        "hindLimb": 1.3729108396789982,
+        "foreLimb": 1.214531981623856,
+        "head": 1.0391107699080095,
+        "body": 1.435509788073607
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 9,
+      "min": 0.0013196338444166344,
+      "rootY": 0.011788087230630828,
+      "jaw": 0,
+      "edgeStretchP99": 1.3221007517167052,
+      "zoneStretchP99": {
+        "hindLimb": 1.4474913513305199,
+        "foreLimb": 1.1759910624441725,
+        "head": 1.0587856757860359,
+        "body": 1.3714133061831186
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 10,
+      "min": 0.0008330520785872139,
+      "rootY": 0.01903349209659496,
+      "jaw": 0,
+      "edgeStretchP99": 1.2389439562245153,
+      "zoneStretchP99": {
+        "hindLimb": 1.298092978537544,
+        "foreLimb": 1.2113560464700084,
+        "head": 1.0518914956819756,
+        "body": 1.2565059362262159
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 11,
+      "min": 0.0009574432175284142,
+      "rootY": 0.019085544247921336,
+      "jaw": 0,
+      "edgeStretchP99": 1.1899652104606022,
+      "zoneStretchP99": {
+        "hindLimb": 1.1222050920219657,
+        "foreLimb": 1.2330914873303482,
+        "head": 1.0225437034070897,
+        "body": 1.238856637189648
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 12,
+      "min": 0.0008149957623739094,
+      "rootY": 0.020792108580918955,
+      "jaw": 0,
+      "edgeStretchP99": 1.2707352868053183,
+      "zoneStretchP99": {
+        "hindLimb": 1.275607304539281,
+        "foreLimb": 1.2270918360264187,
+        "head": 1.0155316023297294,
+        "body": 1.3401308941095489
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 13,
+      "min": 2.2074960002310684e-10,
+      "rootY": 0.0059778523611046155,
+      "jaw": 0,
+      "edgeStretchP99": 1.347315483068658,
+      "zoneStretchP99": {
+        "hindLimb": 1.4214901680669074,
+        "foreLimb": 1.210146168247326,
+        "head": 1.0469883619964695,
+        "body": 1.406471542469255
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 14,
+      "min": 0.0016460719911060087,
+      "rootY": 0.015153897445305016,
+      "jaw": 0,
+      "edgeStretchP99": 1.3029512170592508,
+      "zoneStretchP99": {
+        "hindLimb": 1.4383479910183758,
+        "foreLimb": 1.1802150445292514,
+        "head": 1.0578713040073908,
+        "body": 1.335395995777437
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 15,
+      "min": 0.002009674453582553,
+      "rootY": 0.018047002504653985,
+      "jaw": 0,
+      "edgeStretchP99": 1.234918094735229,
+      "zoneStretchP99": {
+        "hindLimb": 1.2850348446207356,
+        "foreLimb": 1.218081805649065,
+        "head": 1.0438191508777352,
+        "body": 1.2564887994784113
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 16,
+      "min": 0.0008710160626772337,
+      "rootY": 0.020373854388354234,
+      "jaw": 0,
+      "edgeStretchP99": 1.227623255035633,
+      "zoneStretchP99": {
+        "hindLimb": 1.153491768064409,
+        "foreLimb": 1.2527108990474576,
+        "head": 1.010580071535665,
+        "body": 1.2907704859349818
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 17,
+      "min": 0.0015294032575299127,
+      "rootY": 0.017927566459874644,
+      "jaw": 0,
+      "edgeStretchP99": 1.309250897553868,
+      "zoneStretchP99": {
+        "hindLimb": 1.3176085851786372,
+        "foreLimb": 1.2247535422275166,
+        "head": 1.02718847859059,
+        "body": 1.4252510721958396
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 18,
+      "min": 0.0003068640276884414,
+      "rootY": 0.007366192910333143,
+      "jaw": 0,
+      "edgeStretchP99": 1.3431754817393529,
+      "zoneStretchP99": {
+        "hindLimb": 1.4428491982336527,
+        "foreLimb": 1.19299995232924,
+        "head": 1.05434036603552,
+        "body": 1.4026374293771429
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 19,
+      "min": 0.0011933568567565715,
+      "rootY": 0.01809774975497107,
+      "jaw": 0,
+      "edgeStretchP99": 1.2681549369876317,
+      "zoneStretchP99": {
+        "hindLimb": 1.3689541221375536,
+        "foreLimb": 1.197897748936508,
+        "head": 1.0576059536656495,
+        "body": 1.299740006386019
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 20,
+      "min": 0.0005415542928848133,
+      "rootY": 0.01596381547195126,
+      "jaw": 0,
+      "edgeStretchP99": 1.2021114040562901,
+      "zoneStretchP99": {
+        "hindLimb": 1.1811260711442426,
+        "foreLimb": 1.2256738498853281,
+        "head": 1.0351240954329792,
+        "body": 1.2319920291106152
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 21,
+      "min": 0.0011147041718982467,
+      "rootY": 0.021960599494370923,
+      "jaw": 0,
+      "edgeStretchP99": 1.2241515628326674,
+      "zoneStretchP99": {
+        "hindLimb": 1.1885160682734062,
+        "foreLimb": 1.2274571160780685,
+        "head": 1.001569271354097,
+        "body": 1.2792997756608793
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 22,
+      "min": 1.3917264042595523e-10,
+      "rootY": 0.012620882373981747,
+      "jaw": 0,
+      "edgeStretchP99": 1.3395468636666648,
+      "zoneStretchP99": {
+        "hindLimb": 1.3908719803017497,
+        "foreLimb": 1.216672869441085,
+        "head": 1.0373303519006702,
+        "body": 1.4155809150862868
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 23,
+      "min": 0.0016642367735029747,
+      "rootY": 0.01095357793609644,
+      "jaw": 0,
+      "edgeStretchP99": 1.325538121964211,
+      "zoneStretchP99": {
+        "hindLimb": 1.4583903370846638,
+        "foreLimb": 1.1738528117145326,
+        "head": 1.0567586056259883,
+        "body": 1.3729379521703706
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 24,
+      "min": 0.0023453125193841004,
+      "rootY": 0.018913577225917806,
+      "jaw": 0,
+      "edgeStretchP99": 1.252158040956234,
+      "zoneStretchP99": {
+        "hindLimb": 1.3497698767831514,
+        "foreLimb": 1.1890009016723533,
+        "head": 1.0517151769260895,
+        "body": 1.2593539336367352
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 25,
+      "min": 0.0003956965631815787,
+      "rootY": 0.018004166912252297,
+      "jaw": 0,
+      "edgeStretchP99": 1.2219916889865454,
+      "zoneStretchP99": {
+        "hindLimb": 1.1801860977817926,
+        "foreLimb": 1.259053828861411,
+        "head": 1.024039180787363,
+        "body": 1.2736217507789769
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 26,
+      "min": 0.001053731623355942,
+      "rootY": 0.020428146470043748,
+      "jaw": 0,
+      "edgeStretchP99": 1.2672713949806638,
+      "zoneStretchP99": {
+        "hindLimb": 1.2447523170681567,
+        "foreLimb": 1.2433112127405477,
+        "head": 1.0137886956291926,
+        "body": 1.364318793435803
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 27,
+      "min": 0.0010412106160791927,
+      "rootY": 0.007319738222208105,
+      "jaw": 0,
+      "edgeStretchP99": 1.3409889797119037,
+      "zoneStretchP99": {
+        "hindLimb": 1.4072728052538113,
+        "foreLimb": 1.2096805548508605,
+        "head": 1.0465142090282815,
+        "body": 1.421629163965037
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 28,
+      "min": 0.0013472765803467651,
+      "rootY": 0.014965189798833142,
+      "jaw": 0,
+      "edgeStretchP99": 1.2994207200404044,
+      "zoneStretchP99": {
+        "hindLimb": 1.420181560111981,
+        "foreLimb": 1.1849703686435042,
+        "head": 1.059675062217892,
+        "body": 1.3462291362251777
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Trot",
+      "k": 29,
+      "min": 0.00045930399360705546,
+      "rootY": 0.01806680192761453,
+      "jaw": 0,
+      "edgeStretchP99": 1.2244818259118173,
+      "zoneStretchP99": {
+        "hindLimb": 1.248568515686356,
+        "foreLimb": 1.2153175454952387,
+        "head": 1.0457120609990154,
+        "body": 1.2575747123249088
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 0,
+      "min": -2.7873795285793257e-11,
+      "rootY": 0.010584478490446074,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.226458319885397,
+      "zoneStretchP99": {
+        "hindLimb": 1.1641220720316325,
+        "foreLimb": 1.3105438712454125,
+        "head": 1.031154699656616,
+        "body": 1.2047044637735564
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 1,
+      "min": -1.6326637958252732e-11,
+      "rootY": 0.006201825007832425,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1928063650060547,
+      "zoneStretchP99": {
+        "hindLimb": 1.105730752496893,
+        "foreLimb": 1.2859659532861938,
+        "head": 1.0282611080376092,
+        "body": 1.155052827121097
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 2,
+      "min": 0.00017810814158426749,
+      "rootY": 0.003658024515680517,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1797182255004854,
+      "zoneStretchP99": {
+        "hindLimb": 1.0703628862688594,
+        "foreLimb": 1.279734765083825,
+        "head": 1.030103103123912,
+        "body": 1.1368939678748446
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 3,
+      "min": -4.198754842074659e-11,
+      "rootY": 0.0022491574742588205,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.171066126580052,
+      "zoneStretchP99": {
+        "hindLimb": 1.0467504520073732,
+        "foreLimb": 1.2779865909434167,
+        "head": 1.0328194596041762,
+        "body": 1.1341775042117108
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 4,
+      "min": -2.2863989564483878e-11,
+      "rootY": 0.0014819689785959928,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1705879209145171,
+      "zoneStretchP99": {
+        "hindLimb": 1.030913564658432,
+        "foreLimb": 1.27785887491258,
+        "head": 1.0347253046169422,
+        "body": 1.131699288351785
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 5,
+      "min": -1.490797394386456e-11,
+      "rootY": 0.0009817406265473407,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.169637269459584,
+      "zoneStretchP99": {
+        "hindLimb": 1.020648193631022,
+        "foreLimb": 1.2778592937218456,
+        "head": 1.037420377478307,
+        "body": 1.1316965550293956
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 6,
+      "min": -9.802818713017247e-12,
+      "rootY": 0.0006528121411900662,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665149641611645,
+      "zoneStretchP99": {
+        "hindLimb": 1.0137596954119836,
+        "foreLimb": 1.2778585725395937,
+        "head": 1.0394137197815336,
+        "body": 1.1298494096795144
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 7,
+      "min": -6.4848517723238575e-12,
+      "rootY": 0.0004352167683602886,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665191368790913,
+      "zoneStretchP99": {
+        "hindLimb": 1.009186604978897,
+        "foreLimb": 1.2778604539930827,
+        "head": 1.041469190690848,
+        "body": 1.1298488924922656
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 8,
+      "min": -4.307964954815974e-12,
+      "rootY": 0.00029066454879254433,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665167240164853,
+      "zoneStretchP99": {
+        "hindLimb": 1.006142109888568,
+        "foreLimb": 1.277858232044431,
+        "head": 1.0431403409231808,
+        "body": 1.1298512408711807
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 9,
+      "min": -2.870181577217107e-12,
+      "rootY": 0.00019435731092075104,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.16651218956868,
+      "zoneStretchP99": {
+        "hindLimb": 1.0041099376039255,
+        "foreLimb": 1.2778578260854005,
+        "head": 1.044168675286899,
+        "body": 1.1298485133400606
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 10,
+      "min": -1.91607176631102e-12,
+      "rootY": 0.00013006591030292344,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665151068774715,
+      "zoneStretchP99": {
+        "hindLimb": 1.0027508908721052,
+        "foreLimb": 1.2778592489940535,
+        "head": 1.0449382359920676,
+        "body": 1.129852894918945
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 11,
+      "min": -1.2807674571509858e-12,
+      "rootY": 8.708947293516777e-05,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.166508633099413,
+      "zoneStretchP99": {
+        "hindLimb": 1.001842101460032,
+        "foreLimb": 1.2778579053948818,
+        "head": 1.045509145566521,
+        "body": 1.1298498419560106
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 12,
+      "min": -8.569744577597432e-13,
+      "rootY": 5.833520006561813e-05,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665161120395295,
+      "zoneStretchP99": {
+        "hindLimb": 1.001235600783808,
+        "foreLimb": 1.2778602500018574,
+        "head": 1.0460252158593013,
+        "body": 1.1298501202767819
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 13,
+      "min": -5.737077479750496e-13,
+      "rootY": 3.9084777603638077e-05,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665146000769455,
+      "zoneStretchP99": {
+        "hindLimb": 1.0008275823155521,
+        "foreLimb": 1.2778604601576726,
+        "head": 1.0464277934120574,
+        "body": 1.129851859273668
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 14,
+      "min": -3.842256577463697e-13,
+      "rootY": 2.619168666984535e-05,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665120296021403,
+      "zoneStretchP99": {
+        "hindLimb": 1.0005544925525565,
+        "foreLimb": 1.277859119026169,
+        "head": 1.0467332459202625,
+        "body": 1.1298473972668825
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 15,
+      "min": -2.57408027184991e-13,
+      "rootY": 1.7554067484207043e-05,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665214309343153,
+      "zoneStretchP99": {
+        "hindLimb": 1.0003719101841386,
+        "foreLimb": 1.2778584549177059,
+        "head": 1.0470009407237766,
+        "body": 1.1298522300150005
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 16,
+      "min": -1.7247298763332398e-13,
+      "rootY": 1.1766290525436405e-05,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665168329175684,
+      "zoneStretchP99": {
+        "hindLimb": 1.000248707725935,
+        "foreLimb": 1.277860016382192,
+        "head": 1.0472127171706918,
+        "body": 1.1298495302893865
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 17,
+      "min": -1.1564023969358548e-13,
+      "rootY": 7.887612821299776e-06,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665161069706924,
+      "zoneStretchP99": {
+        "hindLimb": 1.0001673932839594,
+        "foreLimb": 1.277859034995453,
+        "head": 1.0473619156330807,
+        "body": 1.1298495542317915
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 18,
+      "min": -7.743733937773129e-14,
+      "rootY": 5.288100129884233e-06,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665155248677708,
+      "zoneStretchP99": {
+        "hindLimb": 1.0001110674703566,
+        "foreLimb": 1.2778590155632576,
+        "head": 1.047479245288883,
+        "body": 1.129852260783311
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 19,
+      "min": -5.196395173694395e-14,
+      "rootY": 3.545793604480466e-06,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665148618141763,
+      "zoneStretchP99": {
+        "hindLimb": 1.00007571055469,
+        "foreLimb": 1.2778598905355434,
+        "head": 1.047572611785324,
+        "body": 1.1298507456949993
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 20,
+      "min": -3.478246269022871e-14,
+      "rootY": 2.3779800082448317e-06,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665170818626123,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000505111809102,
+        "foreLimb": 1.2778578664122058,
+        "head": 1.047643203873895,
+        "body": 1.1298503278285756
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 21,
+      "min": -2.3298574432779168e-14,
+      "rootY": 1.595211312964013e-06,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665154222754284,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000338000497597,
+        "foreLimb": 1.2778596999252514,
+        "head": 1.0476977626870863,
+        "body": 1.1298483281477696
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 22,
+      "min": -1.567578993890708e-14,
+      "rootY": 1.0705238143320466e-06,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665108714444627,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000224751807718,
+        "foreLimb": 1.277859179554311,
+        "head": 1.0477406941694427,
+        "body": 1.1298505892806217
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 23,
+      "min": -1.0445375042138932e-14,
+      "rootY": 7.188233761899811e-07,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665110680037658,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000150559388448,
+        "foreLimb": 1.2778605691511749,
+        "head": 1.0477757056931827,
+        "body": 1.129852850815968
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 24,
+      "min": -7.048653068487151e-15,
+      "rootY": 4.830751664813e-07,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.166510276059943,
+      "zoneStretchP99": {
+        "hindLimb": 1.000010519616617,
+        "foreLimb": 1.2778578713053357,
+        "head": 1.0478025446441417,
+        "body": 1.129850173427695
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 25,
+      "min": -4.70685425001005e-15,
+      "rootY": 3.2505005309494143e-07,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665227843096324,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000072183901187,
+        "foreLimb": 1.277858241810671,
+        "head": 1.0478221858497487,
+        "body": 1.1298489161892742
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 26,
+      "min": -3.169608644161041e-15,
+      "rootY": 2.19123387557596e-07,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665114617526535,
+      "zoneStretchP99": {
+        "hindLimb": 1.000005531817142,
+        "foreLimb": 1.2778592989471094,
+        "head": 1.0478378659878382,
+        "body": 1.1298504991590954
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 27,
+      "min": -2.128481194007631e-15,
+      "rootY": 1.4811895090634477e-07,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.166514390895945,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000047823069953,
+        "foreLimb": 1.2778591597846034,
+        "head": 1.0478532397342215,
+        "body": 1.1298506620965876
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 28,
+      "min": -1.4072853407517814e-15,
+      "rootY": 1.0052340211519493e-07,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665163683555313,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000041332168235,
+        "foreLimb": 1.2778590206491427,
+        "head": 1.047861359120666,
+        "body": 1.129852245147761
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    },
+    {
+      "stage": "Alert",
+      "k": 29,
+      "min": -9.363788560334108e-16,
+      "rootY": 6.861921841693759e-08,
+      "jaw": -0.1,
+      "edgeStretchP99": 1.1665107072431449,
+      "zoneStretchP99": {
+        "hindLimb": 1.0000040078103383,
+        "foreLimb": 1.2778601795574116,
+        "head": 1.0478724649870954,
+        "body": 1.129850825081941
+      },
+      "edges": 31995,
+      "requiresRepair": false,
+      "diagnosticEdges": {}
+    }
+  ],
+  "imgs": [
+    {
+      "label": "Rest",
+      "angle": "side",
+      "frame": 0,
+      "file": "Rest-0-side.jpg"
+    },
+    {
+      "label": "Rest",
+      "angle": "side",
+      "frame": 6,
+      "file": "Rest-6-side.jpg"
+    },
+    {
+      "label": "Rest",
+      "angle": "side",
+      "frame": 12,
+      "file": "Rest-12-side.jpg"
+    },
+    {
+      "label": "Rest",
+      "angle": "side",
+      "frame": 18,
+      "file": "Rest-18-side.jpg"
+    },
+    {
+      "label": "Rest",
+      "angle": "side",
+      "frame": 24,
+      "file": "Rest-24-side.jpg"
+    },
+    {
+      "label": "Rest",
+      "angle": "angle",
+      "frame": "angle",
+      "file": "Rest-angle-angle.jpg"
+    },
+    {
+      "label": "Rest",
+      "angle": "head",
+      "frame": "head",
+      "file": "Rest-head-head.jpg"
+    },
+    {
+      "label": "Rest",
+      "angle": "top",
+      "frame": "top",
+      "file": "Rest-top-top.jpg"
+    },
+    {
+      "label": "Walk",
+      "angle": "side",
+      "frame": 0,
+      "file": "Walk-0-side.jpg"
+    },
+    {
+      "label": "Walk",
+      "angle": "side",
+      "frame": 6,
+      "file": "Walk-6-side.jpg"
+    },
+    {
+      "label": "Walk",
+      "angle": "side",
+      "frame": 12,
+      "file": "Walk-12-side.jpg"
+    },
+    {
+      "label": "Walk",
+      "angle": "side",
+      "frame": 18,
+      "file": "Walk-18-side.jpg"
+    },
+    {
+      "label": "Walk",
+      "angle": "side",
+      "frame": 24,
+      "file": "Walk-24-side.jpg"
+    },
+    {
+      "label": "Walk",
+      "angle": "angle",
+      "frame": "angle",
+      "file": "Walk-angle-angle.jpg"
+    },
+    {
+      "label": "Walk",
+      "angle": "head",
+      "frame": "head",
+      "file": "Walk-head-head.jpg"
+    },
+    {
+      "label": "Walk",
+      "angle": "top",
+      "frame": "top",
+      "file": "Walk-top-top.jpg"
+    },
+    {
+      "label": "Trot",
+      "angle": "side",
+      "frame": 0,
+      "file": "Trot-0-side.jpg"
+    },
+    {
+      "label": "Trot",
+      "angle": "side",
+      "frame": 6,
+      "file": "Trot-6-side.jpg"
+    },
+    {
+      "label": "Trot",
+      "angle": "side",
+      "frame": 12,
+      "file": "Trot-12-side.jpg"
+    },
+    {
+      "label": "Trot",
+      "angle": "side",
+      "frame": 18,
+      "file": "Trot-18-side.jpg"
+    },
+    {
+      "label": "Trot",
+      "angle": "side",
+      "frame": 24,
+      "file": "Trot-24-side.jpg"
+    },
+    {
+      "label": "Trot",
+      "angle": "angle",
+      "frame": "angle",
+      "file": "Trot-angle-angle.jpg"
+    },
+    {
+      "label": "Trot",
+      "angle": "head",
+      "frame": "head",
+      "file": "Trot-head-head.jpg"
+    },
+    {
+      "label": "Trot",
+      "angle": "top",
+      "frame": "top",
+      "file": "Trot-top-top.jpg"
+    },
+    {
+      "label": "Alert",
+      "angle": "side",
+      "frame": 0,
+      "file": "Alert-0-side.jpg"
+    },
+    {
+      "label": "Alert",
+      "angle": "side",
+      "frame": 6,
+      "file": "Alert-6-side.jpg"
+    },
+    {
+      "label": "Alert",
+      "angle": "side",
+      "frame": 12,
+      "file": "Alert-12-side.jpg"
+    },
+    {
+      "label": "Alert",
+      "angle": "side",
+      "frame": 18,
+      "file": "Alert-18-side.jpg"
+    },
+    {
+      "label": "Alert",
+      "angle": "side",
+      "frame": 24,
+      "file": "Alert-24-side.jpg"
+    },
+    {
+      "label": "Alert",
+      "angle": "angle",
+      "frame": "angle",
+      "file": "Alert-angle-angle.jpg"
+    },
+    {
+      "label": "Alert",
+      "angle": "head",
+      "frame": "head",
+      "file": "Alert-head-head.jpg"
+    },
+    {
+      "label": "Alert",
+      "angle": "top",
+      "frame": "top",
+      "file": "Alert-top-top.jpg"
+    }
+  ],
+  "sourceContactVertices": 2402,
+  "softwareBrowser": true,
+  "reviewOnly": true,
+  "waterClaim": false,
+  "fieldClaim": false,
+  "pageErrors": [],
+  "violations": 0,
+  "worstZone": 1.4583903370846638
+}

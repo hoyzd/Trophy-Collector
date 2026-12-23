@@ -1,0 +1,56 @@
+{
+  "reviewOnly": true,
+  "sourceSha256": "576b414d9911f187b9b80e560ef246f6e5c33516432855881273d2a8df2a4591",
+  "source": "https://mint.gg/free-3d-models/american-alligator",
+  "license": "CC0-1.0",
+  "candidateRevision": "alligator-neutral-1",
+  "tailCenterline": [
+    [
+      -0.5,
+      -0.065
+    ],
+    [
+      -0.61,
+      -0.034
+    ],
+    [
+      -0.72,
+      0.015
+    ],
+    [
+      -0.8,
+      0.125
+    ],
+    [
+      -0.86,
+      0.25
+    ],
+    [
+      -0.89,
+      0.38
+    ],
+    [
+      -0.88,
+      0.52
+    ],
+    [
+      -0.862,
+      0.665
+    ],
+    [
+      -0.858,
+      0.755
+    ]
+  ],
+  "changedVertices": 2277,
+  "minJacobian": 0.13982410141727883,
+  "areaRatioPercentiles": [
+    0.17568933370905382,
+    0.7319210599055084,
+    1.0,
+    2.0349422919709252,
+    5.6687666643718835
+  ],
+  "originalFaces": 19006,
+  "sha256": "dff8ba782d39742ab438cba8fe267c7ca8ff58622260cdfaa57dbf6e06fe4e98"
+}

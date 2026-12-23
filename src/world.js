@@ -2,7 +2,7 @@ import {expansionWaterSurface} from "./v4ExpansionWaterSurface.js";
 import {cypressKnees,kapokButtressRoots} from "./v4ForestTreeGeometry.js";
 import {sabalPalmCrown,mangrovePropRoots} from "./v4WetlandTreeGeometry.js";
 import {skylineRidges} from "./v4ExpansionSkyline.js";
-import {expansionSite,expansionHeight,expansionWater,expansionWaterBoundary} from "./v4ExpansionTerrain.js";
+import {expansionSite,expansionHeight,expansionBedHeight,expansionWaterSurfaceY,expansionWater,expansionWaterBoundary} from "./v4ExpansionTerrain.js";
 import {fieldView,fieldCoordinate} from "./v4FieldScale.js";
 import {fieldSurface,terrainOccludes} from "./v4TerrainSightline.js";
 import * as T from "../vendor/three.module.min.js";
@@ -117,7 +117,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.repeat.set(extra?fieldView.groundHalf*2/8:25, extra?fieldView.groundHalf*2/8:25);
   map.anisotropy = 4;
-  const rawHeight=(x,z)=>extra?expansionHeight(extra,x,z):habitat?visitorTerrain(habitat,c,x,z):c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
+  const rawHeight=(x,z)=>extra?expansionBedHeight(extra,x,z):habitat?visitorTerrain(habitat,c,x,z):c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
   const height=extra?fieldSurface(rawHeight):rawHeight;
   const obstacles=[];
   let ground = new T.Mesh(
@@ -167,7 +167,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       roughness: 0.24,
     }),
   );
-  if(boundary.length){pool.position.set(0,.012,0);}
+  if(boundary.length){pool.position.set(0,expansionWaterSurfaceY,0);}
   else{
     pool.position.set(extra?.water?.x??0, 0.012, extra?.water?.z??-(wet ? 24 : 26));
     pool.scale.set(extra?.water?.rx??(wet ? 24 : 10), extra?.water?.rz??7, 1);
@@ -536,7 +536,9 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
       ray.far=old;
       return hit||!!terrain;
     },
-    water:(x,z)=>extra?expansionWater(extra,x,z):(x/pool.scale.x)**2+((z-pool.position.z)/7)**2<=1});
+    water:(x,z)=>extra?expansionWater(extra,x,z):(x/pool.scale.x)**2+((z-pool.position.z)/7)**2<=1,
+    waterSurfaceAt:(x,z)=>extra&&expansionWater(extra,x,z)?pool.position.y:null,
+    waterDepthAt:(x,z)=>extra&&expansionWater(extra,x,z)?Math.max(0,pool.position.y-height(x,z)):0});
 }
 export function shadow(scene) {
   let o = new T.Mesh(

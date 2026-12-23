@@ -14,6 +14,7 @@ function categories(e){
   rows.push([form+" score"+(g.farmRack?" · inches":" · points"),g.score,g.farmRack?"in":"pts"],["Spread",metric(e,"spread"),"cm"],["Points",metric(e,"points"),""]);
  }else if(["Horn","Tusk","Ossicone"].includes(g.feature))rows.push([g.feature+" length",g.length,"cm"]);
  else rows.push(["Game score",g.score,"pts"]);
+ if(g.alligatorBodyRevision===1)rows.push(["Body length",g.bodyLengthCm,"cm"],["Body girth",g.bodyGirthCm,"cm"]);
  return rows.filter(([,v])=>number(v)&&v>0);
 }
 function ranked(entries,keyOf){

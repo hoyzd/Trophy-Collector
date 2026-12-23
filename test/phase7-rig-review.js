@@ -2,9 +2,9 @@ import * as T from "../vendor/three.module.min.js";
 // Measure actual deformed browser vertex positions, not clip metadata.
 // Every topology edge is counted once. Small near-zero edges are ignored
 // only by the same absolute/relative scale rule as the CPU donor review.
-export function makeEdgeProbe(mesh,{diagnostics=false,forwardAxis='x'}={}){
+export function makeEdgeProbe(mesh,{diagnostics=false,forwardAxis='x',forwardSign=1}={}){
  const geometry=mesh.geometry,pos=geometry.attributes.position,index=geometry.index;
- if(!["x","z"].includes(forwardAxis))throw Error("Invalid anatomy orientation");
+ if(!["x","z"].includes(forwardAxis)||![-1,1].includes(forwardSign))throw Error("Invalid anatomy orientation");
  if(!pos||!index||index.count%3)throw Error("Missing indexed candidate surface");
  geometry.computeBoundingBox();
  const a=new T.Vector3(),b=new T.Vector3(),temp=new T.Vector3();
@@ -23,7 +23,7 @@ export function makeEdgeProbe(mesh,{diagnostics=false,forwardAxis='x'}={}){
    if(edges.has(key))continue;
    restPos(lo,a);restPos(hi,b);
    const rest=a.distanceTo(b);if(rest<=Math.max(1e-5,size.x*.0005))continue;
-   const x=((a[forwardAxis]+b[forwardAxis])*.5-bounds.min[forwardAxis])/size[forwardAxis],y=((a.y+b.y)*.5-bounds.min.y)/size.y;
+   const u=((a[forwardAxis]+b[forwardAxis])*.5-bounds.min[forwardAxis])/size[forwardAxis],x=forwardSign===1?u:1-u,y=((a.y+b.y)*.5-bounds.min.y)/size.y;
    const zone=y<.42?(x<.46?"hindLimb":"foreLimb"):x>.72&&y>.48?"head":"body";
    edges.set(key,{lo,hi,rest,zone});
   }

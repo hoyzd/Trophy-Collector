@@ -3,7 +3,7 @@
 // https://sketchfab.com/3d-models/crocodile-a1477140d1b94982bf37de25c76b9ede
 // Changes: custom skeletal rig, animation, grounded scaling and coat shading.
 import * as T from "../vendor/three.module.min.js";
-import {randomStream} from "./dna.js";
+import {crocodilianCoat} from "./crocodilianCoat.js";
 import {rigInstance,releaseSkin,groundRig,rollRig} from "./rig.js";
 import {crocodileMotion,applyCrocodilePose} from "./crocodileMotion.js";
 export function crocodile(asset,scene,spec,boss,g){
@@ -22,25 +22,7 @@ export function crocodile(asset,scene,spec,boss,g){
  const legs=["ForeL","ForeR","HindL","HindR"].map(n=>joint(n+"Foot"));
  if(!head||!neck||!jaw||!coat?.isSkinnedMesh||legs.some(n=>!n))throw Error("Missing candidate anatomy");
  for(const m of meshes)m.castShadow=m.receiveShadow=true;
- const mat=coat.material,variant=["Natural","Pale","Leucistic","Albino","Melanistic","Piebald"].indexOf(g.coat);
- if(variant<0)throw Error("Unsupported crocodile coat");
- const seed=randomStream(String(g.seed)+"/croc-v2-coat")()*6;
- mat.color.setScalar(.92+.12*(g.shade??.5));
- // Pigment variants preserve donor scale detail; do not recolor eyes or teeth.
- mat.onBeforeCompile=shader=>{
-   shader.uniforms.variant={value:new T.Vector2(variant,seed)};
-   shader.vertexShader="varying vec3 rest;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nrest=position;");
-   shader.fragmentShader="varying vec3 rest;uniform vec2 variant;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
-     #include <map_fragment>
-     float detail=dot(diffuseColor.rgb,vec3(.299,.587,.114));
-     vec3 pale=vec3(.62,.57,.43)*(.48+detail);
-     if(variant.x==1.)diffuseColor.rgb=mix(diffuseColor.rgb,pale,.38);
-     if(variant.x==2.)diffuseColor.rgb=mix(diffuseColor.rgb,pale,.76);
-     if(variant.x==3.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.66,.57)*(.55+detail),.86);
-     if(variant.x==4.)diffuseColor.rgb*=.26;
-     if(variant.x==5.)diffuseColor.rgb=mix(diffuseColor.rgb,pale,smoothstep(.48,.65,sin(rest.z*12.+variant.y)+.62*cos(rest.x*23.+rest.y*11.))*.88);
-   `);
- };
+ crocodilianCoat(coat.material,g);
  const motion=crocodileMotion(),point=new T.Vector3();
  applyCrocodilePose(body,motion(0,0,"watch"));
  // Measure the visible trunk in game-local coordinates using the vertices

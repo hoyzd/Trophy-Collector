@@ -1,3 +1,4 @@
+import {alligatorGrowth,alligatorBodyMeasures,alligatorBodyScore,alligatorScoreCutoffs} from "./v4AlligatorReview.js";
 import {muskoxReviewScore,muskoxScoreCutoffs} from "./v4MuskoxReview.js";
 import {caribouAntlerStage,caribouReviewScore,caribouSourceCutoffs} from "./v4CaribouReview.js";
 import {mountainGoatReviewScore} from "./v4MountainGoatReviewHorn.js";
@@ -421,6 +422,7 @@ const cervids=new Set(["Whitetail","Mule","Elk","Moose","Caribou"]);
 export function trophyScoreCutoffs(spec,g){
  const name=spec?.name;
  if(!g||!["Male","Female"].includes(g.sex))return null;
+ if(name==="American alligator"&&g.alligatorBodyRevision===1)return alligatorScoreCutoffs[g.generatorVersion===wildlifeRevision||g.mutationVersion===1?"revision":"legacy"][g.sex==="Female"?1:0];
  if(name==="Musk ox"&&g.muskoxHornRevision===1)return g.sex==="Female"?null:muskoxScoreCutoffs[g.generatorVersion===wildlifeRevision||g.mutationVersion===1?"revision":"legacy"];
  if(name==="Caribou"&&g.caribouAntlerRevision===2)return g.sex==="Female"?null:caribouSourceCutoffs[g.generatorVersion===wildlifeRevision||g.mutationVersion===1?"revision":"legacy"];
  const limits=g.generatorVersion===wildlifeRevision||g.mutationVersion===1?mammalRevisionLimits:mammalLegacyLimits;
@@ -472,7 +474,7 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   const [mass,years,length]=traits[spec.name];
   const dna=life.dna??genome(seed),d=decode(dna);
   const r=randomStream(seed+"/body");
-  const prime=spec.name==="Snowshoe hare"?.80+.28*d.prime:years*(.32+.16*d.prime);
+  const prime=spec.name==="Snowshoe hare"?.80+.28*d.prime:spec.name==="American alligator"?((life.sex==="Female"?16:14)+4*d.prime):years*(.32+.16*d.prime);
   const age=life.months===undefined?Math.round(prime*(.84+r()*.72)*12)/12:life.months/12;
   const maturity=Math.min(1,age/prime),vigor=1-.32*Math.max(0,(age/years-.72)/.28);
   const sex=life.sex||"Male", female=sex==="Female";
@@ -490,12 +492,13 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   const variation=!boss&&axes&&life.mutationVersion===1&&validVariationDNA(life.variationDNA)?life.variationDNA:null;
   const intents=variation?variationIntent(variation,wildlifeFamily(spec,traits[spec.name],sex)):[];
   const frameBoost=intents.includes("Exceptional body frame")?1.08:1;
-  const size=(life.size||1)*frameBoost*(.856+.164*d.build+bodyQuality*.27)*(.46+.54*Math.min(1,Math.sqrt(maturity*1.6)))*(female?(spec.name==="Snowshoe hare"?1.04:spec.name==="Caribou"?.84:spec.name==="Musk ox"?.875:.89):1);
-  const g={unit:(spec.physicalModel===true?(spec.name==="Musk ox"?1.10:1):spec.size)*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
+  const size=(life.size||1)*frameBoost*(.856+.164*d.build+bodyQuality*.27)*(spec.name==="American alligator"?alligatorGrowth(age,prime):(.46+.54*Math.min(1,Math.sqrt(maturity*1.6))))*(female?(spec.name==="Snowshoe hare"?1.04:spec.name==="Caribou"?.84:spec.name==="Musk ox"?.875:spec.name==="American alligator"?.79:.89):1);
+  const g={unit:(spec.physicalModel===true?(spec.name==="Musk ox"?1.10:spec.name==="American alligator"?1.10:1):spec.size)*size*(boss?1.19:1),version:2,seed,dna,sex,tier,potential,coat:pigment(spec,d),size,age:Math.floor(age*10)/10,
     maturity,vigor,health,nutrition,month:life.month??9,year:(life.year??0)-((life.month??9)<3?1:0),
     kg:Math.max(1,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor)),
     frame:.89+.22*d.frame,chest:(.88+.24*d.chest)*condition*vigor,shade:Math.round(d.tone*4)};
   if(spec.name==="Pronghorn")g.year=life.year??0;
+  if(spec.name==="American alligator")g.kg=Math.max(.05,Math.round(mass*size**3*(.84+.32*d.chest)*condition*vigor*100)/100);
   if(spec.name==="Musk ox"&&g.age<1)g.kg=Math.max(8,Math.round(g.kg*(.35+.65*g.age)));
   if(spec.name==="Caribou")g.year=(life.year??0)-(g.month<(female?6:3)?1:0);
   if(spec.name==="Marmot"||spec.name==="Snowshoe hare"){
@@ -508,6 +511,7 @@ export function genetics(spec, seed=seedId(), prep=0, boss=false, life={}) {
   if(spec.physicalModel===true){
     const youth=candidateYouth(g);g.frame*=1-.10*youth;g.chest*=1+.08*youth;
   }
+  if(spec.name==="American alligator"){g.alligatorBodyRevision=1;Object.assign(g,alligatorBodyMeasures(g));}
   g.score=mammalBodyScore(spec,g)??Math.round(85*Math.cbrt(g.kg/mass)**2);
   if(spec.type==="mane"&&!female){
     g.mane=(.7+bodyQuality*.63+.15*r())*maturity;
@@ -542,7 +546,7 @@ export function displaySighting(text) {
 }
 export function describe(g,entry={g}) {
   return [g.sex,g.stage,g.form && g.feature==="Antler" && g.form,trophyRarity(entry),g.coat,g.score+(g.farmRack?" in":" pts"),g.age+" yr",displayMeasure(g.kg," kg"),
-    g.length && g.feature+" "+displayMeasure(g.length," cm"),g.mane && "Mane "+Math.round(g.mane*100)+"%"].filter(Boolean).join(" · ");
+    g.length && g.feature+" "+displayMeasure(g.length," cm"),g.alligatorBodyRevision===1&&"Length "+displayMeasure(g.bodyLengthCm," cm"),g.alligatorBodyRevision===1&&"Girth "+displayMeasure(g.bodyGirthCm," cm"),g.mane && "Mane "+Math.round(g.mane*100)+"%"].filter(Boolean).join(" · ");
 }
 export function inspect(spec,g,base,advanced,ageMonths) {
   const exactAge=exactAgeLabel(g.age,ageMonths);
@@ -555,7 +559,8 @@ export function inspect(spec,g,base,advanced,ageMonths) {
   const lines = [spec.name,g.sex,exactAge,g.stage,g.size<1?"Small":g.size<1.12?"Mature":"Large",
     g.score<90?"Standard":g.score<140?"Fine":"Exceptional"];
   if (advanced) lines.push(trophyRarity({spec,g}),
-    "~"+displayMeasure(Math.round(g.kg/5)*5," kg"),g.length && "~"+displayMeasure(Math.round(g.length/5)*5," cm"),
+    "~"+displayMeasure(g.alligatorBodyRevision===1&&g.kg<5?Math.max(.05,Math.round(g.kg*10)/10):Math.round(g.kg/5)*5," kg"),g.length && "~"+displayMeasure(Math.round(g.length/5)*5," cm"),
+    g.alligatorBodyRevision===1&&"Length ~"+displayMeasure(Math.round(g.bodyLengthCm/5)*5," cm"),g.alligatorBodyRevision===1&&"Girth ~"+displayMeasure(Math.round(g.bodyGirthCm/5)*5," cm"),
     "~"+Math.round(g.score/10)*10+" pts","~"+Math.round(value(base,g)/10)*10+" CR");
   return lines.filter(Boolean).join(" · ");
 }
@@ -578,6 +583,10 @@ export function validGenes(g) {
     ![g.health,g.maturity,g.nutrition,g.vigor].every(n=>nonnegative(n)&&n<=1)||
     !Number.isSafeInteger(g.year)||!Number.isInteger(g.month)||g.month<0||g.month>11||
     !Number.isInteger(g.potential)||!rarities[g.potential])return false;
+  if(g.alligatorBodyRevision!==undefined){
+    if(g.alligatorBodyRevision!==1||g.feature!==undefined||g.length!==undefined||g.metrics!==undefined||g.caribouAntlerRevision!==undefined||g.muskoxHornRevision!==undefined||g.mountainGoatHornRevision!==undefined||g.bighornHornRevision!==undefined||g.sheathRevision!==undefined)return false;
+    const m=alligatorBodyMeasures(g);return g.bodyLengthCm===m.bodyLengthCm&&g.bodyGirthCm===m.bodyGirthCm&&g.score===alligatorBodyScore(g);
+  }
   if(g.caribouAntlerRevision!==undefined){
     const stage=caribouAntlerStage(g.month,g.sex,g.age);
     if(![1,2].includes(g.caribouAntlerRevision)||g.muskoxHornRevision!==undefined||g.bighornHornRevision!==undefined||g.mountainGoatHornRevision!==undefined||g.sheathRevision!==undefined||

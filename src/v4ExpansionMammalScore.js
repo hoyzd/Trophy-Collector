@@ -1,3 +1,4 @@
+import {alligatorBodyScore} from "./v4AlligatorReview.js";
 import {expansionSpeciesReviewTraits} from "./v4ExpansionSpeciesReview.js";
 import {expansionMammalTraits} from "./v4ExpansionMammals.js";
 // Game-index weights for actual visible body phenotype, not official trophy
@@ -12,6 +13,7 @@ export const mammalScoreWeights=Object.freeze({
  Pronghorn:Object.freeze([.58,.29,.13])
 });
 export function mammalBodyScore(spec,g){
+ if(spec?.name==="American alligator")return alligatorBodyScore(g);
  const weights=mammalScoreWeights[spec?.name],ref=(expansionMammalTraits[spec?.name]??expansionSpeciesReviewTraits[spec?.name])?.[0];
  if(!weights||!ref||![g?.kg,g?.size,g?.frame,g?.chest].every(n=>Number.isFinite(n)&&n>0))return null;
  const [mass,length,girth]=weights;
