@@ -3,12 +3,12 @@
 // Fit the aperture to a sculpted socket and replace the original eye only after visual review.
 // Geometry uses local tangent axes, asymmetric upper/lower lid, dark iris and horizontal pupil.
 // Source: NPS Yellowstone pronghorn anatomy https://www.nps.gov/yell/learn/nature/pronghorn.htm
-export function buildPronghornEye({center,forward,up,width=.032,height=.023,depth=.009,segments=48,rings=16,albino=false}={}){
+export function buildPronghornEye({center,forward,up,width=.032,height=.023,depth=.009,segments=48,rings=16,albino=false,coatColor=[.21,.135,.075]}={}){
   const finiteVec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
   const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const unit=v=>{const n=Math.hypot(...v);if(n<1e-8)throw new Error("degenerate eye axis");return v.map(x=>x/n)};
-  if(![center,forward,up].every(finiteVec)||![width,height,depth].every(x=>Number.isFinite(x)&&x>0)||height>width||depth>width||!Number.isInteger(segments)||segments<16||segments>128||!Number.isInteger(rings)||rings<4||rings>48)throw new Error("invalid eye landmarks or dimensions");
+  if(![center,forward,up,coatColor].every(finiteVec)||coatColor.some(x=>x<0||x>1)||![width,height,depth].every(x=>Number.isFinite(x)&&x>0)||height>width||depth>width||!Number.isInteger(segments)||segments<16||segments>128||!Number.isInteger(rings)||rings<4||rings>48)throw new Error("invalid eye landmarks or dimensions");
   const n=unit(forward),h=unit(cross(up,n)),v=cross(n,h);
   const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
   const smooth=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -32,11 +32,14 @@ export function buildPronghornEye({center,forward,up,width=.032,height=.023,dept
   }
   for(let i=0;i<segments;i++){let k=(i+1)%segments;globe.indices.push(0,1+i,1+k)}
   for(let j=1;j<rings;j++)for(let i=0;i<segments;i++){let k=(i+1)%segments,a=1+(j-1)*segments+i,b=1+(j-1)*segments+k,c=1+j*segments+i,d=1+j*segments+k;globe.indices.push(a,c,d,a,d,b)}
-  const lidProfiles=[[1,-.0002],[1.035,.0016],[1.10,.0022],[1.19,.0004],[1.30,-.0025]];
+  const lidProfiles=[[1,0],[1.035,.0016],[1.10,.0022],[1.19,.0004],[1.30,-.0025]];
+  const lidPigment=albino?[.20,.085,.07]:[.043,.027,.019];
   for(let j=0;j<lidProfiles.length;j++)for(let i=0;i<segments;i++){
     const t=2*Math.PI*i/segments,[x,y]=boundary(t),[s,z]=lidProfiles[j],upper=Math.max(0,Math.sin(t)),scale=width/.032;
-    const color=mix([.043,.027,.019],[.21,.135,.075],smooth(1.035,1.30,s));
-    add(lid,point(x*s,y*s+upper*.0007*scale,z*scale),color);
+    const color=mix(lidPigment,coatColor,smooth(1.035,1.30,s));
+    // The first ring exactly shares the last corneal ring; shape changes only outside it.
+    const lift=upper*.0007*scale*smooth(1,1.10,s);
+    add(lid,point(x*s,y*s+lift,z*scale),color);
   }
   for(let j=0;j<lidProfiles.length-1;j++)for(let i=0;i<segments;i++){let k=(i+1)%segments,a=j*segments+i,b=j*segments+k,c=(j+1)*segments+i,d=(j+1)*segments+k;lid.indices.push(a,c,d,a,d,b)}
   return {globe,lid,material:{globe:{roughness:.27,metalness:0},lid:{roughness:.85,metalness:0}},dimensions:{width,height,depth}};
