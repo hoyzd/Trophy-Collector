@@ -18,9 +18,18 @@ with sync_playwright() as pw:
         page.tap(".routes [data-action=page9]")
         page.tap("nav [data-action=page2]")
         count=page.evaluate("async()=> (await import('./src/game.js')).rifles.length")
+        before=page.evaluate("localStorage['trophy.v2']")
+        assert page.locator("#armoryBrowse option").count()==count
+        page.select_option("#armoryBrowse",str(count-1))
+        page.wait_for_selector(f'#preview[data-rifle="{count-1}"]')
+        assert page.input_value("#armoryBrowse")==str(count-1)
+        page.select_option("#armoryBrowse","0")
+        page.wait_for_selector('#preview[data-rifle="0"]')
+        assert page.evaluate("localStorage['trophy.v2']")==before
         for index in range(count):
             selector=f'#preview[data-rifle="{index}"]'
             page.wait_for_selector(selector)
+            assert page.input_value("#armoryBrowse")==str(index)
             assert page.get_attribute("#preview","data-asset")==("archery" if page.evaluate("async id=>!!(await import('./src/v4Archery.js')).archeryWeapon(id)",index) else "rifle")
             page.locator("#preview").scroll_into_view_if_needed()
             page.wait_for_timeout(180)

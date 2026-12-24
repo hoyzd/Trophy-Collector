@@ -9,6 +9,7 @@ import {availableTags} from "./ohioTags.js";
 import { scopeWorkspace, commitScopeSelection } from "./v4ArmoryOptics.js";
 import {partCategories,partView,isPartCategory,partSlot,renderPartWorkspace} from "./v4AttachmentWorkspace.js";
 import {commitAttachment,attachmentLook} from "./v4AttachmentInventory.js";
+import {browseWeapon,renderBrowse} from "./v4ArmoryBrowse.js";
 import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmoryCategories, renderAttachmentWorkspace } from "./v4ArmoryUpgrades.js";
 import {readLocalProfile,exportLocalProfile,installLocalProfile,persistLocalProfile,prepareProfileRelease,saveKey} from "./v4LocalProfile.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
@@ -581,7 +582,7 @@ function armory() {
     btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(model?.xp??rifleXP[g])+" XP")+" · "+money(price)+" CR",
       "buy","gold",!unlocked(s,g)||(!own && price>s.credits)||g===s.gun);
   return `${!archeryWeapon(g)&&g!==marsh&&s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous weapon" data-action="prev">‹</button>
-  <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3><small>${maker?.name??""} · ${maker?.identity??""}</small></div>
+  <div class="armoryCatalogHeader"><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3>${renderBrowse(s,freeMode,g)}<small>${maker?.name??""} · ${maker?.identity??""}</small></div>
   <button aria-label="Next weapon" data-action="next">›</button></div>
   <div class="armoryPreviewBody">${renderArmoryCategories(custom,activeCategory())}<div id="preview"></div></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
@@ -888,6 +889,11 @@ main.onchange = async (e) => {
       const field=main.querySelector("#field");if(field)field.dataset.sight=sightStyle(s);
       save();
     }
+    return;
+  }
+  if(e.target.id==="armoryBrowse"&&tab===2){
+    const choice=browseWeapon(e.target.value,freeMode);
+    if(choice!==null&&choice!==g){g=choice;render(2);main.querySelector("#armoryBrowse")?.focus({preventScroll:true});}
     return;
   }
   if(e.target.id==="atlasMission"&&tab===12){
