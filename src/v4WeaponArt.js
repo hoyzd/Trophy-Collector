@@ -12,3 +12,14 @@ const looks=Object.freeze({
 export function opticArt(gun,id){
  return scopeFits(gun,id)&&Object.hasOwn(looks,id)?looks[id]:null;
 }
+
+// Combined tint for the current single-surface prototype artwork, not an
+// assertion that separate real-world parts or meshes are present.
+export function workshopPalette(look={}){
+ const color=x=>Number.isInteger(x)&&x>=0&&x<=0xffffff;
+ const stock=look.stock?.color,grip=look.grip?.color;
+ if(!color(stock))return color(grip)?grip:null;
+ if(!color(grip))return stock;
+ const channel=shift=>Math.round(((stock>>shift)&255)*.72+((grip>>shift)&255)*.28);
+ return (channel(16)<<16)|(channel(8)<<8)|channel(0);
+}
