@@ -2,6 +2,7 @@
 // Original: renceed, Crocodile, CC Attribution (publisher page).
 // https://sketchfab.com/3d-models/crocodile-a1477140d1b94982bf37de25c76b9ede
 // Changes: custom skeletal rig, animation, grounded scaling and coat shading.
+import {bindShotFrame} from "./v4ShotPose.js";
 import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
 import {rigInstance,releaseSkin,groundRig,rollRig} from "./rig.js";
@@ -54,6 +55,7 @@ export function crocodile(asset,scene,spec,boss,g){
  }
  const torso={position:trunk.getCenter(new T.Vector3()),scale:trunk.getSize(new T.Vector3()).multiplyScalar(.5)};
  if(!torso.scale.toArray().every(v=>Number.isFinite(v)&&v>.001))throw Error("Invalid crocodile trunk envelope");
+ const shotSpine=joint("Spine"),shotFrame=bindShotFrame(root,shotSpine,torso);
  let disposed=false,stepClock=0,previousStep=-1;
  function updatePose(a,dt,trail,t,height){
    const speed=Math.max(0,a.velocity??0)/unit;
@@ -77,7 +79,7 @@ export function crocodile(asset,scene,spec,boss,g){
    }else previousStep=-1;
  }
  root.updateMatrixWorld(true);
- return {root,head,neck,meshes,torso,
+ return {root,head,neck,shotSpine,shotFrame,meshes,torso,
    fieldPose:updatePose,skinZone(part,p){return part===head||part===jaw?"Head":part===neck?"Neck":part?.name==="Spine"&&p&&trunk.containsPoint(p)?"Torso":"Body";},
    collapse:rollRig,
    dispose(){if(disposed)return;disposed=true;for(const m of meshes)releaseSkin(m);root.removeFromParent();}

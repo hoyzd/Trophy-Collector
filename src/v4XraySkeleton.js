@@ -35,12 +35,29 @@ export function xraySkeleton(model,frame,group,rig="buck-1"){
  link(joint("Neck"),joint("Skull"),.018);
  link(joint("Spine"),joint("Tail"),.012);
  }else{
-  for(const [a,b] of shotRigLinks(model)){link(a,b,.012);ball(a,.016);}
+  for(const [a,b] of shotRigLinks(model,rig)){link(a,b,.012);ball(a,.016);}
+ }
+ // Lengths below are local to the archived mesh revisions. Anchor both
+ // jaws independently so opening the mouth does not move the snout.
+ const at=(name,x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(root.getObjectByName(name).matrixWorld).applyMatrix4(inverse);
+ if(rig==="crocodile-2"){
+  for(const side of [-1,1]){
+   curve([at("Head",.048*side,0,0),at("Head",.054*side,.003,-.15),at("Head",.023*side,-.01,-.33)],.009);
+   curve([at("Jaw",.058*side,0,0),at("Jaw",.045*side,-.038,-.18),at("Jaw",.018*side,-.044,-.37)],.007);
+  }
+  const tail=[at("Tail",0,-.083,0),at("TailMid",0,-.098,0),at("Brush",0,-.105,0)];
+  curve([at("Spine",0,-.039,0),...tail,at("Brush",0,-.12,.205)],.007);
+  for(const p of tail)ball(p,.011);
+ }
+ if(rig==="hippo-1"){
+  for(const side of [-1,1]){
+   curve([at("Head_018",.36*side,.3,0),at("HeadTop_023",.49*side,.45,0),at("HeadTop_023",.47*side,1.18,0)],.022);
+   curve([at("HeadJaw_019",.38*side,.05,0),at("HeadJaw_019",.52*side,.65,.24),at("HeadJaw_019",.4*side,1.17,.17)],.017);
+  }
  }
  if(rig==="ostrich-2"){
   // Follow the articulated neck, wing and two-toed foot transforms from
   // the second revision. Offsets are in that mesh's local bind units.
-  const at=(name,x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(root.getObjectByName(name).matrixWorld).applyMatrix4(inverse);
   const skull=at("Head",.027,.01,0);
   ball(skull,.051);
   link(skull,at("Head",.242,-.015,0),.022);
