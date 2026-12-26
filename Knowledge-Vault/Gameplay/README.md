@@ -19,3 +19,5 @@ The [field replay checkpoint](../Development-Logs/2026-12-26-field-replay.md) co
 [Contact history](../Development-Logs/2026-12-26-contact-history.md) includes the second ostrich revision and mixed records. Keep the original contact order when an injury predates pose capture. A missing pose must remain identifiable as a normal-model marker.
 
 [River wildlife replay](../Development-Logs/2026-12-26-river-replay.md) extends contact history to crocodile-2 and hippo-1. Save all joints needed to restore the animal, including hidden animation controls. Keep surface-only contacts distinct from recorded internal points.
+
+[Regional ground contact](../Development-Logs/2026-12-26-bank-support.md) covers the seven current visitor terrains. Test against the visible surface when evaluating low postures on uneven banks.

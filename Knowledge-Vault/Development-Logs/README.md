@@ -20,3 +20,4 @@ Owner directed every new idea to be recorded in its category and all development
 - [2026-12-26 · Full skin grounding cost and accuracy](2026-12-26-pose-cost.md)
 
 - [2026-12-26 · Crocodile and hippo replay](2026-12-26-river-replay.md)
+- [2026-12-26 · Regional ground contact](2026-12-26-bank-support.md)
