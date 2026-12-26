@@ -75,13 +75,13 @@ with sync_playwright() as pw:
           const entry=catalogue(state).find(e=>e.key==='f'+i);
           const builder=await savedBuilder(entry.spec,entry.r.bodyVersion,false);
           window.review=examine(entry,()=>{},builder);
-          window.frames=entry.r.impacts;
+          window.savedImpacts=entry.r.impacts;
         }""", i)
         for cmd, index in [("impact", 0), ("replay", 1), ("previous", 0)]:
             page.tap(f'dialog [data-cmd="{cmd}"]')
             expect(page.locator("dialog .details")).to_contain_text(f"Contact {index+1}/2")
             page.evaluate("""index=>{
-              const model=review.model,hit=frames[index],root=model.root;
+              const model=review.model,hit=savedImpacts[index],root=model.root;
               const part=hit.path.reduce((obj,j)=>obj.children[j],root);
               const local=p=>root.worldToLocal(part.localToWorld(p));
               const v=p=>root.position.clone().fromArray(p);
@@ -91,6 +91,17 @@ with sync_playwright() as pw:
               const group=root.getObjectByName('Recorded X-ray');
               if(!group.visible||group.children.length<35)throw Error('missing skeleton');
               close(group.children.at(-1).position,v(hit.contact));
+              // Test actual pixels at the projected fit, including transparent
+              // anatomy compositing. A hidden or undersized marker must fail.
+              review.draw();
+              const gl=review.renderer.getContext(),p=root.localToWorld(v(hit.contact)).project(review.camera);
+              const x=Math.round((p.x+1)*gl.drawingBufferWidth/2),y=Math.round((p.y+1)*gl.drawingBufferHeight/2);
+              const pixels=new Uint8Array(16*16*4);
+              gl.readPixels(x-8,y-8,16,16,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+              let gold=0;
+              for(let i=0;i<pixels.length;i+=4)
+                if(pixels[i]>235&&pixels[i+1]>160&&pixels[i+2]<160)gold++;
+              if(gold<28)throw Error('contact not visible: '+gold);
             }""", index)
             if index == 1:
                 page.screenshot(path=out/(name+".png"))
