@@ -91,3 +91,11 @@ Three real local mesh iterations from V3, using the existing approved eight-view
 
 ### wildlife-20261226-bank-support
 Verified on main 9bc6585 and the unchanged world renderer in #133. During the Phase 4 herd workload at a pool edge, a buffalo appeared unsupported even though its lowest animated vertex touched world.height. The seven expanded visitor terrains use a continuous function for grounding but display a 280-unit plane with 180 segments per axis. A downward Three.js ray at (-11.75, -22.5) in region index 1 meets the mesh at 2.220613 while the support function returns 2.873049. At (-15.35, -31.8) in region 6 the difference is 0.711983. Equivalent ray discrepancies reproduced in all seven profiles. Correct support against the existing triangles, preserve Ohio and campaign terrain, check modeled feet and existing cover. Phase 7 draft #124 uses a separate nonuniform expansion grid and stays independent.
+
+Fixed in 9afb80d and [verified in production](Development-Logs/2026-12-26-bank-support.md) at 67e0c03. This closes the mesh height discrepancy only. Multi-foot posture on steep slopes still needs review.
+
+### wildlife-20261226-bank-stance
+
+Reproduced after the triangle fix on 67e0c03 and b5e986b. The actual authored skins still balance on one foot or the muzzle on uneven banks. At the end of the low_pose_herds.py movement path for actor 0 (84-month male, seed of 32 ones, yaw −0.44, x −6.48, z −31.05), after five 0.5-second updates per mode, the standing buffalo had three hoof gaps of 0.203–0.286 world units. While drinking its head touched ground with all four hooves 0.130–0.416 above it. On their own first regional terrain the bushpig had a 0.109 standing gap and the drinking ostrich had neither foot down. Measured every deformed vertex by dominant joint in Node with the actual GLBs and no texture decoding. Follow Phase 4 support requirements, checking each foot independently, low head clearance, motion, archived poses and emulated mobile workload. Preserve the shared ground mesh, ordinary swing phase and all other rigs.
+
+Corrected in d2d4988 for the three affected rigs. [Per-foot and animated bank regression results](Development-Logs/2026-12-26-bank-stance.md) include residual gaps and fixture limits.

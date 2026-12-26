@@ -45,18 +45,34 @@ with sync_playwright() as pw:
           if(new Set(actors.map(a=>a.genes.seed)).size!==8||new Set(actors.map(a=>a.head)).size!==8)
             throw Error("Shared identity or pose");
           const dt=.1,p=new T.Vector3(),frames=[],costs=[],data={name,region,rig:actors[0].bodyVersion};
-          let worstClearance=0,peakChange=0;
+          let worstClearance=0,peakChange=0,worstFoot=0,worstSupport=0;
           // Independent Three.js check of all deformed coat vertices.
-          function inspect(a){
+          function inspect(a,planted){
             const mesh=a.meshes[0];
+            const {skinWeight,skinIndex}=mesh.geometry.attributes;
+            const feet=mesh.skeleton.bones.map(b=>b.name.endsWith("Foot")?Infinity:null);
             const lowest=new T.Vector3();
             let min=Infinity;
             for(let j=0;j<mesh.geometry.attributes.position.count;j++){
               mesh.getVertexPosition(j,p).applyMatrix4(mesh.matrixWorld);
               const clearance=p.y-height(p.x,p.z);
+              if(planted){
+                let k=0;
+                for(let h=1;h<4;h++)
+                  if(skinWeight.getComponent(j,h)>skinWeight.getComponent(j,k))k=h;
+                const bone=skinIndex.getComponent(j,k);
+                if(feet[bone]!==null)feet[bone]=Math.min(feet[bone],clearance);
+              }
               if(clearance<min){min=clearance;lowest.copy(p)}
             }
             if(!Number.isFinite(min)||Math.abs(min)>.001)throw Error(name+" "+a.mode+" clearance "+min);
+            if(planted){
+              const gaps=feet.filter(v=>v!==null);
+              if(gaps.length!==(name==="Ostrich"?2:4))throw Error("Missing foot");
+              worstFoot=Math.max(worstFoot,...gaps);
+              worstSupport=Math.max(worstSupport,Math.min(...gaps));
+              if(!(worstFoot<.035&&worstSupport<.005))throw Error(name+" "+a.mode+" foot gaps "+gaps);
+            }
             ray.ray.origin.copy(lowest);ray.ray.origin.y+=10;
             const gap=lowest.y-ray.intersectObject(ground)[0].point.y;
             if(!(Math.abs(gap)<.001))throw Error(name+" visible ground gap "+gap);
@@ -82,15 +98,16 @@ with sync_playwright() as pw:
                 if(t===102&&!(head>a.fed+.1))throw Error("No alert head lift "+name);
               }
               if(f>=25&&f<45)costs.push(performance.now()-start);
-              if([40,84,160,220].includes(f))actors.forEach(inspect);
+              if([40,84,160,220,239].includes(f))actors.forEach(a=>inspect(a,f===220||f===239));
               if([40,55,101,160,220,239].includes(f)){
                 renderer.render(scene,camera);
                 if(renderer.getContext().isContextLost()||!renderer.info.render.calls)throw Error("Lost scene");
                 frames.push([f,renderer.domElement.toDataURL("image/jpeg",.9)]);
               }
             }
+            if(!(peakChange<.15))throw Error(name+" abrupt vertical step "+peakChange);
             costs.sort((a,b)=>a-b);
-            return {data:{...data,worstClearance,peakChange,medianGrazeMs:(costs[9]+costs[10])/2},frames};
+            return {data:{...data,worstClearance,worstFoot,worstSupport,peakChange,medianGrazeMs:(costs[9]+costs[10])/2},frames};
           }finally{
             actors.forEach(a=>a.dispose());
             renderer.dispose();

@@ -1,3 +1,4 @@
+import {bankStance,contactRim} from "./bankStance.js";
 import {skinSupport} from "./skinSupport.js";
 import {visitorGait,importedGaitDelay} from "./motion.js";
 // Original anatomical mesh and skin, reproducible by dev/authoredWildlife.mjs.
@@ -122,18 +123,24 @@ export function authoredWildlife(asset,scene,spec,boss,g){
  let supportData=supportCache.get(mesh.geometry);
  if(!supportData){
   const indices=mesh.geometry.attributes.skinIndex,weights=mesh.geometry.attributes.skinWeight;
-  const feet=new Set(names.map(n=>mesh.skeleton.bones.indexOf(joint(n+"Foot"))));
-  const supports=[];
+  const feet=legs.map(leg=>mesh.skeleton.bones.indexOf(leg.foot));
+  const skull=mesh.skeleton.bones.indexOf(head),face=[];
+  const supports=[],soles=legs.map(()=>[]);
   for(let i=0;i<weights.count;i++){
    let k=0;for(let j=1;j<4;j++)if(weights.getComponent(i,j)>weights.getComponent(i,k))k=j;
    const bone=indices.getComponent(i,k);
-   if(feet.has(bone))supports.push(i);
-   
+   const leg=feet.indexOf(bone);
+   if(leg>=0){supports.push(i);soles[leg].push(i)}
+   if(bone===skull)face.push(i);
   }
   if(!supports.length)throw Error("Missing planted foot surface");
-  supportData={supports};supportCache.set(mesh.geometry,supportData);
+  const position=mesh.geometry.attributes.position;
+  const rims=soles.map(sole=>contactRim(sole,position,true));
+  supportData={supports,soles:rims,stance:rims.flat(),face:contactRim(face,position,false)};
+  supportCache.set(mesh.geometry,supportData);
  }
  const {supports}=supportData,bodySupport=skinSupport(mesh);
+ const balance=bankStance(root,legs,supportData.soles,mesh.geometry.attributes.position,body.scale);
  const rest=spine.position.y,neckRest=neck.position.clone();
  let phase=0,movement=0,feeding=0,bedding=0,alert=0,injury=0,disposed=false;
  function fieldPose(a,dt,trail,t,height){
@@ -149,11 +156,13 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   const stride=(cfg.stride+.13*gait.trot+(bird?.66:.44)*run)*(1-.31*forage);
   const prior=phase;phase+=speed*dt/Math.max(.22,stride*length);const wave=phase*Math.PI*2,clock=t+(a.phase||0);
   const dip=movement*.022*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+cfg.feedDip*feeding*(1-.85*movement)+injury*.055;
+  groundRig(a,height);
+  const bend=balance(height,(1-gait.run)*(1-injury));
   spine.position.y=rest-dip;
   const contacts=[];
   for(const [i,leg] of legs.entries()){
    const delay=bird?i*.5:importedGaitDelay(i,gait,spec.type);
-   if(movement>.0001||dip>.0001)leg.solve((phase+1-delay)%1,movement,dip,stride,stance,cfg.lift*(1-.38*forage)+run*(bird?.12:.06));
+   if(movement>.0001||dip>.0001||bend[i]>0)leg.solve((phase+1-delay)%1,movement,dip+bend[i],stride,stance,cfg.lift*(1-.38*forage)+run*(bird?.12:.06));
    else{for(const n of [names[i],names[i]+"Knee",names[i]+"Foot"])joint(n).rotation.set(0,0,0);}
    if(movement>.05&&Math.floor(phase-delay)!==Math.floor(prior-delay)&&trail?.step)contacts.push(leg);
   }
@@ -168,6 +177,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
    head.rotation.z+=(buff?.18:.05)*feeding;
   }
   if(bird){
+   neck.position.copy(neckRest);
    // A running bird leans its neck into travel without curling its head
    // like a feeding bird. Distribute bend over the articulated neck.
    const running=run*movement*(1-feeding)*(1-bedding);
@@ -184,7 +194,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   if(brush){brush.rotation.y=.19*Math.sin(clock*3-1);brush.rotation.z=-.23*bedding;}
   for(const [i,ear] of ears.entries())ear.rotation.y=(i?1:-1)*(.12*alert+.16*Math.max(0,Math.sin(clock*2+i))**8);
   for(const [i,wing] of wings.entries())wing.rotation.x=(i?1:-1)*(.11*run+.025*movement*Math.sin(wave));
-  groundRig(a,height);
+  root.updateMatrixWorld(true);
   // Keep actual deformed feet on the support plane rather than a guessed root
   // offset. The imported mesh is immutable and shared by all actors.
   mesh.skeleton.update();let min=Infinity;
@@ -192,7 +202,32 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   // the full body in those modes. For locomotion check the actual soles.
   const lowPose=feeding>.1||bedding>.1;
   const sample=i=>{mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);min=Math.min(min,point.y-height(point.x,point.z));};
-  if(lowPose)min=bodySupport(height);
+  if(lowPose){
+   // A bank can flatten beneath the muzzle while the feet remain on
+   // the slope. Shorten the reach instead of lifting the entire animal.
+   for(const i of supportData.stance)sample(i);
+   const soleMin=min;
+   min=Infinity;
+   for(const i of supportData.face)sample(i);
+   const lift=(soleMin-min)/unit;
+   if(lift>0){
+    const down=smoothstep(-root.rotation.z,.13,.46)*feeding;
+    const margin=.018*smoothstep(lift,0,.012);
+    const rise=Math.min(.105,(lift+margin)*(1.2-.59*down));
+    neck.position.y+=rise;
+    neck.position.x-=rise*1.45*down;
+    neck.rotation.z+=Math.min(lift*1.7,.3)*(bedding-down);
+    // A changing surface normal under the muzzle can make the first
+    // correction fall short. Check the adjusted pose before settling.
+    root.updateMatrixWorld(true);
+    min=Infinity;
+    for(const i of supportData.face)sample(i);
+    neck.position.y+=Math.min(.125-rise,Math.max(0,(soleMin-min)/unit+margin*.75));
+    root.updateMatrixWorld(true);
+    mesh.skeleton.update();
+   }
+   min=bodySupport(height);
+  }
   else for(const i of supports)sample(i);
   if(!Number.isFinite(min))throw Error("Invalid skin grounding");
   root.position.y-=min;root.updateMatrixWorld(true);

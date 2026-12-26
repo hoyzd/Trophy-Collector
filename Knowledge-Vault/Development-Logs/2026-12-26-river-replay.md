@@ -8,3 +8,6 @@ Approved Phase 5 contact replay. Development 7324103c470c34384a7c837838df4c96369
 - Chromium with software WebGL and emulated touch only. These are controlled encounters. No physical phone or hardware frame rate result. Other distinct rigs still require independent validation.
 
 Development passed all 137 Node test files. The isolated release candidate at 33ba9a450b1e885addaef68c4dd53e74a380cba1 passed test/field_replay.py with all ten species, mixed, legacy and single records, test/ohio.py with a playable touch harvest and measurement, and test/updates.py with the e606d4f upgrade, failed staging, multi-window activation and repeated offline load. [PR #133](https://github.com/hoyzd/Trophy-Collector/pull/133) opened for release checks.
+
+## Production verification
+All six checks passed on #133 head 33ba9a4. Merged as 8448b3826870dcc1add74fe81c85d37d7321f41c. [Pages run 51936809860](https://github.com/hoyzd/Trophy-Collector/actions/runs/51936809860) and wildlife review 51936809930 passed. test/verify_release.py matched the published worker and all 190 payloads of 4.e447c881320c, then opened offline region selection and Ohio setup. test/field_replay.py against the public URL passed all ten two-pose records, mixed, legacy and single-contact cases after offline reload. These browser sessions used disposable profiles.
