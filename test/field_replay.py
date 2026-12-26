@@ -3,7 +3,8 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
-names = ["Elk", "Moose", "Okapi", "Giraffe", "Buffalo", "Bushpig", "Elephant", "Ostrich", "Crocodile", "Hippo"]
+bank = os.getenv("REPLAY_BANK") == "1"
+names = ["Buffalo", "Bushpig", "Ostrich"] if bank else ["Elk", "Moose", "Okapi", "Giraffe", "Buffalo", "Bushpig", "Elephant", "Ostrich", "Crocodile", "Hippo"]
 out = Path(os.getenv("REPLAY_SHOTS", "/tmp/field-replay"))
 out.mkdir(exist_ok=True, parents=True)
 with sync_playwright() as pw:
@@ -13,7 +14,7 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(os.getenv("GAME_URL", "http://127.0.0.1:3000/"))
     page.wait_for_function("!!navigator.serviceWorker.controller", timeout=120000)
-    print(page.evaluate("""async names=>{
+    print(page.evaluate("""async ({names,bank})=>{
       const T=await import('./vendor/three.module.min.js');
       const {fresh,restore,species,regions}=await import('./src/game.js');
       const {plan,deploy,harvest}=await import('./src/free.js');
@@ -27,15 +28,27 @@ with sync_playwright() as pw:
         const c=regions.findIndex(group=>group.includes(spec));
         const h=plan(state,c===6?'reserve':c,[],0);
         if(!h||!deploy(account,h))throw Error('deployment '+spec.name);
-        const genes=genetics(spec,(i+1).toString(16).repeat(32),0,false,{sex:'Male',months:84});
+        const genes=genetics(spec,(bank?1:i+1).toString(16).repeat(32),0,false,{sex:'Male',months:84});
         const a=build(scene,spec,false,genes);
         if(!a.shotFrame)throw Error('missing frame '+spec.name);
         Object.assign(a,{genes,spec,shadow:new T.Group(),phase:.3,hurt:0,dir:1,impacts:[],zones:[]});
         a.root.position.set(2,0,-18);a.root.rotation.y=.42;
-        const second={Crocodile:'bask',Hippo:'alert'}[spec.name]??'graze';
+        let height=x=>.03*x;
+        if(bank){
+          // First animal from low_pose_herds.py, after approaching the pool.
+          const {visitorHabitat,visitorTerrain,visitorGround}=await import('./src/v4Habitat.js');
+          const profile=visitorHabitat(c),raw=(x,z)=>visitorTerrain(profile,c,x,z);
+          const plane=new T.PlaneGeometry(280,280,180,180),pos=plane.attributes.position;
+          for(let j=0;j<pos.count;j++)pos.setZ(j,raw(pos.getX(j),-pos.getY(j)));
+          height=visitorGround(plane,raw);
+          const yaw=-.44;
+          a.root.position.set(-8.5+2.235*Math.cos(yaw),0,-32-2.235*Math.sin(yaw));
+          a.root.rotation.y=yaw;
+        }
+        const second=bank?'drink':({Crocodile:'bask',Hippo:'alert'}[spec.name]??'graze');
         for(const mode of ['walk',second]){
           a.mode=mode;a.velocity=mode==='walk'?.83:0;
-          for(let f=0;f<30;f++)a.fieldPose(a,.04,{step(){}},f*.04,x=>.03*x);
+          for(let f=0;f<30;f++)a.fieldPose(a,.04,{step(){}},f*.04,height);
           const frame=shotFrameMatrix(a);
           if(spec.name==="Ostrich"){
             if(a.bodyVersion!=="ostrich-2"||a.meshes[0].skeleton.bones.length!==14)throw Error('bird revision');
@@ -98,7 +111,7 @@ with sync_playwright() as pw:
       if(JSON.stringify(restore(raw).freeHunt.harvests)!==JSON.stringify(account.harvests))throw Error('save drift');
       localStorage['trophy.v2']=raw;
       return account.harvests.map(r=>[r.bodyVersion,r.impacts[0].shotPose.bones.length,r.zones]);
-    }""", names), flush=True)
+    }""", {"names": names, "bank": bank}), flush=True)
     page.context.set_offline(True)
     page.reload()
     for i, name in enumerate(names):
