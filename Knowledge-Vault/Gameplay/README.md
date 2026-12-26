@@ -12,3 +12,6 @@ See [X-ray pilot](../../V4_XRAY_PILOT.md), [Ohio evolution](../../OHIO_EVOLUTION
 See [property, ecology and career](Property-and-Career.md) for the detailed approved backlog.
 
 See [detailed playtest and field requirements](Field-Playtest-Requirements.md).
+
+### Phase 4/5 implementation notes · 2026-12-26
+The [field replay checkpoint](../Development-Logs/2026-12-26-field-replay.md) covers grazing clearance and joint-based contact replay. New records for elk, moose, okapi, giraffe, elephant, buffalo and bushpig use the actor's animated game torso and its recorded pose. Older reports without that pose retain their previous impact view. The diagrams represent game hit volumes and recorded motion at contact. They cannot establish real anatomical accuracy or an unrecorded exit.

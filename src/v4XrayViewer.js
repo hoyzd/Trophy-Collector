@@ -5,6 +5,19 @@ import {xraySkeleton} from "./v4XraySkeleton.js";
 
 // Replay the saved game rig, not an invented anatomical or ballistic video.
 // The only drawn solid internal shapes are the game's existing damage volumes.
+function contactTexture(){
+ const canvas=document.createElement("canvas");
+ canvas.width=canvas.height=64;
+ const ctx=canvas.getContext("2d");
+ for(const [radius,color] of [[31,"#281e13"],[27,"#ffcf58"],[17,null],[11,"#281e13"],[7,"#ffc24d"]]){
+  ctx.globalCompositeOperation=color?"source-over":"destination-out";
+  ctx.fillStyle=color??"#fff";
+  ctx.beginPath();ctx.arc(32,32,radius,0,2*Math.PI);ctx.fill();
+ }
+ const map=new T.CanvasTexture(canvas);
+ map.colorSpace=T.SRGBColorSpace;
+ return map;
+}
 export function xrayViewer(view,report,spec){
  const model=view.model,root=model.root;
  const rig=report.bodyVersion;
@@ -15,7 +28,7 @@ export function xrayViewer(view,report,spec){
  const originals=model.meshes.map(m=>[m,m.material]);
  const skin=new T.MeshBasicMaterial({color:0xa8d5dd,transparent:true,opacity:.17,depthWrite:false,side:T.DoubleSide});
  const group=new T.Group();group.name="Recorded X-ray";root.add(group);group.visible=false;
- let index=0,active=false;
+ let index=0,active=false,marker;
  function clear(){
   for(const o of [...group.children]){
    group.remove(o);o.geometry?.dispose();o.material?.dispose();
@@ -31,7 +44,7 @@ export function xrayViewer(view,report,spec){
  }
  function line(points,color,opacity=1,segments=false){
   const geometry=new T.BufferGeometry().setFromPoints(points);
-  const material=new T.LineBasicMaterial({color,transparent:opacity<1,opacity,depthTest:false,depthWrite:false});
+  const material=new T.LineBasicMaterial({color,transparent:true,opacity,depthTest:false,depthWrite:false});
   const object=segments?new T.LineSegments(geometry,material):new T.Line(geometry,material);
   object.renderOrder=8;group.add(object);
  }
@@ -57,9 +70,19 @@ export function xrayViewer(view,report,spec){
   // A short incoming guide indicates saved direction, not an invented exit.
   line([entry.clone().addScaledVector(direction,-.2),entry],0xffd889,.8);
   if(hit.shotPose.interior)line([entry,new T.Vector3(...hit.shotPose.interior)],0xfff4bd);
-  const dot=new T.Mesh(new T.SphereGeometry(.018,12,8),new T.MeshBasicMaterial({color:0xffc761,depthTest:false,depthWrite:false}));
+  // Keep the contact legible above transparent bones on small displays.
+  // A single screen-sized point stays anchored to the saved entry as we orbit.
+  marker??=contactTexture();
+  const dot=new T.Points(new T.BufferGeometry().setFromPoints([new T.Vector3()]),
+    new T.PointsMaterial({map:marker,size:18,sizeAttenuation:false,transparent:true,depthTest:false,depthWrite:false}));
   dot.position.copy(entry);dot.renderOrder=10;group.add(dot);
-  if(entering)view.frame(0,.04,undefined,1);else view.draw();
+  // Open on the entry flank and angle away from the incoming ray. Preserve
+  // the player's orbit and zoom when stepping through subsequent contacts.
+  if(entering){
+   const flank=direction.z>0?Math.PI:0;
+   const angle=direction.x*direction.z>0?-.48:.48;
+   view.frame(flank+angle,.14,undefined,1);
+  }else view.draw();
   const damage=hit.shotPose.damage;
   return "Recorded pose · Contact "+(original+1)+"/"+report.impacts.length+" · "+hit.zone+" · "+Math.round(hit.shotPose.range)+" m"+
    (damage===undefined?"":" · "+damage+" game damage (shot total)")+
@@ -67,5 +90,5 @@ export function xrayViewer(view,report,spec){
    " · Virtual hit zones; no reconstructed exit.";
  }
  return {show,next:()=>show(index+1),previous:()=>show(index-1),hide,
-  get active(){return active},dispose(){hide();clear();group.removeFromParent();skin.dispose()}};
+  get active(){return active},dispose(){hide();clear();group.removeFromParent();marker?.dispose();skin.dispose()}};
 }

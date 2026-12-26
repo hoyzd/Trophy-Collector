@@ -1,6 +1,7 @@
 // ELEPHANT by onderonvermez, CC BY 4.0. Rig and adaptations in assets/README.md.
 import * as T from "../vendor/three.module.min.js";
 import {groundRig,rollRig,rigInstance,releaseSkin,limb} from "./rig.js";
+import {bindShotFrame} from "./v4ShotPose.js";
 import {crown} from "./anatomy.js";
 
 const {damp,smoothstep,clamp}=T.MathUtils;
@@ -64,6 +65,7 @@ export function elephant(asset,scene,spec,boss,g){
   root.scale.setScalar(g.unit);
   scene.add(root);
   root.updateMatrixWorld(true);
+  const shotFrame=bindShotFrame(root,spine,torso);
   function skinZone(part,p){
     if(/Head|Ear/.test(part.name))return "Head";
     if(part===neck)return "Neck";
@@ -109,7 +111,7 @@ export function elephant(asset,scene,spec,boss,g){
     const step=Math.floor(cycle*4);
     if(step!==Math.floor(previous*4))trail.step(a,legs[step%4].foot.getWorldPosition(contact),t);
   }
-  return {root,head,neck,torso,meshes,crownRoot,skinZone,fieldPose,collapse:rollRig,
+  return {root,head,neck,torso,shotSpine:spine,shotFrame,meshes,crownRoot,skinZone,fieldPose,collapse:rollRig,
     dispose(){
       for(const o of meshes)releaseSkin(o);
       for(const o of crownRoot.children)o.geometry.dispose();
