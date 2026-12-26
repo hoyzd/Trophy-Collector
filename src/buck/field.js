@@ -1,3 +1,4 @@
+import {clearsGround} from "./clearance.js";
 import * as T from "../../vendor/three.module.min.js";
 import { tuck,restHeight } from "./stride.js";
 import { deerRagdoll } from "./ragdoll.js";
@@ -56,10 +57,7 @@ function clearGround(a, bend) {
     const e = rack.matrixWorld.elements;
     for (const side of rack.children) {
       if (!side.isMesh) continue;
-      const p = side.geometry.attributes.position.array;
-      for (let i = 0; i < p.length; i += 3)
-        if (e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13] < a.ground + 0.009)
-          return false;
+      if(!clearsGround(side.geometry.attributes.position,e,a.ground+.009))return false;
     }
     return true;
   };
