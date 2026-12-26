@@ -13,3 +13,5 @@ Use the existing Ohio whitetail as the fidelity benchmark for the [open pronghor
 
 ### Phase 4 · 2026-12-26
 [Feeding support evidence](../Development-Logs/2026-12-26-feeding-support.md) covers the existing buffalo and bushpig second revisions. Validate hoof and muzzle positions separately on the moving skin. A body minimum alone missed a pose supported by the muzzle.
+
+[Full surface grounding](../Development-Logs/2026-12-26-pose-cost.md) reuses joint transforms during low poses on the immutable buffalo, bushpig and ostrich second revisions. Verify all affected deformed surfaces if these meshes or their weighting rules change.
