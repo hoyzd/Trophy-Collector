@@ -1,6 +1,6 @@
 import * as T from "../vendor/three.module.min.js";
 import {randomStream} from "./dna.js";
-import {visitorHabitat,visitorTerrain,visitorCover,visitorLandscapeProps,visitorTerrainCandidate,visitorUnderstory,visitorGrassTufts} from "./v4Habitat.js";
+import {visitorHabitat,visitorTerrain,visitorGround,visitorCover,visitorLandscapeProps,visitorTerrainCandidate,visitorUnderstory,visitorGrassTufts} from "./v4Habitat.js";
 
 export function light(scene) {
   scene.add(new T.HemisphereLight(0xfff5df, 0xb59886, 1.65));
@@ -67,7 +67,7 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.repeat.set(25, 25);
   map.anisotropy = 4;
-  const height=(x,z)=>habitat?visitorTerrain(habitat,c,x,z):c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
+  const rawHeight=(x,z)=>habitat?visitorTerrain(habitat,c,x,z):c===6?.105*Math.sin(.51*x)*Math.cos(.4*z)*T.MathUtils.clamp((z+17)/3,0,1):0;
   const obstacles=[];
   let ground = new T.Mesh(
     new T.PlaneGeometry(habitat?280:200, habitat?280:200,habitat?180:c===6?160:1,habitat?180:c===6?160:1),
@@ -75,9 +75,10 @@ export function world(scene, c, mission, clearChannel=false, scenery, expanded=f
   );
   if(habitat||c===6){
     const pos=ground.geometry.attributes.position;
-    for(let i=0;i<pos.count;i++)pos.setZ(i,height(pos.getX(i),-pos.getY(i)));
+    for(let i=0;i<pos.count;i++)pos.setZ(i,rawHeight(pos.getX(i),-pos.getY(i)));
     ground.geometry.computeVertexNormals();
   }
+  const height=habitat?visitorGround(ground.geometry,rawHeight):rawHeight;
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
   // Offset patches keep the reflected highlights inexpensive on mobile.

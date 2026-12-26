@@ -89,6 +89,25 @@ export function visitorTerrain(profile,region,x,z){
  const bank=clamp((pool-1)/.65,0,1),distance=clamp((depth-8)/16,0,1);
  return bank*distance*profile.relief*(.5+.27*Math.sin(x*.11+depth*.09)+.23*Math.cos(depth*.15-x*.06));
 }
+// The current regional plane is a uniform XY grid rotated into XZ.
+// Read its existing float positions so bank support uses the same diagonal
+// and heights as the rendered triangles. This runs for every grounded vertex.
+export function visitorGround(plane,outside){
+ const {width,height,widthSegments:n,heightSegments:m}=plane.parameters;
+ const row=(n+1)*3,vertices=plane.attributes.position.array;
+ const sx=n/width,sz=m/height;
+ return (x,z)=>{
+  const gx=x*sx+n/2,gz=z*sz+m/2;
+  if(gx<0||gx>n||gz<0||gz>m)return outside(x,z);
+  const i=Math.min(Math.floor(gx),n-1),j=Math.min(Math.floor(gz),m-1);
+  const k=j*row+i*3;
+  const u=(x-vertices[k])/(vertices[k+3]-vertices[k]);
+  const v=(z+vertices[k+1])/(vertices[k+1]-vertices[k+row+1]);
+  const b=vertices[k+row+2],d=vertices[k+5];
+  if(u+v<=1)return (1-u-v)*vertices[k+2]+u*d+v*b;
+  return (u+v-1)*vertices[k+row+5]+(1-u)*b+(1-v)*d;
+ };
+}
 // Conservative terrain broad-phase for a sightline. The renderer verifies
 // the candidate against the actual ground mesh before reporting blockage.
 export function visitorTerrainCandidate(origin,direction,distance,height){
