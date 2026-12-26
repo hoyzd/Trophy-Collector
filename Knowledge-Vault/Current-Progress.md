@@ -59,3 +59,6 @@ Carson directed Dot to stop Trophy Collector work for now. Dot's Phase 7 develop
 
 ### Codex · 2026-12-26 · Contact history
 [Phase 5 replay](Development-Logs/2026-12-26-contact-history.md) tested on development in 0338522 and ead94a9. Mixed saves keep older contact markers and newer pose data in order. Current ostrich-2 adds a separate recorded bird pose. Device testing and other rigs remain open.
+
+### Codex · 2026-12-26 · Feeding performance
+[Full skin grounding](Development-Logs/2026-12-26-pose-cost.md) on expansion-v2 3fe9799. Browser checks passed for all three affected rigs and their rendered review sheets matched before and after. CPU measurements cover one part of animation, with hardware performance still unverified.
