@@ -1,3 +1,7 @@
+# Codex · 2026-12-26 · Contact compatibility
+
+Read current main AGENTS.md and Knowledge-Vault first. Production baseline f1577f6. Isolated PR #131 at 7935cb5, build 4.a7b7bdb72d0f. Development 0338522 and ead94a9, build 4.6bb4a8a6dfa0, evidence 04c6d13. See Knowledge-Vault/Development-Logs/2026-12-26-contact-history.md. Exact candidate test/field_replay.py passed eight pairs, 24 projected selections, mixed, legacy and single cases. test/updates.py passed the real e606d4f upgrade with exact defaults, failure handling and offline reload. No migration. Await full validation before any release. Preserve pilot isolation and all existing branches.
+
 # Codex · 2026-12-26 · Verified releases
 
 Read current main AGENTS.md and Knowledge-Vault first. Production f1577f691a12bf4c66c1298bdad9a8d622dbe14f (4.bd2dd2d7be56), expansion-v2 sync 21f2f72 (4.58c064b03756). Do not merge the whole development pilot. Preserve the separate interrupted worktree. Foundation aaa195d and paused Phase 7 remain isolated.
