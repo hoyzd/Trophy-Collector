@@ -1,3 +1,11 @@
+# Codex · 2026-12-26 · Release checks in progress
+
+Read current main AGENTS.md and Knowledge-Vault first and recheck current branches, workers and CI. Development code 7324103 (river replay), then 9afb80d (regional bank support). Production at last check 9bc6585, build 4.50301b622134. Never publish the expansion-v2 campaign pilot wholesale. Preserve Phase 6 and Dot Phase 7 worktrees and the isolated interrupted leopard work.
+
+- [PR #133](https://github.com/hoyzd/Trophy-Collector/pull/133) release head 33ba9a450b1e885addaef68c4dd53e74a380cba1, candidate 4.e447c881320c. [Evidence](Knowledge-Vault/Development-Logs/2026-12-26-river-replay.md). src/crocodile.js, src/hippo.js, src/v4ShotPose.js, src/v4XraySkeleton.js and paired replay tests. No changes to prior reports. Check all CI and main before normal merge. Verify Pages, full live hashes and offline replay.
+- [Regional support](Knowledge-Vault/Development-Logs/2026-12-26-bank-support.md) follows #133 separately. src/v4Habitat.js, src/world.js, test/low_pose_herds.py, test/v4-bank-support.test.js. Keep the terrain patch isolated from campaign on a release branch from verified main. Refresh build. Check regional_herds.py, npm test, CI and live deployment. No save or asset changes. Software Chromium only.
+- Further validation priorities are steep slope transitions, safe support for other distinct rig hierarchies and service worker diagnostics if the #132 timeout recurs.
+
 # Codex · 2026-12-26 · Production verified
 
 Start each run with current main AGENTS.md and Knowledge-Vault, check live workers and branches. Development sync bfa603553fc2f8f0c2b06ec2a7d515a2c1172920, build 4.7417e283ee91. Production 9bc6585167cf7f8dc0d1294771ad36caeb0145c0, build 4.50301b622134. Different manifests are intentional. Never publish the development pilot wholesale. Preserve independent Phase 6, the paused Dot work and the separate interrupted leopard worktree. The following supersedes prior staging notes.
