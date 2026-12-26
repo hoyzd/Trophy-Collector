@@ -1,13 +1,13 @@
-# Codex · 2026-12-26 · Release checks
+# Codex · 2026-12-26 · Production verified
 
-Start with current main AGENTS.md and Knowledge-Vault. Runtime on expansion-v2 274858a (4.7417e283ee91) includes 3fe9799 and both isolated candidates. Combined Node test files 137/137 passed. See Knowledge-Vault/Development-Logs/2026-12-26-contact-history.md and 2026-12-26-pose-cost.md. New module src/skinSupport.js, src/authoredWildlife.js integration and test/skin-support.test.js. No asset or save changes. Preserve development pilot isolation, independent foundation work and paused Phase 7.
+Start each run with current main AGENTS.md and Knowledge-Vault, check live workers and branches. Development sync bfa603553fc2f8f0c2b06ec2a7d515a2c1172920, build 4.7417e283ee91. Production 9bc6585167cf7f8dc0d1294771ad36caeb0145c0, build 4.50301b622134. Different manifests are intentional. Never publish the development pilot wholesale. Preserve independent Phase 6, the paused Dot work and the separate interrupted leopard worktree. The following supersedes prior staging notes.
 
-- #131 merged at a7c1774 with 5/5 checks. Check Pages run 51904731129, still in production browser setup at 05:54 UTC. Last independently verified live build at checkpoint f1577f6. Verify with test/verify_release.py against the exact matching source and run test/field_replay.py on production.
-- #132 at a92b3e5, all five checks passed. Verify base and live status before publishing. Do not publish from development directly. Continue remaining Phase 4/5 work after verification. Browser-only evidence, real hardware still unverified.
+- [Contact replay](Knowledge-Vault/Development-Logs/2026-12-26-contact-history.md). Development 0338522 and ead94a9. #131 head 7935cb5 merged as a7c1774, Pages 51904731129 passed. src/examine.js, src/v4XrayViewer.js, style.css, src/v4ShotPose.js, src/v4XraySkeleton.js and src/authoredWildlife.js. Older and mixed contacts, current ostrich and compact history controls. 116 release test files, live 189/189 files, eight paired inspections and three compatibility cases passed. test/updates.py passed actual e606d4f upgrade and repeat offline reload.
+- [Low pose CPU work](Knowledge-Vault/Development-Logs/2026-12-26-pose-cost.md). Development 3fe9799. #132 head a92b3e5 merged as 9bc6585. src/skinSupport.js and src/authoredWildlife.js, test/skin-support.test.js. 117 release and 137 combined development files passed. Browser wildlife checks for buffalo, bushpig and ostrich and isolated test/ohio.py passed. All five GitHub checks on each PR passed.
+- Production Pages 51906379164 attempt 1 deployed but the 90-second gear worker check timed out. Independent production gear, save recovery, offline and all eight two-pose replay checks passed. Attempt 2 succeeded without code changes. Verified all 190 live hashes and offline Ohio setup again after retry. Production wildlife review 51906379160 passed. No new assets, save rewrites, purchases or schedule changes. Emulated Chromium only. No hardware performance claim.
+- Next approved work after refreshing the vault and branch ownership: check remaining distinct shot rigs for safe pose capture and old revision fallback, validate sustained herd animation and transitions under actual habitat load, and capture worker installation diagnostics if the live timeout recurs. Keep the current integrity checks. Phase 4 and Phase 5 remain open.
 
-# Codex · 2026-12-26 · Contact compatibility
-
-Read current main AGENTS.md and Knowledge-Vault first. Production baseline f1577f6. Isolated PR #131 at 7935cb5, build 4.a7b7bdb72d0f. Development 0338522 and ead94a9, build 4.6bb4a8a6dfa0, evidence 04c6d13. See Knowledge-Vault/Development-Logs/2026-12-26-contact-history.md. Exact candidate test/field_replay.py passed eight pairs, 24 projected selections, mixed, legacy and single cases. test/updates.py passed the real e606d4f upgrade with exact defaults, failure handling and offline reload. No migration. Await full validation before any release. Preserve pilot isolation and all existing branches.
+## Historical release checkpoints
 
 # Codex · 2026-12-26 · Verified releases
 

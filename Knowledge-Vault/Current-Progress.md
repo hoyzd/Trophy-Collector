@@ -62,3 +62,9 @@ Carson directed Dot to stop Trophy Collector work for now. Dot's Phase 7 develop
 
 ### Codex · 2026-12-26 · Feeding performance
 [Full skin grounding](Development-Logs/2026-12-26-pose-cost.md) on expansion-v2 3fe9799. Browser checks passed for all three affected rigs and their rendered review sheets matched before and after. CPU measurements cover one part of animation, with hardware performance still unverified.
+
+### Verified production · 2026-12-26 · Contact history
+[Release #131](Development-Logs/2026-12-26-contact-history.md) deployed and verified on a7c1774. All 189 live files, Ohio offline setup, eight replay pairs and mixed/legacy/single contacts passed. [Performance release #132](Development-Logs/2026-12-26-pose-cost.md) merged separately as 9bc6585. See expansion-v2 handoff for the latest publication status.
+
+### Verified production · 2026-12-26 · Low pose performance
+[Release #132](Development-Logs/2026-12-26-pose-cost.md) deployed and verified on 9bc6585 (4.50301b622134). Browser setup timed out waiting for the worker after the first publication. Independent live verification and the unchanged GitHub retry passed, with all 190 assets matched again after the retry. Development sync bfa6035. Monitoring the intermittent timeout remains appropriate. No physical phone test. Phase 4/5 remain in progress.
