@@ -9,8 +9,8 @@ import {randomStream} from "./dna.js";
 const {smoothstep,damp,lerp}=T.MathUtils;
 const supportCache=new WeakMap();
 const configs={
- Buffalo:{center:[-.06,.82,0],radii:[.64,.35,.31],stride:.67,lift:.08,rest:.35,graze:1.23,feedDip:.19},
- Bushpig:{center:[-.12,.69,0],radii:[.55,.29,.24],stride:.57,lift:.08,rest:.29,graze:1.18,feedDip:.16},
+ Buffalo:{center:[-.06,.82,0],radii:[.64,.35,.31],stride:.67,lift:.08,rest:.35,graze:1.43,feedDip:.017,reach:.094,forward:.142},
+ Bushpig:{center:[-.12,.69,0],radii:[.55,.29,.24],stride:.57,lift:.08,rest:.29,graze:1.13,feedDip:.013,reach:.025,forward:.089},
  Ostrich:{center:[-.11,1.08,0],radii:[.53,.32,.31],stride:.83,lift:.15,rest:.51,graze:1.15,feedDip:.29}
 };
 export function authoredWildlife(asset,scene,spec,boss,g){
@@ -61,7 +61,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
    `);
  };
  const names=bird?["HindL","HindR"]:["HindL","ForeL","HindR","ForeR"];
- const legs=names.map(n=>limb(joint,n)),ears=["EarL","EarR"].map(joint).filter(Boolean),wings=["WingL","WingR"].map(joint).filter(Boolean),mid=joint("NeckMid"),upper=joint("NeckUpper");
+ const legs=names.map(n=>limb(joint,n,!bird)),ears=["EarL","EarR"].map(joint).filter(Boolean),wings=["WingL","WingR"].map(joint).filter(Boolean),mid=joint("NeckMid"),upper=joint("NeckUpper");
  const point=new T.Vector3(),torso={position:new T.Vector3(cfg.center[0]*length,cfg.center[1],cfg.center[2]),scale:new T.Vector3(cfg.radii[0]*length,cfg.radii[1],cfg.radii[2]*width)};
  const shotFrame=bird?null:bindShotFrame(root,spine,torso);
  let crownRoot;
@@ -133,28 +133,39 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   supportData={supports};supportCache.set(mesh.geometry,supportData);
  }
  const {supports}=supportData;
- const rest=spine.position.y;
+ const rest=spine.position.y,neckRest=neck.position.clone();
  let phase=0,movement=0,feeding=0,bedding=0,alert=0,injury=0,disposed=false;
  function fieldPose(a,dt,trail,t,height){
   if(disposed)throw Error("Disposed authored rig");
   if(!Number.isFinite(dt)||dt<0||dt>1)throw Error("Invalid field interval");
   const stationary=["watch","drink","feed","rest","alert"].includes(a.mode);
-  const speed=stationary?0:Math.max(0,a.velocity||0)/unit,gait=visitorGait(spec.type,speed,spec.name),run=gait.run,stride=cfg.stride+.13*gait.trot+(bird?.66:.44)*run,stance=gait.stance;
+  const speed=stationary?0:Math.max(0,a.velocity||0)/unit,gait=visitorGait(spec.type,speed,spec.name),run=gait.run,stance=gait.stance;
   movement=damp(movement,speed>0?1:0,9,dt);feeding=damp(feeding,["graze","drink","feed"].includes(a.mode)&&!a.grazeScan?1:0,4,dt);bedding=damp(bedding,a.mode==="rest"?1:0,4,dt);alert=damp(alert,["alert","flee","charge"].includes(a.mode)?1:0,5,dt);
   injury=damp(injury,a.hurt>0?1:0,12,dt);
+  // Shorten foraging steps to avoid reaching past the lowered muzzle.
+  // Advance phase by the same stride so footfalls still follow travel.
+  const forage=bird?0:feeding*(1-gait.run);
+  const stride=(cfg.stride+.13*gait.trot+(bird?.66:.44)*run)*(1-.31*forage);
   const prior=phase;phase+=speed*dt/Math.max(.22,stride*length);const wave=phase*Math.PI*2,clock=t+(a.phase||0);
   const dip=movement*.022*(1-.65*Math.cos(wave*2))+cfg.rest*bedding+cfg.feedDip*feeding*(1-.85*movement)+injury*.055;
   spine.position.y=rest-dip;
   const contacts=[];
   for(const [i,leg] of legs.entries()){
    const delay=bird?i*.5:importedGaitDelay(i,gait,spec.type);
-   if(movement>.0001||dip>.0001)leg.solve((phase+1-delay)%1,movement,dip,stride,stance,cfg.lift+run*(bird?.12:.06));
+   if(movement>.0001||dip>.0001)leg.solve((phase+1-delay)%1,movement,dip,stride,stance,cfg.lift*(1-.38*forage)+run*(bird?.12:.06));
    else{for(const n of [names[i],names[i]+"Knee",names[i]+"Foot"])joint(n).rotation.set(0,0,0);}
    if(movement>.05&&Math.floor(phase-delay)!==Math.floor(prior-delay)&&trail?.step)contacts.push(leg);
   }
   neck.rotation.z=.014*Math.sin(clock*1.5)-cfg.graze*feeding-.07*bedding+.16*alert-.14*injury;
   head.rotation.z=(bird?.41:.13)*feeding+.016*Math.cos(clock*2)-.04*alert;
   head.rotation.y=(.15+.12*alert)*Math.sin(clock*(.86+.55*alert))*(1-movement)*(1-feeding);
+  if(!bird){
+   // Reach from the shoulder instead of dropping the whole barrel onto
+   // bent legs. Keep the jaw clear through the moving stride and scan.
+   neck.position.x=neckRest.x+cfg.forward*feeding;
+   neck.position.y=neckRest.y-cfg.reach*feeding;
+   head.rotation.z+=(buff?.18:.05)*feeding;
+  }
   if(bird){
    // A running bird leans its neck into travel without curling its head
    // like a feeding bird. Distribute bend over the articulated neck.
