@@ -2064,6 +2064,12 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 .harvest-shot span{font-size:11px}
 .harvest-layout .notes .tools{margin-block:7px;gap:4px}
 .harvest-layout .notes button{min-height:42px;padding:5px;font-size:12px}
+.harvest-layout .notes .contact-tools{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+.harvest-layout .contact-tools button{grid-column:span 4;padding-inline:1px;white-space:nowrap}
+.harvest-layout .contact-tools [data-cmd=measure]{grid-column:span 5}
+.harvest-layout .contact-tools [data-cmd=impact]{grid-column:span 3}
+.harvest-layout .contact-tools [data-cmd=previous],.harvest-layout .contact-tools [data-cmd=replay]{grid-column:span 6}
+.harvest-layout.viewing-contact .notes .harvest-shot{display:none}
 .harvest-layout .notes .details{font-size:12px;line-height:1.4}
 .harvest-layout .notes .caption{font-size:11px}
 .harvest-layout .origin{padding:6px 8px;gap:4px}
@@ -2079,7 +2085,7 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
 .harvest-layout.certifying[open]{grid-template-columns:minmax(0,1fr) minmax(240px,39%);grid-template-areas:"stage notes" "footer footer"}
 .harvest-layout.certifying .harvest-info{display:none}
 @media(max-height:450px) and (orientation:landscape){
- .examine.harvest-layout[open]{grid-template-columns:minmax(125px,24%) minmax(0,1fr) minmax(155px,29%)}
+ .examine.harvest-layout[open]{grid-template-columns:minmax(125px,24%) minmax(0,1fr) minmax(190px,29%)}
  .harvest-layout.certifying[open]{grid-template-columns:minmax(0,1fr) minmax(235px,40%)}
  .harvest-layout .harvest-info,.harvest-layout .notes{padding:6px 8px}
  .harvest-layout .facts{font-size:11px;line-height:1.3}
@@ -2088,6 +2094,11 @@ article.page11 {display:grid;max-width:1260px;width:100%;grid-template-columns:1
  .harvest-layout .harvest-footer small{display:none}
  .harvest-layout .notes button{min-height:38px}
  .harvest-layout .harvest-shot{padding:5px;margin:4px 0}
+}
+@media(max-height:355px) and (orientation:landscape){
+ .harvest-layout.viewing-contact .notes>.line,.harvest-layout.viewing-contact .notes>.harvest-kicker{display:none}
+ .harvest-layout .notes .contact-tools{margin-block:4px}
+ .harvest-layout .harvest-shot strong{font-size:16px}
 }
 @media(max-width:650px) and (orientation:portrait){
  .examine.harvest-layout[open]{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,43%) minmax(0,1fr) auto;grid-template-areas:"stage stage" "info notes" "footer footer"}
