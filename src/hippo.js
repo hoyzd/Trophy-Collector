@@ -1,6 +1,7 @@
 // Mateus Schwaab's Hippopotamus (CC BY 4.0), see assets/README.md.
 // Authoring units are centimeters after the FBX transform. The game uses
 // local metres before expression of the individual animal's unit scale.
+import {bindShotFrame} from "./v4ShotPose.js";
 import * as T from "../vendor/three.module.min.js";
 import {groundRig,rollRig as collapse,rigInstance,releaseSkin} from "./rig.js";
 import {crown} from "./anatomy.js";
@@ -64,6 +65,7 @@ export function hippo(asset,scene,spec,boss,g){
     position:new T.Vector3(-.22*length,.59,0),
     scale:new T.Vector3(.67*length,.36,.38*width)
   };
+  const shotSpine=joint("Body1_010"),shotFrame=bindShotFrame(root,shotSpine,torso);
   function skinZone(part,p){
     if(/Head|Tongue|Eye/.test(part.name))return "Head";
     if(/Neck/.test(part.name))return "Neck";
@@ -109,7 +111,7 @@ export function hippo(asset,scene,spec,boss,g){
     last=step;
   }
   root.updateMatrixWorld(true);
-  return {root,head,neck,torso,meshes,crownRoot,skinZone,display,fieldPose,collapse,
+  return {root,head,neck,shotSpine,shotFrame,torso,meshes,crownRoot,skinZone,display,fieldPose,collapse,
     dispose(){
       mixer.stopAllAction();
       mixer.uncacheRoot(body);

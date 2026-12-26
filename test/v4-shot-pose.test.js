@@ -84,3 +84,34 @@ test("recorded interior stays in actor space after movement, unsupported revisio
   assert.deepEqual(legacy,{});
  }
 });
+
+test("river rigs require the complete pose, including jaw and hidden controls",()=>{
+ for(const [rig,count,torso,jaw] of [["crocodile-2",19,"Spine","Jaw"],["hippo-1",33,"Body1_010","HeadJaw_019"]]){
+  const m=fixture();
+  m.bodyVersion=rig;m.shotSpine=m.spine;m.spine.name=torso;m.neck.name=jaw;
+  const controls=["FFeetIK_l_029","BFeetIK_r_031","Eye_l_024","Tongue1_020","Back_02","Root_01"];
+  for(let i=0;i<count-2;i++){
+   const b=new T.Bone();
+   b.name=rig==="hippo-1"&&controls[i]||"Joint"+i;
+   m.spine.add(b);
+  }
+  const hit={};
+  m.neck.rotation.x=.41;
+  recordShotPose(m,m.neck,hit,25);
+  const p=hit.shotPose;
+  assert.equal(p.bones.length,count);
+  assert.equal(shotRigLinks(m).length,count-1-(rig==="hippo-1"?controls.length:0));
+  assert.equal(validShotPose({...p,bones:p.bones.slice(0,-1)}),false);
+  const corrupted=structuredClone(p);
+  corrupted.bones[1][0]="UnknownJaw";
+  assert.equal(validShotPose(corrupted),false);
+  m.neck.rotation.x=0;
+  const mismatch=structuredClone(p);
+  mismatch.bones.at(-1)[0]="UnknownJoint";
+  assert.equal(restoreShotPose(m,mismatch),false);
+  assert.equal(m.neck.rotation.x,0);
+  assert.ok(restoreShotPose(m,JSON.parse(JSON.stringify(p))));
+  assert.ok(Math.abs(m.neck.rotation.x-.41)<.0001);
+  for(const old of ["crocodile-1","hippo-2"])assert.equal(validShotPose({...p,rig:old}),false);
+ }
+});
