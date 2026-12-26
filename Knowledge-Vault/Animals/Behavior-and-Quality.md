@@ -15,3 +15,5 @@ Use the existing Ohio whitetail as the fidelity benchmark for the [open pronghor
 [Feeding support evidence](../Development-Logs/2026-12-26-feeding-support.md) covers the existing buffalo and bushpig second revisions. Validate hoof and muzzle positions separately on the moving skin. A body minimum alone missed a pose supported by the muzzle.
 
 [Full surface grounding](../Development-Logs/2026-12-26-pose-cost.md) reuses joint transforms during low poses on the immutable buffalo, bushpig and ostrich second revisions. Verify all affected deformed surfaces if these meshes or their weighting rules change.
+
+[Pool bank posture](../Development-Logs/2026-12-26-bank-stance.md) checks each planted foot and the lowest surface independently on the buffalo, bushpig and ostrich second revisions. Keep the leg lengths fixed when correcting slope posture. Include a return to flat terrain to detect retained offsets.
