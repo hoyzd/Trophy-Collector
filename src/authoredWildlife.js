@@ -2,6 +2,7 @@ import {visitorGait,importedGaitDelay} from "./motion.js";
 // Original anatomical mesh and skin, reproducible by dev/authoredWildlife.mjs.
 import * as T from "../vendor/three.module.min.js";
 import {rigInstance,releaseSkin,groundRig,rollRig,limb} from "./rig.js";
+import {bindShotFrame} from "./v4ShotPose.js";
 import {crown} from "./anatomy.js";
 import {formation} from "./trophy.js";
 import {randomStream} from "./dna.js";
@@ -62,6 +63,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
  const names=bird?["HindL","HindR"]:["HindL","ForeL","HindR","ForeR"];
  const legs=names.map(n=>limb(joint,n)),ears=["EarL","EarR"].map(joint).filter(Boolean),wings=["WingL","WingR"].map(joint).filter(Boolean),mid=joint("NeckMid"),upper=joint("NeckUpper");
  const point=new T.Vector3(),torso={position:new T.Vector3(cfg.center[0]*length,cfg.center[1],cfg.center[2]),scale:new T.Vector3(cfg.radii[0]*length,cfg.radii[1],cfg.radii[2]*width)};
+ const shotFrame=bird?null:bindShotFrame(root,spine,torso);
  let crownRoot;
  if(!bird){
   root.updateMatrixWorld(true);
@@ -185,5 +187,5 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   for(const leg of contacts)trail.step(a,leg.foot.getWorldPosition(point),t);
  }
  root.updateMatrixWorld(true);
- return {root,head,neck,meshes:[mesh],torso,crownRoot,skinZone,fieldPose,collapse:rollRig,dispose(){if(disposed)return;disposed=true;for(const o of crownRoot?.children??[])o.geometry?.dispose();releaseSkin(mesh);root.removeFromParent();}};
+ return {root,head,neck,meshes:[mesh],torso,shotSpine:spine,shotFrame,crownRoot,skinZone,fieldPose,collapse:rollRig,dispose(){if(disposed)return;disposed=true;for(const o of crownRoot?.children??[])o.geometry?.dispose();releaseSkin(mesh);root.removeFromParent();}};
 }

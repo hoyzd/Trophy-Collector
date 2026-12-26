@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "../vendor/three.module.min.js";
-import {bindShotFrame,shotFrameMatrix,captureShotPose,restoreShotPose,validShotPose,shotRigLinks} from "../src/v4ShotPose.js";
+import {bindShotFrame,shotFrameMatrix,captureShotPose,restoreShotPose,validShotPose,shotRigLinks,recordShotPose} from "../src/v4ShotPose.js";
 import {validContact} from "../src/impact.js";
 function fixture(){
  const root=new T.Group(),spine=new T.Bone(),neck=new T.Bone();
@@ -48,7 +48,7 @@ test("shared rig replays require the exact saved model revision",()=>{
 });
 
 test("imported rig replays preserve their own named joints and animated torso frame",()=>{
- for(const rig of ["zebra-1","wildebeest-1","warthog-1","lion-1","cheetah-1"]){
+ for(const rig of ["zebra-1","wildebeest-1","warthog-1","lion-1","cheetah-1","okapi-1","giraffe-1","elk-1","moose-1","buffalo-2","bushpig-2","elephant-1"]){
   const m=fixture();m.bodyVersion=rig;m.shotSpine=m.spine;delete m.bone;
   const before=shotFrameMatrix(m);
   m.spine.position.y+=.2;m.neck.rotation.z=.4;
@@ -61,5 +61,26 @@ test("imported rig replays preserve their own named joints and animated torso fr
   assert.ok(restoreShotPose(m,JSON.parse(JSON.stringify(pose))));
   assert.ok(Math.abs(m.neck.rotation.z-.4)<.0001);
   assert.equal(shotRigLinks(m).length,1);
+ }
+});
+
+test("recorded interior stays in actor space after movement, unsupported revisions stay legacy",()=>{
+ const m=fixture();
+ m.bodyVersion="moose-1";
+ m.root.position.set(-27,4,6);
+ m.neck.rotation.y=.55;
+ const hit={inside:[.1,.01,-.05]};
+ const expected=m.root.worldToLocal(m.neck.localToWorld(new T.Vector3(...hit.inside)));
+ recordShotPose(m,m.neck,hit,27);
+ m.neck.rotation.y=-1;
+ m.root.position.x+=3;
+ assert.ok(expected.distanceTo(new T.Vector3(...hit.shotPose.interior))<1e-5);
+ const external={};
+ recordShotPose(m,m.neck,external,26);
+ assert.equal(external.shotPose.interior,undefined);
+ for(const bodyVersion of ["buffalo-1","bushpig-1","ostrich-1","ostrich-2","moose-2",undefined]){
+  const legacy={};m.bodyVersion=bodyVersion;
+  recordShotPose(m,m.neck,legacy,26);
+  assert.deepEqual(legacy,{});
  }
 });

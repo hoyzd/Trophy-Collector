@@ -1,0 +1,103 @@
+"""Real skinned raycasts, deterministic recovery and offline touch inspection."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+names = ["Elk", "Moose", "Okapi", "Giraffe", "Buffalo", "Bushpig", "Elephant"]
+out = Path(os.getenv("REPLAY_SHOTS", "/tmp/field-replay"))
+out.mkdir(exist_ok=True, parents=True)
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--enable-unsafe-swiftshader"])
+    page = browser.new_page(viewport={"width":844,"height":390}, has_touch=True, is_mobile=True)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(os.getenv("GAME_URL", "http://127.0.0.1:3000/"))
+    page.wait_for_function("!!navigator.serviceWorker.controller", timeout=120000)
+    print(page.evaluate("""async names=>{
+      const T=await import('./vendor/three.module.min.js');
+      const {fresh,restore,species,regions}=await import('./src/game.js');
+      const {plan,deploy,harvest}=await import('./src/free.js');
+      const {genetics}=await import('./src/genetics.js');
+      const {fieldBuilder}=await import('./src/wildlife.js');
+      const {recordShotPose,shotFrameMatrix}=await import('./src/v4ShotPose.js');
+      const {skinHit}=await import('./src/buck/field.js');
+      const state=fresh(),account=state.freeHunt,scene=new T.Scene();
+      const list=names.map(n=>species.find(s=>s.name===n)),build=await fieldBuilder(list);
+      for(const [i,spec] of list.entries()){
+        const c=regions.findIndex(group=>group.includes(spec));
+        const h=plan(state,c===6?'reserve':c,[],0);
+        if(!h||!deploy(account,h))throw Error('deployment '+spec.name);
+        const genes=genetics(spec,(i+1).toString().repeat(32),0,false,{sex:'Male',months:84});
+        const a=build(scene,spec,false,genes);
+        if(!a.shotFrame)throw Error('missing frame '+spec.name);
+        Object.assign(a,{genes,spec,shadow:new T.Group(),phase:.3,hurt:0,dir:1,impacts:[],zones:[]});
+        a.root.position.set(2,0,-18);a.root.rotation.y=.42;
+        for(const mode of ['walk','graze']){
+          a.mode=mode;a.velocity=mode==='walk'?.83:0;
+          for(let f=0;f<30;f++)a.fieldPose(a,.04,{step(){}},f*.04,x=>.03*x);
+          const frame=shotFrameMatrix(a);
+          const target=new T.Vector3(.29,0,0).applyMatrix4(frame);
+          const direction=new T.Vector3(.11,.02,-1).transformDirection(a.root.matrixWorld);
+          const ray=new T.Raycaster(target.clone().addScaledVector(direction,-23),direction);
+          const hit=ray.intersectObjects(a.meshes)[0];
+          if(!hit)throw Error('no surface '+spec.name);
+          const {part,path,point}=skinHit(a,hit,direction);
+          const impact={...path,path:[],point:point.toArray(),contact:a.root.worldToLocal(hit.point.clone()).toArray(),
+            direction:direction.transformDirection(a.root.matrixWorld.clone().invert()).toArray()};
+          for(let o=part;o!==a.root;o=o.parent)impact.path.unshift(o.parent.children.indexOf(o));
+          recordShotPose(a,part,impact,hit.distance);
+          const saved=impact.shotPose;
+          if(!saved?.interior||saved.rig!==a.bodyVersion)throw Error('no interior '+spec.name+' '+mode+' '+path.zone);
+          const inside=new T.Vector3(...saved.interior).sub(new T.Vector3(...impact.contact));
+          if(inside.normalize().dot(direction)<.9999)throw Error('ray drift '+spec.name);
+          a.impacts.push(impact);a.zones.push(path.zone);
+        }
+        if(JSON.stringify(a.impacts[0].shotPose.bones)===JSON.stringify(a.impacts[1].shotPose.bones))
+          throw Error('static rig '+spec.name);
+        const report=harvest(account,h,a,23);
+        if(!report||harvest(account,h,a,23))throw Error('recovery '+spec.name);
+        a.root.removeFromParent();a.dispose();
+      }
+      const raw=JSON.stringify(state);
+      if(JSON.stringify(restore(raw).freeHunt.harvests)!==JSON.stringify(account.harvests))throw Error('save drift');
+      localStorage['trophy.v2']=raw;
+      return account.harvests.map(r=>[r.bodyVersion,r.impacts[0].shotPose.bones.length,r.zones]);
+    }""", names), flush=True)
+    page.context.set_offline(True)
+    page.reload()
+    for i, name in enumerate(names):
+        page.evaluate("""async i=>{
+          const {restore}=await import('./src/game.js');
+          const {catalogue}=await import('./src/records.js');
+          const {examine}=await import('./src/examine.js');
+          const {savedBuilder}=await import('./src/wildlife.js');
+          const state=restore(localStorage['trophy.v2']);
+          const entry=catalogue(state).find(e=>e.key==='f'+i);
+          const builder=await savedBuilder(entry.spec,entry.r.bodyVersion,false);
+          window.review=examine(entry,()=>{},builder);
+          window.frames=entry.r.impacts;
+        }""", i)
+        for cmd, index in [("impact", 0), ("replay", 1), ("previous", 0)]:
+            page.tap(f'dialog [data-cmd="{cmd}"]')
+            expect(page.locator("dialog .details")).to_contain_text(f"Contact {index+1}/2")
+            page.evaluate("""index=>{
+              const model=review.model,hit=frames[index],root=model.root;
+              const part=hit.path.reduce((obj,j)=>obj.children[j],root);
+              const local=p=>root.worldToLocal(part.localToWorld(p));
+              const v=p=>root.position.clone().fromArray(p);
+              const close=(a,b)=>{if(a.distanceTo(b)>.0001)throw Error('pose drift '+a.distanceTo(b))};
+              close(local(v(hit.point)),v(hit.contact));
+              close(local(v(hit.inside)),v(hit.shotPose.interior));
+              const group=root.getObjectByName('Recorded X-ray');
+              if(!group.visible||group.children.length<35)throw Error('missing skeleton');
+              close(group.children.at(-1).position,v(hit.contact));
+            }""", index)
+            if index == 1:
+                page.screenshot(path=out/(name+".png"))
+        page.tap("dialog [data-cmd=fit]")
+        expect(page.locator("dialog canvas")).to_have_attribute("data-xray","normal")
+        page.tap("dialog [data-cmd=exit]")
+        page.wait_for_selector("dialog.examine",state="detached")
+        print(name, "offline two-pose inspection passed",flush=True)
+    assert not errors, errors
+    browser.close()
