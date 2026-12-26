@@ -91,3 +91,5 @@ Three real local mesh iterations from V3, using the existing approved eight-view
 
 ### wildlife-20261226-bank-support
 Verified on main 9bc6585 and the unchanged world renderer in #133. During the Phase 4 herd workload at a pool edge, a buffalo appeared unsupported even though its lowest animated vertex touched world.height. The seven expanded visitor terrains use a continuous function for grounding but display a 280-unit plane with 180 segments per axis. A downward Three.js ray at (-11.75, -22.5) in region index 1 meets the mesh at 2.220613 while the support function returns 2.873049. At (-15.35, -31.8) in region 6 the difference is 0.711983. Equivalent ray discrepancies reproduced in all seven profiles. Correct support against the existing triangles, preserve Ohio and campaign terrain, check modeled feet and existing cover. Phase 7 draft #124 uses a separate nonuniform expansion grid and stays independent.
+
+Fixed in 9afb80d and [verified in production](Development-Logs/2026-12-26-bank-support.md) at 67e0c03. This closes the mesh height discrepancy only. Multi-foot posture on steep slopes still needs review.
