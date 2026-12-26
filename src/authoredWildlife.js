@@ -1,3 +1,4 @@
+import {skinSupport} from "./skinSupport.js";
 import {visitorGait,importedGaitDelay} from "./motion.js";
 // Original anatomical mesh and skin, reproducible by dev/authoredWildlife.mjs.
 import * as T from "../vendor/three.module.min.js";
@@ -132,7 +133,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   if(!supports.length)throw Error("Missing planted foot surface");
   supportData={supports};supportCache.set(mesh.geometry,supportData);
  }
- const {supports}=supportData;
+ const {supports}=supportData,bodySupport=skinSupport(mesh);
  const rest=spine.position.y,neckRest=neck.position.clone();
  let phase=0,movement=0,feeding=0,bedding=0,alert=0,injury=0,disposed=false;
  function fieldPose(a,dt,trail,t,height){
@@ -191,7 +192,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
   // the full body in those modes. For locomotion check the actual soles.
   const lowPose=feeding>.1||bedding>.1;
   const sample=i=>{mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld);min=Math.min(min,point.y-height(point.x,point.z));};
-  if(lowPose){for(let i=0;i<mesh.geometry.attributes.position.count;i++)sample(i);}
+  if(lowPose)min=bodySupport(height);
   else for(const i of supports)sample(i);
   if(!Number.isFinite(min))throw Error("Invalid skin grounding");
   root.position.y-=min;root.updateMatrixWorld(true);
