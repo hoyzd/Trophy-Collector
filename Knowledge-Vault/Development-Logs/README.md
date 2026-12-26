@@ -17,3 +17,4 @@ Owner directed every new idea to be recorded in its category and all development
 - [2026-12-26 · Codex field animation and recorded contact checks](2026-12-26-field-replay.md)
 - [2026-12-26 · Codex buffalo and bushpig feeding support](2026-12-26-feeding-support.md)
 - [2026-12-26 · Contact history, compact controls and the second ostrich revision](2026-12-26-contact-history.md)
+- [2026-12-26 · Full skin grounding cost and accuracy](2026-12-26-pose-cost.md)
