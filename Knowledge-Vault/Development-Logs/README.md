@@ -13,3 +13,5 @@ Date, work item, branch, commit/PR, actual changes, tests run and results, visua
 
 ## 2026-12-23 · Canonical roadmap migration
 Owner directed every new idea to be recorded in its category and all development to follow committed vault requirements. Recovered 12-phase roadmap, 20-region milestone, original full 50-map concept table and candidate species, detailed approved customization and ecology/career backlog. Linked existing branch-specific source documents. Exact missing historical numbered ideas and eighth rarity tier definition remain recovery gaps; no runtime progress asserted.
+
+- [2026-12-26 · Codex field animation and recorded contact checks](2026-12-26-field-replay.md)

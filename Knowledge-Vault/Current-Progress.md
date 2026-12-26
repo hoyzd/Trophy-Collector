@@ -47,3 +47,6 @@ The no-cost Dall sheep CPU run 51430590623 completed successfully; artifact 1770
 
 ### Owner pause — 2026-12-23 20:53 UTC
 Carson directed Dot to stop Trophy Collector work for now. Dot's Phase 7 development and recurring schedule are paused, not complete. Existing isolated branches and [latest development ledger](https://github.com/hoyzd/Trophy-Collector/blob/phase7/development-ledger/PHASE7_DEVELOPMENT_LEDGER.md) retain verified checkpoints and outstanding held work. Do not resume Dot Phase 7 until Carson explicitly requests it. No release or other assistant's independent workflow changed by this pause.
+
+### Codex · 2026-12-26 · Phase 4/5
+[Field animation and replay](Development-Logs/2026-12-26-field-replay.md) tested in Chromium. Candidate 5cc1ea4 reuses actual grazing surfaces and adds seven recorded pose revisions with offline contact selection. Development integration 2af4de6 keeps the unfinished pilot separate. Release and device status require independent verification.
