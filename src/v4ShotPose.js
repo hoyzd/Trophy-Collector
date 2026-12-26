@@ -26,7 +26,7 @@ export const deerShotRig=rig=>["buck-1","mule-1","antelope-1"].includes(rig);
 // stay on the original inspection path, even if the species is supported now.
 const importedRigs=new Set([
  "zebra-1","wildebeest-1","warthog-1","lion-1","cheetah-1",
- "okapi-1","giraffe-1","elk-1","moose-1","elephant-1","buffalo-2","bushpig-2","ostrich-2"
+ "okapi-1","giraffe-1","elk-1","moose-1","elephant-1","buffalo-2","bushpig-2","ostrich-2","crocodile-2","hippo-1"
 ]);
 export const sharedShotRig=rig=>deerShotRig(rig)||importedRigs.has(rig);
 export function validShotPose(p){
@@ -40,6 +40,10 @@ export function validShotPose(p){
      Math.abs(r.slice(4).reduce((sum,x)=>sum+x*x,0)-1)>.002)return false;
   seen.add(r[0]);
  }
+ // The hippo clip has a segmented back. Its forward torso joint drives
+ // the classifier and must survive a round trip along with the jaw.
+ if(p.rig==="hippo-1")return seen.size===33&&seen.has("Body1_010")&&seen.has("HeadJaw_019");
+ if(p.rig==="crocodile-2")return seen.size===19&&seen.has("Spine")&&seen.has("Jaw");
  return seen.has("Spine");
 }
 export function captureShotPose(model,range,interior,rig=model.bodyVersion??"buck-1"){
@@ -67,9 +71,18 @@ export function restoreShotPose(model,p,rig=model.bodyVersion??"buck-1"){
  model.root.updateMatrixWorld(true);
  return true;
 }
-export function shotRigLinks(model){
+export function shotRigLinks(model,rig=model.bodyVersion){
  model.root.updateMatrixWorld(true);
- return bonesOf(model).filter(b=>b.parent?.isBone).map(b=>[
+ // Keep helper joints in the saved pose, but never draw lines from
+ // the feet to the animation origin, or present the tongue as a bone.
+ const visible=b=>{
+  if(rig==="hippo-1")return !/^(?:_rootJoint|Root_|Back_|[BF]FeetIK_|Tongue|Eye_)/.test(b.name);
+  // These controls run above the tail. Its visible curve follows
+  // offset points in each moving joint's local frame instead.
+  if(rig==="crocodile-2")return !["Tail","TailMid","Brush"].includes(b.name);
+  return true;
+ };
+ return bonesOf(model).filter(b=>b.parent?.isBone&&visible(b)).map(b=>[
   model.root.worldToLocal(b.parent.getWorldPosition(new T.Vector3())),
   model.root.worldToLocal(b.getWorldPosition(new T.Vector3()))
  ]);

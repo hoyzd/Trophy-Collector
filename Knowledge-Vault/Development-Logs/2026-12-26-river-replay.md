@@ -1,0 +1,8 @@
+# Crocodile and hippo replay · 2026-12-26
+
+Approved Phase 5 contact replay. Development 7324103c470c34384a7c837838df4c96369abf83, build 4.034540e79511. Isolated candidate from main 9bc6585, build 4.e447c881320c. No campaign pilot or changes to the arsenal, regions, model assets or licenses.
+
+- The classifier follows the animated spine on crocodile-2 and the forward torso on hippo-1. Their 19 and 33 joints are saved in the existing version 1 contact pose. Restore validates all joint names against the loaded revision before applying anything. No save rewrite or new rewards.
+- The inspection overlay follows the jaw joints and hides animation helpers. Review at 844 × 390 caught the tail controls sitting above the crocodile mesh. The revised curve uses local offsets along the moving tail. Checked the corrected render and open hippo jaw. The overlay is illustrative game geometry.
+- test/field_replay.py exercises actual skinned meshes and deterministic game contacts, recovery, duplicate rejection, serialization, offline reload and touch navigation. Both poses passed across ten species on development. The check compares 32 deformed vertices per mesh at each replay step to field samples kept outside the save. A separate foreleg contact stays surface-only. Initial two-species run also checked mixed, legacy and single records at 568 × 320. Targeted pose and asset tests passed on the candidate.
+- Chromium with software WebGL and emulated touch only. These are controlled encounters. No physical phone or hardware frame rate result. Other distinct rigs still require independent validation.

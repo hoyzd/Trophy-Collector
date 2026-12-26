@@ -17,3 +17,5 @@ See [detailed playtest and field requirements](Field-Playtest-Requirements.md).
 The [field replay checkpoint](../Development-Logs/2026-12-26-field-replay.md) covers grazing clearance and joint-based contact replay. New records for elk, moose, okapi, giraffe, elephant, buffalo and bushpig use the actor's animated game torso and its recorded pose. Older reports without that pose retain their previous impact view. The diagrams represent game hit volumes and recorded motion at contact. They cannot establish real anatomical accuracy or an unrecorded exit.
 
 [Contact history](../Development-Logs/2026-12-26-contact-history.md) includes the second ostrich revision and mixed records. Keep the original contact order when an injury predates pose capture. A missing pose must remain identifiable as a normal-model marker.
+
+[River wildlife replay](../Development-Logs/2026-12-26-river-replay.md) extends contact history to crocodile-2 and hippo-1. Save all joints needed to restore the animal, including hidden animation controls. Keep surface-only contacts distinct from recorded internal points.

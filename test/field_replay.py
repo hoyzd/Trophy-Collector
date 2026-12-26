@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
-names = ["Elk", "Moose", "Okapi", "Giraffe", "Buffalo", "Bushpig", "Elephant", "Ostrich"]
+names = ["Elk", "Moose", "Okapi", "Giraffe", "Buffalo", "Bushpig", "Elephant", "Ostrich", "Crocodile", "Hippo"]
 out = Path(os.getenv("REPLAY_SHOTS", "/tmp/field-replay"))
 out.mkdir(exist_ok=True, parents=True)
 with sync_playwright() as pw:
@@ -27,12 +27,13 @@ with sync_playwright() as pw:
         const c=regions.findIndex(group=>group.includes(spec));
         const h=plan(state,c===6?'reserve':c,[],0);
         if(!h||!deploy(account,h))throw Error('deployment '+spec.name);
-        const genes=genetics(spec,(i+1).toString().repeat(32),0,false,{sex:'Male',months:84});
+        const genes=genetics(spec,(i+1).toString(16).repeat(32),0,false,{sex:'Male',months:84});
         const a=build(scene,spec,false,genes);
         if(!a.shotFrame)throw Error('missing frame '+spec.name);
         Object.assign(a,{genes,spec,shadow:new T.Group(),phase:.3,hurt:0,dir:1,impacts:[],zones:[]});
         a.root.position.set(2,0,-18);a.root.rotation.y=.42;
-        for(const mode of ['walk','graze']){
+        const second={Crocodile:'bask',Hippo:'alert'}[spec.name]??'graze';
+        for(const mode of ['walk',second]){
           a.mode=mode;a.velocity=mode==='walk'?.83:0;
           for(let f=0;f<30;f++)a.fieldPose(a,.04,{step(){}},f*.04,x=>.03*x);
           const frame=shotFrameMatrix(a);
@@ -44,7 +45,7 @@ with sync_playwright() as pw:
           }
           // The folded feather surface can sit outside the torso. Verify
           // that contact independently, without widening the classifier.
-          const target=new T.Vector3(spec.name==="Ostrich"?.5:.29,0,0).applyMatrix4(frame);
+          const target=new T.Vector3(spec.name==="Ostrich"?.5:.29,spec.name==="Crocodile"?.45:0,0).applyMatrix4(frame);
           const direction=new T.Vector3(.11,.02,-1).transformDirection(a.root.matrixWorld);
           const ray=new T.Raycaster(target.clone().addScaledVector(direction,-23),direction);
           if(spec.name==="Ostrich"){
@@ -54,6 +55,14 @@ with sync_playwright() as pw:
             recordShotPose(a,surface.part,mark,edge.distance);
             if(!surface.part.name.startsWith("Wing")||!mark.shotPose||mark.shotPose.interior)
               throw Error("invented wing interior");
+          }
+          if(spec.name==="Crocodile"){
+            const limb=new T.Vector3(.29,.25,0).applyMatrix4(frame);
+            const edge=new T.Raycaster(limb.addScaledVector(direction,-23),direction).intersectObjects(a.meshes)[0];
+            const surface=skinHit(a,edge,direction),mark={...surface.path};
+            recordShotPose(a,surface.part,mark,edge.distance);
+            if(surface.part.name!=="ForeL"||mark.zone!=="Body"||!mark.shotPose||mark.shotPose.interior)
+              throw Error("invented foreleg interior");
           }
           const hit=ray.intersectObjects(a.meshes)[0];
           if(!hit)throw Error('no surface '+spec.name);
@@ -66,6 +75,17 @@ with sync_playwright() as pw:
           if(!saved?.interior||saved.rig!==a.bodyVersion)throw Error('no interior '+spec.name+' '+mode+' '+path.zone);
           const inside=new T.Vector3(...saved.interior).sub(new T.Vector3(...impact.contact));
           if(inside.normalize().dot(direction)<.9999)throw Error('ray drift '+spec.name);
+          // Compare deformed vertices after offline inspection, independently
+          // of the replay markers. These test samples never enter the save.
+          const samples=a.meshes.map(mesh=>{
+            const count=mesh.geometry.attributes.position.count;
+            return Array.from({length:32},(_,k)=>{
+              const j=Math.floor(k*count/32);
+              const p=mesh.getVertexPosition(j,new T.Vector3());
+              return [j,a.root.worldToLocal(mesh.localToWorld(p)).toArray()];
+            });
+          });
+          sessionStorage[a.bodyVersion+":"+a.impacts.length]=JSON.stringify(samples);
           a.impacts.push(impact);a.zones.push(path.zone);
         }
         if(JSON.stringify(a.impacts[0].shotPose.bones)===JSON.stringify(a.impacts[1].shotPose.bones))
@@ -104,6 +124,14 @@ with sync_playwright() as pw:
               const close=(a,b)=>{if(a.distanceTo(b)>.0001)throw Error('pose drift '+a.distanceTo(b))};
               close(local(v(hit.point)),v(hit.contact));
               close(local(v(hit.inside)),v(hit.shotPose.interior));
+              const samples=JSON.parse(sessionStorage[hit.shotPose.rig+":"+index]);
+              samples.forEach((points,k)=>{
+                const mesh=model.meshes[k];
+                for(const [j,p] of points){
+                  const q=mesh.getVertexPosition(j,root.position.clone());
+                  close(root.worldToLocal(mesh.localToWorld(q)),v(p));
+                }
+              });
               const group=root.getObjectByName('Recorded X-ray');
               if(!group.visible||group.children.length<35)throw Error('missing skeleton');
               close(group.children.at(-1).position,v(hit.contact));
