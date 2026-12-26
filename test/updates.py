@@ -1,4 +1,5 @@
 """Serve independent releases under a Pages subpath in disposable storage."""
+import json
 from functools import partial
 from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -168,10 +169,22 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     page.reload()
     page.locator("[data-action=atlasContinue]").tap()
     expect(page.locator(".atlasLaunch")).to_be_visible()
-    assert page.evaluate("localStorage['trophy.v2']")==saved
+    # A verified update flushes the restored profile. The e606d4f client
+    # predates exactly two supplies. Check every pre-existing value as well
+    # as the new defaults, independently of the game's migration code.
+    expected=json.loads(saved)
+    for account in (expected,expected["freeHunt"]):
+        for item in ("camera3","camera4"):
+            assert item not in account["stock"]
+            account["stock"][item]=0
+    migrated=page.evaluate("localStorage['trophy.v2']")
+    assert json.loads(migrated)==expected
+    page.reload()
+    expect(page.locator("#campBuild")).to_contain_text(updated)
+    assert page.evaluate("localStorage['trophy.v2']")==migrated
     assert page.evaluate("""async()=>{const {restore}=await import("./src/game.js");
       const raw=localStorage["trophy.v2"];return JSON.stringify(restore(raw))===raw}""")
     assert not errors,errors
-    print("Multi-window deferral, explicit activation, offline atlas and unchanged save passed")
+    print("Multi-window deferral, explicit activation, offline atlas, exact camera defaults and unchanged repeat load passed")
     browser.close()
     server.shutdown()

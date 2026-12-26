@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
-names = ["Elk", "Moose", "Okapi", "Giraffe", "Buffalo", "Bushpig", "Elephant"]
+names = ["Elk", "Moose", "Okapi", "Giraffe", "Buffalo", "Bushpig", "Elephant", "Ostrich"]
 out = Path(os.getenv("REPLAY_SHOTS", "/tmp/field-replay"))
 out.mkdir(exist_ok=True, parents=True)
 with sync_playwright() as pw:
@@ -36,9 +36,25 @@ with sync_playwright() as pw:
           a.mode=mode;a.velocity=mode==='walk'?.83:0;
           for(let f=0;f<30;f++)a.fieldPose(a,.04,{step(){}},f*.04,x=>.03*x);
           const frame=shotFrameMatrix(a);
-          const target=new T.Vector3(.29,0,0).applyMatrix4(frame);
+          if(spec.name==="Ostrich"){
+            if(a.bodyVersion!=="ostrich-2"||a.meshes[0].skeleton.bones.length!==14)throw Error('bird revision');
+            const center=new T.Vector3().applyMatrix4(frame);
+            if(mode==='walk')a.walkHeight=center.y;
+            else if(a.walkHeight-center.y<.15)throw Error('stationary bird classifier');
+          }
+          // The folded feather surface can sit outside the torso. Verify
+          // that contact independently, without widening the classifier.
+          const target=new T.Vector3(spec.name==="Ostrich"?.5:.29,0,0).applyMatrix4(frame);
           const direction=new T.Vector3(.11,.02,-1).transformDirection(a.root.matrixWorld);
           const ray=new T.Raycaster(target.clone().addScaledVector(direction,-23),direction);
+          if(spec.name==="Ostrich"){
+            const wing=new T.Vector3(.04,0,0).applyMatrix4(frame);
+            const edge=new T.Raycaster(wing.addScaledVector(direction,-23),direction).intersectObjects(a.meshes)[0];
+            const surface=skinHit(a,edge,direction),mark={...surface.path};
+            recordShotPose(a,surface.part,mark,edge.distance);
+            if(!surface.part.name.startsWith("Wing")||!mark.shotPose||mark.shotPose.interior)
+              throw Error("invented wing interior");
+          }
           const hit=ray.intersectObjects(a.meshes)[0];
           if(!hit)throw Error('no surface '+spec.name);
           const {part,path,point}=skinHit(a,hit,direction);
@@ -110,5 +126,62 @@ with sync_playwright() as pw:
         page.tap("dialog [data-cmd=exit]")
         page.wait_for_selector("dialog.examine",state="detached")
         print(name, "offline two-pose inspection passed",flush=True)
+    # Carry an older injury into a recorded recovery. Use the same real
+    # contacts and archive loader as above, with only the older fields.
+    original = page.evaluate("localStorage['trophy.v2']")
+    page.set_viewport_size({"width":568,"height":320})
+    for variant in ("mixed", "legacy", "single"):
+        page.evaluate("""async variant=>{
+          const {restore}=await import('./src/game.js');
+          const {catalogue}=await import('./src/records.js');
+          const {examine}=await import('./src/examine.js');
+          const {savedBuilder}=await import('./src/wildlife.js');
+          const state=JSON.parse(localStorage['trophy.v2']);
+          const r=state.freeHunt.harvests[0];
+          if(variant==='single'){r.impacts.pop();r.zones.pop()}
+          else {
+            delete r.impacts[0].shotPose;
+            if(variant==='legacy')delete r.impacts[1].shotPose;
+          }
+          const entry=catalogue(restore(JSON.stringify(state))).find(e=>e.key==='f0');
+          if(JSON.stringify(entry.r.impacts)!==JSON.stringify(r.impacts))throw Error('restore drift');
+          const builder=await savedBuilder(entry.spec,entry.r.bodyVersion,false);
+          window.review=examine(entry,()=>{},builder);
+        }""",variant)
+        details = page.locator("dialog .details")
+        if variant=="single":
+            expect(page.locator("dialog [data-cmd=replay], dialog [data-cmd=previous]")).to_have_count(0)
+            page.tap("dialog [data-cmd=impact]")
+            expect(details).to_contain_text("Recorded pose · Contact 1/1")
+        elif variant=="legacy":
+            expect(page.locator("dialog [data-cmd=impact]")).to_have_text("Impact")
+            for n in (1,2):
+                page.tap("dialog [data-cmd=replay]")
+                expect(details).to_contain_text(f"Contact {n}/2")
+                expect(details).to_contain_text("Original pose unavailable")
+        else:
+            for cmd,n in (("impact",1),("replay",2),("previous",1),("previous",2),("replay",1)):
+                page.tap(f"dialog [data-cmd={cmd}]")
+                expect(details).to_contain_text(f"Contact {n}/2")
+                expect(details).to_contain_text("Recorded pose" if n==2 else "Original pose unavailable")
+                assert page.evaluate("review.model.root.getObjectByName('Recorded X-ray').visible") == (n==2)
+                assert page.locator("dialog").evaluate("d=>d.scrollWidth<=d.clientWidth+2")
+                assert page.locator("dialog .notes").evaluate("""panel=>{
+                  const box=panel.getBoundingClientRect();
+                  return panel.scrollTop===0 &&
+                    [...panel.querySelectorAll('.contact-tools button,.details')].every(node=>{
+                      const r=node.getBoundingClientRect();
+                      return r.top>=box.top && r.bottom<=box.bottom && r.width>0 &&
+                        r.left>=box.left && r.right<=box.right && node.scrollWidth<=node.clientWidth+1;
+                    });
+                }"""),(cmd,n)
+                if cmd=="impact":
+                    page.screenshot(path=out/"mixed-marker.png")
+            page.tap("dialog [data-cmd=fit]")
+            expect(details).not_to_contain_text("Contact")
+        page.tap("dialog [data-cmd=exit]")
+        page.wait_for_selector("dialog.examine",state="detached")
+        assert page.evaluate("localStorage['trophy.v2']")==original
+        print(variant,"offline record passed",flush=True)
     assert not errors, errors
     browser.close()
