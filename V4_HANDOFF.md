@@ -1,3 +1,7 @@
+# Codex · 2026-12-26 · Phase 4 bank stance candidate
+
+Development d2d4988985ee3e610b819e05a346372d281cc7dc (4.13d5a74653ac) follows bug record 91a0f96. Production 67e0c03. See [stance evidence](Knowledge-Vault/Development-Logs/2026-12-26-bank-stance.md) for sources, tests and scope. Save and model formats unchanged. Check pending development suite and browser tests, validate a narrow candidate from main without the campaign pilot, then verify both workflows and live payloads. No scheduling changes.
+
 # Codex · 2026-12-26 · Replay and regional bank support verified
 
 Refresh main AGENTS.md, the required vault notes, branch heads and active workers before any new task. Development sync ad1b1b9e1ccd34157d248df07bf024ab18af5acf, build 4.5d88df9da503. Production 67e0c03079a1e0ed556bd5e5336d76a43cc23c60, build 4.8d386f4535b8. Keep the campaign pilot off main. Preserve separate Phase 6 and Dot work and the interrupted leopard worktree.

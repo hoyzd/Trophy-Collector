@@ -80,3 +80,6 @@ Phase 5 in progress. [Crocodile and hippo replay](Development-Logs/2026-12-26-ri
 
 ### 2026-12-26 · Phase 4 ground contact verified
 [Regional terrain support](Development-Logs/2026-12-26-bank-support.md) shipped in [#134](https://github.com/hoyzd/Trophy-Collector/pull/134), main 67e0c03, build 4.8d386f4535b8. Both production workflows succeeded. Verified all 190 files, offline Ohio setup and 96 animated ground samples. All 18 public render samples matched candidate. Software Chromium only. Steep slope posture and remaining rig coverage keep Phases 4 and 5 open.
+
+### 2026-12-26 · Phase 4 bank posture
+[Individual foot placement](Development-Logs/2026-12-26-bank-stance.md) at d2d4988 passed three rig regressions and a controlled Chromium run with 160 foot measurements across 24 animals. Wider terrain and wildlife coverage remains open.
