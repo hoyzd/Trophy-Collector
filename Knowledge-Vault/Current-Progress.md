@@ -53,3 +53,9 @@ Carson directed Dot to stop Trophy Collector work for now. Dot's Phase 7 develop
 
 ### Codex · 2026-12-26 · Feeding and drinking
 [Buffalo and bushpig correction](Development-Logs/2026-12-26-feeding-support.md) on expansion-v2 373c678, production candidate c77e964. Browser-tested with 864 new frames and offline pose replay. See the branch handoff for release status. Other wildlife and both phases remain subject to separate checks.
+
+### Production verification · 2026-12-26
+[Recorded pose replay](Development-Logs/2026-12-26-field-replay.md) deployed in 7726e04. [Feeding and drinking](Development-Logs/2026-12-26-feeding-support.md) deployed in f1577f6. Both releases matched all 189 published payloads and reopened Ohio setup offline. Seven paired inspections passed on the latter live release with emulated touch. Additional rigs and physical device testing remain open. Development sync 21f2f72 includes the c2f4a59 legacy upgrade test correction.
+
+### Codex · 2026-12-26 · Contact history
+[Phase 5 replay](Development-Logs/2026-12-26-contact-history.md) tested on development in 0338522 and ead94a9. Mixed saves keep older contact markers and newer pose data in order. Current ostrich-2 adds a separate recorded bird pose. Device testing and other rigs remain open.

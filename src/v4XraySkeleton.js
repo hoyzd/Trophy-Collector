@@ -37,6 +37,22 @@ export function xraySkeleton(model,frame,group,rig="buck-1"){
  }else{
   for(const [a,b] of shotRigLinks(model)){link(a,b,.012);ball(a,.016);}
  }
+ if(rig==="ostrich-2"){
+  // Follow the articulated neck, wing and two-toed foot transforms from
+  // the second revision. Offsets are in that mesh's local bind units.
+  const at=(name,x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(root.getObjectByName(name).matrixWorld).applyMatrix4(inverse);
+  const skull=at("Head",.027,.01,0);
+  ball(skull,.051);
+  link(skull,at("Head",.242,-.015,0),.022);
+  for(const side of [-1,1]){
+   const suffix=side===1?"L":"R",foot="Hind"+suffix+"Foot",wing="Wing"+suffix;
+   const toe=at(foot,.01,-.031,0);
+   link(at(foot,0,0,0),toe,.015);
+   link(toe,at(foot,.205,-.043,.008*side),.013);
+   link(toe,at(foot,.134,-.04,.074*side),.009);
+   curve([at(wing,0,0,0),at(wing,-.14,.025,side*.042),at(wing,-.32,-.04,side*.025)],.009);
+  }
+ }
  // Stylized vertebrae and ribs in the same virtual torso frame.
  const spine=Array.from({length:11},(_,i)=>point(-.79+i*.15,.61+.06*Math.sin(i*.34),0));
  for(let i=0;i<spine.length;i++){ball(spine[i],.018);if(i)link(spine[i-1],spine[i],.011)}

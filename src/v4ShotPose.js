@@ -26,7 +26,7 @@ export const deerShotRig=rig=>["buck-1","mule-1","antelope-1"].includes(rig);
 // stay on the original inspection path, even if the species is supported now.
 const importedRigs=new Set([
  "zebra-1","wildebeest-1","warthog-1","lion-1","cheetah-1",
- "okapi-1","giraffe-1","elk-1","moose-1","elephant-1","buffalo-2","bushpig-2"
+ "okapi-1","giraffe-1","elk-1","moose-1","elephant-1","buffalo-2","bushpig-2","ostrich-2"
 ]);
 export const sharedShotRig=rig=>deerShotRig(rig)||importedRigs.has(rig);
 export function validShotPose(p){

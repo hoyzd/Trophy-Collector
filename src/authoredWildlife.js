@@ -63,7 +63,7 @@ export function authoredWildlife(asset,scene,spec,boss,g){
  const names=bird?["HindL","HindR"]:["HindL","ForeL","HindR","ForeR"];
  const legs=names.map(n=>limb(joint,n,!bird)),ears=["EarL","EarR"].map(joint).filter(Boolean),wings=["WingL","WingR"].map(joint).filter(Boolean),mid=joint("NeckMid"),upper=joint("NeckUpper");
  const point=new T.Vector3(),torso={position:new T.Vector3(cfg.center[0]*length,cfg.center[1],cfg.center[2]),scale:new T.Vector3(cfg.radii[0]*length,cfg.radii[1],cfg.radii[2]*width)};
- const shotFrame=bird?null:bindShotFrame(root,spine,torso);
+ const shotFrame=bindShotFrame(root,spine,torso);
  let crownRoot;
  if(!bird){
   root.updateMatrixWorld(true);

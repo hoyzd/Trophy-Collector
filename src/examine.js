@@ -35,7 +35,7 @@ function analysis(view,hits){
     const dir=interior?interior.clone().sub(start).normalize():new T.Vector3(...hit.direction);
     const dot=new T.Mesh(new T.SphereGeometry(.031),new T.MeshBasicMaterial({color:0xffdb7d,depthTest:false,transparent:true}));
     dot.position.copy(start);dot.renderOrder=5;group.add(dot);
-    const line=new T.Line(new T.BufferGeometry().setFromPoints([start.clone().addScaledVector(dir,-.23),interior??start.clone().addScaledVector(dir,.41)]),
+    const line=new T.Line(new T.BufferGeometry().setFromPoints([start.clone().addScaledVector(dir,-.23),interior??start]),
       new T.LineBasicMaterial({color:0xffebb7,depthTest:false,transparent:true}));
     line.renderOrder=4;group.add(line);
   }
@@ -45,6 +45,7 @@ function analysis(view,hits){
 export function examine(entry,save,build,summary,entries=[]){
   const {r,g,spec,boss,profile}=entry;
   const dialog=document.createElement("dialog");
+  const frames=contactReplay(r);
   const tier=boss||r.legend?4:trophyTier(entry);
   const exceptional=tier>=3;
   const place=profile?locations[profile.site]:r.c===7 ? locations[r.site] : chapters[r.c??hunts[r.n]?.c??6];
@@ -61,7 +62,7 @@ export function examine(entry,save,build,summary,entries=[]){
     <h2></h2><div class="subtitle"></div>
     <div class="earnings"></div>
     <div class="tools"><button data-cmd="fit">Full view</button>
-    <button data-cmd="measure">${profile?(isFox(r.rig)?"Brush":"Scar"):"Measure"}</button><button data-cmd="impact">Impact</button>${!profile&&!r.side&&contactReplay(r).length?'<button data-cmd="replay">Contact replay</button>':""}</div>
+    <button data-cmd="measure">${profile?(isFox(r.rig)?"Brush":"Scar"):"Measure"}</button><button data-cmd="impact">Impact</button>${!profile&&!r.side&&frames.length?'<button data-cmd="replay">Contact replay</button>':""}</div>
     <div class="details"></div><dl class="facts"></dl>
     <label>Trophy name<input maxlength="40" placeholder="Name this find"></label>
     <label class="caption"><input type="checkbox"> Include name and ${profile?"weight":"score"} in photo</label>
@@ -125,7 +126,7 @@ export function examine(entry,save,build,summary,entries=[]){
   if(r.date)fact("Date",new Date(r.date).toLocaleDateString());
   const view=studio($(".stage"),spec,g,boss,r.side,build);
   const model=view.model;
-  const xray=!profile&&!r.side?xrayViewer(view,r,spec):null;
+  const xray=!profile&&!r.side?xrayViewer(view,r):null;
   if(xray){
     dialog.classList.add("harvest-layout");
     const info=document.createElement("section");info.className="harvest-info";
@@ -143,7 +144,18 @@ export function examine(entry,save,build,summary,entries=[]){
     shot.append(zone,range);label.after(shot);
     $("[data-cmd=fit]").textContent="Normal";
     $("[data-cmd=impact]").textContent="X-ray";
-    const replay=$("[data-cmd=replay]");if(replay){replay.textContent="Next contact";const previous=document.createElement("button");previous.dataset.cmd="previous";previous.textContent="Previous";replay.before(previous);}
+    $(".tools").classList.add("contact-tools");
+    const replay=$("[data-cmd=replay]");
+    if(frames.length<2)replay?.remove();
+    else if(replay){
+      replay.textContent="Next";
+      replay.setAttribute("aria-label","Next contact");
+      const previous=document.createElement("button");
+      previous.dataset.cmd="previous";
+      previous.textContent="Previous";
+      previous.setAttribute("aria-label","Previous contact");
+      replay.before(previous);
+    }
   }
   const overlay=profile?new T.Mesh(new T.SphereGeometry(.018,12,10),
     new T.MeshBasicMaterial({color:0xffca4a})):r.impacts?.length?analysis(view,r.impacts):null;
@@ -155,11 +167,13 @@ export function examine(entry,save,build,summary,entries=[]){
   const details=$(".details");
   const metric=r.side?r.metrics:g.metrics;
   function showFacts(){
+    dialog.classList.remove("viewing-contact");
     details.textContent=profile?profile.detail:g.version===2?
       "ID "+g.seed.slice(0,8)+" · "+Math.round(g.maturity*100)+"% mature · "+trophyRarity({g:{tier:g.potential}})+" potential":
       "Legacy report · original saved traits";
   }
   function measure(){
+    dialog.classList.remove("viewing-contact");
     xray?.hide();
     if(overlay)overlay.visible=false;
     if(profile){
@@ -201,27 +215,41 @@ export function examine(entry,save,build,summary,entries=[]){
     });
     details.append(list);
   }
-  const frames=contactReplay(r);let replayIndex=-1;
-  function showContact(){
-    if(xray){if(overlay)overlay.visible=false;details.textContent=(xray.active?xray.next():xray.show())??"Recorded pose unavailable";return;}
+  // One cursor over the original record, including older injuries carried
+  // across an update. Only a compatible joint snapshot can drive X-ray.
+  let replayIndex=-1;
+  function showContact(step=1){
     if(!frames.length||!overlay)return;
-    replayIndex=(replayIndex+1)%frames.length;
-    const frame=frames[replayIndex];view.reset();overlay.visible=true;
-    for(const [i,o] of overlay.children.entries())o.visible=i<volumes.length||Math.floor((i-volumes.length)/2)===frame.index;
+    if(xray)dialog.classList.add("viewing-contact");
+    if(replayIndex<0)replayIndex=step<0?frames.length-1:0;
+    else replayIndex=(replayIndex+step+frames.length)%frames.length;
+    const frame=frames[replayIndex];
+    overlay.visible=false;
+    const recorded=xray?.show(frame.index);
+    if(recorded){
+      details.textContent=recorded;
+      return;
+    }
+    view.reset();
+    overlay.visible=true;
+    for(const [i,o] of overlay.children.entries()){
+      o.visible=i<volumes.length ? !xray : Math.floor((i-volumes.length)/2)===frame.index;
+    }
     const marker=overlay.children[volumes.length+frame.index*2];
-    if(marker)view.centerOn(marker,2.2);else view.draw();
-    details.textContent="Recorded impact "+(replayIndex+1)+" / "+frames.length+" · "+frame.zone+" · Next contact: tap replay again. Not a recorded video.";
+    if(xray)view.frame(.36,.12,undefined,1);
+    else if(marker)view.centerOn(marker,2.2);else view.draw();
+    details.textContent="Contact "+(frame.index+1)+"/"+r.impacts.length+" · "+frame.zone+" · Saved marker · Original pose unavailable.";
   }
   const resetOverlay=()=>{if(overlay)for(const o of overlay.children)o.visible=true;replayIndex=-1;};
   const handlers={
     replay:showContact,
-    previous:()=>{if(xray){if(overlay)overlay.visible=false;details.textContent=xray.previous()??"Recorded pose unavailable";}},
+    previous:()=>showContact(-1),
     exit:()=>dialog.close(),
-    fit:()=>{xray?.hide();resetOverlay();if(overlay)overlay.visible=false;view.reset();showFacts()},
+    fit:()=>{xray?.hide();if(overlay)overlay.visible=false;view.reset();showFacts()},
     measure,
     impact:()=>{
-      resetOverlay();view.reset();
-      if(xray){if(overlay)overlay.visible=false;details.textContent=xray.show()??"Recorded pose unavailable";return;}
+      view.reset();
+      if(xray){showContact();return;}
       if(profile){
         overlay.visible=true;
         view.frame(0,.05,overlay.position,1.65);
@@ -238,10 +266,11 @@ export function examine(entry,save,build,summary,entries=[]){
   };
   for(const b of dialog.querySelectorAll("button")){
     b.onclick=()=>{
-      if(b.dataset.cmd!=="replay")resetOverlay();
+      if(["fit","impact","measure"].includes(b.dataset.cmd))resetOverlay();
       handlers[b.dataset.cmd]();
-      if(["fit","impact","measure"].includes(b.dataset.cmd)){
-        for(const tab of $(".tools").children)tab.setAttribute("aria-pressed",tab===b);
+      if(["fit","impact","measure","previous","replay"].includes(b.dataset.cmd)){
+        const selected=xray&&["previous","replay"].includes(b.dataset.cmd)?$("[data-cmd=impact]"):b;
+        for(const tab of $(".tools").children)tab.setAttribute("aria-pressed",tab===selected);
         $(".notes").scrollTop=0;
       }
     };

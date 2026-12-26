@@ -18,17 +18,17 @@ function contactTexture(){
  map.colorSpace=T.SRGBColorSpace;
  return map;
 }
-export function xrayViewer(view,report,spec){
+export function xrayViewer(view,report){
  const model=view.model,root=model.root;
  const rig=report.bodyVersion;
  if(!sharedShotRig(rig)||!model.shotFrame||!model.meshes?.length)return null;
- const frames=(report.impacts??[]).flatMap((h,i)=>validShotPose(h.shotPose)&&h.shotPose.rig===rig?[{hit:h,index:i}]:[]);
+ if(!report.impacts?.some(h=>validShotPose(h.shotPose)&&h.shotPose.rig===rig))return null;
  const normal=captureShotPose(model,1,null,rig);
- if(!frames.length||!normal)return null;
+ if(!normal)return null;
  const originals=model.meshes.map(m=>[m,m.material]);
  const skin=new T.MeshBasicMaterial({color:0xa8d5dd,transparent:true,opacity:.17,depthWrite:false,side:T.DoubleSide});
  const group=new T.Group();group.name="Recorded X-ray";root.add(group);group.visible=false;
- let index=0,active=false,marker;
+ let active=false,marker;
  function clear(){
   for(const o of [...group.children]){
    group.remove(o);o.geometry?.dispose();o.material?.dispose();
@@ -48,13 +48,13 @@ export function xrayViewer(view,report,spec){
   const object=segments?new T.LineSegments(geometry,material):new T.Line(geometry,material);
   object.renderOrder=8;group.add(object);
  }
- function show(next=index){
-  const chosen=(next+frames.length)%frames.length,{hit,index:original}=frames[chosen];
+ function show(original){
+  const hit=report.impacts[original];
   if(!restoreShotPose(model,hit.shotPose,rig)){hide();return null}
   const frame=shotFrameMatrix(model);
   if(!frame){hide();return null}
   const entering=!active;
-  index=chosen;active=true;clear();group.visible=true;
+  active=true;clear();group.visible=true;
   view.canvas.dataset.xray="active";
   for(const [m] of originals)m.material=skin;
   view.canvas.dataset.xrayBones=String(xraySkeleton(model,frame,group,rig));
@@ -89,6 +89,5 @@ export function xrayViewer(view,report,spec){
    (hit.shotPose.interior?" · Recorded internal point":" · Surface contact only")+
    " · Virtual hit zones; no reconstructed exit.";
  }
- return {show,next:()=>show(index+1),previous:()=>show(index-1),hide,
-  get active(){return active},dispose(){hide();clear();group.removeFromParent();marker?.dispose();skin.dispose()}};
+ return {show,hide,dispose(){hide();clear();group.removeFromParent();marker?.dispose();skin.dispose()}};
 }
