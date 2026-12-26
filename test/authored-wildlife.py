@@ -2,7 +2,7 @@
 from pathlib import Path
 import hashlib, json, math, os, struct
 from playwright.sync_api import sync_playwright
-out=Path("candidate-review")
+out=Path(os.getenv("WILDLIFE_REVIEW","candidate-review"))
 out.mkdir(exist_ok=True)
 name=os.environ.get("SPECIES","Buffalo")
 # Regenerate for comparison only. The browser must exercise the committed
@@ -54,11 +54,11 @@ assert all(fingerprint[key]==manifest[0][key] for key in ("species","sha256","by
 (out/(name.lower()+"-asset.json")).write_text(json.dumps(fingerprint,indent=2))
 shutil.copyfile(candidate,out/(name.lower()+"-refined.glb"))
 with sync_playwright() as p:
-    browser=p.chromium.launch(args=["--enable-unsafe-swiftshader"])
+    browser=p.chromium.launch(executable_path=os.getenv("CHROMIUM"),args=["--enable-unsafe-swiftshader"])
     page=browser.new_page(viewport={"width":1280,"height":1080},device_scale_factor=1,service_workers="block")
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
-    page.goto("http://127.0.0.1:3000/style.css")
+    page.goto(os.getenv("GAME_URL","http://127.0.0.1:3000/").rstrip("/")+"/style.css")
     report=page.evaluate("""async name=>{
       const T=await import('/vendor/three.module.min.js');
       const {species,regions,fresh,restore}=await import('/src/game.js');
@@ -163,6 +163,44 @@ with sync_playwright() as p:
       const up=grazer.head.getWorldPosition(new T.Vector3()).y/transitionGenes.unit;
       if(up<down+.15)throw Error("Grazing scan does not raise head");
       grazer.dispose();rows.push({label:"Moving grazing and scan",footRange:max-min,contacts:trailPoints.length,down,up});
+      if(name!=="Ostrich"){
+        // Measure the deformed hoof and muzzle surfaces, not the root.
+        // A low overall minimum alone passes even when standing on the nose.
+        for(const [seed,sex,months,slope] of [["5","Male",84,0],["8","Female",60,.055],["1","Male",16,-.04]]){
+          const genes=genetics(spec,seed.repeat(32),0,false,{sex,months});
+          const actor=build(new T.Scene(),spec,false,genes),mesh=actor.meshes[0];
+          const ground=(x,z)=>x*slope+z*slope*.45;
+          const pos=mesh.geometry.attributes.position,soles=[],snout=[];
+          for(let j=0;j<pos.count;j++){
+            if(pos.getY(j)<.125)soles.push(j);
+            if(pos.getX(j)>(name==="Buffalo"?1:.9))snout.push(j);
+          }
+          const height=indices=>{
+            let low=Infinity;
+            for(const j of indices){
+              mesh.getVertexPosition(j,point).applyMatrix4(mesh.matrixWorld);
+              low=Math.min(low,(point.y-ground(point.x,point.z))/genes.unit);
+            }
+            return low;
+          };
+          Object.assign(actor,{spec,genes,phase:.3,hurt:0,impacts:[],dir:1});
+          let clock=0,worstSupport=0,worstReach=0,worstFold=0;
+          for(const mode of ["feed","drink","graze","alert"]){
+            Object.assign(actor,{mode,velocity:mode==="graze"?.28:0});
+            for(let i=0;i<36;i++){
+              actor.fieldPose(actor,.05,null,clock+=.05,ground);
+              mesh.skeleton.update();
+              worstSupport=Math.max(worstSupport,Math.abs(height(soles)));
+              if(i>=28&&mode!=="alert")worstReach=Math.max(worstReach,height(snout));
+              if(mode==="feed"||mode==="drink")for(const b of mesh.skeleton.bones)
+                if(b.name.endsWith("Knee"))worstFold=Math.max(worstFold,Math.abs(b.rotation.z));
+            }
+          }
+          const result={label:"Feeding support",sex,months,slope,worstSupport,worstReach,worstFold};
+          if(!(worstSupport<.035&&worstReach<.08&&worstFold<.55))throw Error(JSON.stringify(result));
+          rows.push(result);actor.dispose();
+        }
+      }
       // Multiple animals share immutable geometry, not bone or pigment state.
       const herdScene=new T.Scene(),firstGenes=genetics(spec,"11".repeat(16),0,false,{sex:"Male",months:84}),secondGenes=genetics(spec,"22".repeat(16),0,false,{sex:"Female",months:72});
       firstGenes.coat="Natural";secondGenes.coat="Albino";

@@ -10,3 +10,6 @@ Historical explicit quality rejection (Dec 21): buffalo-1, leopard-1, crocodile-
 
 ## Pronghorn visual benchmark — owner approved 2026-12-23
 Use the existing Ohio whitetail as the fidelity benchmark for the [open pronghorn correction](../Known-Bugs.md#wildlife-20261223-pronghorn-model). Reference the actual [approved whitetail study and model documentation](../../WILDLIFE.md) and [in-engine comparison plates](../../docs/whitetail/README.md), including face, side, front, rear, quarter, field and harvest views. Produce like-for-like comparisons rather than copying deer anatomy; retain distinct pronghorn morphology, horn sheath genetics and age/sex/coat variation. Review close and normal hunting distance, under comparable lighting and framing, with natural full-sequence movement. A numerical pass is necessary but not sufficient. Prioritize a better legally usable source or genuine source refinement if the existing donor cannot meet that standard. Keep old rejected assets out of production.
+
+### Phase 4 · 2026-12-26
+[Feeding support evidence](../Development-Logs/2026-12-26-feeding-support.md) covers the existing buffalo and bushpig second revisions. Validate hoof and muzzle positions separately on the moving skin. A body minimum alone missed a pose supported by the muzzle.

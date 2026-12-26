@@ -50,3 +50,6 @@ Carson directed Dot to stop Trophy Collector work for now. Dot's Phase 7 develop
 
 ### Codex · 2026-12-26 · Phase 4/5
 [Field animation and replay](Development-Logs/2026-12-26-field-replay.md) tested in Chromium. Candidate 5cc1ea4 reuses actual grazing surfaces and adds seven recorded pose revisions with offline contact selection. Development integration 2af4de6 keeps the unfinished pilot separate. Release and device status require independent verification.
+
+### Codex · 2026-12-26 · Feeding and drinking
+[Buffalo and bushpig correction](Development-Logs/2026-12-26-feeding-support.md) on expansion-v2 373c678, production candidate c77e964. Browser-tested with 864 new frames and offline pose replay. See the branch handoff for release status. Other wildlife and both phases remain subject to separate checks.
