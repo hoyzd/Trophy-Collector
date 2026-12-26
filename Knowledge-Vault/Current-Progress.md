@@ -68,3 +68,6 @@ Carson directed Dot to stop Trophy Collector work for now. Dot's Phase 7 develop
 
 ### Verified production · 2026-12-26 · Low pose performance
 [Release #132](Development-Logs/2026-12-26-pose-cost.md) deployed and verified on 9bc6585 (4.50301b622134). Browser setup timed out waiting for the worker after the first publication. Independent live verification and the unchanged GitHub retry passed, with all 190 assets matched again after the retry. Development sync bfa6035. Monitoring the intermittent timeout remains appropriate. No physical phone test. Phase 4/5 remain in progress.
+
+### 2026-12-26 · Recorded river wildlife poses
+Phase 5 in progress. [Crocodile and hippo replay](Development-Logs/2026-12-26-river-replay.md) implemented on expansion-v2 at 7324103. The ten-species offline replay fixture passed the two-pose checks. Older trophies keep their original markers. Other rigs and Phase 4 habitat validation remain open.
