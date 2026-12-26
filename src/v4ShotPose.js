@@ -22,7 +22,13 @@ function bonesOf(model){
  return bones;
 }
 export const deerShotRig=rig=>["buck-1","mule-1","antelope-1"].includes(rig);
-export const sharedShotRig=rig=>deerShotRig(rig)||["zebra-1","wildebeest-1","warthog-1","lion-1","cheetah-1"].includes(rig);
+// Explicit model revisions only. Archived contacts with no recorded pose
+// stay on the original inspection path, even if the species is supported now.
+const importedRigs=new Set([
+ "zebra-1","wildebeest-1","warthog-1","lion-1","cheetah-1",
+ "okapi-1","giraffe-1","elk-1","moose-1","elephant-1","buffalo-2","bushpig-2"
+]);
+export const sharedShotRig=rig=>deerShotRig(rig)||importedRigs.has(rig);
 export function validShotPose(p){
  if(!p||p.version!==1||!sharedShotRig(p.rig)||!Array.isArray(p.bones)||p.bones.length<1||p.bones.length>48||
     !finite(p.range,900)||p.range<=0||(p.interior!==undefined&&!vec(p.interior,10))||
@@ -40,6 +46,15 @@ export function captureShotPose(model,range,interior,rig=model.bodyVersion??"buc
  const bones=bonesOf(model).map(b=>[b.name,...b.position.toArray().map(rounded),...b.quaternion.toArray().map(rounded)]);
  const p={version:1,rig,range:rounded(range),bones,...(interior?{interior:interior.toArray().map(rounded)}:{})};
  return validShotPose(p)?p:null;
+}
+// The classifier stores the internal point relative to the hit joint.
+// Freeze it in the same actor-local coordinates as the surface contact
+// before any subsequent animation, collapse or travel can move that joint.
+export function recordShotPose(model,part,impact,range){
+ if(!sharedShotRig(model.bodyVersion)||!model.shotFrame)return;
+ const inside=impact.inside?model.root.worldToLocal(part.localToWorld(new T.Vector3(...impact.inside))):null;
+ const pose=captureShotPose(model,range,inside);
+ if(pose)impact.shotPose=pose;
 }
 export function restoreShotPose(model,p,rig=model.bodyVersion??"buck-1"){
  if(!validShotPose(p)||p.rig!==rig)return false;
