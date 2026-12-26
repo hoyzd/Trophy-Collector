@@ -71,3 +71,6 @@ Carson directed Dot to stop Trophy Collector work for now. Dot's Phase 7 develop
 
 ### 2026-12-26 · Recorded river wildlife poses
 Phase 5 in progress. [Crocodile and hippo replay](Development-Logs/2026-12-26-river-replay.md) implemented on expansion-v2 at 7324103. The ten-species offline replay fixture passed the two-pose checks. Older trophies keep their original markers. Other rigs and Phase 4 habitat validation remain open.
+
+### 2026-12-26 · Phase 4 bank support
+[Regional ground contact](Development-Logs/2026-12-26-bank-support.md) at 9afb80d passed mesh and animated herd contact checks. Individual foot placement on steep terrain remains open.
