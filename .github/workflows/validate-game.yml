@@ -1,0 +1,55 @@
+name: Validate game changes
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/chromium ]; then
+            browser="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            sudo ln -s "$browser" /usr/bin/chromium
+          fi
+      - run: |
+          python -m http.server 3000 > /tmp/trophy-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python test/gear.py
+          python test/attachment_workshop.py
+          python test/archery.py
+          python test/credit_lever.py
+          python test/atlas_portraits.py
+          python test/ohio.py
+          python test/whitetail_ragdoll.py
+          python test/whitetail_ragdoll_stress.py
+          python test/regional_herds.py
+          python dev/model-intake/ostrich_review.py
+          python dev/model-intake/moose_review.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: whitetail-ragdoll-sequence
+          path: |
+            ragdoll-review/
+            atlas-review/
+            archery-review/
+            attachment-review/
+            sporting-review/
+          if-no-files-found: warn

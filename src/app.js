@@ -1,3 +1,4 @@
+import {archeryWeapon,archeryAllowed} from "./v4Archery.js";
 import {manufacturer,heritage,selectFinish,appearance,weaponUse,finishWorkspace,renderFinishWorkspace} from "./v4ImmersionKit.js";
 import {lodgeScene} from "./v4LodgeScene.js";
 import {careerGoals,validLegacy,claimLegacy,careerTitles,selectTitle,earnPermit,lodgePrice,expandLodge,lodgeWalls,moveDisplay,toggleHall,selectedHall,relatedTrophies,benchmark,trophyId,individuals} from "./v4Legacy.js";
@@ -7,10 +8,13 @@ import {lineageView} from "./v4FarmEvidence.js";
 import {availableTags} from "./ohioTags.js";
 import {catalog,bookFinished,openingGate,startOpening,openingReceipt,reconcileOhioTrophies} from "./ohioContracts.js";
 import { scopeWorkspace, commitScopeSelection } from "./v4ArmoryOptics.js";
+import {partCategories,partView,isPartCategory,partSlot,renderPartWorkspace} from "./v4AttachmentWorkspace.js";
+import {commitAttachment,attachmentLook} from "./v4AttachmentInventory.js";
 import { armoryCategories, upgradeWorkspace, commitUpgradeSelection, renderArmoryCategories, renderAttachmentWorkspace } from "./v4ArmoryUpgrades.js";
 import {readLocalProfile,exportLocalProfile,installLocalProfile,persistLocalProfile,prepareProfileRelease,saveKey} from "./v4LocalProfile.js";
 import {startUpdates,campBuild,updatePanel,checkRelease} from "./updates.js";
 import {regionalHub,regionalSelection,selectedMission,expeditionPage,regionName} from "./regionalHub.js";
+import {hydrateAtlasAnimals} from "./atlasWildlife.js";
 import {ammoOptions,selectAmmoProfile} from "./v4AmmoProfiles.js";
 import {sightStyle,setSightStyle,sightOptions} from "./v4SightStyle.js";
 import {trials,trialHunt,trialReport,awardTrial} from "./trials.js";
@@ -20,7 +24,7 @@ import {board,boardLink,dialogue} from "./board.js";
 import {guides,hasEvidence,beginCase,cases,progress,file,investigate,collectCase,lastPage,order,names} from "./story.js";
 import {assignment,stakeoutArt} from "./episodes.js";
 import {shells,validShell} from "./shells.js";
-import {specialists,marsh} from "./specialists.js";
+import {specialists,marsh,fixedSpecialistSlot} from "./specialists.js";
 import {repeater,repeaterCost,redeemRepeater,remainingTargets,series,ghostReport,surveyMask,permitCost,license} from "./series.js";
 import {ready,pursuit} from "./whiteGhost.js";
 import {ohio,locations} from "./farm.js";
@@ -34,7 +38,7 @@ import {examine} from "./examine.js";
 import {rankAt,rankAdvance,oncePerReceipt,celebrate,revealPlaque,flashUpgrade} from "./v4RewardPresentation.js";
 import {seedId,trophyRarities,trophyTier,trophyRarity} from "./genetics.js";
 import { plan, localSpecies, loadoutBrief } from "./free.js";
-import { fieldSupplies, matches, selectedScope } from "./supplies.js";
+import { fieldSupplies, matches, selectedScope, scopeFits, selectOwnedScope } from "./supplies.js";
 import { describe, displayMeasure, displaySighting } from "./genetics.js";
 import { access, canPlay, continents } from "./progression.js";
 import { supplies, purchase, canPurchase, supplyOffer } from "./inventory.js";
@@ -209,7 +213,7 @@ function shellSelector(a,hidden=false){
     `<option value="${key}" ${(a.shell??"slug")===key?"selected":""}>${load.label} · ${load.hint}</option>`).join("")}</select></label>`;
 }
 function ammoSelector(a,gun,armory=false){
-  if(!a.gear[gun]||gun===marsh)return "";
+  if(!a.gear[gun]||gun===marsh||archeryWeapon(gun))return "";
   return `<label class="ammoChoice">Game ammunition<select data-ammo-profile="${gun}"${armory?' data-armory-ammo="true"':""}>${ammoOptions(a,gun)}</select></label>`;
 }
 function refreshLoadoutBrief(){
@@ -222,6 +226,7 @@ function refreshLoadoutBrief(){
 }
 function preparation() {
   const a=s.freeHunt, species=localSpecies(region);
+  const selectedGun=archeryAllowed(a.gun,region,true)?a.gun:0;
   const options=fieldSupplies.filter(item=>(region!==ohio||["scope","support","range"].includes(item.slot)||["corn","lure"].includes(item.base))&&a.stock[item.id] && species.some(spec=>matches(item,region,spec)));
   const destinations=[ohio, ...chapters.map((_,i)=>i).filter(i=>i!==ohio)];
   return `${seriesLink()}<div class="destinations" aria-label="Hunting regions" role="group">
@@ -231,13 +236,13 @@ function preparation() {
       <span>${c===ohio?"Big Buck Farm":chapters[c]}</span></button>`).join("")}</div>
   <div id="loadout" class="choices"><label>Region<select id="region">${chapters.map((name,c)=>
     `<option value="${c}" ${c===region?"selected":""}>${name} · ${c+1}</option>`).join("")}</select></label>
-  <label>Weapon<select id="weapon">${rifles.map((name,i)=>a.gear[i]?
-    `<option value="${i}" ${i===a.gun?"selected":""}>${name}</option>`:"").join("")}</select></label>
-  ${a.gear[marsh]?shellSelector(a,a.gun!==marsh):""}
-  <div id="ammoProfileChoice">${ammoSelector(a,a.gun)}</div>
+  <label>Weapon<select id="weapon">${rifles.map((name,i)=>a.gear[i]&&archeryAllowed(i,region,true)?
+    `<option value="${i}" ${i===selectedGun?"selected":""}>${name}</option>`:"").join("")}</select></label>
+  ${a.gear[marsh]?shellSelector(a,selectedGun!==marsh):""}
+  <div id="ammoProfileChoice">${ammoSelector(a,selectedGun)}</div>
   ${region===ohio?"":btn("Deploy "+icon("arrow"),"deploy","gold")}
   ${[...new Set(options.map(i=>i.slot))].map(slot=>`<label>${slot}<select class="kit" aria-label="${slot}"><option value="">None</option>
-    ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,a.gun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
+    ${options.filter(i=>i.slot===slot).map(i=>`<option value="${i.id}" ${slot==="scope"&&!scopeFits(selectedGun,i.id)?"disabled":""} ${region===ohio&&i.permanent&&(slot==="scope"?selectedScope(a,selectedGun)===i.id:!options.some(b=>b.slot===slot&&b.tier>i.tier))?"selected":""}>${i.name} × ${a.stock[i.id]}</option>`).join("")}</select></label>`).join("")}</div>
   <p id="loadoutBrief" role="status" aria-live="polite"></p>
   ${region===ohio?`<div id="farmPlan"></div><div id="farmCalendar" class="choices"></div><details id="herdBook"></details>
   <details id="fieldHelp"><summary>Hunting controls &amp; credits</summary>
@@ -304,7 +309,7 @@ function hub() {
   </div>`;
 }
 
-const rifleTier = i => specialists[i]?.role??(i===repeater?"Field collectible":tiers[rifleTiers[i]]);
+const rifleTier = i => archeryWeapon(i)?.role??specialists[i]?.role??(i===repeater?"Field collectible":tiers[rifleTiers[i]]);
 function nextRifle(s) {
   const i = s.gear.slice(0,repeater).map(Boolean).lastIndexOf(true) + 1;
   if (i >= repeater) return `<p>${money(s.xp)} XP · Endgame rifle owned</p>`;
@@ -366,6 +371,7 @@ function render(page = 8) {
       <div class="wallet atlasWallet">${atlasWallet()}</div></header>
       <section class="atlasScreen">${page===12?regionalHub(s,atlasRegion,atlasActivity,atlasMission,atlasGear):
         page===13?regionalSelection(s,lastRegion):expeditionPage(s)}</section>`;
+    if(page===12)hydrateAtlasAnimals(main);
     return;
   }
   current = hunts[Math.min(s.next, 65)];
@@ -379,6 +385,7 @@ function render(page = 8) {
  <div class="wallet">${icon("rank")} <span>Rank ${pad(rank)}</span><i></i>${icon("coin")} ${money(wallet.credits)} <button data-action="page5" class="settings" aria-label="Settings">${icon("settings")}</button></div></header>
  <section>${page === 8 ? hub() : page === 0 ? campaign() : `<article class="page${page}"><small>${freeMode?"Free Hunt":"Campaign"} &nbsp; / &nbsp; Rank ${pad(rank)}</small><h2>${titles[page]}</h2>${[2,6,7].includes(page)?accountTabs():""}${[null, contracts, armory, trophies, journal, settings, () => equipment(true), equipment, null, preparation, fieldBook, boardPage][page]()}</article>`}</section>
  ${page === 8 ? "" : `<nav>${navItem([8, "Camp", "logo"])}${navItem([12,"Region","Campaign"])}${navigation.map(navItem).join("")}</nav>`}`;
+  if(page===11)hydrateAtlasAnimals(main);
   if (tab === 9 && region !== 0 && region !== ohio) {
     const strip=main.querySelector(".destinations");
     const card=strip.querySelector("[aria-pressed=true]");
@@ -459,7 +466,7 @@ function render(page = 8) {
   if (tab === 10 || tab===11) main.querySelector("section").scrollTop=0;
   if (tab === 2){
     const finish=activeCategory()==="finish"?finishView()?.candidate.appearance:appearance(wallet,g);
-    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost,finish);
+    preview(document.querySelector("#preview"), g, stats(wallet, g).silent,wallet.field?.frost,finish,workshopLook(wallet,g));
     bindAttachmentScroll(main.querySelector(".opticCards"),g,activeCategory());
     updateArmoryComparison();
   }
@@ -508,7 +515,7 @@ function contracts() {
 const armorySize=()=>freeMode?rifles.length:repeater;
 // Transient per-weapon, per-category state; never stored in the save.
 const armoryCategory=new Map(),attachmentSelections=new Map(),attachmentScroll=new Map();
-const categories=()=>freeMode?[...armoryCategories(account(),g),...(finishWorkspace(account(),g)?[{id:"finish",label:"Finishes"}]:[])]:[];
+const categories=()=>freeMode?[...armoryCategories(account(),g),...partCategories(account(),g),...(!archeryWeapon(g)&&finishWorkspace(account(),g)?[{id:"finish",label:"Finishes"}]:[])]:[];
 function activeCategory(){
   const available=categories(),preferred=armoryCategory.get(g);
   return available.some(c=>c.id===preferred)?preferred:available[0]?.id;
@@ -518,8 +525,16 @@ const attachmentSelection=(category)=>attachmentSelections.get(attachmentKey(g,c
 const opticView=()=>freeMode?scopeWorkspace(account(),g,attachmentSelection("scope")):null;
 const upgradeView=()=>upgradeWorkspace(account(),g,activeCategory(),attachmentSelection(activeCategory()));
 const finishView=()=>finishWorkspace(account(),g,attachmentSelection("finish"));
+function workshopLook(wallet=account(),gun=g){
+  const category=activeCategory();
+  if(!freeMode)return {};
+  const look=attachmentLook(wallet,gun,partSlot(category),attachmentSelection(category));
+  if(!archeryWeapon(gun))look.optic=category==="scope"?scopeWorkspace(wallet,gun,attachmentSelection(category))?.candidate.id??"":selectedScope(wallet,gun);
+  return look;
+}
 function attachmentMarkup(){
   const category=activeCategory();
+  if(isPartCategory(category))return renderPartWorkspace(partView(account(),g,category,attachmentSelection(category)));
   return category==="finish"?renderFinishWorkspace(finishView()):category?renderAttachmentWorkspace(account(),g,category,attachmentSelection(category)):"";
 }
 function bindAttachmentScroll(cards,weapon,category){
@@ -549,6 +564,7 @@ function refreshAttachmentPanel(previousCategory=activeCategory()){
   if(!next)return;
   bindAttachmentScroll(next.querySelector(".opticCards"),g,activeCategory());
   updateArmoryComparison();
+  main.querySelector("#preview")?.setPartPreview?.(workshopLook());
   if(focus)Array.from(next.querySelectorAll("button")).find(b=>b.dataset.action===focus)?.focus({preventScroll:true});
 }
 const fieldBalance=()=>series(s,allSpecies).balance;
@@ -557,7 +573,7 @@ function armory() {
   let a = stats(s, g),
     b = stats(s),
     own = s.gear[g],
-    model = specialists[g],
+    model = archeryWeapon(g)||specialists[g],
     price = model?.price??prices[g];
   const custom=categories(),customizing=custom.length>0;
   const special=g===repeater,collect=special&&!own;
@@ -565,12 +581,14 @@ function armory() {
   const action=collect?btn("Unlock · "+repeaterCost+" TC · Have "+fieldBalance(),"redeemLever","gold",fieldBalance()<repeaterCost):
     btn(own ? (g===s.gun?"Equipped":"Equip") : (unlocked(s,g)?"Buy":money(model?.xp??rifleXP[g])+" XP")+" · "+money(price)+" CR",
       "buy","gold",!unlocked(s,g)||(!own && price>s.credits)||g===s.gun);
-  return `${g!==marsh&&s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous weapon" data-action="prev">‹</button>
+  return `${!archeryWeapon(g)&&g!==marsh&&s.field?.frost!==undefined?btn(s.field.frost?"✓ Frost Birch · Restore original":"Equip Frost Birch","finish","finishChoice"):""}<div class="shop"><div><div class="line"><button aria-label="Previous weapon" data-action="prev">‹</button>
   <div><small>${rifleTier(g)} · ${pad(g+1)} / ${pad(armorySize())}</small><h3>${rifles[g]}</h3><small>${maker?.name??""} · ${maker?.identity??""}</small></div>
   <button aria-label="Next weapon" data-action="next">›</button></div>
   <div class="armoryPreviewBody">${renderArmoryCategories(custom,activeCategory())}<div id="preview"></div></div><center>${model?.hint??(special?"Lever action · Faster follow-ups · Slower reload":"Drag to rotate · Tap to magnify")}</center></div><div class="specs">
 ${["power", "accuracy", "mag", "silent"]
   .map((k, i) => {
+    if(archeryWeapon(g)&&i>=2)return i===2?"<p>Single projectile · reload after each shot</p>":"<p>Quiet archery equipment</p>";
+    if(fixedSpecialistSlot(g,i))return i===2?"<p>Fixed capacity · "+a.mag+"</p>":"<p>Standard configuration</p>";
     if(g===marsh && i===3)return own?shellSelector(s):"<small>Slug · Buckshot included</small>";
     let p = cost(s, g, i),
       delta = a[k] - b[k];
@@ -737,6 +755,7 @@ function startFieldContract(id){
 async function start(h) {
   if(h?.regional && openingGate(s,h.c))return openAtlas(h.c);
   if (!h || (h.free||h.regional) && !freeMode || !h.free && !h.regional && !canPlay(s.next,h.n,hunts.length)) return;
+  if(!archeryAllowed(h.free||h.regional?h.gun:s.gun,h.c,!!h.free,!!(h.regional||h.ghost||h.trial||h.hide||h.survey))){alert("Archery is currently available in Ohio Free Hunt only. Choose a firearm for this mission.");return;}
   rememberRegion(h.c);
   document.body.className = "playing";
   main.innerHTML = `<div id="field" data-sight="${sightStyle(s)}"><div class="lens"></div><div class="hud"><button id="pause" aria-label="Pause"></button><div><small>${h.trial ? "Loaner trial" : h.regional ? "Regional campaign" : h.free ? "Free Hunt" : h.boss ? h.title : "Target"}</small><h3>${h.regional?h.title:h.free ? chapters[h.c] : h.animal.name}${h.minimum ? " ≥ "+h.minimum : ""}</h3></div><strong id="clock"></strong><small id="distance"></small></div>
@@ -900,15 +919,19 @@ main.onchange = async (e) => {
     return updateAtlasBrief("select");
   }
   if(e.target.matches('.kit[aria-label="scope"]') && tab===9 && region===ohio){
-    const gun=main.querySelector("#weapon").value;
-    (s.freeHunt.mounts??={})[gun]=e.target.value;
-    save();
+    const gun=Number(main.querySelector("#weapon").value);
+    if(selectOwnedScope(s.freeHunt,gun,e.target.value))save();
+    else e.target.value=selectedScope(s.freeHunt,gun);
     refreshLoadoutBrief();return;
   }
   if(e.target.matches(".kit")&&tab===9){refreshLoadoutBrief();return;}
   if(e.target.id==="weapon"){
     const scope=main.querySelector('.kit[aria-label="scope"]');
-    if(scope)scope.value=selectedScope(s.freeHunt,Number(e.target.value));
+    if(scope){
+      const gun=Number(e.target.value);
+      for(const option of scope.options)option.disabled=!scopeFits(gun,option.value);
+      scope.value=selectedScope(s.freeHunt,gun);
+    }
     const choice=main.querySelector("#loadChoice");
     if(choice)choice.hidden=Number(e.target.value)!==marsh;
     const ammoChoice=main.querySelector("#ammoProfileChoice");if(ammoChoice)ammoChoice.innerHTML=ammoSelector(s.freeHunt,Number(e.target.value));
@@ -963,6 +986,7 @@ function updateAtlasBrief(focus){
   const fragment=document.createRange().createContextualFragment(display);
   const replacement=fragment.querySelector(".atlasBrief");
   map.querySelector(".atlasBrief").replaceWith(replacement);
+  hydrateAtlasAnimals(replacement);
   main.querySelector(".atlasWallet").innerHTML=atlasWallet();
   if(focus==="select")replacement.querySelector("select")?.focus({preventScroll:true});
   if(focus==="gear")replacement.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
@@ -997,6 +1021,21 @@ async function handleAction(a,e) {
   if(a.startsWith("customFinish:")&&tab===2&&freeMode&&activeCategory()==="finish"){
     const id=a.slice("customFinish:".length),view=finishView();
     if(view?.selected===id&&selectFinish(account(),g,id)){save();return render(2);}return;
+  }
+  if(a.startsWith("partPreview:")||a.startsWith("partCommit:")){
+    if(tab!==2||!freeMode||!isPartCategory(activeCategory()))return;
+    const category=activeCategory(),view=partView(account(),g,category,attachmentSelection(category));
+    if(!view)return;
+    if(a.startsWith("partPreview:")){
+      const id=a.slice("partPreview:".length);
+      if(view.cards.some(c=>c.id===id)){attachmentSelections.set(attachmentKey(g,category),id);refreshAttachmentPanel();}
+    }else{
+      const [,action,id]=a.split(":");
+      if(view.candidate.id===id&&commitAttachment(account(),g,partSlot(category),id,action)){
+        save();toast=view.candidate.label+(action==="buy"?" · Purchased":" · Equipped");render(2);
+      }
+    }
+    return;
   }
   if(a.startsWith("armoryCategory:")||a.startsWith("opticPreview:")||a==="opticCommit"||
      a.startsWith("upgradePreview:")||a.startsWith("upgradeCommit:")){
@@ -1168,7 +1207,7 @@ async function handleAction(a,e) {
     if(entry)return dialogue(entry,"intro",()=>start(trialHunt(entry,regions)));
     return;
   }
-  if(a.startsWith("specialist") && freeMode && (tab===10||tab===2||tab===12) && specialists[n]){
+  if(a.startsWith("specialist") && freeMode && (tab===10||tab===2||tab===12) && specialists[n]?.contract){
     g=n;
     if(!s.freeHunt.gear[n])return render(2);
     region=specialists[n].region;

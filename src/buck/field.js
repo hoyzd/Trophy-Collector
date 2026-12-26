@@ -1,6 +1,7 @@
 import {clearsGround} from "./clearance.js";
 import * as T from "../../vendor/three.module.min.js";
 import { tuck,restHeight } from "./stride.js";
+import { deerRagdoll } from "./ragdoll.js";
 import {visitorGait} from "../motion.js";
 import { traceTorso } from "../impact.js";
 import {shotFrameMatrix,sharedShotRig} from "../v4ShotPose.js";
@@ -32,7 +33,7 @@ export function skinHit(a, hit, ray) {
   const normalized=inv?hit.point.clone().applyMatrix4(inv):null;
   const torsoPoint=normalized?normalized.clone().multiply(scale).add(center):p;
   let path = { zone: "Body" };
-  if(a.skinZone)path.zone=a.skinZone(part,p);
+  if(a.skinZone)path.zone=a.skinZone(part,torsoPoint);
   else if (/Skull|Ear/.test(part.name))
     path.zone = a.genes.length && a.genes.feature!=="Horn" ? "Horns" : "Head";
   else if (part.name === "Neck" && p.y > 0.88) path.zone = "Neck";
@@ -119,7 +120,7 @@ export function farmPose(a, w, dt, trail, t, height=level) {
     a.mode=trip.spar?"spar":"social";
     a.head.rotation.y+=.17*Math.sin(3*t+a.phase);
     if(trip.spar)a.neck.rotation.z-=.22+.12*Math.sin(5*t);
-  }else if(q.scanning)a.head.rotation.y+=.45*Math.sin(t*1.8+a.phase);
+  }else if(q.scanning||q.grazeScan)a.head.rotation.y+=.45*Math.sin(t*1.8+a.phase);
 }
 
 // The reserve AI owns movement and transitions. Reuse the farm skeleton
@@ -152,7 +153,7 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
   a.watching=T.MathUtils.damp(a.watching??0,alert?1:0,7,dt);
   const trot=visitor?.trot??smooth(speed,.95,1.65);
   const stride=farm ? .65+.36*trot+.83*a.running : visitor ? .49+.36*trot+.72*a.running : .49+.45*run;
-  const cadence=speed/Math.cos(q.yaw)/(stride*.92*a.genes.unit);
+  const cadence=speed/(trip.arc?1:Math.max(.2,Math.cos(q.yaw)))/(stride*.92*a.genes.unit);
   a.stride=(a.stride??a.phase)+dt*(speed?Math.min(4.8,cadence):1);
   const inertia=T.MathUtils.damp(a.pace??speed,speed,5,dt);
   a.pace=inertia;
@@ -173,14 +174,14 @@ function articulate(a,dt,trail,t,q,trip,alert,mode){
     a.bankTurn=T.MathUtils.damp(a.bankTurn??0,sip?1:0,5,dt);
     a.root.rotation.y+=T.MathUtils.lerp(tangent,-trip.dir*1.22,a.bankTurn);
   }
-  const eat=trip.ate && q.resting;
+  const eat=(trip.ate && (q.resting||!farm&&mode==="graze")||farm&&q.grazing) && !a.grazeScan&&!q.grazeScan;
   if(!mode){
     if(eat)a.mode="feeding";
     if(sip)a.mode="drinking";
     if(alert)a.mode="alert";
   }
   let feed = (trip.rest||trip.rise?0:1-a.watching)*
-    (1 - a.walking) *
+    (q.grazeScan?0:1) * (1 - a.walking*(eat&&(!farm||q.grazing)?.25:1)) *
     (eat||sip ? .96+.04*Math.sin(t*3+a.phase) :
       smooth(Math.sin(t*(farm?.36:.95)+a.phase),-.26,.44)*(trip.decision==="graze"||trip.site===0||trip.site===4?1:.3));
   if(mode){
@@ -252,8 +253,15 @@ export function fall(a, dt, height=level) {
   if (a.settled) return;
   const site=a.record?.trip?.site;
   if(site!==undefined && !a.root.visible)height=(x,z)=>elevation(site,x,z);
+  // Opt-in only for Ohio free-hunt whitetails; campaign and every other
+  // species retain their established collapse until separately validated.
+  if(a.ragdollEnabled){
+    deerRagdoll(a,dt,height);
+    shadow(a);
+    return;
+  }
   a.fall = (a.fall || 0) + dt;
-  const last=a.impacts.at(-1);
+  const last=a.impacts.at(-1)??{};
   const hindFirst=last.zone==="Abdomen" || last.contact?.[0]<-.15;
   const critical=a.record?.trip && ["Neck","Head","Heart"].includes(last.zone);
   const duration=critical?.72:1.03+.16*(.5+.5*Math.sin(a.phase))+.08*(a.genes.unit-1);
@@ -277,7 +285,7 @@ export function fall(a, dt, height=level) {
   }
   a.neck.rotation.z -= bend * 0.71;
   a.root.rotation.x =
-    (a.impacts.at(-1).direction[2] > 0 ? 1 : -1) * roll * 1.53;
+    ((last.direction?.[2]??(a.dir>0?1:-1)) > 0 ? 1 : -1) * roll * 1.53;
   a.root.position.y = 0;
   const drift=Math.min(1.35,a.velocity||0)*dt*(1-roll);
   a.root.position.x+=Math.cos(a.root.rotation.y)*drift;

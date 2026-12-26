@@ -1,0 +1,32 @@
+name: Crocodile runtime integration review
+on:
+  push:
+    branches: ["v4/crocodile-runtime-8c1f6c4"]
+    paths: ["src/crocodile.js", "src/build.js", "test/crocodile-runtime.py", ".github/workflows/crocodile-runtime.yml"]
+  pull_request:
+    paths: ["src/crocodile.js", "src/wildlife.js", "src/assets/crocodile-v2.glb", "src/rig.js", "test/crocodile-runtime.py", ".github/workflows/crocodile-runtime.yml"]
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 3000 >/tmp/crocodile-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python test/crocodile-runtime.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crocodile-runtime-review
+          path: candidate-review/

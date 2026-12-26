@@ -24,6 +24,9 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
     else if(file==="giraffe.glb")assert.ok(bytes.length<1350000,"on-demand giraffe budget");
     else if(file==="elk.glb")assert.ok(bytes.length<1200000,"on-demand elk budget");
     else if(file==="okapi.glb")assert.ok(bytes.length<1050000,"on-demand okapi budget");
+    else if(/^(buffalo|bushpig|ostrich)-v2\.glb$/.test(file))assert.ok(bytes.length<1800000,"on-demand original wildlife budget");
+    else if(file==="crocodile-v2.glb")assert.ok(bytes.length<3700000,"on-demand crocodile regional budget");
+    else if(file==="leopard-v2.glb")assert.ok(bytes.length<1000000,"on-demand leopard budget");
     else if(file==="elephant.glb")assert.ok(bytes.length<850000,"on-demand elephant budget");
     else total += bytes.length;
     if (!file.endsWith(".glb")) continue;
@@ -67,6 +70,41 @@ test("Optional artwork is credited, self-contained and within the mobile transfe
       assert.equal(doc.skins[0].joints.length,19);
       assert.equal(doc.images.length,2);
       assert.ok(doc.nodes.some(n=>n.name==="ForeLFoot"));
+      continue;
+    }
+    if(/^(buffalo|bushpig|ostrich)-v2\.glb$/.test(file)){
+      assert.equal(doc.asset.extras.license,"Original game asset");
+      assert.ok(manifest.includes(doc.asset.extras.source));
+      const expected={"buffalo-v2.glb":[27228,19],"bushpig-v2.glb":[31328,19],"ostrich-v2.glb":[45084,14]};
+      assert.deepEqual([triangles,doc.skins[0].joints.length],expected[file]);
+      const p=doc.meshes[0].primitives[0];
+      assert.ok(Number.isInteger(p.attributes.COLOR_0));
+      const a=doc.accessors[p.attributes.WEIGHTS_0],bv=doc.bufferViews[a.bufferView],start=28+bytes.readUInt32LE(12)+(bv.byteOffset??0)+(a.byteOffset??0);
+      const joints=doc.accessors[p.attributes.JOINTS_0],jb=doc.bufferViews[joints.bufferView],js=28+bytes.readUInt32LE(12)+(jb.byteOffset??0)+(joints.byteOffset??0);
+      assert.equal(joints.componentType,5121);assert.equal(joints.count,a.count);
+      assert.equal(a.count,doc.accessors[p.attributes.POSITION].count);
+      for(let i=0;i<a.count;i++){const w=Array.from({length:4},(_,j)=>bytes.readFloatLE(start+i*16+j*4));assert.ok(w.every(v=>Number.isFinite(v)&&v>=0&&v<=1));assert.ok(Math.abs(w.reduce((x,y)=>x+y,0)-1)<1e-5);assert.ok(Array.from({length:4},(_,j)=>bytes[js+i*4+j]).every(v=>v<doc.skins[0].joints.length));}
+      continue;
+    }
+    if(file==="crocodile-v2.glb"){
+      assert.match(doc.asset.extras.license,/CC-BY-4/);
+      assert.match(doc.asset.extras.author,/renceed/);
+      assert.ok(manifest.includes(doc.asset.extras.source));
+      assert.equal(triangles,7752);
+      assert.equal(doc.skins[0].joints.length,19);
+      assert.equal(doc.images.length,9);
+      for(const name of ["Spine","Head","Jaw","ForeLFoot","HindRFoot","TailMid"])assert.ok(doc.nodes.some(n=>n.name===name),name);
+      continue;
+    }
+    if(file==="leopard-v2.glb"){
+      assert.match(doc.asset.extras.license,/CC-BY-4/);
+      assert.match(doc.asset.extras.author,/GremorySaiyan/);
+      assert.ok(manifest.includes(doc.asset.extras.source));
+      assert.equal(triangles,4892);
+      assert.equal(doc.skins[0].joints.length,47);
+      assert.equal(doc.images.length,2);
+      assert.deepEqual(doc.animations.map(a=>a.name),["CINEMA_4D_Principal"]);
+      for(const joint of ["Bip01_Head_011","Bip01_L_Hand_022","Bip01_R_Foot_040"])assert.ok(doc.nodes.some(n=>n.name===joint),joint);
       continue;
     }
     if(file==="ostrich.glb"){

@@ -46,6 +46,7 @@ function validPursuit(notes,species){
 
 export function remainingTargets(a,species,gun){
   const model=specialists[gun];
+  if(!model?.contract||!Array.isArray(model.targets))return [];
   return model.targets.filter(name=>!a.harvests.some(r=>!r.legend && r.c===model.region &&
     r.gun===gun && species[r.id].name===name && (!model.loads||r.shell===model.loads[name]) && (!model.oneHit || r.zones.length===1)));
 }

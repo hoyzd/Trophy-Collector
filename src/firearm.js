@@ -1,8 +1,10 @@
 import * as T from "../vendor/three.module.min.js";
-import {specialists,marsh} from "./specialists.js";
+import {specialists,marsh,ranchLever,twinSporting} from "./specialists.js";
+import {twinProp} from "./v4TwinProp.js";
 import {repeater} from "./series.js";
 import { loadAsset } from "./assets.js";
 import { rod } from "./models.js";
+import {opticArt} from "./v4WeaponArt.js";
 
 // Presentation only. Profiles index the existing rifle roster, never save data.
 // Stock tint, wrap, optic length, hardware and kick.
@@ -16,6 +18,10 @@ const profiles = [
   [0x83ae83,true,.91,0x394a40,.42],
   [0xbe623e,false,1.25,0xe2b379,1.63],
   [0xffffff,false,1,0x404449,1.38],
+  // IDs 9–12 use the separate archery renderer.
+  null,null,null,null,
+  [0xaab8ad,false,1,0x737b7d,.70],
+  [0xffffff,false,1,0x606968,1.05],
 ];
 
 // A single shared soft flash, anchored to the muzzle in model space.
@@ -43,6 +49,12 @@ export function rimLight(scene) {
 }
 
 export async function firearm(index, silent, preview=false, frost=false, custom=null) {
+  if(index===twinSporting){
+    const rig=twinProp(preview,custom,frost);
+    const flash=preview?null:muzzleFlash();
+    if(flash){flash.position.set(.64,.055,0);flash.scale.setScalar(.16);flash.visible=false;rig.upper.add(flash);}
+    return {...rig,flash};
+  }
   if(index===marsh){
     const body=(await loadAsset("sporting.glb")).scene.clone();
     const root=new T.Group(),slide=body.getObjectByName("Slide");
@@ -60,7 +72,7 @@ export async function firearm(index, silent, preview=false, frost=false, custom=
     return {root,flash,slide,cycle(open,pull){slide.position.x=-.063*pull}};
   }
   const [stock,wrapped,length,metal] = profiles[index];
-  const special=index===repeater;
+  const special=index===repeater||index===ranchLever;
   const [template,leverModel]=await Promise.all([loadAsset("rifle.glb"),special?loadAsset("repeater.glb"):null]);
   const bolt = template.scene.clone();
   const part = suffix => bolt.getObjectByName("bolt_action_rifle_7_62"+suffix);
@@ -93,7 +105,7 @@ export async function firearm(index, silent, preview=false, frost=false, custom=
   }
   frost=frost&&!custom;
   finish(receiver,custom?.stock??stock);
-  if(specialists[index]&&!frost&&!custom){
+  if(specialists[index]&&!special&&!frost&&!custom){
     // One mesh contains both the stock and barrel. Use the embedded metal
     // channel so wood stain never bleeds onto the blued steel.
     receiver.material.color.setHex(0xffffff);
@@ -166,7 +178,22 @@ export async function firearm(index, silent, preview=false, frost=false, custom=
     handle.position.x=slide.position.x=pivot-.085*pull;
     trigger.position.x=rest-.005*press;
   }
-  return {root,flash,cycle,scope,handle,slide,trigger};
+  // Cache cloned-instance material colors so returning to factory equipment
+  // does not destroy the selected cosmetic finish or recolor another weapon.
+  const initialScale=scope.scale.clone(),scopeColors=[],bodyColors=[];
+  scope.traverse(child=>{if(child.isMesh&&child.material?.color)scopeColors.push([child.material,child.material.color.clone()]);});
+  receiver.traverse(child=>{if(child.isMesh&&child.material?.color)bodyColors.push([child.material,child.material.color.clone()]);});
+  function setWorkshopLook(look={}){
+    const opt=opticArt(index,look.optic);
+    scope.scale.copy(initialScale);
+    for(const [mat,color] of scopeColors){mat.color.copy(color);if(opt)mat.color.setHex(opt.color);}
+    if(opt)scope.scale.y*=opt.shape;
+    const palette=look.stock?.color??look.grip?.color;
+    for(const [mat,color] of bodyColors){mat.color.copy(color);if(Number.isInteger(palette))mat.color.setHex(palette);}
+    root.updateMatrixWorld(true);
+    return {optic:opt?look.optic:"",palette:Number.isInteger(palette)};
+  }
+  return {root,flash,cycle,scope,handle,slide,trigger,setWorkshopLook};
 }
 
 const smooth = (x,a,b) => T.MathUtils.smoothstep(x,a,b);
@@ -176,7 +203,7 @@ export function poseGun(rig,index,time,shot,reload,aim,aspect,reduced=false) {
   const progress=reload>0 ? 1-reload : shot;
   const open=smooth(progress,.09,.26)-smooth(progress,.81,.98);
   const pull=smooth(progress,.23,.45)-smooth(progress,.6,.84);
-  cycle(open,pull,1-smooth(shot,0,.18));
+  cycle(open,pull,1-smooth(shot,0,.18),reload);
   const lift=Math.sin(Math.PI*reload);
   const kick=profiles[index][4]*(1-smooth(shot,0,.48));
   const breath=Math.sin(time*2.1)*.003;

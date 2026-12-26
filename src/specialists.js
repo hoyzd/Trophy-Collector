@@ -1,6 +1,6 @@
 // Permanent Free Hunt IDs follow the five career rifles and Timber Repeater.
 // These are game balance values. The standard shop ladder stays independent.
-export const alder=6, bastion=7, marsh=8;
+export const alder=6, bastion=7, marsh=8, ranchLever=13, twinSporting=14;
 export const specialists={
   [alder]:{
     name:"Alder .22 WMR",role:"Rimfire",price:950,xp:270,
@@ -26,5 +26,19 @@ export const specialists={
     contract:"Two loads",region:3,targets:["Springbok","Oryx"],award:3,
     loads:{Springbok:"buck",Oryx:"slug"},
     goal:"Kalahari Free Hunt · Springbok with buckshot and oryx with a slug.",
+  },
+  // Separate game credits option: original collectible remains earned.
+  [ranchLever]:{
+    name:"Meridian Ranch",role:"Lever action",price:1950,xp:650,
+    power:140,accuracy:34,mag:6,upgradeBand:1,
+    cycle:.36,reload:1.42,raise:1,report:"sporting",pressure:[58,12],
+    hint:"Traditional sporting collection · Credits purchase"
+  },
+  [twinSporting]:{
+    name:"Apex Twin",role:"Double rifle",price:3250,xp:1200,
+    power:208,accuracy:36,mag:2,upgradeBand:2,
+    cycle:.32,reload:1.55,raise:.85,report:"sporting",pressure:[70,70],
+    fixedSlots:[2,3],hint:"Two-shot game class · Distinct reload presentation"
   }
 };
+export const fixedSpecialistSlot=(gun,slot)=>specialists[gun]?.fixedSlots?.includes(slot)??false;

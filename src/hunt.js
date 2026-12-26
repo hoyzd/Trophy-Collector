@@ -1,6 +1,11 @@
+import {archeryWeapon,archeryState,archeryStyles,archerySightState,drawStyle} from "./v4Archery.js";
+import {archeryModel} from "./v4ArcheryModel.js";
+import {previewBounds,fitPreview} from "./v4WeaponPreview.js";
+import {attachmentGameplay,attachmentLook} from "./v4AttachmentInventory.js";
+import {gameFlight,gameFlightRange} from "./v4ArcheryFlight.js";
 import {mayFire,ownedSites} from "./v4PropertyManagement.js";
 import {attachCameraPhoto} from "./v4CameraHistory.js";
-import {appearance,fieldPan} from "./v4ImmersionKit.js";
+import {appearance,fieldPan,fieldAudioCue} from "./v4ImmersionKit.js";
 import {annualHunt,preflightTags,inspectionTicket} from "./ohioTags.js";
 import {study,stewardship} from "./v4HerdManagement.js";
 import {ammoProfile,ammoStats,ammoProfiles} from "./v4AmmoProfiles.js";
@@ -24,7 +29,7 @@ import {traceTorso,recordInjury,condition,recoverySeconds} from "./impact.js";
 import {captureShotPose,sharedShotRig} from "./v4ShotPose.js";
 import {tracks} from "./tracks.js";
 import {stalking,openLane,pursuitRole} from "./predators.js";
-import {pose,turn,collapse} from "./motion.js";
+import {pose,turn,collapse,woundStyle,woundPace} from "./motion.js";
 import {decode} from "./dna.js";
 import {habitat,visitor,advance,calendar,observe,express,monthSeconds,biology,ohioRate} from "./population.js";
 import {shedField} from "./sheds.js";
@@ -39,8 +44,10 @@ import { fauna, hunts, bystanders, stats, sway, ratings, rate, alarm } from "./g
 import {firearm,poseGun,rimLight} from "./firearm.js";
 import { sound, outdoors } from "./audio.js";
 import {fieldRacks} from "./buck/fieldRacks.js";
-let renderer, frame, racks;
+let renderer, frame, racks, activeArchery, activeProjectile;
 export function stop() {
+  activeProjectile?.dispose();activeProjectile=null;
+  activeArchery?.dispose();activeArchery=null;
   racks?.dispose();
   racks=null;
   cancelAnimationFrame(frame);
@@ -75,22 +82,38 @@ function setup(el,field=false) {
   resize();
   return { scene, camera, resize };
 }
-export function preview(el, g, q, frost=false, finish=null) {
+export function preview(el, g, q, frost=false, finish=null,look={}) {
   let { scene, camera, resize } = setup(el);
   light(scene);
   const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
   const display=new T.OrthographicCamera(-2,2,1,-1,.01,12);
   display.position.z=5;
-  let model = rifle(scene, g, q),
+  const bow=archeryWeapon(g);
+  if(bow){activeArchery=archeryModel(scene,bow.style);activeArchery.setPartLook(look);}
+  let model = bow?activeArchery.root:rifle(scene, g, q),
     angle = 0,
     tilt=-.14, magnify=false, startX, startY, prev, prevY;
+  let bounds=previewBounds(model),artRig=null;
   const active=renderer;
-  firearm(g,q,true,frost,finish).then(({root})=>{
+  el.setPartPreview=next=>{
+    if(renderer!==active||!el.isConnected)return;
+    look=next??{};
+    if(bow){activeArchery.setPartLook(look);bounds=previewBounds(model);}
+    else if(artRig?.setWorkshopLook){
+      const applied=artRig.setWorkshopLook(look);bounds=previewBounds(model);
+      el.dataset.artOptic=applied.optic;el.dataset.artPalette=String(applied.palette);
+    }
+  };
+  if(bow){el.dataset.asset="archery";el.dataset.rifle=g;}
+  else firearm(g,q,true,frost,finish).then(rig=>{
+    const {root}=rig;
     if(renderer!==active || !el.isConnected)return;
     rimLight(scene);
     scene.remove(model);
-    model=root;
+    model=root;artRig=rig;
     scene.add(model);
+    el.setPartPreview(look);
+    bounds=previewBounds(model);
     el.dataset.asset="rifle";
     el.dataset.rifle=g;
   }).catch(error=>console.warn("Using original rifle preview",error));
@@ -112,14 +135,15 @@ export function preview(el, g, q, frost=false, finish=null) {
   function loop(t) {
     frame = requestAnimationFrame(loop);
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
-    // Keep the whole barrel in frame even on wide phones and during rotation.
-    const half=Math.max(q?2.12:1.78,.61*camera.aspect)/(magnify?1.85:1);
-    if(display.right!==half || display.top!==half/camera.aspect){
-      display.right=half; display.left=-half;
-      display.top=half/camera.aspect; display.bottom=-display.top;
-      display.updateProjectionMatrix();
-    }
-    model.rotation.set(tilt, angle + (motion ? 0.14 * Math.sin(t * 0.0007) : 0), 0.045);
+    const showroomRoll=bow&&drawStyle(bow.style)?(camera.aspect>1.6?1.30:.40):.045;
+    model.rotation.set(tilt, angle + (motion ? 0.14 * Math.sin(t * 0.0007) : 0), showroomRoll);
+    // Fit the actual visible model silhouette in either orientation. Only
+    // deliberate user magnification may crop the preview.
+    const fit=fitPreview(bounds,model.quaternion,camera.aspect,magnify);
+    display.position.set(fit.x,fit.y,5);
+    display.right=fit.half; display.left=-fit.half;
+    display.top=fit.half/fit.aspect; display.bottom=-display.top;
+    display.updateProjectionMatrix();
     renderer.clear();
     renderer.render(scene, display);
   }
@@ -136,9 +160,9 @@ export function classify(hit, s) {
   }
   return rate(zone, s);
 }
-import {visitorDecision,visitorVector} from "./v4WildlifeFoundation.js";
-import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned} from "./v4Habitat.js";
-import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated} from "./population.js";
+import {visitorDecision,visitorVector,visitorArrival,visitorActivityExpiry,visitorSocialGoal} from "./v4WildlifeFoundation.js";
+import {visitorWeather,visitorPathClear,visitorHeading,companionEntry,visitorRigBudget,visitorPoseInterval,visitorOutsideView,concealedVisitorEntry,visitorExit,visitorCanDepart,visitorObstacleIndex,visitorFramePressure,visitorPerception,visitorConcern,visitorCapacityStep,visitorPressure,disturbVisitor,visitorLearned,visitorGrazeStep,visitorPeerObstacles,visitorPace,visitorQualityStep,visitorDetour} from "./v4Habitat.js";
+import {visitorCompanions,claimCompanion,expandVisitorCensus,herdGoal,retirePredated,socialLeader} from "./population.js";
 const actions = ["graze", "walk", "drink", "watch", "rest"];
 export function play(el, h, s, done, save, review) {
   const account = h.free || h.regional ? s.freeHunt : s;
@@ -151,8 +175,14 @@ export function play(el, h, s, done, save, review) {
   const equipped = h.free || h.trial ? h.gun : account.gun;
   // Illustrated and single-contact stakeouts always use one slug.
   if(equipped===marsh)h.shell=h.hide?"slug":h.trial?h.entry.shell:account.shell??"slug";
-  const scopeKit=equipment("scope");
-  const magnifications=scopePowers(scopeKit,!!h.shell);
+  const bow=archeryWeapon(equipped);
+  const archery=bow?archeryState(bow.style,12):null;
+  const partsEnabled=!!(h.free&&!h.trial&&!h.regional&&!h.ghost&&!h.hide&&!h.survey);
+  const partProfile=attachmentGameplay(partsEnabled?account:null,equipped);
+  const partArt=partsEnabled?attachmentLook(account,equipped):{};
+  let crossbowAim=false;
+  const scopeKit=bow?null:equipment("scope");
+  const magnifications=bow?[1]:scopePowers(scopeKit,!!h.shell);
   if(scopeKit?.tier>=3)el.classList.add("fineScope");
   const variableGlass=h.free&&!h.ghost&&!h.regional;
   let binocularPower = h.framing?.glass??(farm && account.stock.optics ? 12 : 8);
@@ -176,6 +206,7 @@ export function play(el, h, s, done, save, review) {
     gun=ammoStats(gun,selectedAmmo);
     const badge=document.createElement("span");badge.textContent=" · "+ammoProfiles[selectedAmmo].label;el.querySelector(".weapon")?.append(badge);
   }
+  const wildlifeAudio=(p,kind)=>fieldAudioCue(p,{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y},{kind,sky:visitorSky});
   const trails=[];
   let trail;
   function plotTrail(){
@@ -183,7 +214,8 @@ export function play(el, h, s, done, save, review) {
     if(!trails[i]){
       const layer=new T.Group();
       scene.add(layer);
-      trails[i]={layer,markers:tracks(layer,animate,h.session?{region:h.c,site:i}:undefined)};
+      trails[i]={layer,markers:tracks(layer,animate,h.session?{region:h.c,site:i}:undefined,
+        h.free&&!h.ghost?wildlifeAudio:null)};
     }
     for(const item of trails)if(item)item.layer.visible=item===trails[i];
     trail=trails[i].markers;
@@ -192,18 +224,22 @@ export function play(el, h, s, done, save, review) {
   let hands = new T.Scene(),
     eye = new T.PerspectiveCamera(49, camera.aspect, 0.01, 10);
   light(hands);
-  let weapon = rifle(hands, equipped, gun.silent);
+  if(bow){activeArchery=archeryModel(hands,bow.style);activeArchery.setPartLook(partArt);}
+  const bowView=bow?activeArchery:null;
+  let weapon = bowView?bowView.root:rifle(hands, equipped, gun.silent);
   weapon.rotation.order = "YXZ";
   let mounted, shoulder=0;
   const activeRenderer=renderer;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const model=specialists[equipped];
   const cycleTime=model?.cycle??(equipped===repeater ? .36 : .51);
-  if(farm || equipped===repeater || model || appearance(account,equipped)) firearm(equipped,gun.silent,false,!h.trial&&account.field?.frost,h.trial?null:appearance(account,equipped)).then(rig=>{
+  if(bow)el.dataset.weapon=equipped;
+  else if(farm || equipped===repeater || model || appearance(account,equipped)) firearm(equipped,gun.silent,false,!h.trial&&account.field?.frost,h.trial?null:appearance(account,equipped)).then(rig=>{
     if(renderer!==activeRenderer || !el.isConnected)return;
     rimLight(hands);
     hands.remove(weapon);
     mounted=rig;
+    rig.setWorkshopLook?.({...partArt,optic:scopeKit?.id??""});
     hands.add(rig.root);
     el.dataset.weapon=equipped;
   }).catch(error=>console.warn("Using original field rifle",error));
@@ -229,7 +265,7 @@ export function play(el, h, s, done, save, review) {
     message = 0,
     finish = 0,
     ended = false;
-  let slowFrames=0,limited=false,visitorCapacity={ceiling:16,stable:0};
+  let slowFrames=0,limited=false,visitorCapacity={ceiling:16,stable:0},visitorQuality={limited:false,stable:0};
   let joy = [0, 0],
     keys = {},
     drag = null;
@@ -324,7 +360,7 @@ export function play(el, h, s, done, save, review) {
     $("glassBadge").textContent=binocularPower+"×";
     $("scopeBadge").textContent=magnifications[powerIndex]+"×";
     $("binoculars").setAttribute("aria-pressed",String(glass));
-    $("scope").setAttribute("aria-pressed",String(zoom&&!glass));
+    $("scope").setAttribute("aria-pressed",String((bow?crossbowAim:zoom)&&!glass));
     const slider=$("scopeSlider"),power=magnifications[powerIndex];
     $("scopeZoom").hidden=glass||!zoom||magnifications.length<2;
     slider.max=String(magnifications.length-1);
@@ -381,10 +417,15 @@ export function play(el, h, s, done, save, review) {
     plotTrail();
     sheds.sync();
   }
-  let mapping=false,travelling=false;
+  let mapping=false,travelling=false,projectile=null;
+  function cancelArcheryView(){
+    if(!archery)return;
+    archery.cancel();crossbowAim=false;delete el.dataset.archerySight;
+    $("scope").setAttribute("aria-pressed","false");
+  }
   function openMap(){
-    if(h.ghost||h.regional||paused||ended||travelling||finish)return;
-    mapping=paused=true;releaseBreath();keys={};reset();drag=null;
+    if(h.ghost||h.regional||paused||ended||travelling||finish||projectile)return;
+    mapping=paused=true;cancelArcheryView();releaseBreath();keys={};reset();drag=null;
     const map=$("farmMap");
     map.hidden=false;
     property(map,wildlife,save,index=>{
@@ -721,6 +762,7 @@ export function play(el, h, s, done, save, review) {
   }
   function end(reason) {
     if (ended) return;
+    clearProjectile();
     ended = true;
     if(h.free)save();
     channel?.dispose();
@@ -735,7 +777,7 @@ export function play(el, h, s, done, save, review) {
   }
   function aim() {
     let [x, y] = sway(t, h.boss&&!h.regional, gun.accuracy);
-    const stability = (glass && farm ? .28 : zoom && support ? .35 : 1)*(breathEligible()&&breath.read().active?.55:1);
+    const stability = (glass && farm ? .28 : zoom && support ? .35 : 1)*(breathEligible()&&breath.read().active?.55:1)*(glass?1:partProfile.drift);
     camera.rotation.set(pitch + y*stability, yaw + x*stability, 0);
     camera.updateMatrixWorld();
   }
@@ -776,10 +818,74 @@ export function play(el, h, s, done, save, review) {
       return {actor,nearest,direction:ray.ray.direction.clone()};
     });
   }
-  function fire() {
-    if (glass || paused || travelling || finish || cool > 0 || reload > 0 || ended) return;
+  const fireBlocked=()=>glass||paused||travelling||finish||cool>0||reload>0||ended||innerWidth<innerHeight;
+  function clearProjectile(){
+    if(!projectile)return;
+    projectile.flight.cancel();projectile.dispose();projectile=null;activeProjectile=null;
+    delete el.dataset.projectile;
+  }
+  function launchProjectile(){
+    ray.setFromCamera(zero,camera);
+    const origin=ray.ray.origin.clone(),direction=ray.ray.direction.clone();
+    const mesh=new T.Mesh(new T.CylinderGeometry(.025,.025,.62,5),new T.MeshBasicMaterial({color:0xb5ab86}));
+    mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction);
+    mesh.position.copy(origin).addScaledVector(direction,.6);scene.add(mesh);
+    projectile={origin,direction,mesh,flight:gameFlight(bow.style),dispose(){mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();}};
+    activeProjectile=projectile;el.dataset.projectile="flying";
+  }
+  function stepProjectile(dt){
+    if(!projectile)return;
+    const p=projectile,segment=p.flight.step(dt);if(!segment)return clearProjectile();
+    const actors=herd.filter(a=>a.mode!=="down"&&visible(a));
+    for(const a of actors)a.root.updateMatrixWorld(true);
+    const oldNear=ray.near,oldFar=ray.far;
+    let groups,blocked;
+    try{
+      ray.set(p.origin,p.direction);ray.near=Math.max(.01,segment.from);ray.far=segment.to;
+      groups=traceActors(actors,[[0,0]]);
+      const first=groups.values().next().value?.[0]?.nearest.distance??segment.to;
+      // Check actual farm elevation along the traversed section, not just the endpoint.
+      const terrainSamples=Math.max(1,Math.ceil((first-segment.from)/.8));
+      for(let i=1;i<=terrainSamples;i++){
+        const d=segment.from+(first-segment.from)*i/terrainSamples;
+        const pos=p.origin.clone().addScaledVector(p.direction,d);
+        if(pos.y<=animate.height(pos.x,pos.z)){blocked=true;break;}
+      }
+      blocked ||= !groups.size&&animate.blocked(ray,segment.to);
+    }finally{ray.near=oldNear;ray.far=oldFar;}
+    if(blocked){clearProjectile();notify("Projectile blocked");return;}
+    if(groups.size){
+      clearProjectile();
+      const result=annual?preflightTags(account,groups.keys()):null;
+      if(result?.error){notify(result.error);return;}
+      for(const [a,hits] of groups){
+        if(!a.target){notify("Protected wildlife");continue;}
+        const contacts=hits.filter(({nearest})=>!nearest.object.userData.part&&!a.hornAt?.(nearest.face)).map(({nearest,direction})=>contact(a,nearest,direction));
+        if(!contacts.length){notify("Trophy contact");continue;}
+        if(result)a.ticket=result.tickets.get(a);
+        applyShot(a,contacts,1);delete a.ticket;
+        if(ended)return;
+      }
+      return;
+    }
+    p.mesh.position.copy(p.origin).addScaledVector(p.direction,segment.to);
+    if(segment.finished){clearProjectile();notify("Miss");}
+  }
+  function fire(input="press") {
+    if(fireBlocked()||projectile){if(input==="release")archery?.cancel();return;}
+    if(archery){
+      const phase=archery.snapshot().phase;
+      if(drawStyle(bow.style)){
+        if(input==="press"&&phase==="ready"){archery.press();return;}
+        if(input==="release"&&phase!=="held"){archery.cancel();return;}
+        if(input!=="release"&&phase!=="spent"&&phase!=="empty")return;
+      }else if(input==="release")return;
+      if(phase==="spent"){load();return;}
+      if(phase==="empty")return notify("No projectiles remaining");
+      if(bow.style==="crossbow"&&phase!=="ready")return;
+    }
     if(h.survey)return notify("Survey · Use binoculars");
-    if(annual&&!mayFire(farm,farm.site))return notify("Wildlife refuge · Observation and recovery only");
+    if(annual&&!mayFire(farm,farm.site)){cancelArcheryView();return notify("Wildlife refuge · Observation and recovery only");}
     if(channel&&!channel.ashore)return notify("Wait for dry ground");
     if(h.crossing)return notify(h.clearLane?"Hold · Doe crossing":"Hold · Oryx crossing");
     if(h.regional&&!h.confirmed)return notify(h.trial&&!h.scouted?h.entry.cue:"Confirm with binoculars first");
@@ -796,11 +902,15 @@ export function play(el, h, s, done, save, review) {
       const actors=herd.filter(a=>a.mode!=="down"&&visible(a));
       for(const a of actors)a.root.updateMatrixWorld(true);
       ray.setFromCamera(zero,camera);
-      checked=traceActors(actors,pattern);
+      const previousFar=ray.far;
+      try{if(archery)ray.far=gameFlightRange;checked=traceActors(actors,pattern);}
+      finally{ray.far=previousFar;}
       const result=preflightTags(account,checked.keys());
-      if(result.error)return notify(result.error);
+      if(result.error){archery?.cancel();return notify(result.error);}
       tickets=result.tickets;
     }
+    if(archery&&!((drawStyle(bow.style)?archery.release():archery.press())))return;
+    if(archery){crossbowAim=false;delete el.dataset.archerySight;optics();}
     ammo--;
     if(farm)disturb(wildlife,model?.pressure[gun.silent]??(gun.silent?12:58));
     else if(animate.habitat){
@@ -808,7 +918,7 @@ export function play(el, h, s, done, save, review) {
       save();
     }
     cool = cycleTime;
-    sound(gun.silent ? "quiet" : "fire",1,1,model?.report);
+    sound(archery?"archery":gun.silent ? "quiet" : "fire",1,1,bow?.style??model?.report);
     if(mounted && zoom && !reduced){
       const target=el.querySelector(".lens");
       target?.animate?.([{filter:gun.silent?"brightness(1.06)":"brightness(1.42)",transform:"translateY(1.2%)"},
@@ -842,6 +952,7 @@ export function play(el, h, s, done, save, review) {
       else alarmVisitor(a.record,a.root.position.length(),a.limp);
       activeActors.push(a);
     }
+    if(archery){launchProjectile();return;}
     const groups=checked??traceActors(activeActors,pattern);
     if(!groups.size)return notify("Miss");
     for(const a of groups.keys()){
@@ -901,6 +1012,7 @@ export function play(el, h, s, done, save, review) {
     a.lastDistance=distance;
     a.bleed=Math.min(16,a.bleed+bleed);
     a.limp=Math.min(.58,a.limp+severity*.23);
+    if(animate.habitat&&!farm&&a.hp>0)a.woundMotion={at:t,style:woundStyle(a.genes.seed,z)};
     if(farm && a.hp>0){
       a.struckAt=t;
       a.reflex=z==="Abdomen"?2:(parseInt(a.genes.seed.slice(-2),16)+a.impacts.length)%3;
@@ -963,7 +1075,7 @@ export function play(el, h, s, done, save, review) {
   }
   function reloadSeconds(){
     const base=h.regional||h.ghost?(account.stock.belt?1.136:1.42):reloadTime(account,save);
-    return base*(model?.reload??(equipped===repeater?1.42:1));
+    return base*(model?.reload??(equipped===repeater?1.42:1))*partProfile.recovery;
   }
   function lowerScope(){
     zoom=false;
@@ -971,6 +1083,12 @@ export function play(el, h, s, done, save, review) {
     optics();
   }
   function load() {
+    if(archery){
+      if(fireBlocked()||!archery.reload())return;
+      crossbowAim=false;delete el.dataset.archerySight;optics();
+      if(archery.snapshot().phase==="reloading")reload=reloadDuration=archeryStyles[bow.style].reload*partProfile.recovery;
+      return;
+    }
     if (!paused && !reload && ammo < gun.mag && !finish && !ended && !travelling) {
       reload = reloadDuration = reloadSeconds();
       lowerScope();
@@ -980,6 +1098,7 @@ export function play(el, h, s, done, save, review) {
   function binoculars() {
     if (paused || finish) return;
     glass = !glass;
+    cancelArcheryView();
     channel?.identify(null);
     if(farm)message=0;
     if(!glass)$("collect").hidden=true;
@@ -1211,6 +1330,10 @@ export function play(el, h, s, done, save, review) {
       : (farm && trail.read(camera,t,proof?.trackReader)) || "Center an animal to inspect";
   }
   function scope() {
+    if(bow){
+      if(bow.style!=="crossbow"||glass||paused||ended||finish||travelling||projectile||archery.snapshot().phase!=="ready")return;
+      crossbowAim=!crossbowAim;optics();return;
+    }
     if (glass || paused || ended || finish || travelling || scopeBlocked(equipped,{reload,cool})) return;
     zoom = !zoom;
     el.classList.toggle("scoped", zoom);
@@ -1219,6 +1342,7 @@ export function play(el, h, s, done, save, review) {
   function pause(value) {
     if(mapping)return;
     paused = value;
+    cancelArcheryView();
     releaseBreath();
     keys = {};
     reset();
@@ -1239,8 +1363,17 @@ export function play(el, h, s, done, save, review) {
   })) {
     $(id).onpointerdown = (e) => {
       e.preventDefault();
-      fn();
+      if(id==="fire"&&archery){$(id).setPointerCapture(e.pointerId);fire("press");}
+      else fn();
     };
+  }
+  if(archery){
+    const trigger=$("fire");
+    trigger.setAttribute("aria-label",drawStyle(bow.style)?"Hold to draw; release to shoot":"Shoot crossbow");
+    trigger.onpointerup=e=>{e.preventDefault();fire("release");};
+    trigger.onpointercancel=trigger.onlostpointercapture=()=>archery.cancel();
+    $("scope").hidden=bow.style!=="crossbow";
+    if(bow.style==="crossbow")$("scope").setAttribute("aria-label","Toggle crossbow sight");
   }
   // Wait for touch release before restoring the map beneath the dialog.
   $("quit").onclick=()=>end("Hunt abandoned");
@@ -1270,7 +1403,7 @@ export function play(el, h, s, done, save, review) {
   };
   canvas.onpointermove = (e) => {
     if (!drag || paused) return;
-    let f = (s.sensitivity * camera.fov * 0.01745) / el.clientHeight;
+    let f = (s.sensitivity * camera.fov * 0.01745) / el.clientHeight * (glass?1:partProfile.pan);
     yaw -= (e.clientX - drag[0]) * f;
     pitch -= (e.clientY - drag[1]) * f;
     drag = [e.clientX, e.clientY];
@@ -1295,7 +1428,7 @@ export function play(el, h, s, done, save, review) {
         e.code
       ]?.();
   };
-  window.onkeyup = (e) => {if(e.code==="KeyH")releaseBreath();delete keys[e.code];};
+  window.onkeyup = (e) => {if(e.code==="KeyH")releaseBreath();if(e.code==="Space"&&archery)fire("release");delete keys[e.code];};
   document.onvisibilitychange = () => {
     if (document.hidden && !film) pause(true);
   };
@@ -1303,7 +1436,6 @@ export function play(el, h, s, done, save, review) {
     const p=a.root.position,record=a.record;
     const rut=a.genes.stage==="Hard"&&a.genes.month>=8;
     const near=herd.find(b=>b!==a&&b.mode!=="down"&&b.spec===a.spec&&b.root.position.distanceTo(p)<4);
-    const social=animate.habitat?herd.filter(b=>b!==a&&b.spec===a.spec&&b.record?.herd===record?.herd&&!["down","flee","charge"].includes(b.mode)&&b.root.position.distanceTo(p)<13).sort((x,y)=>x.root.position.distanceToSquared(p)-y.root.position.distanceToSquared(p))[0]:null;
     const parent=herd.find(b=>record?.parents[0]===b.genes.seed&&b.mode!=="down");
     const home=parent?.root.position.x??record?.home??0;
     a.dir=Math.abs(p.x-home)>3?Math.sign(home-p.x):Math.random()<.5?1:-1;
@@ -1340,13 +1472,21 @@ export function play(el, h, s, done, save, review) {
     // visitors choose destinations using needs and visible terrain.
     if(animate.habitat&&!a.stalk&&!["spar","rub","trot","charge","flee","alert"].includes(a.mode)){
       const state=a.routine??={step:0,lastMeal:t-24,lastDrink:t-19,lastRest:t-30};
-      const friend=parent?.root.position??social?.root.position??(near&&record&&near.record?.herd===record.herd?near.root.position:null);
+      const date=calendar(wildlife),friend=socialLeader(a,herd,date.tick,date.month);
       const choice=visitorDecision({seed:a.genes.seed,step:state.step++,at:t,temper:a.temper,type:a.spec.type,
-        lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky});
-      a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;
+        lastMeal:state.lastMeal,lastDrink:state.lastDrink,lastRest:state.lastRest,position:p,water:animate.water,obstacles:animate.obstacles,group:friend,habitat:animate.habitat,sky:visitorSky,walkSpeed:a.spec.speed*.113*(a.hurt>0?.32:1)*(1-(a.limp??0))});
+      a.mode=choice.mode;a.timer=choice.duration;a.roamGoal=choice.goal;a.roamPurpose=choice.purpose;
+      delete a.grazeCycle;delete a.grazeScan;delete a.detour;
+      a.initialExpiry??=a.expires;
+      a.expires=visitorActivityExpiry(a.expires,a.initialExpiry,t,choice);
       if(choice.mode==="walk"&&choice.goal)a.dir=choice.goal.x>=p.x?1:-1;
-    }else delete a.roamGoal;
-    if(Math.random()<.1)sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type,fieldPan(p.x,p.z,yaw));
+    }else{delete a.roamGoal;delete a.roamPurpose;}
+    if(Math.random()<.1){
+      if(h.free&&!h.ghost){
+        const cue=wildlifeAudio(p,"call");
+        if(cue.volume>.001)sound("call",cue.volume,a.spec.size,a.spec.name==="Elk"?"elk":a.spec.type,cue.pan);
+      }else sound("call",Math.min(.6,6/p.length()),a.spec.size,a.spec.type,fieldPan(p.x,p.z,yaw));
+    }
   }
   function move(a, dt) {
     if(channel&&a.target&&!channel.ashore){
@@ -1360,7 +1500,11 @@ export function play(el, h, s, done, save, review) {
     if(a.mode==="down"){
       if(a.settled)return;
       if(a.collapse)a.collapse(a,dt,animate.height);
-      else if(a.bone)return fall(a,dt,animate.height);
+      else if(a.bone){
+        a.ragdollEnabled=!!(farm&&h.free&&a.spec.name==="Whitetail");
+        if(a.ragdollEnabled&&!a.ragdollObstacles)a.ragdollObstacles=animate.ragdollObstacles?.(a.record.trip.site)??[];
+        return fall(a,dt,animate.height);
+      }
       else collapse(a,dt,animate.height);
     }else{
       if(farm && a.record.injury){
@@ -1431,15 +1575,43 @@ export function play(el, h, s, done, save, review) {
         }
         chooseActivity(a);
       }
-      if(!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&Math.hypot(p.x-a.roamGoal.x,p.z-a.roamGoal.z)<.75){
-        a.timer=0;delete a.roamGoal;a.mode="watch";
+      // A family or bachelor group is moving, not a static waypoint.
+      // Refresh only a purposeful social journey at a bounded cadence.
+      if(animate.habitat&&!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&
+        ["family","group"].includes(a.roamPurpose)&&t>=(a.nextSocialCheck??0)){
+        a.nextSocialCheck=t+1;
+        const date=calendar(wildlife),friend=socialLeader(a,herd,date.tick,date.month);
+        if(!friend){a.timer=0;delete a.roamGoal;delete a.roamPurpose;}
+        else{
+          const clear=(x,z)=>!animate.obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.8);
+          const goal=visitorSocialGoal(p,friend,animate.habitat,clear,animate.water);
+          if(goal){
+            if(!a.roamGoal||Math.hypot(a.roamGoal.x-goal.x,a.roamGoal.z-goal.z)>1)a.roamGoal=goal;
+          }else if(Math.hypot(p.x-friend.x,p.z-friend.z)<=2.5){
+            a.timer=0;delete a.roamGoal;delete a.roamPurpose;a.mode="watch";
+          }
+        }
+      }
+      if(!a.departing&&!fast&&a.mode==="walk"&&!a.stalk&&a.roamGoal&&visitorArrival(p,a.roamGoal,a.roamPurpose,animate.water,animate.obstacles)){
+        a.timer=0;delete a.roamGoal;delete a.roamPurpose;a.mode="watch";
       }
       if(a.mode==="feed"&&a.feedPrey){
         const q=a.feedPrey.root.position;
         turn(a.root,Math.atan2(p.z-q.z,q.x-p.x),dt);
       }
+      const grazing=animate.habitat&&a.routine&&a.mode==="graze"&&!a.departing&&!a.stalk&&!a.hurt&&!a.bleed;
+      if(grazing){
+        const pad=Math.min(.7,.22*a.root.scale.x);
+        a.grazeCycle=visitorGrazeStep(a.grazeCycle,{seed:a.genes.seed,step:a.routine.step,at:t,position:p,heading:a.root.rotation.y,habitat:animate.habitat,water:animate.water,obstacles:[...(terrainIndex?terrainIndex.near(p.x,p.z,4):animate.obstacles),...visitorPeerObstacles(a,herd,4)],padding:pad});
+        a.grazeScan=a.grazeCycle?.phase==="scan";
+      }else{delete a.grazeCycle;delete a.grazeScan;}
       const walking=fast||a.mode==="walk"||a.mode==="trot";
       let speed=walking?a.spec.speed*(fast?.75:a.mode==="trot"?.32:.113)*(a.hurt>0?.32:1)*(1-a.limp):0;
+      if(a.woundMotion){
+        const elapsed=t-a.woundMotion.at;
+        speed*=woundPace(a.woundMotion.style,elapsed);
+        if(elapsed>=a.woundMotion.style.duration)delete a.woundMotion;
+      }
       const dist=Math.hypot(p.x,p.z);
       if(a.mode==="charge"){
         speed*=turn(a.root,Math.atan2(p.z,-p.x),dt);
@@ -1448,6 +1620,20 @@ export function play(el, h, s, done, save, review) {
         }else{
           speed=0;
           if((a.attack+=dt)>1.65&&!finish)return "Overrun by wildlife";
+        }
+      }else if(grazing){
+        const goal=a.grazeCycle?.goal,gap=goal?Math.hypot(goal.x-p.x,goal.z-p.z):0;
+        if(goal&&gap>.09&&dt>0){
+          const pad=Math.min(.7,.22*a.root.scale.x);
+          const local=terrainIndex?terrainIndex.near(p.x,p.z,4):animate.obstacles;
+          const alignment=turn(a.root,Math.atan2(p.z-goal.z,goal.x-p.x),dt);
+          // Feed at a fraction of normal species pace; never snap to a patch.
+          speed=Math.min(a.spec.speed*.113*.38,gap/dt)*alignment;
+          const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
+          const peers=visitorPeerObstacles(a,herd,4);
+          if(speed>0&&Math.abs(next.x)<=animate.habitat.half&&next.z>=-animate.habitat.far&&next.z<=-10&&!animate.water(next.x,next.z)&&visitorPathClear(p,next,local,pad)&&visitorPathClear(p,next,peers,pad)){
+            p.x=next.x;p.z=next.z;
+          }else speed=0;
         }
       }else if(walking){
         const pursuit=!fast&&a.stalk;
@@ -1475,16 +1661,29 @@ export function play(el, h, s, done, save, review) {
         lateral=T.MathUtils.clamp(lateral,-1.65,1.65);
         let heading=Math.atan2(-lateral,route?.x??a.dir);
         const pad=Math.min(.7,.22*a.root.scale.x);
+        const peers=animate.habitat?visitorPeerObstacles(a,herd,Math.max(4,speed*dt+2.4),pursuit?.prey):[];
         if(animate.habitat){
           const goal=pursuit?pursuit.prey.root.position:route?routeGoal:{x:p.x+Math.cos(heading)*3,z:p.z-Math.sin(heading)*3};
-          const clearHeading=visitorHeading(p,goal,localObstacles,pad);
-          if(clearHeading===null){speed=0;if(!fast&&!pursuit)a.timer=0;}
+          const nearby=[...localObstacles,...peers];
+          let clearHeading=visitorHeading(p,goal,nearby,pad);
+          if(route&&!a.departing&&!pursuit&&!fast){
+            const assist=visitorDetour(a.detour,{from:p,goal,at:t,habitat:animate.habitat,padding:pad,blocked:clearHeading===null,
+              obstacles:()=>[...(terrainIndex?terrainIndex.near(p.x,p.z,18):animate.obstacles),...visitorPeerObstacles(a,herd,18)]});
+            a.detour=assist.state;
+            if(assist.goal!==goal)clearHeading=visitorHeading(p,assist.goal,nearby,pad);
+          }else delete a.detour;
+          if(clearHeading===null){speed=0;if(!fast&&!pursuit&&!route)a.timer=0;}
           else heading=clearHeading;
         }
         if(a.departing&&a.exitGoal&&Math.abs(a.exitGoal.x)>=84&&Math.hypot(p.x-a.exitGoal.x,p.z-a.exitGoal.z)<.85)speed=0;
-        speed*=turn(a.root,heading,dt);
+        const alignment=turn(a.root,heading,dt);
+        if(animate.habitat&&speed>0){
+          speed=visitorPace(a.velocity,speed,dt,fast||evading);
+          if(routeGoal&&!a.departing&&!pursuit&&!fast&&dt>0)speed=Math.min(speed,Math.hypot(routeGoal.x-p.x,routeGoal.z-p.z)/dt);
+        }
+        speed*=alignment;
         const next={x:p.x+Math.cos(a.root.rotation.y)*speed*dt,z:p.z-Math.sin(a.root.rotation.y)*speed*dt};
-        if(!animate.habitat||visitorPathClear(p,next,localObstacles,pad)){p.x=next.x;p.z=next.z;}
+        if(!animate.habitat||visitorPathClear(p,next,localObstacles,pad)&&visitorPathClear(p,next,peers,pad)){p.x=next.x;p.z=next.z;}
         else speed=0;
         // Unlock only once the protected animal has physically left the sightline.
         if(h.crossing&&!a.target&&p.x>2.65){
@@ -1526,7 +1725,8 @@ export function play(el, h, s, done, save, review) {
       const focusAngle=Math.abs(Math.atan2(-p.x,-p.z)-yaw);
       const focused=(glass||zoom)&&focusAngle<.20;
       const urgent=a.hurt>0||a.bleed>0||a.mode==="charge"||a.mode==="flee";
-      const interval=animate.habitat?visitorPoseInterval({distance:dist,scale:a.root.scale.x,focused,urgent,slow:slowFrames>=10}):(glass||zoom||dist<13*a.root.scale.x?0:.06);
+      const peripheral=animate.habitat&&visitorOutsideView(p,{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,fov:camera.fov,aspect:camera.aspect},Math.max(1.7,a.root.scale.x));
+      const interval=animate.habitat?visitorPoseInterval({distance:dist,scale:a.root.scale.x,focused,urgent,slow:slowFrames>=10,peripheral}):(glass||zoom||dist<13*a.root.scale.x?0:.06);
       a.detailLevel?.(interval===0);
       a.elapsed+=dt;
       if(a.elapsed>=interval){
@@ -1578,7 +1778,7 @@ export function play(el, h, s, done, save, review) {
     // delta at deployment could replay the same monthly wildlife events.
     let dt = T.MathUtils.clamp((now - last) / 1000,0,.08);
     last = Math.max(now,last);
-    if (paused || innerWidth < innerHeight){releaseBreath();return;}
+    if (paused || innerWidth < innerHeight){cancelArcheryView();releaseBreath();return;}
     if (camera.aspect !== el.clientWidth / el.clientHeight) resize();
     if(farm){
       // Leave optics at native CSS resolution, including after a travel.
@@ -1591,10 +1791,12 @@ export function play(el, h, s, done, save, review) {
       }
     }else if(animate.habitat&&!finish){
       slowFrames=visitorFramePressure(slowFrames,dt);
-      if(slowFrames>=18)limited=true;
+      const priorLimited=limited;
+      visitorQuality=visitorQualityStep(visitorQuality,{dt,pressure:slowFrames,focused:glass||zoom});
+      limited=visitorQuality.limited;
       visitorCapacity=visitorCapacityStep(visitorCapacity,{dt,count:herd.length,pressure:slowFrames,limited,focused:glass||zoom});
-      if(limited){
-        const ratio=Math.min(devicePixelRatio,glass||zoom?1:.85);
+      if(limited||priorLimited){
+        const ratio=Math.min(devicePixelRatio,limited?(glass||zoom?1:.85):1.5);
         if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize()}
       }
     }else if(renderer.getPixelRatio()>1 && !finish){
@@ -1666,7 +1868,7 @@ export function play(el, h, s, done, save, review) {
             delete prey.evasion;delete prey.predatorWarning;
             save();notify(cat.spec.name+" caught prey");
             return true;
-          }:undefined);
+          }:undefined,visitorSky);
           nextStalk=t+.35;
         }
       }
@@ -1696,7 +1898,7 @@ export function play(el, h, s, done, save, review) {
       } else if (reason) return end(reason);
     }
     trail.update(t,dt,farm?herd.filter(visible):herd);
-    let f = dt * s.sensitivity * (glass ? 1.04/binocularPower : zoom ? 1/magnifications[powerIndex] : 1.15);
+    let f = dt * s.sensitivity * (glass ? 1.04/binocularPower : zoom ? 1/magnifications[powerIndex] : 1.15) * (glass?1:partProfile.pan);
     yaw = T.MathUtils.clamp(
       yaw -
         f * (joy[0] + ((keys.ArrowRight || 0) - (keys.ArrowLeft || 0)) * 0.42),
@@ -1794,6 +1996,8 @@ export function play(el, h, s, done, save, review) {
         }
       }
     }
+    stepProjectile(dt);
+    if(ended)return;
     camera.updateProjectionMatrix();
     breath.step(dt,breathEligible());
     breathHud();
@@ -1805,7 +2009,12 @@ export function play(el, h, s, done, save, review) {
       nextRange=t+(ranging?.tier===2 ? .16 : .32);
     }
     cool = Math.max(0, cool - dt);
-    if (reload) {
+    if(archery){
+      const reloading=archery.snapshot().phase==="reloading";
+      const state=archery.tick(reloading?dt/partProfile.recovery:dt,!!(glass||travelling||finish||ended));
+      reload=state.phase==="reloading"?Math.max(0,reloadDuration-state.elapsed*partProfile.recovery):0;
+      ammo=state.phase==="ready"||state.phase==="drawing"||state.phase==="held"?1:0;
+    }else if (reload) {
       reload = Math.max(0, reload - dt);
       if (!reload) ammo = gun.mag;
     }
@@ -1827,7 +2036,8 @@ export function play(el, h, s, done, save, review) {
       if(ended)return;
     }else if(h.trial)$("clock").textContent=(h.confirmed?"Confirmed":h.crossing?"Hold":h.entry.ready&&!h.scouted?h.entry.guest:h.entry.animal)+" · "+Math.ceil(left)+"s";
     else if(h.regional)$("clock").textContent=h.survey?"Survey":h.crossing?"Hold · Crossing":channel&&!channel.ashore?"Approach":h.confirmed?"Confirmed":"Scan first";
-    $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
+    if(archery){const a=archery.snapshot();$("ammo").textContent=(a.phase==="drawing"?"Draw "+Math.round(a.progress*100)+"%":a.phase==="held"?"Release":a.phase==="reloading"?"Reloading":a.phase==="spent"?"Reload":a.phase==="empty"?"Empty":"Ready")+" · "+a.rounds;}
+    else $("ammo").textContent = reload ? "Reloading" : ammo + " / " + gun.mag;
     let focus = creek||channel&&!channel.ashore ? null : herd.find((a) => visible(a)&&a.mode !== "down" && a.target);
     if (h.free && !farm && equipment("range")) {
       // The HUD tracks the animal closest to the sight line.
@@ -1866,7 +2076,12 @@ export function play(el, h, s, done, save, review) {
     if (!glass && !h.survey && (mounted ? shoulder<1 : (!zoom || reload))) {
       eye.aspect = camera.aspect;
       eye.updateProjectionMatrix();
-      if(mounted) {
+      if(bowView){
+        const snapshot=archery.snapshot(),view=archerySightState(snapshot,crossbowAim,!!(glass||travelling||finish||ended));
+        bowView.fieldPose(snapshot,view);
+        if(view.aligned)el.dataset.archerySight=bow.style;
+        else delete el.dataset.archerySight;
+      }else if(mounted) {
         poseGun(mounted,equipped,t,1-cool/cycleTime,reload/reloadDuration,
           T.MathUtils.smoothstep(shoulder,0,1),eye.aspect,reduced);
       } else {

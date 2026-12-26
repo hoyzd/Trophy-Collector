@@ -1,8 +1,9 @@
 import * as T from "../vendor/three.module.min.js";
+import {deerShotRig,shotRigLinks} from "./v4ShotPose.js";
 
 // Decorative, game-rig-aligned skeleton. These meshes are not additional
 // damage volumes. The classifier remains the single source of hit results.
-export function xraySkeleton(model,frame,group){
+export function xraySkeleton(model,frame,group,rig="buck-1"){
  const root=model.root,inverse=root.matrixWorld.clone().invert();
  const local=inverse.clone().multiply(frame),up=new T.Vector3(0,1,0);
  const joint=name=>{const b=model.bone?.(name);return b?b.getWorldPosition(new T.Vector3()).applyMatrix4(inverse):null};
@@ -23,6 +24,7 @@ export function xraySkeleton(model,frame,group){
   if(points.length<2)return;
   mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),Math.max(8,points.length*2),r,5,false),opacity);
  }
+ if(deerShotRig(rig)){
  for(const side of ["Left","Right"])for(const front of [true,false]){
   const base=front?"Front":"Rear",names=[base+"Upper",base+(front?"Elbow":"Stifle"),base+"Lower",base+"Foot"];
   const p=names.map(n=>joint(n+side));
@@ -32,6 +34,9 @@ export function xraySkeleton(model,frame,group){
  link(joint("Spine"),joint("Neck"),.022);
  link(joint("Neck"),joint("Skull"),.018);
  link(joint("Spine"),joint("Tail"),.012);
+ }else{
+  for(const [a,b] of shotRigLinks(model)){link(a,b,.012);ball(a,.016);}
+ }
  // Stylized vertebrae and ribs in the same virtual torso frame.
  const spine=Array.from({length:11},(_,i)=>point(-.79+i*.15,.61+.06*Math.sin(i*.34),0));
  for(let i=0;i<spine.length;i++){ball(spine[i],.018);if(i)link(spine[i-1],spine[i],.011)}
@@ -42,7 +47,7 @@ export function xraySkeleton(model,frame,group){
    }),.0058);
  }
  curve([point(-.32,-.39,0),point(.04,-.43,0),point(.49,-.37,0)],.008);
- const head=model.bone?.("Skull");
+ const head=deerShotRig(rig)?model.bone?.("Skull"):null;
  if(head){
   const headLocal=inverse.clone().multiply(head.matrixWorld);
   const hp=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(headLocal);

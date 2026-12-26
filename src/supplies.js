@@ -52,8 +52,34 @@ fieldSupplies.push(
 export function scopePowers(scopeKit,shotgun=false){
   return scopeKit ? [...scopeKit.powers] : [shotgun?2:4];
 }
+// Fictional catalog compatibility, not real equipment fitment. Explicit
+// model IDs are the authority; a future model starts with no accessory fits.
+const scopeFitsByModel=Object.freeze({
+  0:Object.freeze(["scope1","scope2","scope3","scope4","scope5"]),
+  1:Object.freeze(["scope1","scope2","scope3"]),
+  2:Object.freeze(["scope2","scope3","scope4"]),
+  3:Object.freeze(["scope2","scope3","scope4","scope5"]),
+  4:Object.freeze(["scope1","scope2"]),
+  5:Object.freeze(["scope1"]),
+  6:Object.freeze(["scope1","scope2"]),
+  7:Object.freeze(["scope2","scope3"]),
+  8:Object.freeze(["scope1"]),
+  9:Object.freeze([]),10:Object.freeze([]),11:Object.freeze([]),12:Object.freeze([]),13:Object.freeze(["scope1"]),14:Object.freeze([])
+});
+export function scopeFits(gun,id){
+  return Number.isSafeInteger(gun)&&Object.hasOwn(scopeFitsByModel,gun)&&
+    (id===""||scopeFitsByModel[gun].includes(id));
+}
 export function selectedScope(account,gun){
-  return account.mounts?.[gun] ?? fieldSupplies.filter(i=>i.slot==="scope" && account.stock[i.id]).at(-1)?.id ?? "";
+  const explicit=account.mounts?.[gun];
+  if(explicit!==undefined)return scopeFits(gun,explicit)?explicit:"";
+  return fieldSupplies.filter(i=>i.slot==="scope" && account.stock[i.id] && scopeFits(gun,i.id)).at(-1)?.id ?? "";
+}
+// Old saves may retain obsolete choices, but those choices are not equipped.
+// The inventory and credits remain intact.
+export function selectOwnedScope(account,gun,id){
+  if(!account.gear?.[gun]||!scopeFits(gun,id)||(id!==""&&!account.stock?.[id]))return false;
+  (account.mounts??={})[gun]=id;return true;
 }
 export function validMounts(a){
   return a.mounts===undefined || (!!a.mounts && typeof a.mounts==="object" && !Array.isArray(a.mounts) &&

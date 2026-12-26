@@ -1,7 +1,7 @@
 import {confirmAdult} from "./tag-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fresh,restore,species,regions,settle,hunts} from "../src/game.js";
+import {fresh,restore,species,regions,settle,hunts,rifles} from "../src/game.js";
 import {habitat,express} from "../src/population.js";
 import {survey,series,notePursuit,license,ghostReport,permitCost} from "../src/series.js";
 import {plan,deploy,harvest} from "../src/free.js";
@@ -203,7 +203,9 @@ test("specialist rifles can be bought out of order without moving the repeater o
   assert.equal(a.gun,5);
   assert.deepEqual(a.gear.slice(6),gear.slice(6));
   assert.deepEqual(restore(JSON.stringify(state)),state);
-  a.gear.push([0,0,0,0],[0,0,0,0]);
+  // Invalid slot means outside the current catalog, not a newly added weapon.
+  while(a.gear.length<rifles.length)a.gear.push(null);
+  a.gear.push([0,0,0,0]);
   assert.throws(()=>restore(JSON.stringify(state)));
 });
 

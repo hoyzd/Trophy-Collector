@@ -3,7 +3,7 @@ import {sound} from "./audio.js";
 import {tagTrack,readTrackProof,selectVisibleTrack} from "./v4TrackProof.js";
 
 // One instanced draw call. Reuse slots, fading to the terrain before expiry.
-export function tracks(scene,terrain,context={}){
+export function tracks(scene,terrain,context={},audioCue=null){
   const effects=atmosphere(scene);
   const limit=144,slots=[],dummy=new T.Object3D();
   const batch=new T.InstancedMesh(new T.CircleGeometry(1,9),new T.MeshBasicMaterial(),limit);
@@ -22,9 +22,10 @@ export function tracks(scene,terrain,context={}){
   return {
     step(a,p,t){
       const {x,z}=p,wet=terrain.water(x,z),yaw=a.root.rotation.y;
-      const volume=Math.min(1,5/Math.hypot(x,z));
-      if(t>nextSound){
-        sound(wet?"splash":"step",volume,a.spec.size);
+      const kind=wet?"splash":"step";
+      const cue=audioCue?audioCue(p,kind):{volume:Math.min(1,5/Math.hypot(x,z)),pan:0};
+      if(t>nextSound&&cue.volume>.001){
+        sound(kind,cue.volume,a.spec.size,undefined,cue.pan);
         nextSound=t+.16;
       }
       const r=Math.min(.15,a.root.scale.x*.066);

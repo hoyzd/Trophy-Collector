@@ -1,4 +1,5 @@
 import * as T from "../vendor/three.module.min.js";
+import {collapseStyle} from "./motion.js";
 
 // Only opt in for read-only vertices. A scene owns its buffers so a Lodge
 // preview cannot keep field GPU resources alive or dispose a hunter’s herd.
@@ -75,8 +76,10 @@ export function rollRig(a,dt,height){
   const {root,meshes}=a,v=new T.Vector3();
   const p=root.position;
   a.fall=(a.fall||0)+dt;
-  const r=T.MathUtils.smoothstep(a.fall,0,1.05+.09*Math.sin(a.phase));
-  const drift=Math.min(1.5,a.velocity||0)*dt*(1-r);
+  const style=collapseStyle(a);
+  const r=T.MathUtils.smoothstep(a.fall,0,style.duration);
+  const drift=Math.min(style.drift,Math.max(0,a.velocity||0))*dt*(1-r);
+  root.rotation.z=style.pitch*Math.sin(Math.PI*r);
   p.x+=Math.cos(root.rotation.y)*drift;
   p.z-=Math.sin(root.rotation.y)*drift;
   root.rotation.x=((a.impacts.at(-1)?.direction?.[2]??(a.dir>0?1:-1))>0?1:-1)*r*1.49;

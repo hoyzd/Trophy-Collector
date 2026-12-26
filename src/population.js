@@ -321,18 +321,31 @@ export function validWildlife(w,regions){
 // Select actual living companions, never manufacture a group or change seen
 // until a physically valid arrival is committed by the field controller.
 const socialTypes=new Set(["lyre","spike","horse","bull","twist","pig","tall","elephant","spear","deer"]);
-const solitaryNames=new Set(["Duiker","Okapi","Sitatunga","Bongo","Bushpig"]);
+const solitaryNames=new Set(["Duiker","Okapi","Sitatunga","Bongo"]);
+// Adults of many ungulate species form sex-specific groups. Keep known
+// young with their mother, rather than gathering unrelated adult males
+// and fawns just because they have the same regional herd index.
+export function socialCompanion(spec,leader,other,tick,month){
+ if(!leader||!other||leader===other||solitaryNames.has(spec.name))return false;
+ const age=tick-leader.born,otherAge=tick-other.born;
+ const related=other.parents?.[0]===leader.seed||leader.parents?.[0]===other.seed;
+ if(related&&(age<24||otherAge<24))return true;
+ if(leader.herd!==other.herd)return false;
+ if(spec.type==="deer"){
+  if(leader.sex==="Male"&&age>=36){
+   return !(month>=8&&month<=10)&&other.sex==="Male"&&otherAge>=24;
+  }
+  if(other.sex==="Male"&&otherAge>=36)return false;
+  return leader.sex===other.sex||age<12||otherAge<12;
+ }
+ if(spec.name==="Bushpig")return !(leader.sex==="Male"&&age>=30)&&!(other.sex==="Male"&&otherAge>=30);
+ return true;
+}
 export function visitorCompanions(w,c,spec,leader,active,limit=2,random=Math.random){
  const group=w.regions[c]?.[spec.name]??[],{tick,month}=calendar(w);
  if(!leader||!group.includes(leader)||limit<=0||(!socialTypes.has(spec.type)&&!(w.visitorCensus?.[c]===1&&spec.name==="Lion"))||solitaryNames.has(spec.name))return [];
- const age=r=>tick-r.born;
  const related=r=>r.parents?.includes(leader.seed)||leader.parents?.includes(r.seed);
- const same=r=>r.herd===leader.herd;
- const adultMale=leader.sex==="Male"&&age(leader)>=36;
- if(spec.type==="deer"&&adultMale)return [];
- const candidates=group.filter(r=>r!==leader&&r.seen!==tick&&!active.has(r.seed)&&
-  (related(r)||same(r)&&(spec.type!=="deer"||r.sex===leader.sex||age(r)<12)&&
-   !(spec.type==="deer"&&leader.sex==="Male"&&month>=8&&month<=10)));
+ const candidates=group.filter(r=>r!==leader&&r.seen!==tick&&!active.has(r.seed)&&socialCompanion(spec,leader,r,tick,month));
  const family=candidates.filter(related),others=candidates.filter(r=>!related(r));
  if(!family.length&&random()>.62)return [];
  const count=w.visitorCensus?.[c]===1?Math.min(limit,Math.max(0,herdGoal(spec)-1),Math.max(1,Math.ceil((herdGoal(spec)-1)*(.25+.65*random())))):Math.min(limit,2,1+(random()<.4?1:0));
@@ -342,4 +355,17 @@ export function claimCompanion(w,c,spec,record,active){
  const {tick}=calendar(w);
  if(!w.regions[c]?.[spec.name]?.includes(record)||record.seen===tick||active.has(record.seed))return false;
  record.seen=tick;return true;
+}
+
+// Only a present, calm, compatible resident can serve as a social destination.
+// Juveniles prefer their actual mother to a closer unrelated adult.
+export function socialLeader(actor,herd,tick,month){
+ const record=actor.record,p=actor.root.position;
+ if(!record)return null;
+ const candidates=herd.filter(b=>b!==actor&&b.spec===actor.spec&&b.record&&!b.departing&&
+  !["down","flee","charge","alert","trot"].includes(b.mode)&&
+  socialCompanion(actor.spec,record,b.record,tick,month)&&b.root.position.distanceTo(p)<18);
+ const mother=candidates.find(b=>record.parents?.[0]===b.record.seed&&tick-record.born<24);
+ const target=mother??candidates.reduce((best,b)=>!best||b.root.position.distanceToSquared(p)<best.root.position.distanceToSquared(p)?b:best,null);
+ return target?{x:target.root.position.x,z:target.root.position.z,family:target===mother}:null;
 }

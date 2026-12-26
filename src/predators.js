@@ -16,11 +16,20 @@ const natural=new Set(["walk","watch","graze","rest","drink"]);
 const available=(a,t)=>natural.has(a.mode)&&!a.departing&&!a.hurt&&!a.bleed&&
   !(a.quietUntil>t)&&a.expires>t+1;
 const distance=(a,b)=>a.root.position.distanceTo(b.root.position);
+ // Only field actors with a known routine use the hunger gate. Older
+ // scripted scenarios keep their authored behavior. A successful feeding
+ // interval resets the meal clock, not a mere sighting or failed chase.
+export function predatorHungry(cat,t){
+ const last=cat.routine?.lastMeal;
+ if(!Number.isFinite(last))return true;
+ const interval=cat.spec.name==="Cheetah"?36:cat.spec.name==="Leopard"?46:58;
+ return t-last>=interval;
+}
 // At comparable distances, a resting or feeding animal is a better
 // opportunity than an attentive one. Distance and actual terrain still gate
 // approaches; the score never creates an animal or guarantees a pursuit.
 export function preyOpportunity(prey,gap){
-  const posture=prey.mode==="rest"?.68:prey.mode==="graze"||prey.mode==="drink"?.82:prey.mode==="watch"?1.35:1;
+  const posture=prey.mode==="rest"?.68:prey.grazeScan?1.3:prey.mode==="graze"||prey.mode==="drink"?.82:prey.mode==="watch"?1.35:1;
   return gap*posture*(.9+.2*Math.max(0,Math.min(1,prey.temper??.5)));
 }
 
@@ -54,17 +63,23 @@ function scatter(animal,cat,t){
 // Alert calls propagate through nearby same-species companions, not the
 // whole map. Delay increases with each link in the warning chain.
 export function herdWarning(herd,source,t,obstacles){
- const queue=[{actor:source,delay:0}],visited=new Set([source]),result=[];
+ const queue=[{actor:source,delay:0}],best=new Map([[source,0]]),result=[];
+ // Process the earliest warning first. A later-discovered shorter route
+ // must supersede a slower relay, independent of the active herd order.
  while(queue.length){
+  queue.sort((a,b)=>a.delay-b.delay);
   const {actor,delay}=queue.shift();
+  if(delay!==best.get(actor))continue;
+  if(actor!==source)result.push({actor,delay});
   if(delay>=.84)continue;
   for(const other of herd){
-   if(visited.has(other)||other.spec!==source.spec||!available(other,t))continue;
+   if(other===source||other.spec!==source.spec||!available(other,t))continue;
    const gap=distance(actor,other);
    if(gap>8||!openLane(actor,other,obstacles))continue;
-   visited.add(other);
    const next=delay+.18+gap*.055;
-   if(next<=1.2){result.push({actor:other,delay:next});queue.push({actor:other,delay:next});}
+   if(next>1.2||next>=(best.get(other)??Infinity))continue;
+   best.set(other,next);
+   queue.push({actor:other,delay:next});
   }
  }
  return result;
@@ -77,7 +92,21 @@ export function evasionGoal(animal,predator,profile){
  return {x:bound(p.x+dx/d*12,-profile.half,profile.half),
   z:bound(p.z+dz/d*12,-profile.far,-10)};
 }
-export function stalking(herd,t,obstacles,habitat,onCapture){
+// Weather changes how a real approach is detected, not the animal's
+// eligibility or a guaranteed kill. A head-up grazing scan is attentive.
+export function predatorAwareness(prey,cat,sky){
+ const p=prey.root.position,q=cat.root.position,gap=Math.max(.01,distance(cat,prey)),yaw=prey.root.rotation?.y??0;
+ const facing=((q.x-p.x)*Math.cos(yaw)-(q.z-p.z)*Math.sin(yaw))/gap;
+ const attentive=prey.mode==="watch"||prey.mode==="walk"||prey.grazeScan;
+ const sight=sky?.weather==="Mist"?.56:sky?.night?.58:sky?.precipitation?.78:1;
+ const sound=sky?.precipitation==="Rain"?.55:sky?.precipitation==="Snow"?.73:1;
+ const angle=(sky?.wind??0)*Math.PI/4;
+ const downwind=((p.x-q.x)*Math.sin(angle)-(p.z-q.z)*Math.cos(angle))/gap;
+ const scent=sky&&downwind>.8?(sky.precipitation?.32:.8):0;
+ return (attentive?2.25*Math.max(0,facing)*sight:0)+prey.temper*sound+
+  ((prey.mode==="watch"||prey.grazeScan)?.95*sight:prey.mode==="rest"?-.6:0)+scent;
+}
+export function stalking(herd,t,obstacles,habitat,onCapture,sky){
  if(habitat)for(const animal of herd){
   const warning=animal.predatorWarning;
   if(!warning||warning.at>t)continue;
@@ -96,12 +125,12 @@ export function stalking(herd,t,obstacles,habitat,onCapture){
       if(cat.mode==="feed"){cat.mode="watch";cat.timer=2;}
     }
     if(!cat.stalk){
-      if(!available(cat,t)||cat.genes.maturity<.53)continue;
+      if(!available(cat,t)||cat.genes.maturity<.53||(habitat&&!predatorHungry(cat,t)))continue;
       let best=Infinity,prey;
       for(const b of herd){
         if(b===cat||!suitablePrey(cat,b)||!available(b,t))continue;
         const gap=distance(cat,b);
-        if(gap>=profile.reach||herd.some(other=>other.stalk?.prey===b)||!openLane(cat,b,obstacles))continue;
+        if(gap>=profile.reach*(sky?.weather==="Mist"?.76:sky?.night?.85:1)||herd.some(other=>other.stalk?.prey===b)||!openLane(cat,b,obstacles))continue;
         const opportunity=preyOpportunity(b,gap);
         if(opportunity>=best)continue;
         best=opportunity;prey=b;
@@ -141,10 +170,7 @@ export function stalking(herd,t,obstacles,habitat,onCapture){
     state.pace=profile.pace*(1+Math.min(.46,Math.max(0,gap-profile.breakAt-1)*.13));
     // A cat crossing the animal's forward field is easier to spot than
     // one closing from behind. A feeding animal has its head down.
-    const p=b.root.position,q=cat.root.position,yaw=b.root.rotation?.y??0;
-    const facing=((q.x-p.x)*Math.cos(yaw)-(q.z-p.z)*Math.sin(yaw))/Math.max(.01,gap);
-    const attentive=b.mode==="watch"||b.mode==="walk";
-    const awareness=(attentive?2.25*Math.max(0,facing):0)+b.temper+(b.mode==="watch"?.95:b.mode==="rest"?-.6:0);
+    const awareness=predatorAwareness(b,cat,sky);
     if(gap>profile.breakAt+awareness)continue;
     scatter(b,cat,t);
     if(habitat){

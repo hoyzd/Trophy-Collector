@@ -31,3 +31,11 @@ test("mobile rig admission and pose work scale independently without deleting re
  assert.equal(visitorPoseInterval({distance:45,urgent:true}),0);
  assert.ok(visitorPoseInterval({distance:45,slow:true})>visitorPoseInterval({distance:20}));
 });
+
+test("offscreen pose budget preserves close, focused and urgent animals",()=>{
+ const distant={distance:45,scale:1,slow:true};
+ assert.ok(visitorPoseInterval({...distant,peripheral:true})>visitorPoseInterval(distant));
+ assert.equal(visitorPoseInterval({...distant,peripheral:true,focused:true}),0);
+ assert.equal(visitorPoseInterval({...distant,peripheral:true,urgent:true}),0);
+ assert.equal(visitorPoseInterval({...distant,distance:8,peripheral:true}),0);
+});

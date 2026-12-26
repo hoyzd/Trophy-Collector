@@ -36,6 +36,13 @@ export function sound(kind,volume=1,size=1,type,pan=0) {
   }
   if (kind === "win")
     [440, 554, 659, 880].forEach((f, i) => note(f, f, 0.11, 0.68, i * 0.102));
+  if(kind==="archery"){
+    // Original arcade audio cue, intentionally distinct from firearm reports.
+    note(440,180,.075*volume,.105);
+    note(0,0,.028*volume,.06,0,true);
+    if(type==="crossbow")note(270,95,.045*volume,.07,.025);
+    return;
+  }
   if (kind === "fire" || kind === "quiet") {
     let q = kind === "quiet";
     const level=q?.23:1;

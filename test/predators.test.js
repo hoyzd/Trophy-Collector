@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {Vector3} from "../vendor/three.module.min.js";
-import {stalking,openLane,pursuitRole} from "../src/predators.js";
+import {stalking,openLane,pursuitRole,predatorHungry} from "../src/predators.js";
 import {species,alarm} from "../src/game.js";
 
 function actor(name,x){
@@ -133,4 +133,40 @@ test("predator prefers a vulnerable nearby animal over an attentive one",()=>{
   stalking([cat,watch,rest],2.2,[]);
   assert.equal(cat.stalk,undefined);
   assert.equal(pursuitRole([cat,watch,rest],rest,2.2,[]),undefined);
+});
+
+test("natural field predators pursue only when hungry and retain completed meal history",()=>{
+ const habitat={half:30,far:50},cat=actor("Leopard",-6),prey=actor("Impala",0);
+ cat.routine={lastMeal:0};
+ assert.equal(predatorHungry(cat,45),false);
+ stalking([cat,prey],45,[],habitat);
+ assert.equal(cat.stalk,undefined);
+ assert.equal(predatorHungry(cat,46),true);
+ stalking([cat,prey],46,[],habitat);
+ assert.equal(cat.stalk.prey,prey);
+ assert.equal(cat.routine.lastMeal,0);
+ cat.root.position.x=-3;
+ stalking([cat,prey],47,[],habitat,()=>true);
+ assert.ok(cat.stalk.rush);
+ cat.root.position.x=-.7;
+ stalking([cat,prey],47.35,[],habitat,()=>true);
+ assert.equal(cat.mode,"feed");
+ assert.equal(cat.routine.lastMeal,47.35);
+ assert.equal(predatorHungry(cat,70),false);
+ assert.equal(predatorHungry(cat,94),true);
+});
+
+test("head-up feeding scans and weather change a predator approach without guaranteeing pursuit",async()=>{
+ const {predatorAwareness,preyOpportunity}=await import("../src/predators.js");
+ const prey=actor("Impala",0),cat=actor("Leopard",-5);
+ prey.mode="graze";prey.root.rotation={y:Math.PI};
+ const down=predatorAwareness(prey,cat),opportunity=preyOpportunity(prey,5);
+ prey.grazeScan=true;
+ assert.ok(predatorAwareness(prey,cat)>down+2);
+ assert.ok(preyOpportunity(prey,5)>opportunity);
+ assert.ok(predatorAwareness(prey,cat,{weather:"Mist",wind:0})<predatorAwareness(prey,cat));
+ assert.ok(predatorAwareness(prey,cat,{precipitation:"Rain",wind:0})<predatorAwareness(prey,cat));
+ const far=actor("Leopard",-9);
+ stalking([far,prey],1,[],{half:30,far:60},undefined,{weather:"Mist"});
+ assert.equal(far.stalk,undefined);
 });

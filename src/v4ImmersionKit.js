@@ -8,7 +8,7 @@ export const makers=[
  {name:"Meridian Sporting",identity:"Traditional sporting craftsmanship"},
  {name:"Apex Expedition",identity:"Specialist expedition equipment"}
 ];
-export function manufacturer(g){return makers[[0,1,2,2,1,1,0,2,0][g]]??null}
+export function manufacturer(g){return makers[[0,1,2,2,1,1,0,2,0,1,1,1,1,1,2][g]]??null}
 export const heritage=[{gun:0,label:"Frontier Scout · classic field line",target:10},{gun:5,label:"Timber Repeater · heritage action",target:10},{gun:8,label:"Marsh sporting line",target:10}];
 export const finishCatalog=Object.freeze({
  walnut:{label:"Dark walnut",stock:0x8a5737,metal:0x4d555a,minimum:0},
@@ -86,4 +86,15 @@ export function fieldPan(x,z,yaw){
 export function contactReplay(r){
  if(!Array.isArray(r?.impacts))return [];
  return r.impacts.flatMap((h,i)=>h&&typeof h.zone==="string"&&Array.isArray(h.contact)&&h.contact.length===3&&h.contact.every(Number.isFinite)?[{index:i,zone:h.zone,contact:h.contact.slice()}]:[]);
+}
+
+// Listener-relative wildlife audio with distance falloff and weather masking.
+export function fieldAudioCue(source,listener,{kind="call",sky=null}={}){
+ if(![source?.x,source?.z,listener?.x,listener?.z,listener?.yaw].every(Number.isFinite))return {volume:0,pan:0};
+ const x=source.x-listener.x,z=source.z-listener.z,distance=Math.hypot(x,z);
+ const call=kind==="call",range=call?85:35;
+ const fade=Math.max(0,Math.min(1,(range-distance)/(range*.35)));
+ const rain=sky?.precipitation==="Rain",snow=sky?.precipitation==="Snow";
+ const weather=rain?(call?.76:.58):snow?(call?.93:.67):1;
+ return {volume:Math.min(call?.6:1,(call?6:5)/Math.max(1,distance))*fade*weather,pan:fieldPan(x,z,listener.yaw)};
 }

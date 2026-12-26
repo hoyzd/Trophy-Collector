@@ -1,4 +1,6 @@
+import {archeryCatalog,archeryWeapon} from "./v4Archery.js";
 import {validFinishes} from "./v4ImmersionKit.js";
+import {validAttachments} from "./v4AttachmentInventory.js";
 import {validLegacy,careerGoals} from "./v4Legacy.js";
 import {catalogue} from "./records.js";
 import {validFieldTags} from "./ohioTags.js";
@@ -10,7 +12,7 @@ import {validMounts} from "./supplies.js";
 import {locations} from "./farm.js";
 import {validTrials} from "./trials.js";
 import {shells,validShell} from "./shells.js";
-import {specialists,marsh} from "./specialists.js";
+import {specialists,marsh,fixedSpecialistSlot} from "./specialists.js";
 import {validSeries,repeater} from "./series.js";
 import {validContact} from "./impact.js";
 import {deer} from "./reserve.js";
@@ -131,14 +133,14 @@ export const rifles = [
   "Phantom Elite",
   "Congo Sovereign",
   "Timber Repeater",
-  ...Object.values(specialists).map(r=>r.name),
+  ...Object.values({...specialists,...archeryCatalog}).map(r=>r.name),
 ];
 export const tiers = ["Starter", "Intermediate", "Advanced", "Endgame"];
 export const rifleTiers = [0, 1, 2, 2, 3];
 export const prices = [0, 1500, 3400, 5800, 10000];
 export const rifleXP = [0, 400, 1200, 2200, 3600];
 export const unlocked = (s, g) => !!s.gear[g] ||
-  (specialists[g] ? Array.isArray(s.harvests) && s.xp>=specialists[g].xp : s.xp>=rifleXP[g]);
+  ((specialists[g]||archeryWeapon(g)) ? Array.isArray(s.harvests) && s.xp>=(specialists[g]||archeryWeapon(g)).xp : s.xp>=rifleXP[g]);
 const bonuses = [0, 15, 40, 85, 150];
 export const trophyXP = genes => bonuses[genes?.tier ?? 0];
 export const upgradeStep = [32, 13, 1, 1];
@@ -165,9 +167,11 @@ export function fresh() {
 }
 export function stats(s, g = s.gun, shell=s.shell??"slug") {
   let [p, a, m, q] = s.gear[g] || [0, 0, 0, 0];
+  const bow=archeryWeapon(g);
+  if(bow)return {power:bow.power+p*upgradeStep[0],accuracy:Math.min(99,bow.accuracy+a*upgradeStep[1]),mag:1,silent:1};
   const model=specialists[g];
   if(model)return {power:model.power+p*upgradeStep[0]+(g===marsh?shells[shell].bonus:0),accuracy:model.accuracy+a*upgradeStep[1],
-    mag:model.mag+m*upgradeStep[2],silent:q};
+    mag:model.mag+(fixedSpecialistSlot(g,2)?0:m*upgradeStep[2]),silent:fixedSpecialistSlot(g,3)?0:q};
   if(g===repeater)return {power:142+p*upgradeStep[0],accuracy:32+a*upgradeStep[1],
     mag:7+m*upgradeStep[2],silent:q};
   return {
@@ -178,12 +182,14 @@ export function stats(s, g = s.gun, shell=s.shell??"slug") {
   };
 }
 export function cost(s, g, k) {
-  if (!s.gear[g]) return specialists[g]?.price??prices[g]??Infinity;
+  const bow=archeryWeapon(g);
+  if (!s.gear[g]) return bow?.price??specialists[g]?.price??prices[g]??Infinity;
+  if(bow&&(k===2||k===3)||fixedSpecialistSlot(g,k))return Infinity;
   if (k === undefined) return 0;
   if(g===marsh && k===3)return Infinity;
   return s.gear[g][k] >= (k === 3 ? 1 : 3)
     ? Infinity
-    : (k === 3 ? 1050 : 350 * (s.gear[g][k] + 1)) + (specialists[g]?.upgradeBand??(g===repeater?1:g)) * 150;
+    : (k === 3 ? 1050 : 350 * (s.gear[g][k] + 1)) + (bow?.upgradeBand??specialists[g]?.upgradeBand??(g===repeater?1:g)) * 150;
 }
 export function buy(s, g, k) {
   const price = cost(s, g, k);
@@ -243,13 +249,15 @@ const nat = (x) => Number.isSafeInteger(x) && x >= 0;
 
 function validAccount(s,free=false) {
   return !!s && !(
-    !validStock(s.stock) || !validAmmoProfiles(s) || !validFinishes(s,free) || (!free && s.ammoProfiles!==undefined) ||
+    !validStock(s.stock) || !validAmmoProfiles(s) || !validFinishes(s,free) || !validAttachments(s,free) || (!free && s.ammoProfiles!==undefined) ||
     ![s.credits, s.xp, s.gun].every(nat) ||
     !Array.isArray(s.gear) || !validMounts(s) ||
     s.gun >= s.gear.length ||
     !s.gear[s.gun] ||
     !s.gear[0] ||
     (s.gear[marsh] && s.gear[marsh][3]!==0) ||
+    Object.entries(specialists).some(([id,model])=>s.gear[id]&&model.fixedSlots?.some(slot=>s.gear[id][slot]!==0)) ||
+    Object.keys(archeryCatalog).some(id=>s.gear[id]&&(!free||s.gear[id][2]!==0||s.gear[id][3]!==0)) ||
     (s.shell!==undefined && (!free || !s.gear[marsh] || !validShell(s.shell))) ||
     (s.gear.length !== repeater && !(free && s.gear.length>repeater &&
       s.gear.length<=rifles.length && s.gear.at(-1))) ||
@@ -305,7 +313,7 @@ export function restore(raw) {
     !Array.isArray(s.freeHunt.harvests) || !s.freeHunt.harvests.every(r=>
       validReport(r) && nat(r.id) && species[r.id] && nat(r.c) && chapters[r.c] && validGenes(r.genes) &&
       (r.c!==7||species[r.id]===deer[0]&&r.genes.version===2&&r.genes.rack===3&&Number.isInteger(r.site)&&Object.hasOwn(locations,r.site)) &&
-      nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] && (!specialists[r.gun] || s.freeHunt.gear[r.gun]) &&
+      nat(r.distance) && nat(r.reward) && nat(r.date) && nat(r.gun) && rifles[r.gun] && (!(specialists[r.gun]||archeryWeapon(r.gun)) || s.freeHunt.gear[r.gun]) &&
       Array.isArray(r.zones) && r.zones.every(z=>typeof z==="string"&&Object.hasOwn(ratings,z))) ||
     !validFieldTags(s.freeHunt) ||
     !nat(s.next) || s.next > hunts.length ||
