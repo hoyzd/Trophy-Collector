@@ -1,3 +1,10 @@
+# Codex · 2026-12-26 · Release checks
+
+Start with current main AGENTS.md and Knowledge-Vault. Runtime on expansion-v2 274858a (4.7417e283ee91) includes 3fe9799 and both isolated candidates. Combined Node test files 137/137 passed. See Knowledge-Vault/Development-Logs/2026-12-26-contact-history.md and 2026-12-26-pose-cost.md. New module src/skinSupport.js, src/authoredWildlife.js integration and test/skin-support.test.js. No asset or save changes. Preserve development pilot isolation, independent foundation work and paused Phase 7.
+
+- #131 merged at a7c1774 with 5/5 checks. Check Pages run 51904731129, still in production browser setup at 05:54 UTC. Last independently verified live build at checkpoint f1577f6. Verify with test/verify_release.py against the exact matching source and run test/field_replay.py on production.
+- #132 at a92b3e5, all five checks passed. Verify base and live status before publishing. Do not publish from development directly. Continue remaining Phase 4/5 work after verification. Browser-only evidence, real hardware still unverified.
+
 # Codex · 2026-12-26 · Contact compatibility
 
 Read current main AGENTS.md and Knowledge-Vault first. Production baseline f1577f6. Isolated PR #131 at 7935cb5, build 4.a7b7bdb72d0f. Development 0338522 and ead94a9, build 4.6bb4a8a6dfa0, evidence 04c6d13. See Knowledge-Vault/Development-Logs/2026-12-26-contact-history.md. Exact candidate test/field_replay.py passed eight pairs, 24 projected selections, mixed, legacy and single cases. test/updates.py passed the real e606d4f upgrade with exact defaults, failure handling and offline reload. No migration. Await full validation before any release. Preserve pilot isolation and all existing branches.
