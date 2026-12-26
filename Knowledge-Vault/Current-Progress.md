@@ -86,3 +86,6 @@ Phase 5 in progress. [Crocodile and hippo replay](Development-Logs/2026-12-26-ri
 
 ### 2026-12-26 · Independent replay validation
 [Frame audit](Development-Logs/2026-12-26-replay-frames.md) on ff0c571 measured two independent models per species and confirmed that joint-only transfer loses the leopard's animated parent offsets. No new model revisions or archived poses enabled. [Bank posture](Development-Logs/2026-12-26-bank-stance.md) merged in #135 as fbabe47. Development now also checks steep offline replays with REPLAY_BANK=1.
+
+### 2026-12-26 · Pool bank stance verified
+[Production evidence](Development-Logs/2026-12-26-bank-stance.md) for fbabe47, build 4.264800bf8fe2. Both workflows passed. Verified 191 cached files, all 18 matching render samples, three offline steep-bank replays and compatibility cases. Monitor animation cost, especially ostrich. Phase 4 and Phase 5 remain open.
