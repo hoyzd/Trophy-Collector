@@ -1,3 +1,13 @@
+# Codex · 2026-12-26 · Verified releases
+
+Read current main AGENTS.md and Knowledge-Vault first. Production f1577f691a12bf4c66c1298bdad9a8d622dbe14f (4.bd2dd2d7be56), expansion-v2 sync 21f2f72 (4.58c064b03756). Do not merge the whole development pilot. Preserve the separate interrupted worktree. Foundation aaa195d and paused Phase 7 remain isolated.
+
+- #129 merged at 7726e04, Pages 51872798692. #130 merged at f1577f6, Pages 51873673030. Both live payload sets matched 189/189. Detailed evidence in Knowledge-Vault/Development-Logs/2026-12-26-field-replay.md and 2026-12-26-feeding-support.md. Local Node 136 development and 116 release files passed. Live field_replay.py passed all seven paired inspections. Browser emulation only.
+- Feeding code in src/authoredWildlife.js and src/rig.js, development 373c678 and release c77e964. Regression test test/authored-wildlife.py. No model or save changes. Legacy update test c2f4a59 checks exact camera defaults and unchanged second reload on development and release runtimes. No upgrade code changed.
+- Next check mixed legacy and recorded contacts, verify the next compatible animated rig independently and retain the older recovery presentation for unsupported records. Confirm physical device performance when available.
+
+## Prior staging notes
+
 # V4 continuation · 2026-12-26
 
 Use current main AGENTS.md and Knowledge-Vault first. Historical sections below are superseded. Production baseline 8df04e9 (Pages 51435938817 succeeded). Independent foundation aaa195d inspected. Leave the independent Phase 6 work and paused Phase 7 isolated. Superseded local leopard draft preserved separately under checkpoint/interrupted-leopard-7ad77d6. Production already contains a separate leopard-2.
