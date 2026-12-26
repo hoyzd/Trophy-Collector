@@ -1,3 +1,10 @@
+# V4 continuation · 2026-12-26
+
+Use current main AGENTS.md and Knowledge-Vault first. Historical sections below are superseded. Production baseline 8df04e9 (Pages 51435938817 succeeded). Independent foundation aaa195d inspected. Leave the independent Phase 6 work and paused Phase 7 isolated. Superseded local leopard draft preserved separately under checkpoint/interrupted-leopard-7ad77d6. Production already contains a separate leopard-2.
+
+- Codex expansion-v2 reconciled at 7d8665c with 136 passing Node files and offline field_contracts.py. Separate release PR #129 at 47d4cf6 (runtime 5cc1ea4, 4.a2c50ff10dc1) excludes the pilot. Development integration 2af4de6 (4.bcd190cf2f94), vault sync 54abf10. See Knowledge-Vault/Development-Logs/2026-12-26-field-replay.md for implementation, save and visual evidence. test/verify_release.py matched 189 local payloads and offline Ohio entry. No actual phone tests or new assets. No save migration.
+- Next verify all #129 checks and actual Pages before claiming release. Resolve the separate wildlife-20261226-feeding-support on expansion-v2, preserving pose replay. Continue approved Phase 4/5 work after checking the latest vault and active branches. Keep the unfinished development pilot out of production.
+
 # V4 continuation · Ohio Free Hunt
 
 ## Ohio Free Hunt annual tags · development tested
