@@ -21,3 +21,5 @@ The [field replay checkpoint](../Development-Logs/2026-12-26-field-replay.md) co
 [River wildlife replay](../Development-Logs/2026-12-26-river-replay.md) extends contact history to crocodile-2 and hippo-1. Save all joints needed to restore the animal, including hidden animation controls. Keep surface-only contacts distinct from recorded internal points.
 
 [Regional ground contact](../Development-Logs/2026-12-26-bank-support.md) covers the seven current visitor terrains. Test against the visible surface when evaluating low postures on uneven banks.
+
+[Phase 5 frame validation](../Development-Logs/2026-12-26-replay-frames.md) measured the remaining rhino and leopard skin transforms in isolation. Preserve moving parent frames when comparing field contacts to archived geometry.

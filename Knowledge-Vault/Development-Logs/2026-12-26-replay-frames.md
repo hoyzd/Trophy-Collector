@@ -1,0 +1,7 @@
+# Phase 5 · Rig coordinate audit
+
+Development ff0c571. Run node test/v4-replay-frames.test.js on expansion-v2. Two geometry tests passed. Each compares a moving GLB skin with a fresh independently loaded instance of the same individual. No texture decoding, UI or runtime save changes. All vertices compared after four one-second intervals in watch, drink, walk and flee. Adult male with 32 seed ones. Each interval samples its final pose.
+
+- Rhino has 79 bones and local position components reaching 411.438 donor units, above version 1 limits of 48 and 10. Retaining all local positions and rotations rounded to five places gave maximum displacement 0.000037 in actor coordinates.
+- Leopard has 47 bones, components reaching 20.454 and a sampled joint scale delta of 0.00000124. Keeping only bone positions and rotations left up to 0.434 actor units of surface error. Preserving the moving outer group and donor scene transforms plus joint scales reduced that to under 0.000017. The model changes its parent frame offsets during movement.
+- These probes transfer frame data in memory only. Neither species has been enabled for recorded poses. Validate revision-specific joint names, bounds, animated classification and inspection overlays before allowing new records. Keep existing validation for older species, test malformed data and real offline field-to-recovery round trips. No changes to the independent weapon or region work.

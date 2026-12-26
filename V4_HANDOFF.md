@@ -1,3 +1,11 @@
+# Codex · 2026-12-26 · Phase 4 release in verification and Phase 5 frame audit
+
+Start from current main AGENTS.md and Knowledge-Vault. Check concurrent branches, preserve the interrupted leopard checkpoint, independent Phase 6 and Dot scope and the development-only pilot. No changes to automation.
+
+- Development code d2d4988985ee3e610b819e05a346372d281cc7dc, bank offline fixture 8027276, sync 06f345dfdf3cf9548bf8207e39107d4c8d7226c8 regenerated build 4.13d5a74653ac with no code drift. Production #135 head 9caf5c1 merged as fbabe47e53039689ee533c198eec207f32c8ce4c, build 4.264800bf8fe2. Five PR checks passed. Pending Pages 51970849132, wildlife review 51970849135 and live checks. Previous verification 67e0c03.
+- [Bank stance and replay evidence](Knowledge-Vault/Development-Logs/2026-12-26-bank-stance.md). src/bankStance.js, src/authoredWildlife.js, generated manifests. Development 139 Node files and three species reviews passed. test/v4-bank-stance.test.js and test/low_pose_herds.py passed 120 surface and 160 foot checks. Candidate passed test/updates.py, test/ohio.py and test/field_replay.py with default and REPLAY_BANK=1 coverage. Chromium emulated touch only. Unchanged saves and GLBs.
+- [Phase 5 coordinate audit](Knowledge-Vault/Development-Logs/2026-12-26-replay-frames.md) ff0c5713320b4f7c0cb184ed01e675196cb8d23c. Both new geometry tests in test/v4-replay-frames.test.js passed separately. Rhino needs 79 joints and revision-specific bounds. Leopard needs both moving parents. No new records enabled. Keep existing pose validation intact.
+
 # Codex · 2026-12-26 · Phase 4 bank stance candidate
 
 Development d2d4988985ee3e610b819e05a346372d281cc7dc (4.13d5a74653ac) follows bug record 91a0f96. Production 67e0c03. See [stance evidence](Knowledge-Vault/Development-Logs/2026-12-26-bank-stance.md) for sources, tests and scope. Save and model formats unchanged. Check pending development suite and browser tests, validate a narrow candidate from main without the campaign pilot, then verify both workflows and live payloads. No scheduling changes.

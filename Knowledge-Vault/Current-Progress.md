@@ -83,3 +83,6 @@ Phase 5 in progress. [Crocodile and hippo replay](Development-Logs/2026-12-26-ri
 
 ### 2026-12-26 · Phase 4 bank posture
 [Individual foot placement](Development-Logs/2026-12-26-bank-stance.md) at d2d4988 passed three rig regressions and a controlled Chromium run with 160 foot measurements across 24 animals. Wider terrain and wildlife coverage remains open.
+
+### 2026-12-26 · Independent replay validation
+[Frame audit](Development-Logs/2026-12-26-replay-frames.md) on ff0c571 measured two independent models per species and confirmed that joint-only transfer loses the leopard's animated parent offsets. No new model revisions or archived poses enabled. [Bank posture](Development-Logs/2026-12-26-bank-stance.md) merged in #135 as fbabe47. Development now also checks steep offline replays with REPLAY_BANK=1.

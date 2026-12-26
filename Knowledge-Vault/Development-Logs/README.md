@@ -22,3 +22,4 @@ Owner directed every new idea to be recorded in its category and all development
 - [2026-12-26 · Crocodile and hippo replay](2026-12-26-river-replay.md)
 - [2026-12-26 · Regional ground contact](2026-12-26-bank-support.md)
 - [2026-12-26 · Individual foot placement on pool banks](2026-12-26-bank-stance.md)
+- [2026-12-26 · Replay frame audit](2026-12-26-replay-frames.md)
