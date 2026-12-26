@@ -48,7 +48,7 @@ test("shared rig replays require the exact saved model revision",()=>{
 });
 
 test("imported rig replays preserve their own named joints and animated torso frame",()=>{
- for(const rig of ["zebra-1","wildebeest-1","warthog-1","lion-1","cheetah-1","okapi-1","giraffe-1","elk-1","moose-1","buffalo-2","bushpig-2","elephant-1"]){
+ for(const rig of ["zebra-1","wildebeest-1","warthog-1","lion-1","cheetah-1","okapi-1","giraffe-1","elk-1","moose-1","buffalo-2","bushpig-2","elephant-1","ostrich-2"]){
   const m=fixture();m.bodyVersion=rig;m.shotSpine=m.spine;delete m.bone;
   const before=shotFrameMatrix(m);
   m.spine.position.y+=.2;m.neck.rotation.z=.4;
@@ -78,7 +78,7 @@ test("recorded interior stays in actor space after movement, unsupported revisio
  const external={};
  recordShotPose(m,m.neck,external,26);
  assert.equal(external.shotPose.interior,undefined);
- for(const bodyVersion of ["buffalo-1","bushpig-1","ostrich-1","ostrich-2","moose-2",undefined]){
+ for(const bodyVersion of ["buffalo-1","bushpig-1","ostrich-1","ostrich-3","moose-2",undefined]){
   const legacy={};m.bodyVersion=bodyVersion;
   recordShotPose(m,m.neck,legacy,26);
   assert.deepEqual(legacy,{});

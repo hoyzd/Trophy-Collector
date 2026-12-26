@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
-names = ["Elk", "Moose", "Okapi", "Giraffe", "Buffalo", "Bushpig", "Elephant"]
+names = ["Elk", "Moose", "Okapi", "Giraffe", "Buffalo", "Bushpig", "Elephant", "Ostrich"]
 out = Path(os.getenv("REPLAY_SHOTS", "/tmp/field-replay"))
 out.mkdir(exist_ok=True, parents=True)
 with sync_playwright() as pw:
@@ -36,9 +36,25 @@ with sync_playwright() as pw:
           a.mode=mode;a.velocity=mode==='walk'?.83:0;
           for(let f=0;f<30;f++)a.fieldPose(a,.04,{step(){}},f*.04,x=>.03*x);
           const frame=shotFrameMatrix(a);
-          const target=new T.Vector3(.29,0,0).applyMatrix4(frame);
+          if(spec.name==="Ostrich"){
+            if(a.bodyVersion!=="ostrich-2"||a.meshes[0].skeleton.bones.length!==14)throw Error('bird revision');
+            const center=new T.Vector3().applyMatrix4(frame);
+            if(mode==='walk')a.walkHeight=center.y;
+            else if(a.walkHeight-center.y<.15)throw Error('stationary bird classifier');
+          }
+          // The folded feather surface can sit outside the torso. Verify
+          // that contact independently, without widening the classifier.
+          const target=new T.Vector3(spec.name==="Ostrich"?.5:.29,0,0).applyMatrix4(frame);
           const direction=new T.Vector3(.11,.02,-1).transformDirection(a.root.matrixWorld);
           const ray=new T.Raycaster(target.clone().addScaledVector(direction,-23),direction);
+          if(spec.name==="Ostrich"){
+            const wing=new T.Vector3(.04,0,0).applyMatrix4(frame);
+            const edge=new T.Raycaster(wing.addScaledVector(direction,-23),direction).intersectObjects(a.meshes)[0];
+            const surface=skinHit(a,edge,direction),mark={...surface.path};
+            recordShotPose(a,surface.part,mark,edge.distance);
+            if(!surface.part.name.startsWith("Wing")||!mark.shotPose||mark.shotPose.interior)
+              throw Error("invented wing interior");
+          }
           const hit=ray.intersectObjects(a.meshes)[0];
           if(!hit)throw Error('no surface '+spec.name);
           const {part,path,point}=skinHit(a,hit,direction);
